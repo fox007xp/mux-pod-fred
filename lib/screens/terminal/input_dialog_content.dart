@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../theme/design_colors.dart';
 import '../../l10n/l10n_ext.dart';
+import '../../services/speech/speech_input_service.dart';
 
 /// 入力ダイアログのコンテンツ（Enter=改行、Ctrl/Cmd+Enter=送信）
 class InputDialogContent extends StatefulWidget {
@@ -12,9 +15,13 @@ class InputDialogContent extends StatefulWidget {
   final void Function(String value) onValueChanged;
   final Future<void> Function(String value) onSend;
 
+  /// 语音输入实现，不传则用平台实现。
+  final SpeechInputService? speech;
+
   const InputDialogContent({
     super.key,
     this.initialValue = '',
+    this.speech,
     required this.onValueChanged,
     required this.onSend,
   });
@@ -27,7 +34,12 @@ class InputDialogContentState extends State<InputDialogContent> {
   late final TextEditingController _controller;
   late final FocusNode _focusNode;
   late final ScrollController _scrollController;
+  late final SpeechInputService _speech;
   bool _isSending = false;
+  bool _isListening = false;
+  bool _isStartingVoice = false;
+  String _voiceBase = '';
+  String _lastVoiceText = '';
 
   @override
   void initState() {
@@ -35,6 +47,7 @@ class InputDialogContentState extends State<InputDialogContent> {
     _controller = TextEditingController(text: widget.initialValue);
     _focusNode = FocusNode();
     _scrollController = ScrollController();
+    _speech = widget.speech ?? PlatformSpeechInputService();
     // キーイベントをハンドルするためにonKeyEventを設定
     _focusNode.onKeyEvent = _handleKeyEvent;
     // テキスト変更時に親へ通知
@@ -53,6 +66,73 @@ class InputDialogContentState extends State<InputDialogContent> {
     widget.onValueChanged(_controller.text);
   }
 
+  /// 切换语音输入：未监听时开始监听，监听中则停止。
+  Future<void> _toggleVoice() async {
+    if (_isListening) {
+      await _stopVoice();
+      return;
+    }
+    // 初始化期间的重复点击直接忽略，避免重复启动识别。
+    if (_isStartingVoice) return;
+    _isStartingVoice = true;
+    final bool available;
+    try {
+      available = await _speech.initialize();
+    } finally {
+      _isStartingVoice = false;
+    }
+    if (!mounted) return;
+    if (!available) {
+      _showMessage(context.l10n.termVoiceUnavailable);
+      return;
+    }
+    _voiceBase = _controller.text;
+    _lastVoiceText = '';
+    setState(() => _isListening = true);
+    await _speech.listen(onResult: _onVoiceResult, onError: _onVoiceError);
+  }
+
+  /// 停止监听（未监听时不做任何事）。
+  Future<void> _stopVoice() async {
+    if (!_isListening) return;
+    setState(() => _isListening = false);
+    await _speech.stop();
+  }
+
+  /// 识别结果追加到开始监听前的文本后面；最终结果到来后停止监听。
+  void _onVoiceResult(String text, bool isFinal) {
+    // 停止后平台补发的结果直接丢弃。
+    if (!mounted || !_isListening) return;
+    // 用户在识别期间手动改过输入框：识别让位，不覆盖手改内容。
+    if (_controller.text != '$_voiceBase$_lastVoiceText') {
+      _stopVoice();
+      return;
+    }
+    _lastVoiceText = text;
+    _controller.value = TextEditingValue(
+      text: '$_voiceBase$text',
+      selection: TextSelection.collapsed(
+        offset: _voiceBase.length + text.length,
+      ),
+    );
+    if (isFinal) {
+      _stopVoice();
+    }
+  }
+
+  /// 识别出错：停止监听并提示。
+  void _onVoiceError() {
+    if (!mounted) return;
+    _stopVoice();
+    _showMessage(context.l10n.termVoiceError);
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.maybeOf(
+      context,
+    )?.showSnackBar(SnackBar(content: Text(message)));
+  }
+
   /// Returns true when an IME composition range is open.
   bool get _isImeActive {
     final composing = _controller.value.composing;
@@ -61,6 +141,10 @@ class InputDialogContentState extends State<InputDialogContent> {
 
   @override
   void dispose() {
+    if (_isListening) {
+      _isListening = false;
+      unawaited(_speech.stop());
+    }
     _controller.removeListener(_onTextChanged);
     _focusNode.onKeyEvent = null;
     _focusNode.dispose();
@@ -207,6 +291,14 @@ class InputDialogContentState extends State<InputDialogContent> {
                   borderSide: BorderSide(color: colorScheme.primary),
                 ),
                 contentPadding: const EdgeInsets.all(16),
+                suffixIcon: IconButton(
+                  icon: Icon(_isListening ? Icons.mic : Icons.mic_none),
+                  tooltip: _isListening
+                      ? context.l10n.termVoiceListening
+                      : context.l10n.termVoiceInput,
+                  color: _isListening ? colorScheme.primary : null,
+                  onPressed: _toggleVoice,
+                ),
               ),
             ),
           ),
@@ -280,11 +372,13 @@ class InputDialogContentState extends State<InputDialogContent> {
 // inventory: TERM-SCREEN-004
 Widget buildInputDialogContentForTesting({
   String initialValue = '',
+  SpeechInputService? speech,
   required void Function(String value) onValueChanged,
   required Future<void> Function(String value) onSend,
 }) {
   return InputDialogContent(
     initialValue: initialValue,
+    speech: speech,
     onValueChanged: onValueChanged,
     onSend: onSend,
   );

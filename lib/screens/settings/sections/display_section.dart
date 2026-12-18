@@ -207,6 +207,8 @@ class DisplaySection extends ConsumerWidget {
         return l10n.languageJapanese;
       case 'en':
         return l10n.languageEnglish;
+      case 'zh':
+        return l10n.languageChinese;
       default:
         // 'system' は説明付き表記（例: System (follow device)）
         return l10n.languageSystemDescription;
@@ -262,6 +264,7 @@ final List<SettingsSearchItem> displaySearchDescriptors = [
       (l10n) => l10n.languageSystemDescription,
       (l10n) => l10n.languageJapanese,
       (l10n) => l10n.languageEnglish,
+      (l10n) => l10n.languageChinese,
     ],
     groupLabel: (l10n) => l10n.settingsGroupAppearance,
     icon: Icons.language,

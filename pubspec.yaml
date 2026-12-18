@@ -71,6 +71,8 @@ dependencies:
   saf_util: ^3.1.0
   saf_stream: ^4.0.1
   flutter_file_dialog: ^3.3.2
+  # Voice input in the terminal input dialog
+  speech_to_text: ^7.5.0
 
 dev_dependencies:
   flutter_test:

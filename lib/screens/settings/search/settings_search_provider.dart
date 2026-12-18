@@ -33,7 +33,7 @@ class SettingsSearchIndex {
   /// 現在ロケールの [AppLocalizations]（'system' は端末ロケールで解決）。
   final AppLocalizations current;
 
-  /// もう一方のロケール（en ⇄ ja）。
+  /// もう一方のロケール（en ⇄ ja、zh のときは en）。
   final AppLocalizations other;
 }
 
@@ -42,14 +42,33 @@ class SettingsSearchIndex {
 /// `settingsProvider.language` **のみ** watch する（M-5: トグルや値変更では
 /// 再構築されない）。インデックスは言語切替時に1回だけ構築され、
 /// 《キーストロークごとの l10n 再解決なし》を保証する。
+/// 由语言设置和系统区域的语言代码决定搜索索引的 current / other 语言。
+///
+/// 'system' 按系统区域的语言代码解析；other 取另一种语言（en ⇄ ja，zh 时取 en），
+/// 保证语言设置不是 en/ja/zh 时仍能用日文标签搜到设置项。
+({AppLocalizations current, AppLocalizations other}) settingsSearchLocales(
+  String language,
+  String systemLanguageCode,
+) {
+  final code = language == 'system' ? systemLanguageCode : language;
+  return (
+    current: switch (code) {
+      'ja' => l10nForLanguage('ja'),
+      'zh' => l10nForLanguage('zh'),
+      _ => l10nForLanguage('en'),
+    },
+    other: code == 'ja' || code == 'zh'
+        ? l10nForLanguage('en')
+        : l10nForLanguage('ja'),
+  );
+}
+
 final settingsSearchIndexProvider = Provider<SettingsSearchIndex>((ref) {
   final language = ref.watch(settingsProvider.select((s) => s.language));
-  final ja = l10nForLanguage('ja');
-  final en = l10nForLanguage('en');
-  final isJa =
-      language == 'ja' ||
-      (language == 'system' &&
-          PlatformDispatcher.instance.locale.languageCode == 'ja');
+  final locales = settingsSearchLocales(
+    language,
+    PlatformDispatcher.instance.locale.languageCode,
+  );
   return SettingsSearchIndex(
     items: [
       ...displaySearchDescriptors,
@@ -57,8 +76,8 @@ final settingsSearchIndexProvider = Provider<SettingsSearchIndex>((ref) {
       ...connectionSearchDescriptors,
       ...aboutSearchDescriptors,
     ],
-    current: isJa ? ja : en,
-    other: isJa ? en : ja,
+    current: locales.current,
+    other: locales.other,
   );
 });
 

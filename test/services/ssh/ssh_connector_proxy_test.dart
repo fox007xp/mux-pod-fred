@@ -248,7 +248,7 @@ void main() {
           dials++;
           expect(host, 'target.test');
           expect(port, 22);
-          expect(timeout, const Duration(seconds: 30));
+          expect(timeout, const Duration(seconds: 10));
           return socket;
         },
       );
