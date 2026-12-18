@@ -12,7 +12,7 @@
 
 ## 安装
 
-- 从 Releases 页面下载 APK（目前还没有发布包）。
+- 从 [Releases](https://github.com/fox007xp/mux-pod-fred/releases) 页面下载 APK。
 - 安装包用本 fork 自己的密钥签名，和官方版签名不同，安装前要先卸载官方版。
 - 小米手机后台保活：给 MuxPod 开"自启动"、省电策略设"无限制"、在最近任务里给它上锁。
 
