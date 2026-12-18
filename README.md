@@ -1,292 +1,51 @@
-<p align="center">
-  <img src="docs/logo/logo.svg" alt="MuxPod" width="140" height="140">
-</p>
+# MuxPod（fred 的 fork）
 
-<h1 align="center">MuxPod</h1>
+在手机上通过 SSH 查看和控制服务器上 tmux 会话的 Android 客户端。
 
-<p align="center">
-  <b>Your tmux sessions, in your pocket.</b><br>
-  <sub>A mobile-first tmux client for Android — SSH in, navigate sessions, and stay productive on the go.</sub>
-</p>
+本仓库是 [moezakura/mux-pod](https://github.com/moezakura/mux-pod) 的 fork，在上游基础上加了简体中文、语音输入和更快的重连。上游的英文说明保留在 git 历史里（`git show 87a3d1c:README.md`），日文版见 [README.ja.md](README.ja.md)。
 
-<p align="center">
-  <a href="https://github.com/moezakura/mux-pod/releases"><img src="https://img.shields.io/github/v/release/moezakura/mux-pod?style=flat-square&color=00c0d1" alt="Release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/moezakura/mux-pod?style=flat-square" alt="License"></a>
-  <img src="https://img.shields.io/badge/platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Platform">
-  <img src="https://img.shields.io/badge/Flutter-3.24+-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter">
-</p>
+## 这个 fork 改了什么
 
-<p align="center">
-  <a href="README.ja.md">🇯🇵 日本語</a>
-</p>
+1. **简体中文界面**：`lib/l10n/app_zh.arb` 翻译了全部 761 条文案。在"设置 → 显示 → 语言"里可选"简体中文"；选"跟随系统"且手机系统语言是中文时自动显示中文。
+2. **终端输入框语音输入**：点终端底部的 Cmd 按钮，输入框右下角有麦克风图标。点一下说话，识别结果追加到已输入的文字后面，说完自动停止；识别期间手动改过输入框，识别结果不会覆盖；对话框关闭即停止监听。设备不支持或没给麦克风权限时，会提示改用输入法的麦克风。
+3. **重连更快**：网络有任何变化（VPN 上下线、Wi-Fi 切移动网络）时，正在重连就立即重试；切回前台且已断开时立即重连；退避上限从 60 秒降到 30 秒，拨号超时从 30 秒降到 10 秒。断线后自动重连不限次数。
 
----
+## 安装
 
-<div align="center">
-  <video src="https://github.com/user-attachments/assets/c7405e41-41ed-43ac-afb0-35091a357117" width="280" autoplay loop muted playsinline></video>
-</div>
+- 从 Releases 页面下载 APK（目前还没有发布包）。
+- 安装包用本 fork 自己的密钥签名，和官方版签名不同，安装前要先卸载官方版。
+- 小米手机后台保活：给 MuxPod 开"自启动"、省电策略设"无限制"、在最近任务里给它上锁。
 
----
+## 用法
 
-## Why MuxPod?
+1. 在"服务器"页点加号，填主机、端口、用户名，认证方式选密码或私钥，保存。
+2. 点开服务器卡片，能看到这台机器上所有 tmux 会话，点哪个进哪个。手机上看到的是会话的当前画面，和电脑上挂的是同一个。
+3. 语音：进终端后点底部 Cmd 按钮，再点输入框右下角的麦克风。
+4. 看历史输出：点终端右上角的齿轮，切到"选择模式"再拖动；"滚动发送模式"是把滚轮发给程序本身；也可以按 PgUp / PgDn。
 
-Ever needed to check on a long-running process, restart a service, or peek at logs while away from your desk?
+## 从源码构建
 
-**MuxPod turns your Android phone into a tmux remote control.**
-
-- 🚀 **Zero server setup** — Works with any server running `sshd`. No agents, no daemons, nothing to install.
-- 📱 **Built for mobile** — Not a terminal crammed into a phone. A thoughtful UI designed for touch.
-- 🔐 **Secure by default** — SSH keys stored in Android Keystore. Your credentials never leave the device.
-
----
-
-## App Structure
-
-MuxPod uses a 5-tab navigation with Dashboard at the center for quick session access.
-
-| Dashboard | Servers | Alerts | Keys | Settings |
-|:---------:|:-------:|:------:|:----:|:--------:|
-| <img src="docs/screens/dashboard.png" width="160"> | <img src="docs/screens/servers.png" width="160"> | <img src="docs/screens/alerts.png" width="160"> | <img src="docs/screens/keys.png" width="160"> | <img src="docs/screens/settings.png" width="160"> |
-
-### 🏠 Dashboard
-
-Your home screen. Recent sessions sorted by last access time with relative timestamps ("Just now", "5 min ago"). **One tap to reconnect** — instantly returns to your last window and pane.
-
-### 📡 Servers
-
-Manage SSH connections. **Tap to expand** a server card and see active tmux sessions with attach/detach status. Create new sessions or jump into existing ones.
-
-### 🔔 Alerts
-
-Monitor tmux window flags across all connections in real-time.
-
-| Flag | Color | Meaning |
-|------|-------|---------|
-| Bell | 🔴 Red | Window triggered a bell |
-| Activity | 🟠 Orange | Content changed in window |
-| Silence | ⚫ Gray | No activity for a while |
-
-**Tap any alert** to jump directly to that window and pane. The alert is automatically cleared.
-
-### 🔑 Keys
-
-Generate **Ed25519** (recommended) or **RSA** (2048/3072/4096-bit) keys on-device. Import existing keys. All stored securely with optional passphrase protection. **One-tap copy** public key to clipboard.
-
-### ⚙️ Settings
-
-Settings are organized into four purpose-based categories:
-
-- **Display** — appearance, terminal rendering, and screen controls
-- **Behavior** — key overlay, input, scroll send, and pane navigation
-- **Connection & Transfer** — SSH connections and image transfer
-- **About** — app information and licenses
-
-**Search settings** (top of the screen) filters every item across all categories in both English and Japanese, so you can jump straight to a setting by name.
-
-The layout is responsive: on phones a category opens as a full-screen detail, while on wider screens (tablets / landscape) the category list and detail sit side-by-side in a two-pane master-detail view.
-
----
-
-## Terminal Experience
-
-The terminal screen is where MuxPod shines — purpose-built for mobile tmux interaction.
-
-### 🗂️ Breadcrumb Navigation
-
-Tap **Session → Window → Pane** in the header to switch contexts instantly. The pane selector shows a **visual layout** of your split panes with accurate proportions.
-
-| Terminal | Pane Selector |
-|:--------:|:-------------:|
-| <img src="docs/screens/terminal.png" width="200"> | <img src="docs/screens/terminal_panes.png" width="200"> |
-
-### 👆 Touch Gestures
-
-| Gesture | Action |
-|---------|--------|
-| **Hold + Swipe** | Send arrow keys (↑↓←→) — perfect for editors like vim/nano |
-| **Pinch** | Zoom in/out (50%–500%) |
-| **Tap pane indicator** | Quick pane switcher with visual layout |
-
-### ⌨️ Special Keys Bar
-
-Dedicated buttons for terminal essentials:
-
-```
-[ESC] [TAB] [CTRL] [ALT] [SHIFT] [ENTER] [S-RET] [/] [-]
-[←] [↑] [↓] [→]  [⚡ DirectInput]  [Input...]
-```
-
-- **Modifier keys toggle** — Tap CTRL, then type 'c' for Ctrl-C
-- **S-RET** — Shift+Enter for Claude Code confirmation
-- **DirectInput mode** — Real-time keystroke streaming with live indicator
-
-### 📋 Terminal Modes
-
-Choose from three exclusive modes in the terminal options menu:
-
-- **Normal** — Key input and live view (default).
-- **Scroll Send** — Drag to send scroll (wheel / PgUp / PgDn) to the app running in the pane. Local scrolling and text selection are disabled.
-- **Select** — Browse history and select text. Terminal updates are buffered while you select, so content won't jump. Selected text copies to system clipboard.
-
-### ⚡ Connection Resilience
-
-- **Auto-reconnect** — Up to 5 retries with exponential backoff
-- **Input queuing** — Type while disconnected; commands send automatically on reconnect
-- **Latency indicator** — Real-time ping display (green < 100ms, red > 500ms)
-- **Adaptive polling** — 50ms–500ms based on activity for battery optimization
-
-### Deep Linking
-
-Open MuxPod directly to a specific server, session, window, or pane from external apps using the `muxpod://` URL scheme.
-
-**URL format:**
-
-```
-muxpod://connect?server=<id>&session=<name>&window=<name>&pane=<index>
-```
-
-| Parameter | Required | Description |
-|-----------|----------|-------------|
-| `server` | Yes | Matches the connection's **Deep Link ID** first, then falls back to **connection name** (case-insensitive) |
-| `session` | No | tmux session name to attach to. If omitted, uses the first available session |
-| `window` | No | tmux window name to switch to |
-| `pane` | No | Pane index within the window (0-based) |
-
-**Setup:**
-
-1. Open a connection in **Servers** > **Edit**
-2. Set a **Deep Link ID** (e.g., `macbook-pro`) — this is a stable identifier you use in URLs
-3. Use the same ID in your external scripts/notifications
-
-**Example — Claude Code finish notification with deep link:**
-
-```
-muxpod://connect?server=macbook-pro&session=dev&window=claude&pane=0
-```
-
-This will: find the server by ID `macbook-pro` → SSH connect → attach to session `dev` → switch to window `claude` → focus pane `0`.
-
-Works on both **Android** (intent filter) and **iOS** (URL type). Supports cold start (app not running) and hot links (app in background).
-
-**Use with [claude-telegram-notify](https://github.com/launch52-ai/claude-telegram-notify)** to get Telegram notifications when Claude Code finishes or needs input, with tappable deep links that open MuxPod directly to the right terminal.
-
----
-
-## Jump Host (SSH Bastion)
-
-MuxPod can reach servers that are only accessible through an SSH jump host (bastion). Turn on **Connect via jump host** in the connection form and define up to **5 hops** in chain order — each hop has its own host, port, username, and authentication method (password or SSH key).
-
-- **Forward target (optional)** — defaults to the target host above; set it to reach a different host:port through the chain.
-- **Credentials** — jump passwords are stored only in the device's secure storage (never in the connection JSON). Test the connection with a password that is not saved yet.
-- **Test connection** — the Test Connection button validates the **entire jump chain**, so a failing hop fails the test.
-- **Protocol** — standard SSH only (direct-tcpip forwarding). `ProxyCommand` strings and SOCKS proxies are not supported. The server must allow TCP forwarding (`AllowTcpForwarding`).
-
-### SSH Keepalive
-
-MuxPod keeps connections alive with periodic probes. The probe timeout can be customized at two levels:
-
-1. **Per connection** — set **Probe timeout (seconds)** in the connection form (5–300, empty = unset).
-2. **Global** — Settings → Connection → SSH → **SSH keepalive probe timeout** (Auto / 5 / 10 / 15 / 20 / 30 / 60 s).
-
-Priority: **per connection > global > auto**. When unset, the auto formula applies: **10 s for direct connections, 10 s + 5 s per hop via jump hosts**. The default behavior of existing direct connections is unchanged.
-
-### Known Limitations
-
-- **Downgrade**: connections saved with jump host or per-connection keepalive settings lose those settings when opened with an older app version (the JSON fields are ignored by older releases).
-- Sorting/reordering hops (drag & drop) and per-hop host key override are not available yet.
-
----
-
-## Quick Start
-
-### Install
-
-Download the latest APK from [**Releases**](https://github.com/moezakura/mux-pod/releases).
-
-### Or build from source
+用 Flutter 3.44.9，这是上游 CI 固定的版本；3.50.3 下未改动的测试就会失败。
 
 ```bash
-git clone https://github.com/moezakura/mux-pod.git
-cd mux-pod
 flutter pub get
-flutter build apk --release
+flutter build apk --release --dart-define=UPDATE_REPO=fox007xp/mux-pod-fred
 ```
 
-### Connect
+`UPDATE_REPO` 让 App 内更新只检查本仓库的 Releases。release 构建需要 `android/key.properties` 和对应的 keystore，这两个文件都在 `.gitignore` 里。
 
-1. **Add a server** — Tap + on Servers tab, enter host/port/username
-2. **Authenticate** — Choose password or SSH key (generate in Keys tab)
-3. **Navigate** — Expand server → select session → tap window → choose pane
-4. **Interact** — Use touch gestures, special keys bar, or DirectInput mode
+## 验证情况
 
----
+- `flutter analyze` 无问题。
+- `flutter test`：2625 个通过。3 个失败是上游遗留的复现用例（依赖 `/tmp/bugfix-repro-key`），未改动的上游代码同样失败。
+- 在 Android 16 模拟器上端到端验证过中文界面、SSH 会话列表、麦克风按钮、权限弹窗和进入监听状态；之后的修复由单元测试和 widget 测试覆盖。
 
-## Requirements
+## 已知限制
 
-| Component | Requirement |
-|-----------|-------------|
-| **Device** | Android 8.0+ (API 26) |
-| **Server** | Any SSH server (OpenSSH, Dropbear, etc.) |
-| **tmux** | Any version (tested with 2.9+) |
+- 语音识别用的是手机系统的语音识别服务，国行手机可能没有，这时用输入法的麦克风。
+- 识别语言跟随手机系统语言，没有做应用内选择。
+- 真机上的识别效果和重连耗时没有充分验证。
 
----
+## 许可证
 
-## Tech Stack
-
-| | |
-|---|---|
-| **Framework** | Flutter 3.24+ / Dart 3.x |
-| **SSH** | [dartssh2](https://pub.dev/packages/dartssh2) |
-| **Terminal** | [xterm](https://pub.dev/packages/xterm) |
-| **State** | [flutter_riverpod](https://pub.dev/packages/flutter_riverpod) |
-| **Security** | [flutter_secure_storage](https://pub.dev/packages/flutter_secure_storage) |
-
-<details>
-<summary>Full dependency list</summary>
-
-- `cryptography`, `pointycastle` — Key generation
-- `flutter_local_notifications` — Alert system
-- `flutter_foreground_task` — Background connection
-- `wakelock_plus` — Keep screen on
-- `shared_preferences` — Settings storage
-
-</details>
-
----
-
-## Development
-
-```bash
-# Run in debug mode
-flutter run
-
-# Static analysis
-flutter analyze
-
-# Run tests
-flutter test
-```
-
-See [docs/](docs/) for architecture details and coding conventions.
-
----
-
-## Contributing
-
-Contributions welcome! Feel free to:
-
-- 🐛 Report bugs
-- 💡 Suggest features
-- 🔧 Submit PRs
-
----
-
-## License
-
-[Apache License 2.0](LICENSE) © 2025 mox
-
----
-
-<p align="center">
-  <sub>Built with ☕ and Flutter</sub>
-</p>
+Apache License 2.0，和上游一致，见 [LICENSE](LICENSE)。
