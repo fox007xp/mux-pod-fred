@@ -133,6 +133,29 @@ void main() {
       expect(enIndex.items.length, 45);
       expect(enIndex.other, isNotNull); // ja 側も並置
     });
+
+    test('zh 選択時は current=zh / other=en になり、zh ラベルで検索できる', () async {
+      await setLanguage('zh');
+      final zhIndex = container.read(settingsSearchIndexProvider);
+      expect(zhIndex.current.settingsLanguage, '语言');
+      expect(zhIndex.other.settingsLanguage, 'Language');
+
+      await setQuery('字体');
+      expect(hitIds(), contains('fontSize'));
+      expect(hitIds(), contains('fontFamily'));
+    });
+
+    test('system + 端末ロケール fr: current=en / other=ja（ja ラベル検索を維持）', () {
+      final locales = settingsSearchLocales('system', 'fr');
+      expect(locales.current.settingsLanguage, 'Language');
+      expect(locales.other.settingsLanguage, '言語');
+    });
+
+    test('system + 端末ロケール zh: current=zh / other=en', () {
+      final locales = settingsSearchLocales('system', 'zh');
+      expect(locales.current.settingsLanguage, '语言');
+      expect(locales.other.settingsLanguage, 'Language');
+    });
   });
 
   group('文言マッチ（大小文字・title/desc/カテゴリ/値ラベル）', () {
