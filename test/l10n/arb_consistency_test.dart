@@ -66,8 +66,11 @@ void main() {
     }
   });
 
-  test('zh: languageSystem and languageSystemDescription are not identical', () {
-    final zh = load('zh');
-    expect(zh['languageSystem'], isNot(zh['languageSystemDescription']));
-  });
+  test(
+    'zh: languageSystem and languageSystemDescription are not identical',
+    () {
+      final zh = load('zh');
+      expect(zh['languageSystem'], isNot(zh['languageSystemDescription']));
+    },
+  );
 }

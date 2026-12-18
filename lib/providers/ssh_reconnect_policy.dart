@@ -70,7 +70,9 @@ class SshReconnectPolicy {
     Stream<void>? anyChange,
   }) {
     _networkStatusSubscription = stream.listen(_onNetworkStatusChanged);
-    _networkChangeSubscription = anyChange?.listen((_) => _onAnyNetworkChange());
+    _networkChangeSubscription = anyChange?.listen(
+      (_) => _onAnyNetworkChange(),
+    );
   }
 
   /// 任何网络变化（Wi-Fi↔移动、VPN 断开/重连等）的处理。
@@ -98,7 +100,11 @@ class SshReconnectPolicy {
     }
     cancelTimer();
     _updateState(
-      (s) => s.copyWith(isReconnecting: true, isPaused: false, reconnectAttempt: 0),
+      (s) => s.copyWith(
+        isReconnecting: true,
+        isPaused: false,
+        reconnectAttempt: 0,
+      ),
     );
     _reconnectAction();
   }

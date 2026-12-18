@@ -34,7 +34,8 @@ class NetworkMonitor {
   }) : _checkConnectivity =
            checkConnectivity ?? Connectivity().checkConnectivity,
        _onConnectivityChanged =
-           onConnectivityChanged ?? (() => Connectivity().onConnectivityChanged);
+           onConnectivityChanged ??
+           (() => Connectivity().onConnectivityChanged);
 
   final Future<List<ConnectivityResult>> Function() _checkConnectivity;
   final Stream<List<ConnectivityResult>> Function() _onConnectivityChanged;

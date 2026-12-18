@@ -9,10 +9,7 @@ void main() {
       final plist = File(path).readAsStringSync();
 
       expect(plist, contains('<key>NSMicrophoneUsageDescription</key>'));
-      expect(
-        plist,
-        contains('<key>NSSpeechRecognitionUsageDescription</key>'),
-      );
+      expect(plist, contains('<key>NSSpeechRecognitionUsageDescription</key>'));
     });
   }
 }

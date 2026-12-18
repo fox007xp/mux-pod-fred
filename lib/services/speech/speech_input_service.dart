@@ -53,7 +53,8 @@ class PlatformSpeechInputService implements SpeechInputService {
     _onError = onError;
     try {
       await _speech.listen(
-        onResult: (result) => onResult(result.recognizedWords, result.finalResult),
+        onResult: (result) =>
+            onResult(result.recognizedWords, result.finalResult),
         listenOptions: SpeechListenOptions(localeId: localeId),
       );
     } catch (_) {

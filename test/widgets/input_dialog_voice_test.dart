@@ -132,9 +132,7 @@ void main() {
     expect(find.text(l10n.termVoiceUnavailable), findsOneWidget);
   });
 
-  testWidgets('识别期间手动改过输入框后，识别结果不覆盖手改内容并让位', (
-    tester,
-  ) async {
+  testWidgets('识别期间手动改过输入框后，识别结果不覆盖手改内容并让位', (tester) async {
     final speech = FakeSpeechInputService();
     await tester.pumpWidget(_buildWidget(initialValue: 'ls', speech: speech));
     await tester.pump();

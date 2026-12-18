@@ -29,9 +29,7 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.platform, null);
   });
 
-  testWidgets('言語ピッカーに 简体中文 があり、選ぶと language=zh になる', (
-    tester,
-  ) async {
+  testWidgets('言語ピッカーに 简体中文 があり、選ぶと language=zh になる', (tester) async {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
