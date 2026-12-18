@@ -19,7 +19,7 @@ void main() {
 
     test('SshConnectOptions defaults', () {
       final options = SshConnectOptions(password: 'pw');
-      expect(options.timeout, 30);
+      expect(options.timeout, 10);
       expect(options.multiplexer, isNull);
       expect(options.multiplexer?.executablePath, isNull);
       expect(options.privateKey, isNull);

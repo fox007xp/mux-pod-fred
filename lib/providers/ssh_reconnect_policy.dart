@@ -17,9 +17,9 @@ class SshReconnectPolicy {
   // 無制限リトライモード（0 = 無制限）
   static const int _maxReconnectAttempts = 0; // 無制限
 
-  // 指数バックオフ（最大60秒）
+  // 指数バックオフ（最大30秒）
   static const int _baseDelayMs = 1000;
-  static const int _maxDelayMs = 60000;
+  static const int _maxDelayMs = 30000;
   static const double _backoffMultiplier = 1.5;
 
   final Future<bool> Function() _reconnectAction;
@@ -29,6 +29,7 @@ class SshReconnectPolicy {
 
   // ネットワーク状態監視用
   StreamSubscription<NetworkStatus>? _networkStatusSubscription;
+  StreamSubscription<void>? _networkChangeSubscription;
 
   // 再接続タイマー
   Timer? _reconnectTimer;
@@ -64,8 +65,42 @@ class SshReconnectPolicy {
           _getState().reconnectAttempt < _maxReconnectAttempts);
 
   /// ネットワーク状態の監視を開始
-  void startNetworkMonitoring(Stream<NetworkStatus> stream) {
+  void startNetworkMonitoring(
+    Stream<NetworkStatus> stream, {
+    Stream<void>? anyChange,
+  }) {
     _networkStatusSubscription = stream.listen(_onNetworkStatusChanged);
+    _networkChangeSubscription = anyChange?.listen((_) => _onAnyNetworkChange());
+  }
+
+  /// 任何网络变化（Wi-Fi↔移动、VPN 断开/重连等）的处理。
+  ///
+  /// 这类变化不会改变在线状态，但路径可能已恢复：重连中则重置退避并立即重试。
+  void _onAnyNetworkChange() {
+    final s = _getState();
+    if (!_enabled || !s.isReconnecting || !s.isNetworkAvailable) return;
+    _updateState((s) => s.copyWith(isPaused: false, reconnectAttempt: 0));
+    cancelTimer();
+    _reconnectAction();
+  }
+
+  /// 应用回到前台时调用：已断开或正在等退避则立即重连。
+  ///
+  /// 正在建立连接（初始/手动连接）时不介入。
+  void onAppResumed() {
+    final s = _getState();
+    if (!_enabled ||
+        !_hasLastConnection() ||
+        s.isConnected ||
+        s.isConnecting ||
+        !s.isNetworkAvailable) {
+      return;
+    }
+    cancelTimer();
+    _updateState(
+      (s) => s.copyWith(isReconnecting: true, isPaused: false, reconnectAttempt: 0),
+    );
+    _reconnectAction();
   }
 
   /// ネットワーク状態変化のハンドラ
@@ -208,5 +243,6 @@ class SshReconnectPolicy {
   void stop() {
     cancelTimer();
     _networkStatusSubscription?.cancel();
+    _networkChangeSubscription?.cancel();
   }
 }

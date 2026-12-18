@@ -56,7 +56,10 @@ class SshNotifier extends Notifier<SshState> {
   SshState build() {
     // ネットワーク状態を監視
     final monitor = ref.read(networkMonitorProvider);
-    _reconnectPolicy.startNetworkMonitoring(monitor.statusStream);
+    _reconnectPolicy.startNetworkMonitoring(
+      monitor.statusStream,
+      anyChange: monitor.rawChanges.map<void>((_) {}),
+    );
 
     // クリーンアップを登録
     ref.onDispose(() {
@@ -115,7 +118,12 @@ class SshNotifier extends Notifier<SshState> {
 
   Future<void> verifyOrReconnect() async {
     // A lifecycle resume must not tear down an initial/manual connection.
-    if (state.isConnecting || state.isReconnecting) return;
+    if (state.isConnecting) return;
+    if (state.isReconnecting) {
+      // 重连等待中回到前台：不等退避，立即重试。
+      _reconnectPolicy.onAppResumed();
+      return;
+    }
     final current = client;
     if (current != null && await current.verifyConnection()) return;
     if (!ref.mounted ||

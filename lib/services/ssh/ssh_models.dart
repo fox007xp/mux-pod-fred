@@ -53,7 +53,7 @@ class SshConnectOptions {
     this.privateKey,
     this.passphrase,
     this.multiplexer,
-    this.timeout = 30,
+    this.timeout = 10,
     this.acceptNewHostKeys = true,
     this.proxy,
     this.keepAliveTimeoutSeconds,
