@@ -11,6 +11,6 @@ make build-apk      # flutter build apk --release --dart-define=GIT_REF=...
 
 ## Notes
 
-- `make build-apk` in this checkout fails at the packaging step because `android/app/upload-keystore.jks` is not present. Compilation itself succeeds; this is a signing/keystore environment issue, not a code issue.
+- `make build-apk` signs the release APK with `android/key.properties` and `android/app/upload-keystore.jks` (both gitignored). If either is missing, the build fails at the packaging step while compilation succeeds — a signing/keystore environment issue, not a code issue. Both files are present in this checkout as of 2026-12-18.
 - `analysis_options.yaml` should not globally ignore `deprecated_member_use_from_same_package`. Deprecated alias tests use `// ignore_for_file: deprecated_member_use_from_same_package` instead.
 - Connection settings are stored in `multiplexer` (backend + executablePath) form. Legacy `tmuxPath` is migrated on startup via `ConnectionMigration`.
