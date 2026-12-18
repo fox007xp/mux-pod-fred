@@ -60,18 +60,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await _persistence.save(SettingsPersistence.fontFamilyKey, value);
   }
 
-  /// 生体認証を設定
-  Future<void> setRequireBiometricAuth(bool value) async {
-    state = state.copyWith(requireBiometricAuth: value);
-    await _persistence.save(SettingsPersistence.biometricKey, value);
-  }
-
-  /// 通知を設定
-  Future<void> setEnableNotifications(bool value) async {
-    state = state.copyWith(enableNotifications: value);
-    await _persistence.save(SettingsPersistence.notificationsKey, value);
-  }
-
   /// 画面常時オンを設定
   Future<void> setKeepScreenOn(bool value) async {
     state = state.copyWith(keepScreenOn: value);

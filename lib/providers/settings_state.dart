@@ -35,8 +35,6 @@ class AppSettings {
   final bool darkMode;
   final double fontSize;
   final String fontFamily;
-  final bool requireBiometricAuth;
-  final bool enableNotifications;
   final bool keepScreenOn;
   final BackgroundMode mobileBackgroundMode;
   final BackgroundMode wifiBackgroundMode;
@@ -152,8 +150,6 @@ class AppSettings {
     this.darkMode = true,
     this.fontSize = 14.0,
     this.fontFamily = 'JetBrains Mono',
-    this.requireBiometricAuth = false,
-    this.enableNotifications = true,
     this.keepScreenOn = true,
     this.mobileBackgroundMode = BackgroundMode.powerSaving,
     this.wifiBackgroundMode = BackgroundMode.balanced,
@@ -214,8 +210,6 @@ class AppSettings {
     bool? darkMode,
     double? fontSize,
     String? fontFamily,
-    bool? requireBiometricAuth,
-    bool? enableNotifications,
     bool? keepScreenOn,
     BackgroundMode? mobileBackgroundMode,
     BackgroundMode? wifiBackgroundMode,
@@ -267,8 +261,6 @@ class AppSettings {
       darkMode: darkMode ?? this.darkMode,
       fontSize: fontSize ?? this.fontSize,
       fontFamily: fontFamily ?? this.fontFamily,
-      requireBiometricAuth: requireBiometricAuth ?? this.requireBiometricAuth,
-      enableNotifications: enableNotifications ?? this.enableNotifications,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
       mobileBackgroundMode: mobileBackgroundMode ?? this.mobileBackgroundMode,
       wifiBackgroundMode: wifiBackgroundMode ?? this.wifiBackgroundMode,

@@ -63,8 +63,6 @@
 			</array>
 		</dict>
 	</array>
-	<key>NSFaceIDUsageDescription</key>
-	<string>SSH接続情報への安全なアクセスのためにFace IDを使用します</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>画像をリモートサーバーに転送するためにフォトライブラリを使用します</string>
 	<key>NSCameraUsageDescription</key>

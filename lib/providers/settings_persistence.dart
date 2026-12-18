@@ -17,8 +17,6 @@ class SettingsPersistence {
   static const String darkModeKey = 'settings_dark_mode';
   static const String fontSizeKey = 'settings_font_size';
   static const String fontFamilyKey = 'settings_font_family';
-  static const String biometricKey = 'settings_biometric_auth';
-  static const String notificationsKey = 'settings_notifications';
   static const String keepScreenOnKey = 'settings_keep_screen_on';
   static const String screenOrientationKey = 'settings_screen_orientation';
   static const String refreshRateKey = 'settings_refresh_rate';
@@ -98,8 +96,6 @@ class SettingsPersistence {
       darkMode: prefs.getBool(darkModeKey) ?? true,
       fontSize: prefs.getDouble(fontSizeKey) ?? 14.0,
       fontFamily: prefs.getString(fontFamilyKey) ?? 'JetBrains Mono',
-      requireBiometricAuth: prefs.getBool(biometricKey) ?? false,
-      enableNotifications: prefs.getBool(notificationsKey) ?? true,
       keepScreenOn: prefs.getBool(keepScreenOnKey) ?? true,
       screenOrientation: prefs.getString(screenOrientationKey) ?? 'auto',
       refreshRate: prefs.getString(refreshRateKey) ?? 'auto',

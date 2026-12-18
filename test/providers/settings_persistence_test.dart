@@ -17,8 +17,6 @@ void main() {
       expect(SettingsPersistence.darkModeKey, 'settings_dark_mode');
       expect(SettingsPersistence.fontSizeKey, 'settings_font_size');
       expect(SettingsPersistence.fontFamilyKey, 'settings_font_family');
-      expect(SettingsPersistence.biometricKey, 'settings_biometric_auth');
-      expect(SettingsPersistence.notificationsKey, 'settings_notifications');
       expect(SettingsPersistence.keepScreenOnKey, 'settings_keep_screen_on');
       expect(
         SettingsPersistence.screenOrientationKey,
