@@ -75,7 +75,7 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 100));
 
-        await enterMode(tester, 'Select Mode');
+        await enterMode(tester, 'Select / Copy Text');
         expect(mode(tester), TerminalMode.select);
         // AnsiTextView が select モードの内容（herdr pane read の結果）で
         // 再描画され _lastBodyLineTexts が計算されるのを待つ。
@@ -165,7 +165,7 @@ void main() {
 
         await pumpVirtual(const Duration(milliseconds: 100));
 
-        await enterMode(tester, 'Select Mode');
+        await enterMode(tester, 'Select / Copy Text');
         expect(mode(tester), TerminalMode.select);
         // select モード突入自体の自動往復（loadHistoryForScroll）を
         // 完了させてから基準値を取る。
@@ -245,7 +245,7 @@ void main() {
 
         await pumpVirtual(const Duration(milliseconds: 100));
 
-        await enterMode(tester, 'Select Mode');
+        await enterMode(tester, 'Select / Copy Text');
         expect(mode(tester), TerminalMode.select);
         // select モード突入自体の自動往復（loadHistoryForScroll）を
         // 完了させてから基準値を取る。
@@ -330,7 +330,7 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 100));
 
-        await enterMode(tester, 'Select Mode');
+        await enterMode(tester, 'Select / Copy Text');
         expect(mode(tester), TerminalMode.select);
         await tester.pump(const Duration(milliseconds: 500));
         final callsAfterEntry = runner.calls;

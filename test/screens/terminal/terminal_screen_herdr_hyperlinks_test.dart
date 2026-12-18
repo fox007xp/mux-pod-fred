@@ -172,7 +172,7 @@ void main() {
         expect(applied, isNotNull);
         expect(applied!.links.single.url, 'https://example.com/select-a');
 
-        await enterMode(tester, 'Select Mode');
+        await enterMode(tester, 'Select / Copy Text');
         expect(mode(tester), TerminalMode.select);
         expect(
           state.hasBufferedUpdateForTesting(),

@@ -14,6 +14,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 // 公開 API の再 export（シムから 1 経路のみ・他設計で再定義禁止）。
@@ -25,6 +26,7 @@ export 'input_dialog_content.dart' show buildInputDialogContentForTesting;
 
 import 'herdr/herdr_types.dart' show HerdrSyncTargetPolicy;
 
+import '../../l10n/l10n_ext.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/ssh_provider.dart';
 import '../../providers/tmux_provider.dart';
@@ -53,6 +55,7 @@ import 'terminal_screen_access_impl.dart' show TerminalScreenAccessImpl;
 import 'terminal_menu.dart' show TerminalMenu;
 import 'terminal_root_bindings.dart' show TerminalScreenAdapter;
 import 'terminal_view_shell.dart' show TerminalViewShell;
+import 'widgets/ansi_terminal_model.dart' show TerminalMode;
 import 'widgets/ansi_text_view.dart' show AnsiTextViewState;
 
 /// ターミナル画面（公開 API・コンストラクタは HEAD と同一）。
@@ -129,6 +132,10 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   final _scrollToBottomKey = GlobalKey<ScrollToBottomButtonState>();
   final _terminalScrollController = ScrollController();
   bool _isDisposed = false;
+
+  /// 长按滑动提示的"已显示"标记（本次运行内）与持久化键（跨启动）。
+  static const String _copyHintShownKey = 'terminal_long_press_hint_shown';
+  bool _copyHintShown = false;
 
   /// #125 切断UX（通信エラーパネル・再接続詳細パネル）の状態所有者。
   late final TerminalReconnectPanel _reconnectUi = TerminalReconnectPanel(
@@ -264,6 +271,19 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
     _adapter.disposeP9Detach();
     _terminalScrollController.dispose();
     super.dispose();
+  }
+
+  /// 首次长按滑动发方向键时提示一次：复制文字要去菜单里的"选择/复制文字"。
+  Future<void> _maybeShowCopyHint() async {
+    if (_copyHintShown) return;
+    _copyHintShown = true;
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_copyHintShownKey) ?? false) return;
+    await prefs.setBool(_copyHintShownKey, true);
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.l10n.termLongPressCopyHint)));
   }
 
   // ===================== テストフック forwarding =====================
@@ -444,7 +464,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   Widget build(BuildContext context) {
     final input = _adapter.input;
     final runtime = _adapter.runtime;
-    return TerminalViewShell(
+    final shell = TerminalViewShell(
       viewNotifier: runtime.viewNotifier,
       herdrDisplayNotifier: _adapter.herdr.displayNotifier,
       herdrPaneIndicatorNotifier: _adapter.herdr.indicatorNotifier,
@@ -478,7 +498,10 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
       onSpecialKeyPressed: input.sendSpecialKeyWithOverlay,
       onZoomChanged: (scale) => setState(() => input.setZoomScale(scale)),
       onTerminalTap: () => _adapter.ports.showScrollToBottomButton(),
-      onArrowSwipe: input.onArrowSwipe,
+      onArrowSwipe: (direction) {
+        _maybeShowCopyHint();
+        input.onArrowSwipe?.call(direction);
+      },
       onScrollSendTicks: input.onScrollSendTicks,
       onTwoFingerSwipe: input.onTwoFingerSwipe,
       navigableDirections: input.navigableDirections,
@@ -564,6 +587,14 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
       onImagePickRequested: () => _adapter.transfer.handleImageTransfer(),
       onCustomButtonEdit: (button) => input.editCustomButton(button, context),
       onManageCustomKeys: () => input.openCustomKeysScreen(context),
+    );
+    // 选择/滚动发送模式下，返回键先退回普通模式，不离开终端。
+    return PopScope(
+      canPop: input.mode == TerminalMode.normal,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) input.exitToNormalMode();
+      },
+      child: shell,
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../l10n/l10n_ext.dart';
 import '../theme/design_colors.dart';
 
 /// バーの固定サイズ・ツールボタン群（36pxアイコン風のナビ/矢印/数字・
@@ -313,10 +314,29 @@ class DirectInputToggleButton extends StatelessWidget {
           ),
         ),
         child: Center(
-          child: Icon(
-            isEnabled ? Icons.flash_on : Icons.flash_off,
-            size: 18,
-            color: isEnabled ? DesignColors.success : Colors.white70,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isEnabled ? Icons.flash_on : Icons.flash_off,
+                size: 14,
+                color: isEnabled ? DesignColors.success : Colors.white70,
+              ),
+              const SizedBox(height: 1),
+              // 图标下加一行文字，入口不再只有闪电图标。
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  context.l10n.keyBarDirectInput,
+                  maxLines: 1,
+                  style: GoogleFonts.jetBrainsMono(
+                    fontSize: 8,
+                    fontWeight: FontWeight.w700,
+                    color: isEnabled ? DesignColors.success : Colors.white70,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

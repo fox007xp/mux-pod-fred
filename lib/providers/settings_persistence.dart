@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/settings_migration.dart';
@@ -68,6 +69,11 @@ class SettingsPersistence {
   // SSH キープアライブ全体設定（未設定 = 自動）。
   static const String keepAliveTimeoutKey = 'settings_keep_alive_timeout';
 
+  /// 直接输入的默认值：Android 上默认开，其他平台默认关。
+  /// 只在用户从未保存过该设置时生效。
+  static bool get defaultDirectInputEnabled =>
+      defaultTargetPlatform == TargetPlatform.android;
+
   /// SharedPreferences から全設定を読み込み [AppSettings] を構築する。
   ///
   /// マイグレーション（[SettingsMigrationRunner]）を読み込み前に実行する
@@ -95,13 +101,14 @@ class SettingsPersistence {
       requireBiometricAuth: prefs.getBool(biometricKey) ?? false,
       enableNotifications: prefs.getBool(notificationsKey) ?? true,
       keepScreenOn: prefs.getBool(keepScreenOnKey) ?? true,
-      screenOrientation: prefs.getString(screenOrientationKey) ?? 'portrait',
+      screenOrientation: prefs.getString(screenOrientationKey) ?? 'auto',
       refreshRate: prefs.getString(refreshRateKey) ?? 'auto',
       scrollbackLines: prefs.getInt(scrollbackKey) ?? 10000,
       minFontSize: prefs.getDouble(minFontSizeKey) ?? 8.0,
       zoomFactor: prefs.getDouble(zoomFactorKey) ?? 1.0,
       adjustMode: prefs.getString(adjustModeKey) ?? 'autoFit',
-      directInputEnabled: prefs.getBool(directInputEnabledKey) ?? false,
+      directInputEnabled:
+          prefs.getBool(directInputEnabledKey) ?? defaultDirectInputEnabled,
       cjkMode: prefs.getBool(cjkModeKey) ?? false,
       keepKeyboardOnEnter: prefs.getBool(keepKeyboardOnEnterKey) ?? false,
       showTerminalCursor: prefs.getBool(showTerminalCursorKey) ?? true,

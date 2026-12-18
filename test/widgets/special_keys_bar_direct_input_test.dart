@@ -4,6 +4,14 @@ import 'helpers/special_keys_bar_harness.dart';
 
 void main() {
   group('SpecialKeysBar direct input field', () {
+    testWidgets('direct input toggle shows a text label', (tester) async {
+      await tester.pumpWidget(customHarness(directInput: false));
+      await tester.pump();
+
+      // 默认英文环境下，闪电按钮带 "Direct" 文字，不再只有图标。
+      expect(find.text('Direct'), findsOneWidget);
+    });
+
     testWidgets('typed text stays visible and is sent exactly once', (
       tester,
     ) async {

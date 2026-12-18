@@ -834,8 +834,9 @@
   "termNormalModeSubtitle": "Key input & live view",
   "termScrollSendMode": "Scroll Send Mode",
   "termScrollSendModeSubtitle": "Drag to send scroll to the app",
-  "termSelectMode": "Select Mode",
+  "termSelectMode": "Select / Copy Text",
   "termSelectModeSubtitle": "Browse history & select text",
+  "termLongPressCopyHint": "Long-press and swipe sends arrow keys. To copy text, use the menu → Select / Copy Text",
   "termTapReturnNormal": "Tap to return to normal mode",
   "termTapEnableSelection": "Tap to enable text selection",
   "termResetZoom": "Reset Zoom",
@@ -1206,6 +1207,7 @@
   "muxResizePane": "Resize Pane",
   "muxClosePane": "Close Pane",
   "keyBarTypeHere": "Type here...",
+  "keyBarDirectInput": "Direct",
   "termPaneLabel": "Pane {index}",
   "@termPaneLabel": {
     "placeholders": {

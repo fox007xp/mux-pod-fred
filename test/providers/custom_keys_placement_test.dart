@@ -52,7 +52,9 @@ void main() {
   );
 
   test('placeToken moves a standard token to row0 head', () async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      CustomKeysNotifier.interruptMigrationKey: true,
+    });
     final container = ProviderContainer();
     addTearDown(container.dispose);
     container.read(customKeysProvider);
@@ -180,7 +182,9 @@ void main() {
   });
 
   test('placeToken state survives provider recreation', () async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      CustomKeysNotifier.interruptMigrationKey: true,
+    });
     final container = ProviderContainer();
     addTearDown(container.dispose);
     container.read(customKeysProvider);

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/providers/settings_persistence.dart';
 import 'package:flutter_muxpod/providers/settings_state.dart';
@@ -184,6 +185,46 @@ void main() {
       final settings = await persistence.load();
 
       expect(settings.uploadConflictPolicy, TransferConflictPolicy.prompt);
+    });
+
+    test('直接输入：Android 未保存时默认开', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      final settings = await SettingsPersistence().load();
+
+      expect(settings.directInputEnabled, isTrue);
+    });
+
+    test('直接输入：iOS 未保存时默认关', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      final settings = await SettingsPersistence().load();
+
+      expect(settings.directInputEnabled, isFalse);
+    });
+
+    test('直接输入：已保存的值优先于平台默认', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      SharedPreferences.setMockInitialValues({
+        SettingsPersistence.directInputEnabledKey: false,
+      });
+
+      final settings = await SettingsPersistence().load();
+
+      expect(settings.directInputEnabled, isFalse);
+    });
+
+    test('屏幕方向：未保存时默认跟随设备', () async {
+      final settings = await SettingsPersistence().load();
+
+      expect(settings.screenOrientation, 'auto');
+    });
+
+    test('屏幕方向：AppSettings 构造默认值跟随设备', () {
+      expect(const AppSettings().screenOrientation, 'auto');
     });
   });
 

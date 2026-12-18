@@ -71,6 +71,7 @@ void main() {
       CustomKeysNotifier.legacyRow0Key: jsonEncode(<String>[]),
       CustomKeysNotifier.legacyRow1Key: jsonEncode(['esc', 'tab']),
       CustomKeysNotifier.legacyRow2Key: jsonEncode(CustomKeyRows.standardRow2),
+      CustomKeysNotifier.interruptMigrationKey: true,
     });
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -93,6 +94,7 @@ void main() {
   test('corrupt rows value falls back to the default layout', () async {
     SharedPreferences.setMockInitialValues({
       CustomKeysNotifier.rowsKey: 'not json at all',
+      CustomKeysNotifier.interruptMigrationKey: true,
     });
     final container = ProviderContainer();
     addTearDown(container.dispose);

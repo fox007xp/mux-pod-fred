@@ -31,7 +31,9 @@ void main() {
     testWidgets('custom chip drags from row 0 to row 2 trailing slot', (
       tester,
     ) async {
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({
+        CustomKeysNotifier.interruptMigrationKey: true,
+      });
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await pumpScreen(tester, container);
@@ -52,7 +54,9 @@ void main() {
       expect(s.rows[2].length, 10);
     });
     testWidgets('within-row drag to a later slot reorders', (tester) async {
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({
+        CustomKeysNotifier.interruptMigrationKey: true,
+      });
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await pumpScreen(tester, container);
@@ -235,7 +239,9 @@ void main() {
     testWidgets('the row header + creates the button in that row', (
       tester,
     ) async {
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({
+        CustomKeysNotifier.interruptMigrationKey: true,
+      });
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await pumpScreen(tester, container);
@@ -260,7 +266,9 @@ void main() {
     testWidgets('+ Add button still lands at the head of the top row', (
       tester,
     ) async {
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({
+        CustomKeysNotifier.interruptMigrationKey: true,
+      });
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await pumpScreen(tester, container);

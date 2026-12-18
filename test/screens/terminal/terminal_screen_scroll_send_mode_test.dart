@@ -22,7 +22,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Normal Mode'), findsOneWidget);
         expect(find.text('Scroll Send Mode'), findsOneWidget);
-        expect(find.text('Select Mode'), findsOneWidget);
+        expect(find.text('Select / Copy Text'), findsOneWidget);
         expect(find.byType(Switch), findsNothing, reason: '2 値 Switch は廃止（D9）');
 
         // Scroll Send 選択 → 選択中は check アイコンのみ。
@@ -34,16 +34,16 @@ void main() {
         await tester.pumpAndSettle();
         expectSelectedMode(tester, 'Scroll Send Mode', true);
         expectSelectedMode(tester, 'Normal Mode', false);
-        expectSelectedMode(tester, 'Select Mode', false);
+        expectSelectedMode(tester, 'Select / Copy Text', false);
         await tester.tapAt(const Offset(20, 100)); // シートを閉じる
         await tester.pumpAndSettle();
 
         // Select 選択 → Scroll Send の選択は解除される（排他性）。
-        await enterMode(tester, 'Select Mode');
+        await enterMode(tester, 'Select / Copy Text');
         expect(mode(tester), TerminalMode.select);
         await tester.tap(find.byIcon(Icons.settings));
         await tester.pumpAndSettle();
-        expectSelectedMode(tester, 'Select Mode', true);
+        expectSelectedMode(tester, 'Select / Copy Text', true);
         expectSelectedMode(tester, 'Scroll Send Mode', false);
         await tester.tapAt(const Offset(20, 100));
         await tester.pumpAndSettle();
@@ -65,7 +65,7 @@ void main() {
       // select でバッファを発生させた後に scrollSend へ入っても、
       // 原子性 setState（mode=scrollSend & source=none）+ バッファクリア（H5）
       // が成立する。
-      await enterMode(tester, 'Select Mode');
+      await enterMode(tester, 'Select / Copy Text');
       await enterMode(tester, 'Scroll Send Mode');
 
       final dynamic state = stateOf(tester);

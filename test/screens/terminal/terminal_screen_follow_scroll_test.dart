@@ -130,7 +130,7 @@ Future<void> _enterSelectMode(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.settings));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
-  await tester.tap(find.text('Select Mode'));
+  await tester.tap(find.text('Select / Copy Text'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
 }

@@ -158,7 +158,7 @@ class AppSettings {
     this.mobileBackgroundMode = BackgroundMode.powerSaving,
     this.wifiBackgroundMode = BackgroundMode.balanced,
     this.unknownBackgroundMode = BackgroundMode.powerSaving,
-    this.screenOrientation = 'portrait',
+    this.screenOrientation = 'auto',
     this.refreshRate = 'auto',
     this.scrollbackLines = 10000,
     this.minFontSize = 8.0,

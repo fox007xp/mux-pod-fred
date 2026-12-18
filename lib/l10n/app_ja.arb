@@ -833,8 +833,9 @@
   "termNormalModeSubtitle": "キー入力とライブ表示",
   "termScrollSendMode": "スクロール送信モード",
   "termScrollSendModeSubtitle": "ドラッグでスクロールをアプリへ送信",
-  "termSelectMode": "選択モード",
+  "termSelectMode": "選択/コピー",
   "termSelectModeSubtitle": "履歴の閲覧とテキスト選択",
+  "termLongPressCopyHint": "長押しスワイプは矢印キーです。テキストのコピーはメニュー → 選択/コピー",
   "termNormalMode": "通常モード",
   "termTapReturnNormal": "タップで通常モードに戻る",
   "termTapEnableSelection": "タップでテキスト選択を有効にする",
@@ -1206,6 +1207,7 @@
   "muxResizePane": "ペインをリサイズ",
   "muxClosePane": "ペインを閉じる",
   "keyBarTypeHere": "ここに入力...",
+  "keyBarDirectInput": "直接入力",
   "termPaneLabel": "ペイン {index}",
   "@termPaneLabel": {
     "placeholders": {

@@ -30,6 +30,7 @@ void main() {
       ['ck:0001_dead'],
       CustomKeyRows.standardRow2,
     ]),
+    CustomKeysNotifier.interruptMigrationKey: true,
   };
 
   // 標準 row1 + 多数のカスタムボタンで行を溢れさせ、末尾への自動スクロールを

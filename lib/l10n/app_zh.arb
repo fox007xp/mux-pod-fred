@@ -834,8 +834,9 @@
   "termNormalModeSubtitle": "按键输入并实时查看",
   "termScrollSendMode": "滚动发送模式",
   "termScrollSendModeSubtitle": "拖动即向应用发送滚动",
-  "termSelectMode": "选择模式",
+  "termSelectMode": "选择/复制文字",
   "termSelectModeSubtitle": "浏览历史并选择文本",
+  "termLongPressCopyHint": "长按滑动是方向键。复制文字：右上角菜单 → 选择/复制文字",
   "termTapReturnNormal": "点击返回普通模式",
   "termTapEnableSelection": "点击启用文本选择",
   "termResetZoom": "重置缩放",
@@ -1206,6 +1207,7 @@
   "muxResizePane": "调整窗格大小",
   "muxClosePane": "关闭窗格",
   "keyBarTypeHere": "在此输入…",
+  "keyBarDirectInput": "直接输入",
   "termPaneLabel": "窗格 {index}",
   "@termPaneLabel": {
     "placeholders": {

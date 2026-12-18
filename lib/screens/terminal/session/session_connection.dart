@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../providers/active_session_provider.dart';
 import '../../../../providers/connection_provider.dart';
 import '../../../../providers/settings_provider.dart';
 import '../../../../providers/ssh_provider.dart';
@@ -153,6 +154,16 @@ class SessionConnectionFlow {
         await runtime.refreshSessionTree?.call();
         if (!env.host.isMounted || env.host.isDisposed) return;
       }
+
+      // 5.5. 首页"最近会话"同步：进终端时把该服务器的会话列表写回，首页不用手动刷新。
+      env.ref
+          .read(activeSessionsProvider.notifier)
+          .updateSessionsForConnection(
+            connectionId: connection.id,
+            connectionName: connection.name,
+            host: connection.host,
+            tmuxSessions: env.ref.read(tmuxProvider).sessions,
+          );
 
       // このセッションの履歴保持行数を設定する（ベストエフォート）
       try {

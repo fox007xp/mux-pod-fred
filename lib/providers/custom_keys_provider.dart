@@ -67,6 +67,12 @@ class CustomKeysNotifier extends Notifier<CustomKeysState> {
   /// opened the app keeps a bar with no way to erase.
   static const String bspaceMigrationKey = 'custom_keys_bspace_v1';
 
+  /// 默认 ^C 按钮的固定 ID（一次性补齐时用它判断是否已存在）。
+  static const String defaultInterruptButtonId = 'ck_default_ctrl_c';
+
+  /// 一次性：给旧布局补上默认 ^C 按钮。删除过 ^C 的用户不会被重新加回。
+  static const String interruptMigrationKey = 'custom_keys_ctrl_c_v1';
+
   @override
   CustomKeysState build() {
     _load();
@@ -76,16 +82,37 @@ class CustomKeysNotifier extends Notifier<CustomKeysState> {
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     if (!ref.mounted) return;
-    final buttons = _loadButtons(prefs);
     final rows = prefs.getString(rowsKey) != null
         ? _loadRows(prefs)
         : await _migrateLegacyRows(prefs);
     if (!ref.mounted) return;
+    final buttons = _ensureInterrupt(prefs, _loadButtons(prefs), rows);
     state = CustomKeysState(
       buttons: buttons,
       rows: _ensureBackspace(prefs, rows),
     );
     await _persist();
+  }
+
+  /// 新装默认带 ^C；旧布局只补一次，放在第一行末尾。
+  /// 没有行的布局不强行建行，按钮留在未使用（Unused）里。
+  List<CustomKeyButton> _ensureInterrupt(
+    SharedPreferences prefs,
+    List<CustomKeyButton> buttons,
+    List<List<String>> rows,
+  ) {
+    if (prefs.getBool(interruptMigrationKey) ?? false) return buttons;
+    prefs.setBool(interruptMigrationKey, true);
+    if (buttons.any((b) => b.id == defaultInterruptButtonId)) return buttons;
+    const button = CustomKeyButton(
+      id: defaultInterruptButtonId,
+      label: '^C',
+      steps: [CustomKeyStep(type: CustomKeyStepType.key, value: 'C-c')],
+    );
+    if (rows.isNotEmpty) {
+      rows.first.add('ck:${button.id.substring(3)}');
+    }
+    return [...buttons, button];
   }
 
   /// Adds 'bspace' next to 'dash' once, for layouts saved before it existed.

@@ -52,8 +52,17 @@ void main() {
           '-S -100000': '${List.generate(160, (i) => 'deep-$i').join('\n')}\n',
           'capture-pane': _pollSnapshot('live', 300),
         };
-        await tester.pump(const Duration(milliseconds: 100));
-        await tester.pump();
+        // 適応型ポーリング間隔に依存せず、300 行の内容が反映されるまで待つ。
+        for (var i = 0; i < 30; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          if (tester
+                  .state<ScrollableState>(_verticalTerminalScrollable())
+                  .position
+                  .maxScrollExtent >
+              0) {
+            break;
+          }
+        }
 
         final scrollable = _verticalTerminalScrollable();
         tester.state<ScrollableState>(scrollable).position.jumpTo(0);
@@ -102,7 +111,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Switch from Normal Mode to Select Mode.
-      await tester.tap(find.text('Select Mode'));
+      await tester.tap(find.text('Select / Copy Text'));
       await tester.pumpAndSettle();
 
       expect(
@@ -124,13 +133,13 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.settings));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Select Mode'));
+      await tester.tap(find.text('Select / Copy Text'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byIcon(Icons.settings));
       await tester.pumpAndSettle();
-      // 3 ListTile UI: 'Select Mode' が選択モードとして表示される。
-      expect(find.text('Select Mode'), findsOneWidget);
+      // 3 ListTile UI: 'Select / Copy Text' が選択モードとして表示される。
+      expect(find.text('Select / Copy Text'), findsOneWidget);
       // select から normal へ戻す（copy-mode cancel を検証）。
       await tester.tap(find.text('Normal Mode'));
       await tester.pumpAndSettle();
@@ -163,7 +172,7 @@ void main() {
 
         await tester.tap(find.byIcon(Icons.settings));
         await tester.pumpAndSettle();
-        expect(find.text('Select Mode'), findsOneWidget);
+        expect(find.text('Select / Copy Text'), findsOneWidget);
         await tester.tapAt(const Offset(20, 100));
         await tester.pumpAndSettle();
 
@@ -202,7 +211,7 @@ void main() {
         await tester.tap(find.byIcon(Icons.settings));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Select Mode'));
+        await tester.tap(find.text('Select / Copy Text'));
         await tester.pumpAndSettle();
 
         expect(

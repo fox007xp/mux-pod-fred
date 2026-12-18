@@ -47,7 +47,9 @@ void main() {
   });
 
   test('removeRow drops the row and its tokens become unused', () async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      CustomKeysNotifier.interruptMigrationKey: true,
+    });
     final container = ProviderContainer();
     addTearDown(container.dispose);
     container.read(customKeysProvider);
@@ -69,7 +71,9 @@ void main() {
   });
 
   test('removeRow can empty the layout entirely', () async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      CustomKeysNotifier.interruptMigrationKey: true,
+    });
     final container = ProviderContainer();
     addTearDown(container.dispose);
     container.read(customKeysProvider);
