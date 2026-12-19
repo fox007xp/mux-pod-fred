@@ -126,6 +126,14 @@ class SshForegroundTaskService implements TransferNotificationService {
         NotificationPermission.granted;
   }
 
+  /// 通知权限是否已授予（只查询，不弹系统请求）。
+  Future<bool> hasNotificationPermission() async {
+    if (!Platform.isAndroid) return true;
+
+    return await FlutterForegroundTask.checkNotificationPermission() ==
+        NotificationPermission.granted;
+  }
+
   /// SSH接続時にForeground Serviceを開始
   ///
   /// [l10n] 通知タイトル/本文とチャンネル名/説明の解決に使用する

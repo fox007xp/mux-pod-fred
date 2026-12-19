@@ -133,6 +133,13 @@ void main() {
       );
       expect(SettingsPersistence.uploadChunkKbKey, 'settings_upload_chunk_kb');
     });
+
+    test('传图片前确认：键字符串沿用 settings_image_* 命名', () {
+      expect(
+        SettingsPersistence.imageSkipConfirmKey,
+        'settings_image_skip_confirm',
+      );
+    });
   });
 
   group('SettingsPersistence.load', () {
@@ -215,6 +222,12 @@ void main() {
       expect(settings.directInputEnabled, isFalse);
     });
 
+    test('传图片前确认：未保存时默认关闭（每次上传都弹确认框）', () async {
+      final settings = await SettingsPersistence().load();
+
+      expect(settings.imageSkipConfirm, isFalse);
+    });
+
     test('屏幕方向：未保存时默认跟随设备', () async {
       final settings = await SettingsPersistence().load();
 
@@ -223,6 +236,16 @@ void main() {
 
     test('屏幕方向：AppSettings 构造默认值跟随设备', () {
       expect(const AppSettings().screenOrientation, 'auto');
+    });
+
+    test('回车后保持键盘：未保存时默认开', () async {
+      final settings = await SettingsPersistence().load();
+
+      expect(settings.keepKeyboardOnEnter, isTrue);
+    });
+
+    test('回车后保持键盘：AppSettings 构造默认值开', () {
+      expect(const AppSettings().keepKeyboardOnEnter, isTrue);
     });
   });
 
@@ -270,6 +293,15 @@ void main() {
       final settings = await persistence.load();
 
       expect(settings.language, 'en');
+    });
+
+    test('传图片前确认：保存后重新读取可恢复', () async {
+      final persistence = SettingsPersistence();
+
+      await persistence.save(SettingsPersistence.imageSkipConfirmKey, true);
+      final settings = await persistence.load();
+
+      expect(settings.imageSkipConfirm, isTrue);
     });
 
     test('他キーへの保存は既存の保存値を上書きしない', () async {

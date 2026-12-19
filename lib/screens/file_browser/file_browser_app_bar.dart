@@ -9,7 +9,7 @@ import '../../providers/file_transfer_provider.dart';
 
 /// file_browser 画面内部の AppBar（通常 + 複数選択モード）。
 ///
-/// 複数選択モード時は件数 + 一括ダウンロード + 解除を表示し、通常時は
+/// 複数選択モード時は件数 + 全選択 + 一括ダウンロード + 解除を表示し、通常時は
 /// アップロード / 隠しファイルトグル / ソートメニューを表示する。
 /// 転送中判定（アップロード無効化）とソート・隠しファイルの反映は
 /// provider を watch/read するため ConsumerWidget で実装する。
@@ -23,6 +23,8 @@ class FileBrowserAppBar extends ConsumerWidget {
     required this.selectedCount,
     required this.onUpload,
     required this.onBatchDownload,
+    required this.onSelectAll,
+    required this.allSelected,
     required this.onExitSelection,
   });
 
@@ -45,12 +47,18 @@ class FileBrowserAppBar extends ConsumerWidget {
   /// 一括ダウンロード開始。
   final VoidCallback onBatchDownload;
 
+  /// 全选（R44）。已全部选中时改为清空选中，是否全部选中由 [allSelected] 决定。
+  final VoidCallback onSelectAll;
+
+  /// 可选文件是否已全部选中（切换全选按钮的 tooltip）。
+  final bool allSelected;
+
   /// 複数選択モード終了。
   final VoidCallback onExitSelection;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 複数選択モード: 件数 + 一括DL（0 件で無効）+ 解除。通常 actions は非表示。
+    // 複数選択モード: 件数 + 全選択 + 一括DL（0 件で無効）+ 解除。通常 actions は非表示。
     if (selectMode) {
       return SliverAppBar(
         floating: true,
@@ -65,6 +73,14 @@ class FileBrowserAppBar extends ConsumerWidget {
           ),
         ),
         actions: [
+          // 全选（R44）：全部已选中时 tooltip 切换为“取消全选”。
+          IconButton(
+            icon: const Icon(Icons.select_all, size: 22),
+            tooltip: allSelected
+                ? context.l10n.fileDeselectAll
+                : context.l10n.fileSelectAll,
+            onPressed: onSelectAll,
+          ),
           IconButton(
             icon: const Icon(Icons.download, size: 22),
             tooltip: context.l10n.fileBatchDownload,

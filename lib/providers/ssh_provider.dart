@@ -4,6 +4,7 @@ import '../services/background/foreground_task_service.dart';
 import '../services/network/network_monitor.dart';
 import '../services/ssh/ssh_client.dart';
 import 'connection_provider.dart';
+import 'settings_provider.dart';
 import 'ssh_connection_orchestrator.dart';
 import 'ssh_reconnect_policy.dart';
 import 'ssh_state.dart';
@@ -40,6 +41,12 @@ class SshNotifier extends Notifier<SshState> {
               l10n: l10n,
             ),
         stopForeground: () => _foregroundService.stopService(),
+        // 审计项 15：前台服务没启动时，按当前网络的后台模式决定是否提示通知权限。
+        currentBackgroundMode: () => ref
+            .read(settingsProvider)
+            .backgroundModeFor(ref.read(networkMonitorProvider).kind),
+        hasNotificationPermission: () =>
+            _foregroundService.hasNotificationPermission(),
       );
 
   /// 再接続ポリシー（バックオフ・ネットワーク監視）
@@ -116,6 +123,10 @@ class SshNotifier extends Notifier<SshState> {
     _reconnectPolicy.setEnabled(enabled);
   }
 
+  /// 前台服务没在运行时补启动一次（已连接且通知权限已授予才会启动）。
+  Future<void> ensureForegroundService() =>
+      _orchestrator.ensureForegroundService();
+
   Future<void> verifyOrReconnect() async {
     // A lifecycle resume must not tear down an initial/manual connection.
     if (state.isConnecting) return;
@@ -124,6 +135,9 @@ class SshNotifier extends Notifier<SshState> {
       _reconnectPolicy.onAppResumed();
       return;
     }
+    // R48: 用户按提示去系统设置授予通知权限后回到前台，连接还在，但前台服务只在
+    // 全新连接时启动。这里补启动一次；未授权或未连接时什么都不做。
+    await ensureForegroundService();
     final current = client;
     if (current != null && await current.verifyConnection()) return;
     if (!ref.mounted ||

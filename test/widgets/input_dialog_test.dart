@@ -274,4 +274,21 @@ void main() {
       },
     );
   });
+
+  testWidgets(
+    'Hint covers both ways to send: Execute button and Ctrl/Cmd+Enter (T10)',
+    (tester) async {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      await tester.pumpWidget(
+        _buildWidget(onValueChanged: (_) {}, onSend: (_) async {}),
+      );
+      await tester.pump();
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      final hint = field.decoration!.hintText!;
+      expect(hint, l10n.termCommandHint);
+      expect(hint, contains(l10n.termExecute));
+      expect(hint, contains('Ctrl/Cmd+Enter'));
+    },
+  );
 }

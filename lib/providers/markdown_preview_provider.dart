@@ -94,9 +94,13 @@ class MarkdownPreviewNotifier extends Notifier<MarkdownPreviewState> {
   /// （[maxPreviewBytes] 上限）→ バイナリ検知（バイナリは decode しない）→
   /// テキストのみ `utf8.decode(allowMalformed: true)`。
   /// 失敗は throw せず state.error に反映する。
+  ///
+  /// [maxBytes] 是本次读取的大小上限，默认 [maxPreviewBytes]（20MB）。
+  /// 文本预览传入更小的上限，同一套读取路径对两个预览都适用。
   Future<void> load({
     required String connectionId,
     required FileEntry entry,
+    int maxBytes = maxPreviewBytes,
   }) async {
     final version = ++_readVersion;
     state = MarkdownPreviewState(path: entry.fullPath, isLoading: true);
@@ -104,7 +108,7 @@ class MarkdownPreviewNotifier extends Notifier<MarkdownPreviewState> {
     // 遷移前サイズチェック（ブラウザ一覧の報告値・目安・合意#1）。
     // 超過時は SFTP に触れない（H-3）。
     final entrySize = entry.size;
-    if (entrySize != null && entrySize > maxPreviewBytes) {
+    if (entrySize != null && entrySize > maxBytes) {
       state = MarkdownPreviewState(
         path: entry.fullPath,
         isTooLarge: true,
@@ -121,7 +125,7 @@ class MarkdownPreviewNotifier extends Notifier<MarkdownPreviewState> {
       final result = await SftpBrowserService.readFileAsBytes(
         sftp,
         entry.fullPath,
-        maxBytes: maxPreviewBytes,
+        maxBytes: maxBytes,
       );
 
       // 並走対策: 古いリクエストの結果は破棄
@@ -156,7 +160,7 @@ class MarkdownPreviewNotifier extends Notifier<MarkdownPreviewState> {
       if (version != _readVersion) return;
       state = MarkdownPreviewState(
         path: entry.fullPath,
-        error: lookupL10n().mdLoadFailed('$e'),
+        error: lookupL10n().mdLoadFailed(readableErrorText(e) ?? '$e'),
       );
     }
   }

@@ -60,6 +60,7 @@ class LegacyModifierRow extends StatelessWidget {
     required this.withManageButton,
     required this.modifiers,
     required this.onManage,
+    required this.onInterrupt,
     required this.hapticFeedback,
     required this.sendSpecialKey,
     required this.sendLiteralKey,
@@ -68,6 +69,7 @@ class LegacyModifierRow extends StatelessWidget {
   final bool withManageButton;
   final SpecialKeysModifierState modifiers;
   final VoidCallback? onManage;
+  final VoidCallback onInterrupt;
   final bool hapticFeedback;
   final void Function(String tmuxKey) sendSpecialKey;
   final void Function(String key) sendLiteralKey;
@@ -98,6 +100,11 @@ class LegacyModifierRow extends StatelessWidget {
             label: 'CTRL',
             isPressed: modifiers.ctrl,
             onPressed: modifiers.toggleCtrl,
+            hapticFeedback: hapticFeedback,
+          ),
+          SpecialKeyButton(
+            label: '^C',
+            onTap: onInterrupt,
             hapticFeedback: hapticFeedback,
           ),
           ModifierButton(

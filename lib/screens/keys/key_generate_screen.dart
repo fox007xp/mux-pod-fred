@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -168,9 +169,24 @@ class _KeyGenerateScreenState extends ConsumerState<KeyGenerateScreen> {
       await keysNotifier.add(meta);
 
       if (mounted) {
+        // 生成页马上关闭，之后的提示和"复制公钥"动作只能用这里取到的 messenger 和 l10n。
+        final l10n = context.l10n;
+        final messenger = ScaffoldMessenger.of(context);
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.keyMgmtGeneratedSuccess(name))),
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(l10n.keyMgmtGeneratedSuccess(name)),
+            action: SnackBarAction(
+              label: l10n.keyMgmtCopyPublicKey,
+              onPressed: () {
+                // 与 keys_screen.dart 的 _copyPublicKey 一致：复制后提示已复制。
+                Clipboard.setData(ClipboardData(text: keyPair.publicKeyString));
+                messenger.showSnackBar(
+                  SnackBar(content: Text(l10n.keyMgmtPublicKeyCopied)),
+                );
+              },
+            ),
+          ),
         );
       }
     } catch (e) {

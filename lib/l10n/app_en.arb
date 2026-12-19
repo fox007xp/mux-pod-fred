@@ -67,6 +67,9 @@
   "connSelectKey": "Select a key",
   "connNoKeysFoundAddInKeys": "No SSH keys found. Add keys in the Keys section.",
   "connDamagedKeyWarning": "The selected key is damaged (the private key cannot be read). Select another key or re-import the key.",
+  "connDiscardChangesTitle": "Discard changes?",
+  "connDiscardChanges": "Discard",
+  "connGoGenerateKey": "Generate a Key",
   "connTestSuccessHerdr": "Connection successful! Herdr is available.",
   "connTestSuccessTmux": "Connection successful! tmux is available.",
   "connTestSuccessWarning": "Connection successful! Warning: {warning}",
@@ -415,6 +418,7 @@
       }
     }
   },
+  "keyMgmtDeleteKeyInUse": "This key is used by the following servers:",
   "keyMgmtCancel": "Cancel",
   "keyMgmtDelete": "Delete",
   "keyMgmtDeleted": "Key \"{name}\" deleted",
@@ -588,6 +592,7 @@
   "notifRefreshAlerts": "Refresh alerts",
   "notifNoAlerts": "No alerts",
   "notifAllPanesQuiet": "All panes are quiet",
+  "notifEmptyHint": "Alerts come from tmux window bell, activity and silence flags. Activity alerts need monitor-activity enabled in tmux.",
   "notifDismiss": "Dismiss",
   "notifFlagBell": "Bell",
   "notifFlagActivity": "Activity",
@@ -642,7 +647,7 @@
   },
   "homeServers": "Servers",
   "homeKeys": "Keys",
-  "homeNotify": "Notify",
+  "homeNotify": "Alerts",
   "homeSettings": "Settings",
   "homeActiveSessions": "Active Sessions",
   "homeReloadSessions": "Reload sessions",
@@ -773,6 +778,7 @@
     }
   },
   "termMultilineNeedsConnection": "Multi-line send requires a live connection; please retry.",
+  "termInputSendFailed": "Send failed, please retry",
   "termWaitingForNetwork": "Waiting for network...",
   "termChars": "{count} chars",
   "@termChars": {
@@ -805,6 +811,7 @@
   },
   "termDisconnected": "Disconnected",
   "termReconnectNow": "Reconnect now",
+  "termEditServer": "Edit server",
   "termFileBrowser": "File Browser",
   "termResizeTerminal": "Resize Terminal",
   "termNewTab": "New Tab",
@@ -853,6 +860,8 @@
   "termSettingsSubtitle": "Font, theme, and other options",
   "termDisconnect": "Disconnect",
   "termCloseSshConnection": "Close SSH connection",
+  "termGestureGuide": "Gesture Guide",
+  "termGestureGuideBody": "Swipe with two fingers on the terminal: switch to the adjacent pane.\nLong-press the terminal and slide: send arrow keys.\nAfter scrolling up, long-press the scroll-to-bottom button at the bottom right: stay locked to the bottom and follow new output; tap it to unlock.\nLong-press a custom button: edit it.\nLong-press a pane in the pane list: close that pane (you will be asked to confirm first).",
   "termCloseWindowTitle": "Close Window?",
   "termCloseWindowLast": "This is the last window in the session. Closing it will end the session and disconnect from the server.",
   "termCloseWindowConfirm": "Are you sure you want to close window \"{windowName}\"?",
@@ -865,6 +874,16 @@
   },
   "termDisconnectTitle": "Disconnect?",
   "termDisconnectConfirm": "Are you sure you want to disconnect from the server?",
+  "termSessionMissingTitle": "Session not found",
+  "termSessionMissingBody": "Session {name} no longer exists on the server. Create a new session with the same name?",
+  "@termSessionMissingBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "termSessionMissingCreate": "Create",
   "termClosePaneHerdrLastBoth": "This is the last pane in the last tab. Closing it will also close the tab and the workspace.",
   "termClosePaneHerdrLast": "This is the last pane in this tab. Closing it will also close the tab.",
   "termCloseTabTitle": "Close Tab?",
@@ -898,12 +917,13 @@
   "termTapToSplit": "Tap to split",
   "termEnterCommand": "Enter Command",
   "termCtrlCmdEnterSend": "Ctrl/Cmd+Enter: Send",
-  "termCommandHint": "Type your command... (Ctrl/Cmd+Enter to send)",
+  "termCommandHint": "Enter a command… (tap Execute or press Ctrl/Cmd+Enter)",
   "termExecute": "Execute",
   "termVoiceInput": "Voice input",
   "termVoiceListening": "Listening…",
   "termVoiceUnavailable": "Speech recognition is not available (permission denied or unsupported device). Use the keyboard's microphone instead.",
   "termVoiceError": "Speech recognition error",
+  "termVoiceNoSpeech": "No speech detected. Tap the mic to try again.",
   "termFailedToLoad": "Failed to load",
   "termDisconnectedBanner": "Not connected — viewing only",
   "termGallery": "Gallery",
@@ -1028,6 +1048,7 @@
   "imgTransferAutoEnterSubtitle": "Send Enter after path injection",
   "imgTransferCancel": "Cancel",
   "imgTransferUpload": "Upload",
+  "imgTransferRemember": "Remember these settings and don't ask again",
   "settingsTitle": "Settings",
   "commonCancel": "Cancel",
   "commonSave": "Save",
@@ -1172,6 +1193,7 @@
   "settingsAutoEnterDescription": "Send Enter after path injection",
   "settingsBracketedPaste": "Bracketed Paste",
   "settingsBracketedPasteDescription": "Use bracketed paste protocol",
+  "settingsImageConfirm": "Ask before sending images",
   "settingsVersion": "Version",
   "settingsSourceCode": "Source Code",
   "settingsLicenses": "Licenses",
@@ -1273,6 +1295,7 @@
   },
   "notifChannelName": "SSH Connection",
   "notifChannelDescription": "Keeps SSH connection alive in background",
+  "notifPermissionDenied": "Notification permission isn't granted, so the connection will drop in the background. Allow notifications for MuxPod in system settings.",
   "sshHostRequired": "Host is required",
   "sshUsernameRequired": "Username is required",
   "sshInvalidPortNumber": "Invalid port number: {port}",
@@ -1284,6 +1307,7 @@
     }
   },
   "sshCredentialRequired": "Either password or privateKey must be provided",
+  "sshHostKeyChanged": "The server's host key has changed. After confirming the server is trusted, go to Settings → Connection & Transfer → Clear SSH Host Keys, then try again.",
   "sshNoValidKeyInPem": "No valid key found in PEM data",
   "sshInvalidPrivateKeyFormat": "Invalid private key format: {error}",
   "@sshInvalidPrivateKeyFormat": {
@@ -1589,6 +1613,43 @@
   "settingsGroupScrollSend": "Scroll Send",
   "settingsCustomButtons": "Custom Buttons",
   "settingsCustomButtonsDescription": "Add buttons and action sequences to the key bar",
+  "customKeysSectionButtons": "Buttons",
+  "customKeysAddButton": "+ Add button",
+  "customKeysDeleteButton": "Delete button",
+  "customKeysDeleteButtonConfirm": "Delete button?",
+  "customKeysDelete": "Delete",
+  "customKeysRowTitle": "Layout — Row {number}",
+  "@customKeysRowTitle": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "customKeysAddRow": "+ Add row",
+  "customKeysNewButtonInRow": "New button in this row",
+  "customKeysDeleteRow": "Delete row",
+  "customKeysSectionUnused": "Unused",
+  "customKeysUnusedHint": "Drag buttons here to hide them from the bar.",
+  "customKeysEmptyRow": "Empty — hidden in the bar",
+  "customKeysNoUnusedButtons": "No unused buttons",
+  "customKeysEditorTitle": "Button",
+  "customKeysLabel": "Label",
+  "customKeysSteps": "Steps",
+  "customKeysAddStep": "+ Add step",
+  "customKeysStepTypeText": "Text",
+  "customKeysStepTypeKey": "Key",
+  "customKeysStepTypePause": "Pause",
+  "customKeysHintText": "Text to type",
+  "customKeysHintKey": "tmux key (Enter, C-c, …)",
+  "customKeysHintPause": "Milliseconds",
+  "customKeysErrorLabelRequired": "Label is required",
+  "customKeysErrorNoSteps": "At least one step",
+  "customKeysErrorStepValueRequired": "Step value is required",
+  "customKeysErrorInvalidPause": "Invalid pause value",
+  "customKeysMoveUp": "Move up",
+  "customKeysMoveDown": "Move down",
+  "customKeysDeleteStep": "Delete step",
   "settingsClearHostKeys": "Clear SSH Host Keys",
   "settingsClearHostKeysDescription": "Reset saved server fingerprints",
   "settingsClearHostKeysDialogTitle": "Clear SSH host keys?",
@@ -1665,6 +1726,7 @@
   "mdTruncatedMessage": "This file is larger than the preview limit and has been truncated.",
   "mdEmpty": "This file is empty.",
   "mdSshLost": "SSH connection lost",
+  "textPreviewTitle": "Text preview",
   "fileDownload": "Download",
   "fileDownloadExporting": "Choosing destination…",
   "fileSelectedCount": "{count} selected",
@@ -1677,6 +1739,8 @@
   },
   "fileBatchDownload": "Batch download",
   "fileClearSelection": "Clear selection",
+  "fileSelectAll": "Select all",
+  "fileDeselectAll": "Deselect all",
   "fileDownloadCancelled": "Download cancelled",
   "fileDownloadError": "Download failed",
   "fileDownloadComplete": "Download complete",
@@ -1789,6 +1853,21 @@
   "settingsUploadConflictAutoRename": "Rename automatically",
   "settingsUploadConcurrency": "Parallel uploads",
   "settingsUploadChunkSize": "Upload chunk size (KB)",
+  "settingsNumberInvalid": "Please enter an integer",
+  "settingsNumberOutOfRange": "Allowed range is {min} to {max}. Saved as {clamped}.",
+  "@settingsNumberOutOfRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "clamped": {
+        "type": "int"
+      }
+    }
+  },
   "termNextReconnectLabel": "Next reconnect",
   "termAttemptsLabel": "Reconnect attempts",
   "termAutoRetryNote": "Will retry automatically until the connection is restored",
@@ -1826,7 +1905,7 @@
   "settingsPowerConnectionDescription": "Keep the connection active in the background. Uses more battery.",
   "settingsPowerBalancedDescription": "Keep the connection active for 1 minute after leaving the app, then save power.",
   "settingsPowerSavingDescription": "Stop connection maintenance in the background. Check and reconnect when you return.",
-  "settingsBackgroundPowerNote": "Screen updates stop in the background in every mode. Transfers keep running while the OS allows it. Connection priority cannot prevent all disconnections, especially on iOS. Unknown applies when the underlying network cannot be identified, for example with some VPNs.",
+  "settingsBackgroundPowerNote": "Screen updates stop in the background in every mode. Transfers keep running while the OS allows it. Connection priority cannot prevent all disconnections. On Xiaomi phones, also turn on \"Autostart\" for MuxPod, set its battery saver policy to \"No restrictions\", and lock MuxPod in the recent apps list. Unknown applies when the underlying network cannot be identified, for example with some VPNs.",
   "updaterTitle": "Software update",
   "updaterCheckNow": "Check for updates",
   "updaterChecking": "Checking for updates…",

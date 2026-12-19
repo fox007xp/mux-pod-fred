@@ -382,10 +382,13 @@ class SshClient implements BackendAdapter {
       await _cleanup();
       rethrow;
     } on SocketException catch (e) {
+      // 审计项 3：原因（如 Connection refused）在 osError 里，message 可能只是
+      // 笼统的一句话，优先取 osError 的原因。
+      final reason = e.osError?.message ?? e.message;
       _stateController.setState(SshConnectionState.error);
       _stateController.lastError =
-          _l10n?.connTestConnectionFailed(e.message) ??
-          'Connection failed: ${e.message}';
+          _l10n?.connTestConnectionFailed(reason) ??
+          'Connection failed: $reason';
       // inventory: SSH-LIFE-020
       await _cleanup();
       throw SshConnectionError(_stateController.lastError!, e);
@@ -397,10 +400,19 @@ class SshClient implements BackendAdapter {
       await _cleanup();
       throw SshAuthenticationError(_stateController.lastError!, e);
     } catch (e) {
+      // 审计项 3 之二：主机密钥与已保存的不一致时，connector 写入的已是完整的
+      // 本地化提示，原样抛出，不再套"连接失败："。
+      if (_connector.hostKeyChanged) {
+        _stateController.setState(SshConnectionState.error);
+        await _cleanup();
+        throw SshConnectionError(_stateController.lastError!, e);
+      }
+      // 审计项 3：去掉类名，避免它留在文案中间。
+      final reason = readableErrorText(e) ?? e.toString();
       _stateController.setState(SshConnectionState.error);
       _stateController.lastError =
-          _l10n?.connTestConnectionFailed(e.toString()) ??
-          'Connection failed: $e';
+          _l10n?.connTestConnectionFailed(reason) ??
+          'Connection failed: $reason';
       await _cleanup();
       throw SshConnectionError(_stateController.lastError!, e);
     }

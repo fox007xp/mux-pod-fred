@@ -8,10 +8,11 @@ abstract class SpeechInputService {
   /// 初始化语音识别。返回 `false` 表示权限被拒绝或设备不支持。
   Future<bool> initialize();
 
-  /// 开始监听。[onResult] 收到识别文本和是否为最终结果，[onError] 在识别出错时触发。
+  /// 开始监听。[onResult] 收到识别文本和是否为最终结果，[onError] 在识别出错时触发，
+  /// 参数是平台错误码（如 `error_no_match`、`error_speech_timeout`）。
   Future<void> listen({
     required void Function(String text, bool isFinal) onResult,
-    required void Function() onError,
+    required void Function(String errorCode) onError,
     String? localeId,
   });
 
@@ -23,7 +24,7 @@ abstract class SpeechInputService {
 class PlatformSpeechInputService implements SpeechInputService {
   final SpeechToText _speech = SpeechToText();
   bool _initialized = false;
-  void Function()? _onError;
+  void Function(String errorCode)? _onError;
 
   @override
   bool get isListening => _speech.isListening;
@@ -34,7 +35,7 @@ class PlatformSpeechInputService implements SpeechInputService {
     try {
       // 不走蓝牙耳机路径，避免额外申请蓝牙权限。
       _initialized = await _speech.initialize(
-        onError: (_) => _onError?.call(),
+        onError: (error) => _onError?.call(error.errorMsg),
         onStatus: (_) {},
         options: [SpeechToText.androidNoBluetooth],
       );
@@ -47,7 +48,7 @@ class PlatformSpeechInputService implements SpeechInputService {
   @override
   Future<void> listen({
     required void Function(String text, bool isFinal) onResult,
-    required void Function() onError,
+    required void Function(String errorCode) onError,
     String? localeId,
   }) async {
     _onError = onError;
@@ -58,7 +59,8 @@ class PlatformSpeechInputService implements SpeechInputService {
         listenOptions: SpeechListenOptions(localeId: localeId),
       );
     } catch (_) {
-      onError();
+      // 这里没有平台错误码。传空串：它不命中"没有听到语音"的错误码，按一般出错提示。
+      onError('');
     }
   }
 

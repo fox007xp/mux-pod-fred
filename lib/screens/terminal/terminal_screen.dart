@@ -579,6 +579,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
       commErrorPanelExpanded: _reconnectUi.expanded,
       onToggleCommErrorExpanded: _reconnectUi.toggleExpanded,
       onRetryCommError: _reconnectUi.retry,
+      onEditServerCommError: _reconnectUi.onEditServer,
       onCloseCommError: _reconnectUi.close,
       onClearQueue: input.clearInputQueue,
       onInputDialog: () => input.showInputDialog(context),

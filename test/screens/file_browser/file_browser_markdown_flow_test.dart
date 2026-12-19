@@ -60,7 +60,8 @@ _RecordingSftpClient _defaultSftp() {
         _dir('docs'),
         _file('readme.md', size: 2048),
         _file('notes.markdown', size: 1024),
-        _file('data.txt', size: 512),
+        // .txt 是 R45 文本预览的对象，这里的“对象外文件”用白名单外的 .bin。
+        _file('data.bin', size: 512),
         _file('big.md', size: maxPreviewBytes + 1),
       ],
     },
@@ -163,7 +164,7 @@ void main() {
     testWidgets('非 .md ファイルのタップは従来どおりメニュー表示（遷移しない）', (tester) async {
       await pumpScreen(tester, sftpClient: _defaultSftp());
 
-      await tester.tap(find.text('data.txt'));
+      await tester.tap(find.text('data.bin'));
       await tester.pumpAndSettle();
 
       // アクションメニュー（BottomSheet）が開く。プレビュー遷移はしない
@@ -175,7 +176,7 @@ void main() {
     testWidgets('非 .md ファイルのメニューに open は表示されない（ディレクトリ専用化）', (tester) async {
       await pumpScreen(tester, sftpClient: _defaultSftp());
 
-      await tester.tap(menuButtonFor('data.txt'));
+      await tester.tap(menuButtonFor('data.bin'));
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.folder_open), findsNothing); // open 非表示

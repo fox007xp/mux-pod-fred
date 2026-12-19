@@ -135,6 +135,9 @@ abstract interface class TerminalInputHost {
   /// `termMultilineNeedsConnection` SnackBar を表示する。
   void notifyMultilineNeedsConnection();
 
+  /// 显示 `termInputSendFailed` SnackBar（粘贴失败时提示用户重试）。
+  void notifyInputSendFailed();
+
   /// herdr `invalid_key` の防御的 SnackBar（T19・R9・HEAD 同等）。
   void notifyHerdrInvalidKey();
 }

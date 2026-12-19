@@ -124,6 +124,9 @@ class TerminalViewShell extends ConsumerWidget {
   final VoidCallback onRetryCommError;
   final VoidCallback onCloseCommError;
 
+  /// 通信错误面板的"编辑服务器"动作（仅认证失败时非 null）。
+  final VoidCallback? onEditServerCommError;
+
   // ---- 特殊キーバー ----
   final VoidCallback? onInputDialog;
   final VoidCallback onToggleDirectInput;
@@ -194,6 +197,7 @@ class TerminalViewShell extends ConsumerWidget {
     required this.onToggleCommErrorExpanded,
     required this.onRetryCommError,
     required this.onCloseCommError,
+    this.onEditServerCommError,
     required this.onClearQueue,
     this.onInputDialog,
     required this.onToggleDirectInput,
@@ -270,6 +274,7 @@ class TerminalViewShell extends ConsumerWidget {
                         expanded: commErrorPanelExpanded,
                         onToggleExpanded: onToggleCommErrorExpanded,
                         onRetry: onRetryCommError,
+                        onEditServer: onEditServerCommError,
                         onClose: onCloseCommError,
                       ),
                     ],
@@ -296,7 +301,7 @@ class TerminalViewShell extends ConsumerWidget {
               // 特殊キー入力バー（`_canSendSpecialKey` が false のときは
               // 未接続バナーを表示し mutation 導線を隠す）
               if (!canSendSpecialKey)
-                DisconnectedBanner(isDark: isDark)
+                DisconnectedBanner(isDark: isDark, backendKind: backendKind)
               else
                 TerminalSpecialKeysArea(
                   onKeyPressed: onKeyPressed,
@@ -324,6 +329,7 @@ class TerminalViewShell extends ConsumerWidget {
             countdown: reconnectCountdown,
             attempt: sshState.reconnectAttempt,
             arrowRight: reconnectArrowRight,
+            onRetryNow: onRetryNow,
           ),
         ],
       ),

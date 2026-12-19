@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/providers/custom_keys_provider.dart';
 import 'package:flutter_muxpod/screens/custom_keys/custom_keys_screen.dart';
 
 // P5: CustomKeysScreen テストの pump ヘルパー（main() なし）。
 
+/// [locale] 不传时用测试环境的默认语言（en）。
 Future<void> pumpScreen(
   WidgetTester tester,
-  ProviderContainer container,
-) async {
+  ProviderContainer container, {
+  Locale? locale,
+}) async {
   // Tall viewport so every strip (including the bottom shelf) is laid out
   // and hittable without scrolling.
   tester.view.physicalSize = const Size(1080, 1920);
@@ -19,7 +22,12 @@ Future<void> pumpScreen(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(home: CustomKeysScreen()),
+      child: MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const CustomKeysScreen(),
+      ),
     ),
   );
   // Flush the async SharedPreferences load.

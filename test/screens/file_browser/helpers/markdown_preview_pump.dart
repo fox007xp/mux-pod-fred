@@ -62,6 +62,9 @@ class FakeMarkdownPreviewNotifier extends MarkdownPreviewNotifier {
   final MarkdownPreviewState _initial;
   int loadCalls = 0;
 
+  /// 最后一次 load 传入的大小上限（未传时为默认的 [maxPreviewBytes]）。
+  int? lastMaxBytes;
+
   @override
   MarkdownPreviewState build() => _initial;
 
@@ -69,8 +72,10 @@ class FakeMarkdownPreviewNotifier extends MarkdownPreviewNotifier {
   Future<void> load({
     required String connectionId,
     required FileEntry entry,
+    int maxBytes = maxPreviewBytes,
   }) async {
     loadCalls++;
+    lastMaxBytes = maxBytes;
   }
 }
 

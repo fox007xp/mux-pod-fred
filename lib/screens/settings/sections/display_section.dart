@@ -30,6 +30,7 @@ class DisplaySection extends ConsumerWidget {
       children: [
         SettingsSectionHeader(title: l10n.settingsGroupAppearance),
         ListTile(
+          key: const ValueKey('theme'),
           leading: const Icon(Icons.dark_mode),
           title: Text(l10n.settingsTheme),
           subtitle: Text(settings.darkMode ? l10n.themeDark : l10n.themeLight),
@@ -44,6 +45,7 @@ class DisplaySection extends ConsumerWidget {
           },
         ),
         ListTile(
+          key: const ValueKey('language'),
           leading: const Icon(Icons.language),
           title: Text(l10n.settingsLanguage),
           subtitle: Text(_languageLabel(l10n, settings.language)),
@@ -52,6 +54,7 @@ class DisplaySection extends ConsumerWidget {
         const Divider(),
         SettingsSectionHeader(title: l10n.settingsGroupTerminal),
         SwitchListTile(
+          key: const ValueKey('showCursor'),
           secondary: const Icon(Icons.abc),
           title: Text(l10n.settingsShowCursor),
           subtitle: Text(l10n.settingsShowCursorDescription),
@@ -61,6 +64,7 @@ class DisplaySection extends ConsumerWidget {
           },
         ),
         SwitchListTile(
+          key: const ValueKey('openLinksDirectly'),
           secondary: const Icon(Icons.link),
           title: Text(l10n.settingsOpenLinksDirectly),
           subtitle: Text(l10n.settingsOpenLinksDirectlyDescription),
@@ -70,6 +74,7 @@ class DisplaySection extends ConsumerWidget {
           },
         ),
         SwitchListTile(
+          key: const ValueKey('experimentalHerdrCaretPosition'),
           secondary: const Icon(Icons.science),
           title: Text(l10n.settingsExperimentalHerdrCaretPositionTitle),
           subtitle: Text(
@@ -83,6 +88,7 @@ class DisplaySection extends ConsumerWidget {
           },
         ),
         SwitchListTile(
+          key: const ValueKey('experimentalHerdrHyperlinks'),
           secondary: const Icon(Icons.science),
           title: Text(l10n.settingsExperimentalHerdrHyperlinksTitle),
           subtitle: Text(l10n.settingsExperimentalHerdrHyperlinksDescription),
@@ -94,12 +100,14 @@ class DisplaySection extends ConsumerWidget {
           },
         ),
         ListTile(
+          key: const ValueKey('adjustMode'),
           leading: const Icon(Icons.tune),
           title: Text(l10n.settingsAdjustMode),
           subtitle: Text(_adjustModeLabel(l10n, settings.adjustMode)),
           onTap: () => showAdjustModePicker(context, ref, settings.adjustMode),
         ),
         ListTile(
+          key: const ValueKey('fontSize'),
           leading: const Icon(Icons.text_fields),
           title: Text(l10n.settingsFontSize),
           subtitle: Text(
@@ -122,6 +130,7 @@ class DisplaySection extends ConsumerWidget {
                 },
         ),
         ListTile(
+          key: const ValueKey('fontFamily'),
           leading: const Icon(Icons.font_download),
           title: Text(l10n.settingsFontFamily),
           subtitle: Text(settings.fontFamily),
@@ -137,6 +146,7 @@ class DisplaySection extends ConsumerWidget {
           },
         ),
         ListTile(
+          key: const ValueKey('minFontSize'),
           leading: const Icon(Icons.format_size),
           title: Text(l10n.settingsMinimumFontSize),
           subtitle: Text(
@@ -163,6 +173,7 @@ class DisplaySection extends ConsumerWidget {
         const Divider(),
         SettingsSectionHeader(title: l10n.settingsGroupScreen),
         SwitchListTile(
+          key: const ValueKey('keepScreenOn'),
           secondary: const Icon(Icons.brightness_high),
           title: Text(l10n.settingsKeepScreenOn),
           subtitle: Text(l10n.settingsKeepScreenOnDescription),
@@ -172,6 +183,7 @@ class DisplaySection extends ConsumerWidget {
           },
         ),
         ListTile(
+          key: const ValueKey('screenOrientation'),
           leading: const Icon(Icons.screen_rotation),
           title: Text(l10n.settingsScreenOrientation),
           subtitle: Text(_orientationLabel(l10n, settings.screenOrientation)),
@@ -179,6 +191,7 @@ class DisplaySection extends ConsumerWidget {
               showOrientationPicker(context, ref, settings.screenOrientation),
         ),
         ListTile(
+          key: const ValueKey('maxRefreshRate'),
           leading: const Icon(Icons.speed),
           title: Text(l10n.settingsMaxRefreshRate),
           subtitle: Text(_refreshRateLabel(l10n, settings.refreshRate)),

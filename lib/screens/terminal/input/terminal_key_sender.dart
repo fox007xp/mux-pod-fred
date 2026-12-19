@@ -16,6 +16,20 @@ import '../widgets/ansi_terminal_model.dart' show KeyInputEvent;
 import 'terminal_input_ports.dart'
     show TerminalInputCapabilities, TerminalInputHost, TerminalPaneSendPort;
 
+/// [TerminalKeySender.sendMultilineText] 的结果。
+enum MultilineSendResult {
+  /// 已发送或已入队。空文本没有内容可发送，不算失败，也归这一类。
+  sent,
+
+  /// 未连接时发送多行文本：已拒绝、没有入队（对应既有的
+  /// `termMultilineNeedsConnection` 提示）。
+  needsConnection,
+
+  /// 没发出去：不支持粘贴、没有目标 pane，或粘贴抛异常（对应
+  /// `termInputSendFailed` 提示）。
+  failed,
+}
+
 /// キー / 特殊キー / paste / 入力キュー / copy-mode コマンド の単一所有者
 /// （TERM-INPUT-001〜011・C2）。
 ///
@@ -276,15 +290,20 @@ class TerminalKeySender {
   }
 
   /// 複数行テキストを送信（tmux: load-buffer + paste-buffer / herdr: send-text）。
-  Future<void> sendMultilineText(String text) async {
-    if (text.isEmpty) return;
+  ///
+  /// 返回值见 [MultilineSendResult]。这里不显示失败提示：输入面板是 modal
+  /// 路由，会盖住页面级 SnackBar，提示由调用方在面板关闭后显示。
+  Future<MultilineSendResult> sendMultilineText(String text) async {
+    if (text.isEmpty) return MultilineSendResult.sent;
 
     // paste 不可時は送信しない。
-    if (!caps.canPaste) return;
+    if (!caps.canPaste) return MultilineSendResult.failed;
 
     final writer = send.paneWriter;
     final paneId = send.currentPaneId;
-    if (writer == null || paneId == null) return;
+    if (writer == null || paneId == null) {
+      return MultilineSendResult.failed;
+    }
 
     final payload = text;
 
@@ -293,20 +312,27 @@ class TerminalKeySender {
       // fixed by PR #51. Reject the operation and ask the user to retry once
       // connected rather than silently queuing via the legacy path.
       if (text.contains('\n') && host.isMounted) {
-        host.notifyMultilineNeedsConnection();
+        return MultilineSendResult.needsConnection;
       } else {
+        // 队列满了 enqueue 什么都不做。这时不能报 sent：调用方会据此关闭输入
+        // 面板并清掉草稿，命令就静默丢了。
+        final queuedBefore = _inputQueue.length;
         _inputQueue.enqueue(text);
+        if (_inputQueue.length == queuedBefore) {
+          return MultilineSendResult.failed;
+        }
         if (host.isMounted) host.markNeedsBuild();
+        return MultilineSendResult.sent;
       }
-      return;
     }
 
     try {
       await writer.pasteText(paneId, payload);
       send.boostPolling();
+      return MultilineSendResult.sent;
     } catch (e) {
       debugPrint('[Terminal] paste-buffer send failed: $e');
-      // TODO: surface a SnackBar after repeated failures.
+      return MultilineSendResult.failed;
     }
   }
 

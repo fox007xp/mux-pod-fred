@@ -8,6 +8,12 @@ import '../../theme/design_colors.dart';
 import '../../l10n/l10n_ext.dart';
 import '../../services/speech/speech_input_service.dart';
 
+/// speech_to_text 在"没有听到语音"时上报的平台错误码。
+const Set<String> _noSpeechErrorCodes = {
+  'error_no_match',
+  'error_speech_timeout',
+};
+
 /// 入力ダイアログのコンテンツ（Enter=改行、Ctrl/Cmd+Enter=送信）
 class InputDialogContent extends StatefulWidget {
   // inventory: LEGACY-0088
@@ -40,6 +46,10 @@ class InputDialogContentState extends State<InputDialogContent> {
   bool _isStartingVoice = false;
   String _voiceBase = '';
   String _lastVoiceText = '';
+
+  /// 面板内部的语音提示（不可用 / 出错）。面板是 modal 路由，会盖住页面级
+  /// SnackBar，所以提示必须显示在面板自己的子树里。
+  String? _voiceMessage;
 
   @override
   void initState() {
@@ -83,12 +93,17 @@ class InputDialogContentState extends State<InputDialogContent> {
     }
     if (!mounted) return;
     if (!available) {
-      _showMessage(context.l10n.termVoiceUnavailable);
+      final message = context.l10n.termVoiceUnavailable;
+      setState(() => _voiceMessage = message);
       return;
     }
     _voiceBase = _controller.text;
     _lastVoiceText = '';
-    setState(() => _isListening = true);
+    setState(() {
+      _isListening = true;
+      // 新一轮语音开始，上一轮的提示不再相关。
+      _voiceMessage = null;
+    });
     await _speech.listen(onResult: _onVoiceResult, onError: _onVoiceError);
   }
 
@@ -120,17 +135,16 @@ class InputDialogContentState extends State<InputDialogContent> {
     }
   }
 
-  /// 识别出错：停止监听并提示。
-  void _onVoiceError() {
+  /// 识别出错：停止监听，并在面板内按错误码提示。
+  ///
+  /// 没有听到语音时提示再点一次，其余错误按一般出错提示。
+  void _onVoiceError(String errorCode) {
     if (!mounted) return;
     _stopVoice();
-    _showMessage(context.l10n.termVoiceError);
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.maybeOf(
-      context,
-    )?.showSnackBar(SnackBar(content: Text(message)));
+    final message = _noSpeechErrorCodes.contains(errorCode)
+        ? context.l10n.termVoiceNoSpeech
+        : context.l10n.termVoiceError;
+    setState(() => _voiceMessage = message);
   }
 
   /// Returns true when an IME composition range is open.
@@ -302,6 +316,16 @@ class InputDialogContentState extends State<InputDialogContent> {
               ),
             ),
           ),
+          if (_voiceMessage != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _voiceMessage!,
+              style: GoogleFonts.spaceGrotesk(
+                fontSize: 12,
+                color: colorScheme.error,
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           Row(
             children: [

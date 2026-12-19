@@ -193,6 +193,15 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
     );
   }
 
+  /// ^C を送信する（修飾子とは合成せず、押下状態を解除する）。
+  void _sendInterrupt() {
+    if (widget.hapticFeedback) {
+      HapticFeedback.lightImpact();
+    }
+    _modifiers.clearAll();
+    widget.onSpecialKeyPressed('C-c');
+  }
+
   /// リテラルキーを送信（文字そのまま）。
   /// 修飾子付き単文字は tmux 形式（composer 委譲）、それ以外はリテラル送信。
   void _sendLiteralKey(String key) {
@@ -283,6 +292,7 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
         withManageButton: hostsPencil,
         modifiers: _modifiers,
         onManage: widget.onManageButtons,
+        onInterrupt: _sendInterrupt,
         hapticFeedback: widget.hapticFeedback,
         sendSpecialKey: _sendSpecialKey,
         sendLiteralKey: _sendLiteralKey,

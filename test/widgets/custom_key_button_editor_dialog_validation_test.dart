@@ -134,5 +134,36 @@ void main() {
       expect(completed, isFalse);
       expect(result, isNull);
     });
+
+    // 四条校验文案各对应一种非法状态：只点保存、不额外输入。
+    const cases = [
+      ('', [CustomKeyStep(type: CustomKeyStepType.text, value: 'a')], '请输入名称'),
+      ('My Button', <CustomKeyStep>[], '至少需要一个步骤'),
+      (
+        'My Button',
+        [CustomKeyStep(type: CustomKeyStepType.pause, value: 'abc')],
+        '停顿时间无效',
+      ),
+      (
+        'My Button',
+        [CustomKeyStep(type: CustomKeyStepType.text, value: '')],
+        '请输入步骤内容',
+      ),
+    ];
+    for (final (label, steps, message) in cases) {
+      testWidgets('zh locale shows "$message"', (tester) async {
+        await openDialog(
+          tester,
+          initialLabel: label,
+          initialSteps: steps,
+          onResult: (_) {},
+          locale: const Locale('zh'),
+        );
+        await tester.tap(find.text('保存'));
+        await tester.pumpAndSettle();
+
+        expect(find.text(message), findsOneWidget);
+      });
+    }
   });
 }

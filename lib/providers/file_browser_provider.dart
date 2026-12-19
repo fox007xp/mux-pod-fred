@@ -177,7 +177,11 @@ class FileBrowserNotifier extends Notifier<FileBrowserState> {
     } catch (e) {
       _log('loadDirectory ERROR: $e');
       if (version != _listVersion) return;
-      state = state.copyWith(isLoading: false, error: e.toString());
+      // 审计项 3：错误文本去掉异常类名前缀后再显示，取不到文本时回退到原文。
+      state = state.copyWith(
+        isLoading: false,
+        error: readableErrorText(e) ?? e.toString(),
+      );
     }
   }
 
@@ -237,7 +241,11 @@ class FileBrowserNotifier extends Notifier<FileBrowserState> {
       _log('delete operation OK');
     } catch (e) {
       _log('delete ERROR: $e');
-      state = state.copyWith(error: lookupL10n().fileDeleteFailureDetail('$e'));
+      state = state.copyWith(
+        error: lookupL10n().fileDeleteFailureDetail(
+          readableErrorText(e) ?? '$e',
+        ),
+      );
       return false;
     }
     await loadDirectory(state.currentPath);
@@ -263,7 +271,11 @@ class FileBrowserNotifier extends Notifier<FileBrowserState> {
       _log('rename operation OK');
     } catch (e) {
       _log('rename ERROR: $e');
-      state = state.copyWith(error: lookupL10n().fileRenameFailureDetail('$e'));
+      state = state.copyWith(
+        error: lookupL10n().fileRenameFailureDetail(
+          readableErrorText(e) ?? '$e',
+        ),
+      );
       return false;
     }
     await loadDirectory(state.currentPath);
@@ -289,7 +301,9 @@ class FileBrowserNotifier extends Notifier<FileBrowserState> {
     } catch (e) {
       _log('createDirectory ERROR: $e');
       state = state.copyWith(
-        error: lookupL10n().fileCreateFolderFailureDetail('$e'),
+        error: lookupL10n().fileCreateFolderFailureDetail(
+          readableErrorText(e) ?? '$e',
+        ),
       );
       return false;
     }
@@ -334,7 +348,7 @@ class FileBrowserNotifier extends Notifier<FileBrowserState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: lookupL10n().fileLoadHomeFailed('$e'),
+        error: lookupL10n().fileLoadHomeFailed(readableErrorText(e) ?? '$e'),
       );
     }
   }

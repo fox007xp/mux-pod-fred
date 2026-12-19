@@ -54,6 +54,7 @@ class SettingsPersistence {
   static const String imagePathFormatKey = 'settings_image_path_format';
   static const String imageAutoEnterKey = 'settings_image_auto_enter';
   static const String imageBracketedPasteKey = 'settings_image_bracketed_paste';
+  static const String imageSkipConfirmKey = 'settings_image_skip_confirm';
   static const String showKeyOverlayKey = 'settings_show_key_overlay';
   static const String keyOverlayModifierKey = 'settings_key_overlay_modifier';
   static const String keyOverlaySpecialKey = 'settings_key_overlay_special';
@@ -106,7 +107,7 @@ class SettingsPersistence {
       directInputEnabled:
           prefs.getBool(directInputEnabledKey) ?? defaultDirectInputEnabled,
       cjkMode: prefs.getBool(cjkModeKey) ?? false,
-      keepKeyboardOnEnter: prefs.getBool(keepKeyboardOnEnterKey) ?? false,
+      keepKeyboardOnEnter: prefs.getBool(keepKeyboardOnEnterKey) ?? true,
       showTerminalCursor: prefs.getBool(showTerminalCursorKey) ?? true,
       openLinksDirectly: prefs.getBool(openLinksDirectlyKey) ?? false,
       // inventory: SETTINGS-HERDR-CARET-006
@@ -140,6 +141,7 @@ class SettingsPersistence {
       imagePathFormat: prefs.getString(imagePathFormatKey) ?? '{path}',
       imageAutoEnter: prefs.getBool(imageAutoEnterKey) ?? false,
       imageBracketedPaste: prefs.getBool(imageBracketedPasteKey) ?? false,
+      imageSkipConfirm: prefs.getBool(imageSkipConfirmKey) ?? false,
       uploadConflictPolicy: TransferConflictPolicy.fromPersisted(
         prefs.getString(uploadConflictPolicyKey),
       ),

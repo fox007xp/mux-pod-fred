@@ -1,4 +1,5 @@
 // リスナー・ライフサイクル連携（session-lifecycle・移設元 L801-1034）。
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -61,6 +62,20 @@ class SessionLifecycle {
       // 真の接続回復時（isConnected）のみ抑止状態をリセットしてパネルを閉じる。
       if (next.isConnected) {
         env.host.onConnectionRestored();
+      }
+      // 审计项 15：前台服务因通知权限被拒而没启动时提示一次。orchestrator 在
+      // 一条连接里只置位一次这个标志，这里只响应它 false→true 的变化，所以
+      // 同一个状态变化不会弹第二次。
+      if (previous != null &&
+          !previous.isNotificationPermissionDenied &&
+          next.isNotificationPermissionDenied) {
+        ScaffoldMessenger.of(env.host.context).showSnackBar(
+          // 两句话还带着去系统设置的指引，默认的 4 秒读不完
+          SnackBar(
+            content: Text(env.host.context.l10n.notifPermissionDenied),
+            duration: const Duration(seconds: 8),
+          ),
+        );
       }
       // 再接続待機中のカウントダウン表示を同期する（非再接続時はパネルを閉じる）。
       env.host.syncReconnectCountdown(

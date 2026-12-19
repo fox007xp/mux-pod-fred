@@ -67,6 +67,15 @@ class SshConnector {
   List<({String host, int port, String type, String fingerprint})>?
   _pendingFingerprintMigrations;
 
+  /// 本次 [connect] 是否拒绝了与已保存值不一致的主机密钥（见 [hostKeyChanged]）。
+  bool _hostKeyChanged = false;
+
+  /// 本次 [connect] 是否拒绝了与已保存值不一致的主机密钥。
+  ///
+  /// dartssh2 在拒绝后抛出的是通用的 abort 异常，只能靠这个标记判断出是
+  /// 主机密钥不一致（直连目标和跳板机 hop 都会置位）。
+  bool get hostKeyChanged => _hostKeyChanged;
+
   /// 接続パラメータをバリデート（HEAD `SshClient._validateConnectionParams` 相当）。
   void validateConnectionParams(
     String host,
@@ -175,6 +184,7 @@ class SshConnector {
   }) async {
     // 前回接続の移行保留をリセット（成功・失敗どちらでも次回に持ち越さない）
     _pendingFingerprintMigrations = null;
+    _hostKeyChanged = false;
 
     final factory = connectionFactory;
     if (factory != null) {
@@ -346,8 +356,12 @@ class SshConnector {
       return true;
     }
 
+    _hostKeyChanged = true;
     setLastError(
-      'Host key verification failed: $host:$port ($type) fingerprint changed',
+      l10n()?.sshHostKeyChanged ??
+          "The server's host key has changed. After confirming the server is "
+              'trusted, go to Settings → Connection & Transfer → Clear SSH '
+              'Host Keys, then try again.',
     );
     return false;
   }

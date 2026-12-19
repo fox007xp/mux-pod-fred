@@ -106,6 +106,8 @@ class _FakeHost implements TerminalInputHost {
   void notifyMultilineNeedsConnection() {}
   @override
   void notifyHerdrInvalidKey() {}
+  @override
+  void notifyInputSendFailed() {}
 }
 
 typedef _SettledEvent = ({

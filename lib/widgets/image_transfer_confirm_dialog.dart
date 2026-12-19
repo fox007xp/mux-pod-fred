@@ -57,6 +57,10 @@ class ImageTransferOptions {
   final bool autoEnter;
   final bool bracketedPaste;
 
+  /// 确认框里勾选了"记住这些设置，不再询问"时为 true。
+  /// 调用方在上传成功后把本次选项存进设置，并打开跳过确认。
+  final bool remember;
+
   const ImageTransferOptions({
     required this.remotePath,
     required this.outputFormat,
@@ -67,6 +71,7 @@ class ImageTransferOptions {
     required this.pathFormat,
     required this.autoEnter,
     required this.bracketedPaste,
+    this.remember = false,
   });
 
   /// リサイズが必要か
@@ -140,6 +145,9 @@ class _ImageTransferConfirmDialogState
   late bool _autoEnter;
   late bool _bracketedPaste;
 
+  /// "记住这些设置，不再询问"勾选框；每次打开确认框都从不勾选开始
+  bool _remember = false;
+
   @override
   void initState() {
     super.initState();
@@ -185,6 +193,7 @@ class _ImageTransferConfirmDialogState
       pathFormat: _pathFormatController.text.trim(),
       autoEnter: _autoEnter,
       bracketedPaste: _bracketedPaste,
+      remember: _remember,
     );
   }
 
@@ -313,6 +322,18 @@ class _ImageTransferConfirmDialogState
                 ),
                 value: _bracketedPaste,
                 onChanged: (v) => setState(() => _bracketedPaste = v),
+              ),
+
+              // "记住"勾选框放在 Advanced 之前：展开 Advanced 后，小屏上不用滚动也能看到它
+              CheckboxListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  context.l10n.imgTransferRemember,
+                  style: theme.textTheme.bodyMedium,
+                ),
+                value: _remember,
+                onChanged: (v) => setState(() => _remember = v ?? false),
               ),
 
               // --- Advanced ---

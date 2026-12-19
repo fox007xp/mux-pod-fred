@@ -135,11 +135,13 @@ class TerminalScreenAccessImpl implements TerminalScreenAccess {
     required String body,
     required String detail,
     required Future<void> Function() onRetry,
+    VoidCallback? onEditServer,
   }) => reconnectUi.show(
     title: title,
     body: body,
     detail: detail,
     onRetry: onRetry,
+    onEditServer: onEditServer,
   );
 
   @override

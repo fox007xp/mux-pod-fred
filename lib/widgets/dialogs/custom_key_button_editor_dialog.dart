@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n_ext.dart';
 import '../../services/custom_keys/custom_key_button.dart';
 
 /// Editor dialog for a single custom key button.
@@ -49,25 +50,27 @@ class _CustomKeyButtonEditorDialogState
     super.dispose();
   }
 
-  static String _typeLabel(CustomKeyStepType type) {
+  String _typeLabel(CustomKeyStepType type) {
+    final l10n = context.l10n;
     switch (type) {
       case CustomKeyStepType.text:
-        return 'Text';
+        return l10n.customKeysStepTypeText;
       case CustomKeyStepType.key:
-        return 'Key';
+        return l10n.customKeysStepTypeKey;
       case CustomKeyStepType.pause:
-        return 'Pause';
+        return l10n.customKeysStepTypePause;
     }
   }
 
-  static String _hintFor(CustomKeyStepType type) {
+  String _hintFor(CustomKeyStepType type) {
+    final l10n = context.l10n;
     switch (type) {
       case CustomKeyStepType.text:
-        return 'Text to type';
+        return l10n.customKeysHintText;
       case CustomKeyStepType.key:
-        return 'tmux key (Enter, C-c, …)';
+        return l10n.customKeysHintKey;
       case CustomKeyStepType.pause:
-        return 'Milliseconds';
+        return l10n.customKeysHintPause;
     }
   }
 
@@ -103,18 +106,21 @@ class _CustomKeyButtonEditorDialogState
   }
 
   String? _validate() {
-    if (_labelController.text.trim().isEmpty) return 'Label is required';
-    if (_steps.isEmpty) return 'At least one step';
+    final l10n = context.l10n;
+    if (_labelController.text.trim().isEmpty) {
+      return l10n.customKeysErrorLabelRequired;
+    }
+    if (_steps.isEmpty) return l10n.customKeysErrorNoSteps;
     for (var i = 0; i < _steps.length; i++) {
       final type = _steps[i].type;
       final value = _valueControllers[i].text;
       if ((type == CustomKeyStepType.text || type == CustomKeyStepType.key) &&
           value.trim().isEmpty) {
-        return 'Step value is required';
+        return l10n.customKeysErrorStepValueRequired;
       }
       if (type == CustomKeyStepType.pause &&
           !CustomKeyStep.isValid(type, value)) {
-        return 'Invalid pause value';
+        return l10n.customKeysErrorInvalidPause;
       }
     }
     return null;
@@ -135,8 +141,9 @@ class _CustomKeyButtonEditorDialogState
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
-      title: const Text('Button'),
+      title: Text(l10n.customKeysEditorTitle),
       content: SizedBox(
         width: 320,
         child: Column(
@@ -149,10 +156,10 @@ class _CustomKeyButtonEditorDialogState
               autofocus: true,
               style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
               cursorColor: Theme.of(context).colorScheme.onSurface,
-              decoration: const InputDecoration(labelText: 'Label'),
+              decoration: InputDecoration(labelText: l10n.customKeysLabel),
             ),
             const SizedBox(height: 12),
-            const Text('Steps'),
+            Text(l10n.customKeysSteps),
             const SizedBox(height: 4),
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 240),
@@ -165,7 +172,10 @@ class _CustomKeyButtonEditorDialogState
                 ),
               ),
             ),
-            TextButton(onPressed: _addStep, child: const Text('+ Add step')),
+            TextButton(
+              onPressed: _addStep,
+              child: Text(l10n.customKeysAddStep),
+            ),
             if (_errorText != null)
               Text(
                 _errorText!,
@@ -197,20 +207,24 @@ class _CustomKeyButtonEditorDialogState
                     style: _compactAction(
                       foreground: Theme.of(context).colorScheme.error,
                     ),
-                    child: const Text('Delete', maxLines: 1, softWrap: false),
+                    child: Text(
+                      l10n.customKeysDelete,
+                      maxLines: 1,
+                      softWrap: false,
+                    ),
                   ),
                   const SizedBox(width: 16),
                 ],
                 TextButton(
                   onPressed: () => Navigator.pop(context),
                   style: _compactAction(),
-                  child: const Text('Cancel', maxLines: 1, softWrap: false),
+                  child: Text(l10n.commonCancel, maxLines: 1, softWrap: false),
                 ),
                 const SizedBox(width: 4),
                 FilledButton(
                   onPressed: _save,
                   style: _compactAction(),
-                  child: const Text('Save', maxLines: 1, softWrap: false),
+                  child: Text(l10n.commonSave, maxLines: 1, softWrap: false),
                 ),
               ],
             ),
@@ -238,26 +252,7 @@ class _CustomKeyButtonEditorDialogState
 
   Future<void> _confirmDelete() async {
     final navigator = Navigator.of(context);
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete button?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-            ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirm == true) {
+    if (await confirmDeleteCustomKeyButton(context)) {
       navigator.pop();
       widget.onDelete?.call();
     }
@@ -314,7 +309,7 @@ class _CustomKeyButtonEditorDialogState
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                tooltip: 'Move up',
+                tooltip: context.l10n.customKeysMoveUp,
                 icon: const Icon(Icons.arrow_upward),
                 onPressed: isFirst ? null : () => _moveStep(index, -1),
               ),
@@ -324,7 +319,7 @@ class _CustomKeyButtonEditorDialogState
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                tooltip: 'Move down',
+                tooltip: context.l10n.customKeysMoveDown,
                 icon: const Icon(Icons.arrow_downward),
                 onPressed: isLast ? null : () => _moveStep(index, 1),
               ),
@@ -334,7 +329,7 @@ class _CustomKeyButtonEditorDialogState
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                tooltip: 'Delete step',
+                tooltip: context.l10n.customKeysDeleteStep,
                 icon: const Icon(Icons.delete_outline),
                 onPressed: () => _deleteStep(index),
               ),
@@ -357,4 +352,30 @@ class _CustomKeyButtonEditorDialogState
       ],
     );
   }
+}
+
+/// 弹出"删除按钮"确认框，返回用户是否确认删除。
+///
+/// 编辑器里的删除和按钮列表里的删除共用这一个确认框。
+Future<bool> confirmDeleteCustomKeyButton(BuildContext context) async {
+  final confirm = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(context.l10n.customKeysDeleteButtonConfirm),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(context.l10n.commonCancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
+          ),
+          child: Text(context.l10n.customKeysDelete),
+        ),
+      ],
+    ),
+  );
+  return confirm == true;
 }

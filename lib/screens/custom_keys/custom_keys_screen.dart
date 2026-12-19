@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n_ext.dart';
 import '../../providers/custom_keys_provider.dart';
 import '../../services/custom_keys/custom_key_button.dart';
 import '../../theme/design_colors.dart';
@@ -14,12 +15,13 @@ class CustomKeysScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(customKeysProvider);
+    final l10n = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Custom Buttons')),
+      appBar: AppBar(title: Text(l10n.settingsCustomButtons)),
       body: ListView(
         children: [
-          const _SectionHeader('Buttons'),
+          _SectionHeader(l10n.customKeysSectionButtons),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Align(
@@ -27,7 +29,7 @@ class CustomKeysScreen extends ConsumerWidget {
               child: TextButton.icon(
                 onPressed: () => _addButton(context, ref),
                 icon: const Icon(Icons.add),
-                label: const Text('+ Add button'),
+                label: Text(l10n.customKeysAddButton),
               ),
             ),
           ),
@@ -39,17 +41,15 @@ class CustomKeysScreen extends ConsumerWidget {
               trailing: IconButton(
                 key: Key('delete-${button.id}'),
                 icon: const Icon(Icons.delete_outline),
-                tooltip: 'Delete button',
-                onPressed: () => ref
-                    .read(customKeysProvider.notifier)
-                    .deleteButton(button.id),
+                tooltip: l10n.customKeysDeleteButton,
+                onPressed: () => _deleteButton(context, ref, button.id),
               ),
               onTap: () => _editButton(context, ref, button),
             ),
           const Divider(),
           for (var row = 0; row < state.rows.length; row++) ...[
             _RowHeader(
-              title: 'Layout — Row ${row + 1}',
+              title: l10n.customKeysRowTitle(row + 1),
               onAdd: () => _addButton(context, ref, row: row, toIndex: null),
               onDelete: () =>
                   ref.read(customKeysProvider.notifier).removeRow(row),
@@ -68,15 +68,15 @@ class CustomKeysScreen extends ConsumerWidget {
                     ? null
                     : () => ref.read(customKeysProvider.notifier).addRow(),
                 icon: const Icon(Icons.playlist_add),
-                label: const Text('+ Add row'),
+                label: Text(l10n.customKeysAddRow),
               ),
             ),
           ),
-          const _SectionHeader('Unused'),
+          _SectionHeader(l10n.customKeysSectionUnused),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
             child: Text(
-              'Drag buttons here to hide them from the bar.',
+              l10n.customKeysUnusedHint,
               style: TextStyle(
                 fontSize: 12,
                 color: Theme.of(context).brightness == Brightness.dark
@@ -158,7 +158,7 @@ class CustomKeysScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Text(
-                    'Empty — hidden in the bar',
+                    context.l10n.customKeysEmptyRow,
                     style: TextStyle(
                       fontSize: 12,
                       color: Theme.of(context).brightness == Brightness.dark
@@ -227,7 +227,7 @@ class CustomKeysScreen extends ConsumerWidget {
           child: chips.isEmpty
               ? Center(
                   child: Text(
-                    'No unused buttons',
+                    context.l10n.customKeysNoUnusedButtons,
                     style: TextStyle(
                       fontSize: 12,
                       color: Theme.of(context).brightness == Brightness.dark
@@ -377,6 +377,18 @@ class CustomKeysScreen extends ConsumerWidget {
         .updateButton(button.id, label: result.$1, steps: result.$2);
   }
 
+  /// 列表里的删除先弹确认框，确认后才删除；确认框与编辑器里的删除共用。
+  Future<void> _deleteButton(
+    BuildContext context,
+    WidgetRef ref,
+    String buttonId,
+  ) async {
+    final notifier = ref.read(customKeysProvider.notifier);
+    if (await confirmDeleteCustomKeyButton(context)) {
+      notifier.deleteButton(buttonId);
+    }
+  }
+
   Future<(String, List<CustomKeyStep>)?> _openEditor(
     BuildContext context, {
     required String initialLabel,
@@ -458,7 +470,7 @@ class _RowHeader extends StatelessWidget {
           key: addKey,
           icon: const Icon(Icons.add),
           iconSize: 20,
-          tooltip: 'New button in this row',
+          tooltip: context.l10n.customKeysNewButtonInRow,
           onPressed: onAdd,
         ),
         Padding(
@@ -467,7 +479,7 @@ class _RowHeader extends StatelessWidget {
             key: deleteKey,
             icon: const Icon(Icons.delete_outline),
             iconSize: 20,
-            tooltip: 'Delete row',
+            tooltip: context.l10n.customKeysDeleteRow,
             onPressed: onDelete,
           ),
         ),

@@ -77,21 +77,35 @@ class TerminalTransferFlow {
             (prev?.phase == ImageTransferPhase.picking)) {
           if (!env.transferHost.isMounted) return;
           final settings = env.ref.read(settingsProvider);
-          final options = await ImageTransferConfirmDialog.show(
-            env.transferHost.context,
-            remotePath: next.pendingRemotePath!,
-            imageBytes: next.pickedImageBytes!,
-            imageName: next.pickedImageName,
-            settings: settings,
-          );
+          ImageTransferOptions? options;
+          if (settings.imageSkipConfirm) {
+            // 已记住选择：不弹确认框，直接按设置里的值上传
+            options = _optionsFromSettings(settings, next.pendingRemotePath!);
+          } else {
+            options = await ImageTransferConfirmDialog.show(
+              env.transferHost.context,
+              remotePath: next.pendingRemotePath!,
+              imageBytes: next.pickedImageBytes!,
+              imageName: next.pickedImageName,
+              settings: settings,
+            );
+          }
 
           if (options != null) {
+            // 上传前先取好设置 notifier：上传期间终端页可能已被销毁，之后不能再碰 env.ref
+            final settingsNotifier = env.ref.read(settingsProvider.notifier);
             final uploadedPath = await env.ref
                 .read(imageTransferProvider.notifier)
                 .confirmAndUpload(options: options);
 
-            if (uploadedPath != null && env.transferHost.isMounted) {
-              await injectImagePath(uploadedPath, options);
+            if (uploadedPath != null) {
+              // 勾选了"记住这些设置"：只有上传成功才保存，取消或失败都不存
+              if (options.remember) {
+                await _rememberOptions(settingsNotifier, options);
+              }
+              if (env.transferHost.isMounted) {
+                await injectImagePath(uploadedPath, options);
+              }
             }
           } else {
             env.ref.read(imageTransferProvider.notifier).cancel();
@@ -129,6 +143,41 @@ class TerminalTransferFlow {
         }
       },
     );
+  }
+
+  /// 已记住选择时用设置里的值构造上传选项（取值与确认框的初始值一致）。
+  /// 远程路径每张图不同，只用本次的 [remotePath]。
+  ImageTransferOptions _optionsFromSettings(
+    AppSettings settings,
+    String remotePath,
+  ) {
+    return ImageTransferOptions(
+      remotePath: remotePath,
+      outputFormat: settings.imageOutputFormat,
+      jpegQuality: settings.imageJpegQuality,
+      resizePreset: ImageResizePreset.fromString(settings.imageResizePreset),
+      customMaxWidth: settings.imageMaxWidth,
+      customMaxHeight: settings.imageMaxHeight,
+      pathFormat: settings.imagePathFormat,
+      autoEnter: settings.imageAutoEnter,
+      bracketedPaste: settings.imageBracketedPaste,
+    );
+  }
+
+  /// 把确认框里"记住"的选项存进设置，最后打开跳过确认（下次不再弹框）。
+  Future<void> _rememberOptions(
+    SettingsNotifier notifier,
+    ImageTransferOptions options,
+  ) async {
+    await notifier.setImageOutputFormat(options.outputFormat);
+    await notifier.setImageJpegQuality(options.jpegQuality);
+    await notifier.setImageResizePreset(options.resizePreset.name);
+    await notifier.setImageMaxWidth(options.customMaxWidth);
+    await notifier.setImageMaxHeight(options.customMaxHeight);
+    await notifier.setImagePathFormat(options.pathFormat);
+    await notifier.setImageAutoEnter(options.autoEnter);
+    await notifier.setImageBracketedPaste(options.bracketedPaste);
+    await notifier.setImageSkipConfirm(true);
   }
 
   /// ファイルブラウザを開く（`_handleFileBrowser`・移設元 L7638-7651）。

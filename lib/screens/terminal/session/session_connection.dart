@@ -22,16 +22,23 @@ import '../../../../services/tmux/tmux_models.dart';
 import '../../../../providers/tmux_provider.dart';
 import '../../../../theme/design_colors.dart';
 import '../../../l10n/l10n_ext.dart';
+import '../../connections/connection_form_screen.dart';
 import '../target_source.dart';
+import 'session_confirm_dialogs.dart';
 import 'session_env.dart';
 import 'session_runtime.dart';
 
 /// 接続・切断・再接続の実行（SessionRuntimeController の collaboration）。
 class SessionConnectionFlow {
-  SessionConnectionFlow(this.env, this.runtime);
+  SessionConnectionFlow(
+    this.env,
+    this.runtime, {
+    required SessionConfirmDialogs dialogs,
+  }) : _dialogs = dialogs;
 
   final SessionEnv env;
   final SessionRuntimeController runtime;
+  final SessionConfirmDialogs _dialogs;
 
   final SecureStorageService _secureStorage = SecureStorageService();
 
@@ -125,18 +132,35 @@ class SessionConnectionFlow {
         if (existingIndex >= 0) {
           sessionName = sessions[existingIndex].name;
         } else {
+          final requestedName = env.host.sessionName!;
+          // 审计项 10：指定的会话在服务器上已不存在时先确认，选"新建"才创建。
+          // 等用户选择期间不算"连接中"，先收起加载动画。
+          runtime.isConnecting = false;
+          env.host.markNeedsBuild();
+          final create = await _dialogs.confirmCreateMissingSession(
+            sessionName: requestedName,
+          );
+          if (!env.host.isMounted || env.host.isDisposed) return;
+          if (!create) {
+            // 取消：不新建会话，断开并退出终端页。
+            // ignore: use_build_context_synchronously
+            await disconnect(env.host.context);
+            return;
+          }
+          runtime.isConnecting = true;
+          env.host.markNeedsBuild();
           final sshClient = env.ref.read(sshProvider.notifier).client;
           if (sshClient != null) {
             await env.tmux.createSession(
               sshClient.tmuxExecutor,
-              name: env.host.sessionName!,
+              name: requestedName,
               detached: true,
             );
           }
           if (!env.host.isMounted || env.host.isDisposed) return;
           await runtime.refreshSessionTree?.call();
           if (!env.host.isMounted || env.host.isDisposed) return;
-          sessionName = env.host.sessionName!;
+          sessionName = requestedName;
         }
       } else if (sessions.isNotEmpty) {
         sessionName = sessions.first.name;
@@ -232,6 +256,7 @@ class SessionConnectionFlow {
       _showErrorSnackBar(
         e.toString(),
         title: env.host.context.l10n.termAuthenticationFailedTitle,
+        onEditServer: openEditServerForm,
       );
     } on SshProxyConnectionError catch (e) {
       // resolver の fail-fast（認証情報欠落・鍵 unavailable）。
@@ -240,13 +265,24 @@ class SessionConnectionFlow {
       env.host.markNeedsBuild();
       runtime.isConnecting = false;
       runtime.connectionError = e.message;
-      _showErrorSnackBar(e.message);
+      // 审计项 3 之二：跳板机的凭据缺失或密钥不可用，要改服务器设置才能解决。
+      _showErrorSnackBar(e.message, onEditServer: openEditServerForm);
     } catch (e) {
       if (!env.host.isMounted) return;
       env.host.markNeedsBuild();
       runtime.isConnecting = false;
-      runtime.connectionError = e.toString();
-      _showErrorSnackBar(e.toString());
+      // 审计项 3：错误文本去掉异常类名前缀后再显示，取不到文本时回退到原文。
+      final message = readableErrorText(e) ?? e.toString();
+      runtime.connectionError = message;
+      // 审计项 3 之二：认证失败（密码或密钥被拒）或跳板机连接失败时，给出
+      // "编辑服务器"入口。
+      final sshState = env.ref.read(sshProvider);
+      _showErrorSnackBar(
+        message,
+        onEditServer: sshState.isAuthFailure || sshState.isProxyFailure
+            ? openEditServerForm
+            : null,
+      );
     }
   }
 
@@ -462,17 +498,34 @@ class SessionConnectionFlow {
     }
   }
 
+  /// 从通信错误面板的"编辑服务器"打开当前连接的编辑表单。
+  ///
+  /// 保存后表单自己关闭，回到终端，再由用户点"立即重连"。
+  void openEditServerForm() {
+    Navigator.of(env.host.context).push(
+      MaterialPageRoute(
+        builder: (context) =>
+            ConnectionFormScreen(connectionId: env.host.connectionId),
+      ),
+    );
+  }
+
   /// 通信エラーパネル表示（#125・Retry=再 setup）。
   ///
   /// 旧 SnackBar から画面下部の赤枠パネルへ置き換えた。パネルは root が所有し、
   /// × 押下または接続復帰まで表示される。
-  void _showErrorSnackBar(String message, {String? title}) {
+  void _showErrorSnackBar(
+    String message, {
+    String? title,
+    VoidCallback? onEditServer,
+  }) {
     final label = title ?? env.host.context.l10n.termConnectionFailedTitle;
     env.host.showCommErrorPanel(
       title: label,
       body: label,
       detail: message,
       onRetry: connectAndSetup,
+      onEditServer: onEditServer,
     );
   }
 }

@@ -130,6 +130,9 @@ class AppSettings {
   final bool imageAutoEnter;
   final bool imageBracketedPaste;
 
+  /// 传图片前是否跳过确认框（确认框里勾选"记住这些设置"并上传成功后为 true）
+  final bool imageSkipConfirm;
+
   // --- ファイル転送設定（#41） ---
   /// アップロード時のファイル名衝突ポリシー
   final TransferConflictPolicy uploadConflictPolicy;
@@ -162,7 +165,7 @@ class AppSettings {
     this.adjustMode = 'autoFit',
     this.directInputEnabled = false,
     this.cjkMode = false,
-    this.keepKeyboardOnEnter = false,
+    this.keepKeyboardOnEnter = true,
     this.showTerminalCursor = true,
     this.openLinksDirectly = false,
     // inventory: SETTINGS-HERDR-CARET-002
@@ -191,6 +194,7 @@ class AppSettings {
     this.imagePathFormat = '{path}',
     this.imageAutoEnter = false,
     this.imageBracketedPaste = false,
+    this.imageSkipConfirm = false,
     this.uploadConflictPolicy = TransferConflictPolicy.prompt,
     this.uploadConcurrency = 2,
     this.uploadChunkKb = 256,
@@ -251,6 +255,7 @@ class AppSettings {
     String? imagePathFormat,
     bool? imageAutoEnter,
     bool? imageBracketedPaste,
+    bool? imageSkipConfirm,
     TransferConflictPolicy? uploadConflictPolicy,
     int? uploadConcurrency,
     int? uploadChunkKb,
@@ -306,6 +311,7 @@ class AppSettings {
       imagePathFormat: imagePathFormat ?? this.imagePathFormat,
       imageAutoEnter: imageAutoEnter ?? this.imageAutoEnter,
       imageBracketedPaste: imageBracketedPaste ?? this.imageBracketedPaste,
+      imageSkipConfirm: imageSkipConfirm ?? this.imageSkipConfirm,
       uploadConflictPolicy: uploadConflictPolicy ?? this.uploadConflictPolicy,
       uploadConcurrency: uploadConcurrency ?? this.uploadConcurrency,
       uploadChunkKb: uploadChunkKb ?? this.uploadChunkKb,

@@ -29,6 +29,7 @@ class BehaviorSection extends ConsumerWidget {
       children: [
         SettingsSectionHeader(title: l10n.settingsGroupKeyOverlay),
         SwitchListTile(
+          key: const ValueKey('keyOverlay'),
           secondary: const Icon(Icons.visibility),
           title: Text(l10n.settingsKeyOverlay),
           subtitle: Text(l10n.settingsKeyOverlayDescription),
@@ -39,6 +40,7 @@ class BehaviorSection extends ConsumerWidget {
         ),
         if (settings.showKeyOverlay) ...[
           SwitchListTile(
+            key: const ValueKey('modifierKeys'),
             secondary: const Icon(Icons.keyboard),
             title: Text(l10n.settingsModifierKeys),
             subtitle: Text(l10n.settingsModifierKeysDescription),
@@ -48,6 +50,7 @@ class BehaviorSection extends ConsumerWidget {
             },
           ),
           SwitchListTile(
+            key: const ValueKey('specialKeys'),
             secondary: const Icon(Icons.space_bar),
             title: Text(l10n.settingsSpecialKeys),
             subtitle: Text(l10n.settingsSpecialKeysDescription),
@@ -57,6 +60,7 @@ class BehaviorSection extends ConsumerWidget {
             },
           ),
           SwitchListTile(
+            key: const ValueKey('arrowKeys'),
             secondary: const Icon(Icons.arrow_upward),
             title: Text(l10n.settingsArrowKeys),
             subtitle: Text(l10n.settingsArrowKeysDescription),
@@ -66,6 +70,7 @@ class BehaviorSection extends ConsumerWidget {
             },
           ),
           SwitchListTile(
+            key: const ValueKey('shortcutKeys'),
             secondary: const Icon(Icons.shortcut),
             title: Text(l10n.settingsShortcutKeys),
             subtitle: Text(l10n.settingsShortcutKeysDescription),
@@ -75,6 +80,7 @@ class BehaviorSection extends ConsumerWidget {
             },
           ),
           ListTile(
+            key: const ValueKey('overlayPosition'),
             leading: const Icon(Icons.place),
             title: Text(l10n.settingsOverlayPosition),
             subtitle: Text(switch (settings.keyOverlayPosition) {
@@ -92,6 +98,7 @@ class BehaviorSection extends ConsumerWidget {
         const Divider(),
         SettingsSectionHeader(title: l10n.settingsGroupInput),
         ListTile(
+          key: const ValueKey('customButtons'),
           leading: const Icon(Icons.apps),
           title: Text(l10n.settingsCustomButtons),
           subtitle: Text(l10n.settingsCustomButtonsDescription),
@@ -103,6 +110,7 @@ class BehaviorSection extends ConsumerWidget {
         // 回避手段として旧来（v0.7.0-pre4）の確定送信挙動へ戻す（iOSのみ表示）
         if (Theme.of(context).platform == TargetPlatform.iOS)
           SwitchListTile(
+            key: const ValueKey('cjkMode'),
             secondary: const Icon(Icons.translate),
             title: Text(l10n.settingsCjkMode),
             subtitle: Text(l10n.settingsCjkModeDescription),
@@ -113,6 +121,7 @@ class BehaviorSection extends ConsumerWidget {
           ),
         // DirectInput: Enter送信後もソフトウェアキーボードを開いたままにする
         SwitchListTile(
+          key: const ValueKey('keepKeyboardOnEnter'),
           secondary: const Icon(Icons.keyboard),
           title: Text(l10n.settingsKeepKeyboardOnEnter),
           subtitle: Text(l10n.settingsKeepKeyboardOnEnterDescription),
@@ -125,6 +134,7 @@ class BehaviorSection extends ConsumerWidget {
         SettingsSectionHeader(title: l10n.settingsGroupScrollSend),
         // inventory: SETTINGS-UI-INPUT-001
         ListTile(
+          key: const ValueKey('scrollSendInput'),
           leading: const Icon(Icons.mouse),
           title: Text(l10n.settingsScrollSendInput),
           subtitle: Text(_scrollSendInputLabel(l10n, settings.scrollSendInput)),
@@ -157,6 +167,7 @@ class BehaviorSection extends ConsumerWidget {
           ),
         // inventory: SETTINGS-UI-INVERT-001
         SwitchListTile(
+          key: const ValueKey('invertScrollSendDirection'),
           secondary: const Icon(Icons.swipe),
           title: Text(l10n.settingsInvertScrollSendDirection),
           subtitle: Text(l10n.settingsInvertScrollSendDirectionDesc),
@@ -169,6 +180,7 @@ class BehaviorSection extends ConsumerWidget {
         ),
         // inventory: SETTINGS-UI-AUTO-FIT-ZOOM-001
         SwitchListTile(
+          key: const ValueKey('autoFitZoomOnScrollSend'),
           secondary: const Icon(Icons.zoom_out_map),
           title: Text(l10n.settingsAutoFitZoomOnScrollSend),
           subtitle: Text(l10n.settingsAutoFitZoomOnScrollSendDesc),
@@ -182,6 +194,7 @@ class BehaviorSection extends ConsumerWidget {
         // inventory: SETTINGS-UI-INVERT-001
         const Divider(),
         SwitchListTile(
+          key: const ValueKey('invertPaneNavigation'),
           secondary: const Icon(Icons.swipe),
           title: Text(l10n.settingsInvertPaneNavigation),
           subtitle: Text(l10n.settingsInvertPaneNavigationDescription),

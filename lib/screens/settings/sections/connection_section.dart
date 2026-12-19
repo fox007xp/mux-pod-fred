@@ -15,7 +15,8 @@ import '../search/settings_search_item.dart';
 import '../settings_category.dart';
 import '../widgets/settings_section_header.dart';
 
-/// Connection（接続と転送）カテゴリ: 画像転送グループ + SSH グループ + Clear SSH Host Keys（フラット）。
+/// Connection（接続と転送）カテゴリ: SSH グループ + Clear SSH Host Keys（フラット）+
+/// バックグラウンド接続グループ + 画像転送グループ + ファイル転送グループ。
 class ConnectionSection extends ConsumerWidget {
   const ConnectionSection({super.key});
 
@@ -28,8 +29,41 @@ class ConnectionSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SettingsSectionHeader(title: l10n.settingsGroupImageTransfer),
+        SettingsSectionHeader(title: l10n.settingsGroupSsh),
         ListTile(
+          leading: const Icon(Icons.timer_outlined),
+          title: Text(l10n.settingsKeepAliveTimeout),
+          subtitle: Text(
+            sshKeepAliveSeconds == null
+                ? l10n.settingsKeepAliveAuto
+                : l10n.settingsKeepAliveSeconds(sshKeepAliveSeconds),
+          ),
+          onTap: () =>
+              showKeepAliveTimeoutPicker(context, ref, sshKeepAliveSeconds),
+        ),
+        const Divider(),
+        ListTile(
+          key: const ValueKey('clearHostKeys'),
+          leading: const Icon(Icons.key_off),
+          title: Text(l10n.settingsClearHostKeys),
+          subtitle: Text(l10n.settingsClearHostKeysDescription),
+          onTap: () => confirmClearHostKeys(context),
+        ),
+        const Divider(),
+        const BackgroundPowerSection(),
+        const Divider(),
+        SettingsSectionHeader(title: l10n.settingsGroupImageTransfer),
+        // 开关表示"传图片前确认"，与 imageSkipConfirm 的值相反
+        SwitchListTile(
+          key: const ValueKey('imageSkipConfirm'),
+          secondary: const Icon(Icons.check_circle_outline),
+          title: Text(l10n.settingsImageConfirm),
+          value: !settings.imageSkipConfirm,
+          onChanged: (v) =>
+              ref.read(settingsProvider.notifier).setImageSkipConfirm(!v),
+        ),
+        ListTile(
+          key: const ValueKey('imageRemotePath'),
           leading: const Icon(Icons.folder),
           title: Text(l10n.settingsRemotePath),
           subtitle: Text(settings.imageRemotePath),
@@ -43,6 +77,7 @@ class ConnectionSection extends ConsumerWidget {
           ),
         ),
         ListTile(
+          key: const ValueKey('imageOutputFormat'),
           leading: const Icon(Icons.image),
           title: Text(l10n.settingsOutputFormat),
           subtitle: Text(settings.imageOutputFormat),
@@ -51,6 +86,7 @@ class ConnectionSection extends ConsumerWidget {
         ),
         if (settings.imageOutputFormat == 'jpeg')
           ListTile(
+            key: const ValueKey('imageJpegQuality'),
             leading: const Icon(Icons.high_quality),
             title: Text(l10n.settingsJpegQuality),
             subtitle: Text('${settings.imageJpegQuality}%'),
@@ -67,6 +103,7 @@ class ConnectionSection extends ConsumerWidget {
             ),
           ),
         ListTile(
+          key: const ValueKey('imageResize'),
           leading: const Icon(Icons.photo_size_select_large),
           title: Text(l10n.settingsResize),
           subtitle: Text(settings.imageResizePreset.toUpperCase()),
@@ -75,6 +112,7 @@ class ConnectionSection extends ConsumerWidget {
         ),
         if (settings.imageResizePreset == 'custom') ...[
           ListTile(
+            key: const ValueKey('imageMaxWidth'),
             leading: const SizedBox(width: 24),
             title: Text(l10n.settingsMaxWidth),
             subtitle: Text('${settings.imageMaxWidth}px'),
@@ -88,6 +126,7 @@ class ConnectionSection extends ConsumerWidget {
             ),
           ),
           ListTile(
+            key: const ValueKey('imageMaxHeight'),
             leading: const SizedBox(width: 24),
             title: Text(l10n.settingsMaxHeight),
             subtitle: Text('${settings.imageMaxHeight}px'),
@@ -102,6 +141,7 @@ class ConnectionSection extends ConsumerWidget {
           ),
         ],
         ListTile(
+          key: const ValueKey('imagePathFormat'),
           leading: const Icon(Icons.text_format),
           title: Text(l10n.settingsPathFormat),
           subtitle: Text(settings.imagePathFormat),
@@ -116,6 +156,7 @@ class ConnectionSection extends ConsumerWidget {
           ),
         ),
         SwitchListTile(
+          key: const ValueKey('imageAutoEnter'),
           secondary: const Icon(Icons.keyboard_return),
           title: Text(l10n.settingsAutoEnter),
           subtitle: Text(l10n.settingsAutoEnterDescription),
@@ -124,6 +165,7 @@ class ConnectionSection extends ConsumerWidget {
               ref.read(settingsProvider.notifier).setImageAutoEnter(v),
         ),
         SwitchListTile(
+          key: const ValueKey('imageBracketedPaste'),
           secondary: const Icon(Icons.paste),
           title: Text(l10n.settingsBracketedPaste),
           subtitle: Text(l10n.settingsBracketedPasteDescription),
@@ -134,6 +176,7 @@ class ConnectionSection extends ConsumerWidget {
         const Divider(),
         SettingsSectionHeader(title: l10n.settingsGroupFileTransfer),
         ListTile(
+          key: const ValueKey('uploadConflictPolicy'),
           leading: const Icon(Icons.rule),
           title: Text(l10n.settingsUploadConflictPolicy),
           subtitle: Text(switch (settings.uploadConflictPolicy) {
@@ -148,6 +191,7 @@ class ConnectionSection extends ConsumerWidget {
           ),
         ),
         ListTile(
+          key: const ValueKey('uploadConcurrency'),
           leading: const Icon(Icons.call_split),
           title: Text(l10n.settingsUploadConcurrency),
           subtitle: Text('${settings.uploadConcurrency}'),
@@ -156,11 +200,14 @@ class ConnectionSection extends ConsumerWidget {
             ref,
             title: l10n.settingsUploadConcurrency,
             currentValue: settings.uploadConcurrency,
+            min: 1,
+            max: 8,
             onSave: (v) =>
                 ref.read(settingsProvider.notifier).setUploadConcurrency(v),
           ),
         ),
         ListTile(
+          key: const ValueKey('uploadChunkSize'),
           leading: const Icon(Icons.memory),
           title: Text(l10n.settingsUploadChunkSize),
           subtitle: Text('${settings.uploadChunkKb} KB'),
@@ -169,32 +216,12 @@ class ConnectionSection extends ConsumerWidget {
             ref,
             title: l10n.settingsUploadChunkSize,
             currentValue: settings.uploadChunkKb,
+            min: 16,
+            max: 8192,
             onSave: (v) =>
                 ref.read(settingsProvider.notifier).setUploadChunkKb(v),
           ),
         ),
-        const Divider(),
-        SettingsSectionHeader(title: l10n.settingsGroupSsh),
-        ListTile(
-          leading: const Icon(Icons.timer_outlined),
-          title: Text(l10n.settingsKeepAliveTimeout),
-          subtitle: Text(
-            sshKeepAliveSeconds == null
-                ? l10n.settingsKeepAliveAuto
-                : l10n.settingsKeepAliveSeconds(sshKeepAliveSeconds),
-          ),
-          onTap: () =>
-              showKeepAliveTimeoutPicker(context, ref, sshKeepAliveSeconds),
-        ),
-        const Divider(),
-        ListTile(
-          leading: const Icon(Icons.key_off),
-          title: Text(l10n.settingsClearHostKeys),
-          subtitle: Text(l10n.settingsClearHostKeysDescription),
-          onTap: () => confirmClearHostKeys(context),
-        ),
-        const Divider(),
-        const BackgroundPowerSection(),
       ],
     );
   }

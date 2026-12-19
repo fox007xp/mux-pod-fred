@@ -28,7 +28,6 @@ void main() {
       ['ck:0001_dead'],
       CustomKeyRows.standardRow2,
     ]),
-    CustomKeysNotifier.interruptMigrationKey: true,
   };
 
   // pumpTerminalScreen resets SharedPreferences to empty before pumping, so

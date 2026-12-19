@@ -52,9 +52,7 @@ void main() {
   );
 
   test('placeToken moves a standard token to row0 head', () async {
-    SharedPreferences.setMockInitialValues({
-      CustomKeysNotifier.interruptMigrationKey: true,
-    });
+    SharedPreferences.setMockInitialValues({});
     final container = ProviderContainer();
     addTearDown(container.dispose);
     container.read(customKeysProvider);
@@ -116,34 +114,32 @@ void main() {
     expect(rows.any((row) => row.contains('bspace')), isFalse);
   });
 
-  test(
-    'placeToken same-row move to higher index adjusts for removal',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      container.read(customKeysProvider);
-      await Future<void>.delayed(Duration.zero);
-      final notifier = container.read(customKeysProvider.notifier);
+  test('placeToken same-row move to higher index adjusts for removal', () async {
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(customKeysProvider);
+    await Future<void>.delayed(Duration.zero);
+    final notifier = container.read(customKeysProvider.notifier);
 
-      // row1 default:
-      // [esc, tab, ctrl, alt, shift, enter, senter, slash, dash, bspace]
-      notifier.placeToken('esc', toRow: 1, toIndex: 2);
+    // row1 default:
+    // [esc, tab, ctrl, ctrl_c, alt, shift, enter, senter, slash, dash, bspace]
+    notifier.placeToken('esc', toRow: 1, toIndex: 2);
 
-      expect(container.read(customKeysProvider).rows[1], [
-        'tab',
-        'esc',
-        'ctrl',
-        'alt',
-        'shift',
-        'enter',
-        'senter',
-        'slash',
-        'dash',
-        'bspace',
-      ]);
-    },
-  );
+    expect(container.read(customKeysProvider).rows[1], [
+      'tab',
+      'esc',
+      'ctrl',
+      'ctrl_c',
+      'alt',
+      'shift',
+      'enter',
+      'senter',
+      'slash',
+      'dash',
+      'bspace',
+    ]);
+  });
 
   test(
     'placeToken to shelf removes token from rows into unusedTokens',
@@ -182,9 +178,7 @@ void main() {
   });
 
   test('placeToken state survives provider recreation', () async {
-    SharedPreferences.setMockInitialValues({
-      CustomKeysNotifier.interruptMigrationKey: true,
-    });
+    SharedPreferences.setMockInitialValues({});
     final container = ProviderContainer();
     addTearDown(container.dispose);
     container.read(customKeysProvider);

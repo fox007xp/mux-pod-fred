@@ -2,7 +2,9 @@ import 'dart:async';
 
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_lookup.dart';
+import '../../services/background/power_policy.dart' show BackgroundMode;
 import '../../services/ssh/ssh_client.dart';
+import '../../services/ssh/ssh_proxy_connection_error.dart';
 import 'connection_provider.dart';
 import 'ssh_state.dart';
 
@@ -22,13 +24,21 @@ class SshConnectionOrchestrator {
   final Future<bool> Function() _requestReconnect;
   final bool Function() _shouldScheduleNextAttempt;
   final void Function(String connectionId) _onLastConnected;
-  final Future<void> Function(
+
+  /// 前台服务的启动结果：true 表示服务已在运行（或本平台不需要）。
+  final Future<bool> Function(
     String connectionName,
     String host,
     AppLocalizations l10n,
   )
   _startForeground;
   final Future<void> Function() _stopForeground;
+
+  /// 当前后台模式（按当前网络类型解析）。"优先省电"时不提示通知权限。
+  final BackgroundMode Function() _currentBackgroundMode;
+
+  /// 通知权限是否已授予（只查询，不弹系统请求）。
+  final Future<bool> Function() _hasNotificationPermission;
 
   /// SshClient 生成の注入（テスト用・未注入時は実物）。
   final SshClient Function() _clientFactory;
@@ -64,13 +74,15 @@ class SshConnectionOrchestrator {
     required Future<bool> Function() requestReconnect,
     required bool Function() shouldScheduleNextAttempt,
     required void Function(String connectionId) onLastConnected,
-    required Future<void> Function(
+    required Future<bool> Function(
       String connectionName,
       String host,
       AppLocalizations l10n,
     )
     startForeground,
     required Future<void> Function() stopForeground,
+    required BackgroundMode Function() currentBackgroundMode,
+    required Future<bool> Function() hasNotificationPermission,
     SshClient Function()? clientFactory,
   }) : _getState = getState,
        _updateState = updateState,
@@ -79,6 +91,8 @@ class SshConnectionOrchestrator {
        _onLastConnected = onLastConnected,
        _startForeground = startForeground,
        _stopForeground = stopForeground,
+       _currentBackgroundMode = currentBackgroundMode,
+       _hasNotificationPermission = hasNotificationPermission,
        // テスト用注入（未注入時は実物。実装計画 §L4 テスト10: 再接続時に
        // fake SshClient が受ける options の振る舞いで検証するための注入点）。
        _clientFactory = clientFactory ?? SshClient.new;
@@ -105,6 +119,7 @@ class SshConnectionOrchestrator {
       (s) => s.copyWith(
         connectionState: SshConnectionState.connecting,
         error: null,
+        isNotificationPermissionDenied: false,
       ),
     );
 
@@ -129,12 +144,18 @@ class SshConnectionOrchestrator {
       _onLastConnected(connection.id);
 
       // Foreground Serviceを開始してバックグラウンドでも接続を維持
-      await _startForeground(connection.name, connection.host, _l10n);
+      final serviceStarted = await _startForeground(
+        connection.name,
+        connection.host,
+        _l10n,
+      );
+      await _flagDeniedNotificationPermission(serviceStarted);
     } on SshConnectionError catch (e) {
       _updateState(
         (s) => s.copyWith(
           connectionState: SshConnectionState.error,
-          error: e.toString(),
+          error: readableErrorText(e) ?? e.toString(),
+          isProxyFailure: e is SshProxyConnectionError,
         ),
       );
       _client?.dispose();
@@ -143,7 +164,8 @@ class SshConnectionOrchestrator {
       _updateState(
         (s) => s.copyWith(
           connectionState: SshConnectionState.error,
-          error: e.toString(),
+          error: readableErrorText(e) ?? e.toString(),
+          isAuthFailure: true,
         ),
       );
       _client?.dispose();
@@ -152,7 +174,7 @@ class SshConnectionOrchestrator {
       _updateState(
         (s) => s.copyWith(
           connectionState: SshConnectionState.error,
-          error: e.toString(),
+          error: readableErrorText(e) ?? e.toString(),
         ),
       );
       _client?.dispose();
@@ -179,6 +201,7 @@ class SshConnectionOrchestrator {
       (s) => s.copyWith(
         connectionState: SshConnectionState.connecting,
         error: null,
+        isNotificationPermissionDenied: false,
         isReconnecting: false,
         reconnectAttempt: 0,
       ),
@@ -214,12 +237,18 @@ class SshConnectionOrchestrator {
       _onLastConnected(connection.id);
 
       // Foreground Serviceを開始してバックグラウンドでも接続を維持
-      await _startForeground(connection.name, connection.host, _l10n);
+      final serviceStarted = await _startForeground(
+        connection.name,
+        connection.host,
+        _l10n,
+      );
+      await _flagDeniedNotificationPermission(serviceStarted);
     } on SshConnectionError catch (e) {
       _updateState(
         (s) => s.copyWith(
           connectionState: SshConnectionState.error,
-          error: e.toString(),
+          error: readableErrorText(e) ?? e.toString(),
+          isProxyFailure: e is SshProxyConnectionError,
         ),
       );
       _client?.dispose();
@@ -228,7 +257,8 @@ class SshConnectionOrchestrator {
       _updateState(
         (s) => s.copyWith(
           connectionState: SshConnectionState.error,
-          error: e.toString(),
+          error: readableErrorText(e) ?? e.toString(),
+          isAuthFailure: true,
         ),
       );
       _client?.dispose();
@@ -237,11 +267,51 @@ class SshConnectionOrchestrator {
       _updateState(
         (s) => s.copyWith(
           connectionState: SshConnectionState.error,
-          error: e.toString(),
+          error: readableErrorText(e) ?? e.toString(),
         ),
       );
       _client?.dispose();
       _client = null;
+    }
+  }
+
+  /// 前台服务没启动时，记下"通知权限被拒"（审计项 15）。
+  ///
+  /// startService 返回 false 不一定是权限问题，所以再确认权限确实未授予。
+  /// 后台模式是"优先省电"时本来就不靠前台服务保持连接，不记。标志在
+  /// [connect] / [connectWithoutShell] 开始时清掉，之后只在这里写一次；
+  /// 自动重连（[reconnectConnection]）不经过这里。
+  Future<void> _flagDeniedNotificationPermission(bool serviceStarted) async {
+    if (serviceStarted) return;
+    final bool granted;
+    try {
+      // 后台模式也在保护里：它读不到同样不能让已经连上的连接变成错误。
+      if (_currentBackgroundMode() == BackgroundMode.powerSaving) return;
+      granted = await _hasNotificationPermission();
+    } catch (_) {
+      // 查不到权限就不提示：这个提示不能让已经连上的连接变成错误。
+      return;
+    }
+    if (granted) {
+      return;
+    }
+    _updateState((s) => s.copyWith(isNotificationPermissionDenied: true));
+  }
+
+  /// 回到前台时补启动前台服务（R48）。
+  ///
+  /// 用户按"未授予通知权限"的提示去系统设置授权后回到应用：连接还在，但前台
+  /// 服务只在全新连接时启动，自动重连也不启动它。这里在已连接、有缓存的连接
+  /// 信息、且通知权限已授予时启动一次（服务已在运行时启动本身会直接返回）。
+  /// 权限未授予时什么都不做，不会再弹系统权限框。
+  Future<void> ensureForegroundService() async {
+    try {
+      if (!hasCachedConnection || !_getState().isConnected) return;
+      if (!await _hasNotificationPermission()) return;
+      final connection = _lastConnection!;
+      await _startForeground(connection.name, connection.host, _l10n);
+    } catch (_) {
+      // 补启动失败就保持现状：它不能影响回到前台的其他逻辑，下次回到前台再试。
     }
   }
 
@@ -341,7 +411,7 @@ class SshConnectionOrchestrator {
       _updateState(
         (s) => s.copyWith(
           connectionState: SshConnectionState.error,
-          error: _l10n.sshReconnectFailed(e.toString()),
+          error: _l10n.sshReconnectFailed(readableErrorText(e) ?? e.toString()),
         ),
       );
 
@@ -384,6 +454,7 @@ class SshConnectionOrchestrator {
         isPaused: false,
         reconnectAttempt: 0,
         nextRetryAt: null,
+        isNotificationPermissionDenied: false,
       ),
     );
   }

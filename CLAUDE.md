@@ -10,7 +10,7 @@ MuxPod：在 Android 手机上通过 SSH 查看和控制远程 tmux 会话的 Fl
 
 ## 工具链与命令
 
-Flutter 版本固定为 **3.44.9**（`.mise.toml`、CI、release workflow）。README 记录 3.50.3 下未改动的测试就会失败。本机 PATH 上的 `flutter` 未必是这个版本（2026-12-18 实测为 3.41.6 / Dart 3.11.4），跑测试前先 `flutter --version` 确认。
+Flutter 版本固定为 **3.44.9**（`.mise.toml`、CI、release workflow）。README 记录 3.50.3 下未改动的测试就会失败。本机 PATH 上的 `flutter` 是 3.41.6 / Dart 3.11.4，跑不了本项目（依赖解析会失败）。可用的 3.44.9 在 `~/sdks/3.44.9/flutter/bin/flutter`（Dart 3.12.2）；依赖已解析在 `.dart_tool/`，加 `--no-pub` 可直接跑。下面的命令都把这个路径当作 `flutter`。
 
 ```bash
 flutter pub get        # 同时重新生成 lib/l10n/app_localizations*.dart（已 gitignore）

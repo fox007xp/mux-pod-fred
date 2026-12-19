@@ -77,6 +77,9 @@ class TerminalMenu {
       backgroundColor: menuBgColor,
       isDismissible: true,
       enableDrag: true,
+      // 菜单项较多，默认的高度上限（屏高的 9/16）会把底部的"断开"裁掉。
+      // 放开上限后面板按内容高度显示。
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -187,6 +190,38 @@ class TerminalMenu {
                     context,
                     MaterialPageRoute(
                       builder: (context) => const SettingsScreen(),
+                    ),
+                  );
+                },
+              ),
+              Divider(
+                height: 1,
+                color: isDark ? const Color(0xFF2A2B36) : Colors.grey.shade300,
+              ),
+              // 手势说明：关掉菜单后弹对话框
+              ListTile(
+                leading: Icon(Icons.gesture, color: inactiveIconColor),
+                title: Text(
+                  context.l10n.termGestureGuide,
+                  style: TextStyle(color: textColor),
+                ),
+                onTap: () {
+                  // 先取好文案：菜单弹出后它的 context 会随之销毁。
+                  final l10n = context.l10n;
+                  Navigator.pop(context);
+                  showDialog<void>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      title: Text(l10n.termGestureGuide),
+                      content: SingleChildScrollView(
+                        child: Text(l10n.termGestureGuideBody),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(dialogContext).pop(),
+                          child: Text(l10n.termClose),
+                        ),
+                      ],
                     ),
                   );
                 },

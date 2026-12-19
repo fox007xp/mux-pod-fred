@@ -269,6 +269,12 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await _persistence.save(SettingsPersistence.imageBracketedPasteKey, value);
   }
 
+  /// 传图片前是否跳过确认框
+  Future<void> setImageSkipConfirm(bool value) async {
+    state = state.copyWith(imageSkipConfirm: value);
+    await _persistence.save(SettingsPersistence.imageSkipConfirmKey, value);
+  }
+
   // --- ファイル転送設定（#41）のsetter ---
   /// ファイル名衝突ポリシーを設定
   Future<void> setUploadConflictPolicy(TransferConflictPolicy value) async {

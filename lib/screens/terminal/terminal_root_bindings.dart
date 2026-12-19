@@ -141,12 +141,12 @@ class TerminalScreenAdapter implements TerminalPortSource {
     );
 
     runtime = SessionRuntimeController(env);
-    connection = SessionConnectionFlow(env, runtime);
+    final dialogs = SessionConfirmDialogs(env, runtime);
+    connection = SessionConnectionFlow(env, runtime, dialogs: dialogs);
     lifecycle = SessionLifecycle(env, runtime);
     transfer = TerminalTransferFlow(env, runtime);
     resize = SessionResizeFlow(env, runtime);
     mutations = TmuxSessionMutations(env, runtime);
-    final dialogs = SessionConfirmDialogs(env, runtime);
     teardown = TmuxSessionTeardown(
       env,
       runtime,

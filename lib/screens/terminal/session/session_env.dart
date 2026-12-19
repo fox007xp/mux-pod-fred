@@ -30,11 +30,14 @@ abstract interface class SessionHost {
   // ---- #125 切断UX: root 所有の表示状態へのブリッジ ----
 
   /// 通信エラーパネルを表示する（切断検知・再接続失敗）。
+  ///
+  /// [onEditServer] 仅在认证失败时传入（作为面板的"编辑服务器"动作）。
   void showCommErrorPanel({
     required String title,
     required String body,
     required String detail,
     required Future<void> Function() onRetry,
+    VoidCallback? onEditServer,
   });
 
   /// 通信エラーパネルを閉じる（× 押下・接続復帰時）。

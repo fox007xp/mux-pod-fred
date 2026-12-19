@@ -31,6 +31,32 @@ SftpName _file(String name) => SftpName(
   attr: SftpFileAttrs(mode: SftpFileMode.value(0x81A4)),
 );
 
+/// openSftp() が常に [error] を throw する fake。
+class _OpenSftpFailureClient extends FakeSshClient {
+  _OpenSftpFailureClient(this.error);
+
+  final Object error;
+
+  @override
+  Future<SftpClient> openSftp() async => throw error;
+}
+
+/// remove / rename / mkdir が [error] を throw する fake。
+class _MutationFailureSftpClient extends FakeSftpClient {
+  _MutationFailureSftpClient(this.error);
+
+  final Object error;
+
+  @override
+  Future<void> remove(String filename) async => throw error;
+
+  @override
+  Future<void> rename(String oldPath, String newPath) async => throw error;
+
+  @override
+  Future<void> mkdir(String path, [SftpFileAttrs? attrs]) async => throw error;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -368,6 +394,85 @@ void main() {
         .createDirectory('newdir');
     expect(result2, isTrue);
   });
+
+  test(
+    'directory load failure shows the error without the class name prefix',
+    () async {
+      // SFTP を開く段階で失敗させる。
+      final container = makeContainer(
+        sshClient: _OpenSftpFailureClient(Exception('sftp channel closed')),
+      );
+      addTearDown(container.dispose);
+
+      await container
+          .read(fileBrowserProvider.notifier)
+          .loadDirectory('/home/user');
+
+      final state = container.read(fileBrowserProvider);
+      expect(state.error, 'sftp channel closed');
+      expect(state.isLoading, isFalse);
+    },
+  );
+
+  test(
+    'directory load failure without an SSH connection drops the "Bad state" prefix',
+    () async {
+      // SSH 未接続 → _getSshClient が StateError を throw する。
+      final sshClient = FakeSshClient()
+        ..state = SshConnectionState.disconnected;
+      final container = makeContainer(sshClient: sshClient);
+      addTearDown(container.dispose);
+
+      await container
+          .read(fileBrowserProvider.notifier)
+          .loadDirectory('/home/user');
+
+      expect(
+        container.read(fileBrowserProvider).error,
+        'SSH connection is not available',
+      );
+    },
+  );
+
+  test(
+    'delete, rename and create folder failures show no class name',
+    () async {
+      final sftpClient = _MutationFailureSftpClient(
+        Exception('permission denied'),
+      );
+      final container = makeContainer(
+        sshClient: FakeSshClient()..sftpClient = sftpClient,
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(fileBrowserProvider.notifier);
+      String error() => container.read(fileBrowserProvider).error!;
+
+      final deleted = await notifier.delete(
+        const FileEntry(
+          name: 'old.txt',
+          fullPath: '/workspace/old.txt',
+          isDirectory: false,
+        ),
+      );
+      expect(deleted, isFalse);
+      expect(error(), 'Failed to delete: permission denied');
+
+      final renamed = await notifier.rename(
+        const FileEntry(
+          name: 'old.txt',
+          fullPath: '/workspace/old.txt',
+          isDirectory: false,
+        ),
+        'new.txt',
+      );
+      expect(renamed, isFalse);
+      expect(error(), 'Failed to rename: permission denied');
+
+      final created = await notifier.createDirectory('newdir');
+      expect(created, isFalse);
+      expect(error(), 'Failed to create folder: permission denied');
+    },
+  );
 
   test('displayEntries filters hidden files', () {
     const state = FileBrowserState(

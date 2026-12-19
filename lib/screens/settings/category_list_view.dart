@@ -46,8 +46,11 @@ class SettingsCategoryListView extends StatelessWidget {
                 onResultTap: (context, item) {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) =>
-                          SettingsCategoryDetailScreen(category: item.category),
+                      // 打开详情，并滚动到搜索结果对应的项（item.id）
+                      builder: (_) => SettingsCategoryDetailScreen(
+                        category: item.category,
+                        initialItemId: item.id,
+                      ),
                     ),
                   );
                 },

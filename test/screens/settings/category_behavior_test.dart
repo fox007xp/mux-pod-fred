@@ -241,8 +241,8 @@ void main() {
           matching: find.byType(SwitchListTile),
         );
         expect(tile, findsOneWidget);
-        // デフォルトは OFF
-        expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+        // デフォルトは ON
+        expect(tester.widget<SwitchListTile>(tile).value, isTrue);
 
         await tester.ensureVisible(tile);
         await tester.pumpAndSettle();
@@ -250,9 +250,9 @@ void main() {
         await tester.tap(tile);
         await tester.pumpAndSettle();
 
-        expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+        expect(tester.widget<SwitchListTile>(tile).value, isFalse);
         final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getBool('settings_keep_keyboard_on_enter'), isTrue);
+        expect(prefs.getBool('settings_keep_keyboard_on_enter'), isFalse);
       },
     );
 
@@ -272,7 +272,7 @@ void main() {
           matching: find.byType(SwitchListTile),
         );
         expect(tile, findsOneWidget);
-        expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+        expect(tester.widget<SwitchListTile>(tile).value, isTrue);
 
         await tester.ensureVisible(tile);
         await tester.pumpAndSettle();
@@ -280,9 +280,9 @@ void main() {
         await tester.tap(tile);
         await tester.pumpAndSettle();
 
-        expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+        expect(tester.widget<SwitchListTile>(tile).value, isFalse);
         final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getBool('settings_keep_keyboard_on_enter'), isTrue);
+        expect(prefs.getBool('settings_keep_keyboard_on_enter'), isFalse);
       },
     );
 

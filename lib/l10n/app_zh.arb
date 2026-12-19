@@ -67,6 +67,9 @@
   "connSelectKey": "选择密钥",
   "connNoKeysFoundAddInKeys": "没有找到 SSH 密钥，请先在\"密钥\"页添加。",
   "connDamagedKeyWarning": "所选密钥已损坏（无法读取私钥）。请选择其他密钥或重新导入。",
+  "connDiscardChangesTitle": "放弃修改？",
+  "connDiscardChanges": "放弃",
+  "connGoGenerateKey": "去生成密钥",
   "connTestSuccessHerdr": "连接成功！Herdr 可用。",
   "connTestSuccessTmux": "连接成功！tmux 可用。",
   "connTestSuccessWarning": "连接成功！警告：{warning}",
@@ -415,6 +418,7 @@
       }
     }
   },
+  "keyMgmtDeleteKeyInUse": "以下服务器正在使用这把密钥：",
   "keyMgmtCancel": "取消",
   "keyMgmtDelete": "删除",
   "keyMgmtDeleted": "已删除密钥\"{name}\"",
@@ -588,6 +592,7 @@
   "notifRefreshAlerts": "刷新告警",
   "notifNoAlerts": "没有告警",
   "notifAllPanesQuiet": "所有窗格都很安静",
+  "notifEmptyHint": "告警来自 tmux 窗口的响铃、活动、静默标记；活动提醒需要在 tmux 里开启 monitor-activity。",
   "notifDismiss": "忽略",
   "notifFlagBell": "响铃",
   "notifFlagActivity": "有活动",
@@ -642,7 +647,7 @@
   },
   "homeServers": "服务器",
   "homeKeys": "密钥",
-  "homeNotify": "通知",
+  "homeNotify": "告警",
   "homeSettings": "设置",
   "homeActiveSessions": "活动会话",
   "homeReloadSessions": "刷新会话",
@@ -773,6 +778,7 @@
     }
   },
   "termMultilineNeedsConnection": "多行发送需要连接处于活动状态，请重试。",
+  "termInputSendFailed": "发送失败，请重试",
   "termWaitingForNetwork": "等待网络…",
   "termChars": "{count} 个字符",
   "@termChars": {
@@ -805,6 +811,7 @@
   },
   "termDisconnected": "已断开",
   "termReconnectNow": "立即重连",
+  "termEditServer": "编辑服务器",
   "termFileBrowser": "文件浏览器",
   "termResizeTerminal": "调整终端大小",
   "termNewTab": "新建标签页",
@@ -853,6 +860,8 @@
   "termSettingsSubtitle": "字体、主题及其他选项",
   "termDisconnect": "断开连接",
   "termCloseSshConnection": "关闭 SSH 连接",
+  "termGestureGuide": "手势说明",
+  "termGestureGuideBody": "在终端上双指滑动：切换到相邻的窗格。\n长按终端并滑动：发送方向键。\n向上滚动后，长按右下角的回到底部按钮：固定在底部，跟随最新输出；再点一下解除。\n长按自定义按钮：编辑这个按钮。\n长按窗格列表里的窗格：关闭这个窗格（会先让你确认）。",
   "termCloseWindowTitle": "关闭窗口？",
   "termCloseWindowLast": "这是会话里的最后一个窗口。关闭它会结束会话并断开与服务器的连接。",
   "termCloseWindowConfirm": "确定要关闭窗口\"{windowName}\"吗？",
@@ -865,6 +874,16 @@
   },
   "termDisconnectTitle": "断开连接？",
   "termDisconnectConfirm": "确定要断开与服务器的连接吗？",
+  "termSessionMissingTitle": "会话不存在",
+  "termSessionMissingBody": "服务器上已没有会话 {name}。要新建一个同名会话吗？",
+  "@termSessionMissingBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "termSessionMissingCreate": "新建",
   "termClosePaneHerdrLastBoth": "这是最后一个标签页里的最后一个窗格。关闭它会同时关闭标签页和工作区。",
   "termClosePaneHerdrLast": "这是此标签页里的最后一个窗格。关闭它会同时关闭标签页。",
   "termCloseTabTitle": "关闭标签页？",
@@ -898,12 +917,13 @@
   "termTapToSplit": "点击拆分",
   "termEnterCommand": "输入命令",
   "termCtrlCmdEnterSend": "Ctrl/Cmd+Enter：发送",
-  "termCommandHint": "输入命令…（Ctrl/Cmd+Enter 发送）",
+  "termCommandHint": "输入命令…（点「执行」或 Ctrl/Cmd+Enter 发送）",
   "termExecute": "执行",
   "termVoiceInput": "语音输入",
   "termVoiceListening": "正在聆听…",
   "termVoiceUnavailable": "无法使用语音识别（权限被拒绝或设备不支持），请改用输入法的麦克风。",
   "termVoiceError": "语音识别出错",
+  "termVoiceNoSpeech": "没听到声音，请再点一次",
   "termFailedToLoad": "加载失败",
   "termDisconnectedBanner": "未连接，仅可查看",
   "termGallery": "相册",
@@ -1028,6 +1048,7 @@
   "imgTransferAutoEnterSubtitle": "注入路径后发送回车",
   "imgTransferCancel": "取消",
   "imgTransferUpload": "上传",
+  "imgTransferRemember": "记住这些设置，不再询问",
   "settingsTitle": "设置",
   "commonCancel": "取消",
   "commonSave": "保存",
@@ -1172,6 +1193,7 @@
   "settingsAutoEnterDescription": "注入路径后发送回车",
   "settingsBracketedPaste": "括号粘贴",
   "settingsBracketedPasteDescription": "使用括号粘贴协议",
+  "settingsImageConfirm": "传图片前确认",
   "settingsVersion": "版本",
   "settingsSourceCode": "源代码",
   "settingsLicenses": "开源许可",
@@ -1273,6 +1295,7 @@
   },
   "notifChannelName": "SSH 连接",
   "notifChannelDescription": "在后台保持 SSH 连接",
+  "notifPermissionDenied": "未授予通知权限，切到后台后连接会断开。请在系统设置里允许 MuxPod 的通知。",
   "sshHostRequired": "主机不能为空",
   "sshUsernameRequired": "用户名不能为空",
   "sshInvalidPortNumber": "端口号无效：{port}",
@@ -1284,6 +1307,7 @@
     }
   },
   "sshCredentialRequired": "必须提供密码或私钥",
+  "sshHostKeyChanged": "服务器密钥已变化。确认服务器可信后，请到 设置 → 连接与传输 → 清除 SSH 主机密钥 后重试。",
   "sshNoValidKeyInPem": "PEM 数据中没有有效密钥",
   "sshInvalidPrivateKeyFormat": "私钥格式无效：{error}",
   "@sshInvalidPrivateKeyFormat": {
@@ -1589,6 +1613,43 @@
   "settingsGroupScrollSend": "滚动发送",
   "settingsCustomButtons": "自定义按钮",
   "settingsCustomButtonsDescription": "向按键栏添加按钮和操作序列",
+  "customKeysSectionButtons": "按钮",
+  "customKeysAddButton": "+ 添加按钮",
+  "customKeysDeleteButton": "删除按钮",
+  "customKeysDeleteButtonConfirm": "要删除这个按钮吗？",
+  "customKeysDelete": "删除",
+  "customKeysRowTitle": "布局 — 第 {number} 行",
+  "@customKeysRowTitle": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "customKeysAddRow": "+ 添加行",
+  "customKeysNewButtonInRow": "在此行新建按钮",
+  "customKeysDeleteRow": "删除行",
+  "customKeysSectionUnused": "未使用",
+  "customKeysUnusedHint": "把按钮拖到这里，即可从按键栏中隐藏。",
+  "customKeysEmptyRow": "空行 — 不会显示在按键栏中",
+  "customKeysNoUnusedButtons": "没有未使用的按钮",
+  "customKeysEditorTitle": "按钮",
+  "customKeysLabel": "名称",
+  "customKeysSteps": "步骤",
+  "customKeysAddStep": "+ 添加步骤",
+  "customKeysStepTypeText": "文本",
+  "customKeysStepTypeKey": "按键",
+  "customKeysStepTypePause": "停顿",
+  "customKeysHintText": "要输入的文本",
+  "customKeysHintKey": "tmux 按键（如 Enter、C-c）",
+  "customKeysHintPause": "毫秒",
+  "customKeysErrorLabelRequired": "请输入名称",
+  "customKeysErrorNoSteps": "至少需要一个步骤",
+  "customKeysErrorStepValueRequired": "请输入步骤内容",
+  "customKeysErrorInvalidPause": "停顿时间无效",
+  "customKeysMoveUp": "上移",
+  "customKeysMoveDown": "下移",
+  "customKeysDeleteStep": "删除步骤",
   "settingsClearHostKeys": "清除 SSH 主机密钥",
   "settingsClearHostKeysDescription": "重置已保存的服务器指纹",
   "settingsClearHostKeysDialogTitle": "清除 SSH 主机密钥？",
@@ -1665,6 +1726,7 @@
   "mdTruncatedMessage": "此文件超过预览上限，已截断。",
   "mdEmpty": "此文件为空。",
   "mdSshLost": "SSH 连接已断开",
+  "textPreviewTitle": "文本预览",
   "fileDownload": "下载",
   "fileDownloadExporting": "正在选择保存位置…",
   "fileSelectedCount": "已选择 {count} 项",
@@ -1677,6 +1739,8 @@
   },
   "fileBatchDownload": "批量下载",
   "fileClearSelection": "清除选择",
+  "fileSelectAll": "全选",
+  "fileDeselectAll": "取消全选",
   "fileDownloadCancelled": "下载已取消",
   "fileDownloadError": "下载失败",
   "fileDownloadComplete": "下载完成",
@@ -1789,6 +1853,21 @@
   "settingsUploadConflictAutoRename": "自动重命名",
   "settingsUploadConcurrency": "并行上传数",
   "settingsUploadChunkSize": "上传分块大小（KB）",
+  "settingsNumberInvalid": "请输入整数",
+  "settingsNumberOutOfRange": "允许范围 {min} 到 {max}，已按 {clamped} 保存。",
+  "@settingsNumberOutOfRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "clamped": {
+        "type": "int"
+      }
+    }
+  },
   "termNextReconnectLabel": "下次重连",
   "termAttemptsLabel": "重连次数",
   "termAutoRetryNote": "将自动重试，直到连接恢复",
@@ -1826,7 +1905,7 @@
   "settingsPowerConnectionDescription": "在后台保持连接活动，更耗电。",
   "settingsPowerBalancedDescription": "离开应用后保持连接 1 分钟，然后省电。",
   "settingsPowerSavingDescription": "停止在后台维持连接。回到应用时检查并重连。",
-  "settingsBackgroundPowerNote": "任何模式下后台都不再更新画面。系统允许时传输会继续。优先保持连接也无法避免所有断开，在 iOS 上尤其如此。网络类型未知指底层网络无法识别的情况，例如使用某些 VPN 时。",
+  "settingsBackgroundPowerNote": "任何模式下后台都不再更新画面。系统允许时传输会继续。优先保持连接也无法避免所有断开。小米手机还要给 MuxPod 打开\"自启动\"、把省电策略设为\"无限制\"，并在最近任务里给 MuxPod 上锁。网络类型未知指底层网络无法识别的情况，例如使用某些 VPN 时。",
   "updaterTitle": "软件更新",
   "updaterCheckNow": "检查更新",
   "updaterChecking": "正在检查更新…",

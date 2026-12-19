@@ -1,5 +1,6 @@
 import 'dart:developer' as developer;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -13,6 +14,7 @@ import '../../providers/settings_provider.dart';
 import '../../services/backend/backend_type.dart';
 import '../../services/connection/proxy_config.dart' show maxProxyHops;
 import '../../theme/design_colors.dart';
+import '../keys/key_generate_screen.dart';
 import 'connection_form_auth_section.dart';
 import 'connection_form_saver.dart';
 import 'connection_form_server_section.dart';
@@ -91,12 +93,87 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
   /// 選択中の backend（Tmux / Herdr）。
   BackendType _backend = BackendType.tmux;
 
+  /// 打开画面时的表单内容（与 [_currentValues] 同一形状），用于判断有没有改动。
+  late final List<Object?> _initialValues;
+
   @override
   void initState() {
     super.initState();
     if (widget.isEditing) {
       _loadExistingConnection();
     }
+    _initialValues = _currentValues();
+  }
+
+  /// 表单当前的全部输入值（与初始值比较用）。
+  ///
+  /// 密码的显示状态（[_obscurePassword]）不是表单内容，不计入。
+  List<Object?> _currentValues() => [
+    _nameController.text,
+    _hostController.text,
+    _portController.text,
+    _usernameController.text,
+    _passwordController.text,
+    _multiplexerPathController.text,
+    _deepLinkIdController.text,
+    _authMethod,
+    _selectedKeyId,
+    _backend,
+    _proxyEnabled,
+    for (final row in _hopRows) ...[
+      row.hostController.text,
+      row.portController.text,
+      row.usernameController.text,
+      row.passwordController.text,
+      row.authMethod,
+      row.selectedKeyId,
+    ],
+    _forwardHostController.text,
+    _forwardPortController.text,
+    _keepaliveController.text,
+  ];
+
+  /// 表单内容相对初始值是否有改动。
+  bool get _hasChanges => !listEquals(_currentValues(), _initialValues);
+
+  /// 返回操作（系统返回 / 取消按钮）的统一入口。
+  ///
+  /// 没有改动直接退出；有改动先弹确认框，用户选"放弃"才退出。
+  Future<void> _closeScreen() async {
+    if (!_hasChanges) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.l10n.connDiscardChangesTitle),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.l10n.connCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: Text(context.l10n.connDiscardChanges),
+          ),
+        ],
+      ),
+    );
+    if (discard == true && mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  /// 打开密钥生成页。用 push 而不是替换，返回后表单里已填的内容还在。
+  void _openKeyGenerateScreen() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const KeyGenerateScreen()),
+    );
   }
 
   void _loadExistingConnection() {
@@ -201,7 +278,7 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
   Widget build(BuildContext context) {
     final keysState = ref.watch(keysProvider);
 
-    return Scaffold(
+    final scaffold = Scaffold(
       appBar: _buildAppBar(),
       body: Stack(
         children: [
@@ -252,6 +329,7 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
                       setState(() => _obscurePassword = !_obscurePassword),
                   onKeySelected: (keyId) =>
                       setState(() => _selectedKeyId = keyId),
+                  onGenerateKey: _openKeyGenerateScreen,
                 ),
                 const SizedBox(height: 24),
                 ConnectionProxySection(
@@ -293,6 +371,15 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
         ],
       ),
     );
+    // 输入框的内容变化不会让本画面重建，canPop 无法反映最新值，
+    // 所以这里固定为 false；有没有改动在返回时（_closeScreen）判断。
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _closeScreen();
+      },
+      child: scaffold,
+    );
   }
 
   AppBar _buildAppBar() {
@@ -301,7 +388,8 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
     return AppBar(
       surfaceTintColor: Colors.transparent,
       leading: TextButton(
-        onPressed: () => Navigator.of(context).pop(),
+        // 与系统返回走同一逻辑（有改动时先确认）。
+        onPressed: () => Navigator.of(context).maybePop(),
         child: Text(
           context.l10n.connCancel,
           style: GoogleFonts.spaceGrotesk(

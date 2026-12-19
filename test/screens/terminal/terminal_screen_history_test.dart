@@ -52,17 +52,8 @@ void main() {
           '-S -100000': '${List.generate(160, (i) => 'deep-$i').join('\n')}\n',
           'capture-pane': _pollSnapshot('live', 300),
         };
-        // 適応型ポーリング間隔に依存せず、300 行の内容が反映されるまで待つ。
-        for (var i = 0; i < 30; i++) {
-          await tester.pump(const Duration(milliseconds: 100));
-          if (tester
-                  .state<ScrollableState>(_verticalTerminalScrollable())
-                  .position
-                  .maxScrollExtent >
-              0) {
-            break;
-          }
-        }
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump();
 
         final scrollable = _verticalTerminalScrollable();
         tester.state<ScrollableState>(scrollable).position.jumpTo(0);

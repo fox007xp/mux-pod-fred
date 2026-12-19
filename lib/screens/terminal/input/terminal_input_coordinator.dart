@@ -26,7 +26,7 @@ import 'terminal_input_ports.dart'
         TerminalPaneSendPort,
         TerminalScrollbackPort,
         TerminalTargetIdentityValidator;
-import 'terminal_key_sender.dart' show TerminalKeySender;
+import 'terminal_key_sender.dart' show MultilineSendResult, TerminalKeySender;
 import 'terminal_mode_controller.dart' show TerminalModeController;
 import 'terminal_navigation_controller.dart' show TerminalNavigationController;
 import 'terminal_scroll_follow_controller.dart'
@@ -339,10 +339,17 @@ class TerminalInputCoordinator {
         },
         onSend: (value) async {
           // inventory: TERM-INPUT-008
-          await _keySender.sendMultilineText(value);
+          final result = await _keySender.sendMultilineText(value);
           // 送信成功したら入力内容をクリア。
-          _savedCommandInput = '';
+          if (result == MultilineSendResult.sent) _savedCommandInput = '';
           if (sheetContext.mounted) Navigator.pop(sheetContext);
+          // 没发出去时草稿保留。输入面板是 modal 路由，会盖住页面级 SnackBar，
+          // 所以先关闭面板再显示失败提示。
+          if (result == MultilineSendResult.needsConnection) {
+            host.notifyMultilineNeedsConnection();
+          } else if (result == MultilineSendResult.failed) {
+            host.notifyInputSendFailed();
+          }
         },
       ),
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../navigation/current_tab_provider.dart';
 import '../../../providers/active_session_provider.dart';
 import '../../../providers/notification_panes_provider.dart';
 import '../../../l10n/l10n_ext.dart';
@@ -25,6 +26,9 @@ class NotificationPanesScreen extends ConsumerStatefulWidget {
 
 class _NotificationPanesScreenState
     extends ConsumerState<NotificationPanesScreen> {
+  /// 告警页在首页标签栏中的索引（0=Servers, 1=Keys, 2=Dashboard, 3=Alerts, 4=Settings）。
+  static const int _alertsTabIndex = 3;
+
   bool _isRefreshing = false;
 
   @override
@@ -102,6 +106,12 @@ class _NotificationPanesScreenState
     final alertState = ref.watch(alertPanesProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
+
+    // 页面在 IndexedStack 里常驻，切回本页不会重建；切到本页时主动刷新一次。
+    // 刷新进行中由 _refresh 的 _isRefreshing 防重入。
+    ref.listen(currentTabProvider, (prev, next) {
+      if (next == _alertsTabIndex) _refresh();
+    });
 
     return Scaffold(
       body: RefreshIndicator(
@@ -227,6 +237,20 @@ class _NotificationPanesScreenState
               color: isDark
                   ? DesignColors.textMuted
                   : DesignColors.textMutedLight,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Text(
+              context.l10n.notifEmptyHint,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.spaceGrotesk(
+                fontSize: 14,
+                color: isDark
+                    ? DesignColors.textMuted
+                    : DesignColors.textMutedLight,
+              ),
             ),
           ),
         ],

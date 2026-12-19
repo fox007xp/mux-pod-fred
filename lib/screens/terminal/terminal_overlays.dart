@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../theme/design_colors.dart';
 import '../../l10n/l10n_ext.dart';
+import '../../services/backend/domain/multiplexer_backend.dart';
 
 // inventory: TERM-DIALOG-009
 /// レイテンシ表示
@@ -53,11 +54,26 @@ class LatencyIndicator extends StatelessWidget {
 class DisconnectedBanner extends StatelessWidget {
   final bool isDark;
 
-  const DisconnectedBanner({super.key, required this.isDark});
+  /// 当前后端，决定右侧显示的后端名。
+  final MultiplexerBackendKind backendKind;
+
+  const DisconnectedBanner({
+    super.key,
+    required this.isDark,
+    required this.backendKind,
+  });
+
+  /// 后端种别对应的显示名；连接前的 unknown 没有可显示的名字。
+  static String? _backendLabel(MultiplexerBackendKind kind) => switch (kind) {
+    MultiplexerBackendKind.tmux => 'tmux',
+    MultiplexerBackendKind.herdr => 'herdr',
+    MultiplexerBackendKind.unknown => null,
+  };
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final backendLabel = _backendLabel(backendKind);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -85,13 +101,14 @@ class DisconnectedBanner extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          Text(
-            'Herdr',
-            style: GoogleFonts.jetBrainsMono(
-              fontSize: 10,
-              color: colorScheme.onSurface.withValues(alpha: 0.5),
+          if (backendLabel != null)
+            Text(
+              backendLabel,
+              style: GoogleFonts.jetBrainsMono(
+                fontSize: 10,
+                color: colorScheme.onSurface.withValues(alpha: 0.5),
+              ),
             ),
-          ),
         ],
       ),
     );

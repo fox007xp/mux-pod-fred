@@ -368,6 +368,84 @@ void main() {
       expect(harness.client!.disposed, isTrue);
     });
 
+    testWidgets(
+      'editing with an empty password tests the connection with the saved password',
+      (tester) async {
+        // 编辑时密码栏留空 → 用安全存储里已保存的密码做连接测试。
+        SecureStorageService.setTestValues({'password_c1': 'saved-secret'});
+        final existing = Connection(
+          id: 'c1',
+          name: 'Old Server',
+          host: 'old.host',
+          port: 22,
+          username: 'user',
+          createdAt: DateTime(2025, 1, 1),
+        );
+        final harness = await _pumpForm(
+          tester,
+          connectionId: 'c1',
+          initialConnections: [existing],
+        );
+
+        await tester.tap(find.text('TEST CONNECTION'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Connection successful! tmux is available.'),
+          findsOneWidget,
+        );
+        expect(harness.client!.lastOptions!.password, 'saved-secret');
+      },
+    );
+
+    testWidgets(
+      'editing with an empty password and no saved password still requires one',
+      (tester) async {
+        // 没有已保存的密码（例如从密钥认证切到密码认证）→ 仍然提示需要密码。
+        final existing = Connection(
+          id: 'c1',
+          name: 'Old Server',
+          host: 'old.host',
+          username: 'user',
+          createdAt: DateTime(2025, 1, 1),
+        );
+        final harness = await _pumpForm(
+          tester,
+          connectionId: 'c1',
+          initialConnections: [existing],
+        );
+
+        await tester.tap(find.text('TEST CONNECTION'));
+        await tester.pumpAndSettle();
+
+        // 测试连接不再给 SshAuthenticationError 套第二层"认证失败："。
+        expect(find.text('Password is required'), findsOneWidget);
+        expect(harness.client!.lastOptions, isNull);
+      },
+    );
+
+    testWidgets(
+      'creating a connection with an empty password still requires one',
+      (tester) async {
+        final harness = await _pumpForm(tester);
+
+        await tester.enterText(find.byType(TextFormField).at(0), 'Test');
+        await tester.enterText(find.byType(TextFormField).at(1), 'host');
+        await tester.enterText(find.byType(TextFormField).at(3), 'user');
+        await tester.pump();
+
+        await tester.tap(find.text('TEST CONNECTION'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Please enter a password'), findsOneWidget);
+        expect(
+          find.text('Connection successful! tmux is available.'),
+          findsNothing,
+        );
+        expect(harness.client!.lastOptions, isNull);
+      },
+    );
+
     testWidgets('connection test with unreadable key shows re-import error', (
       tester,
     ) async {

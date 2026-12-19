@@ -199,5 +199,44 @@ void main() {
 
       expect(find.byKey(const Key('dialog-delete')), findsNothing);
     });
+
+    testWidgets('shows Chinese copy under the zh locale', (tester) async {
+      await openDialog(
+        tester,
+        initialLabel: 'My Button',
+        initialSteps: const [
+          CustomKeyStep(type: CustomKeyStepType.text, value: 'a'),
+        ],
+        onDelete: () {},
+        onResult: (_) {},
+        locale: const Locale('zh'),
+      );
+
+      expect(find.text('按钮'), findsOneWidget);
+      expect(find.text('名称'), findsOneWidget);
+      expect(find.text('步骤'), findsOneWidget);
+      expect(find.text('+ 添加步骤'), findsOneWidget);
+      expect(find.text('文本'), findsOneWidget);
+      expect(find.text('删除'), findsOneWidget);
+      expect(find.text('取消'), findsOneWidget);
+      expect(find.text('保存'), findsOneWidget);
+      expect(find.byTooltip('上移'), findsOneWidget);
+      expect(find.byTooltip('下移'), findsOneWidget);
+      expect(find.byTooltip('删除步骤'), findsOneWidget);
+
+      // 类型下拉和各类型的输入提示也是中文。
+      await tester.tap(find.byKey(const Key('step-type-0')));
+      await tester.pumpAndSettle();
+      expect(find.text('按键'), findsWidgets);
+      expect(find.text('停顿'), findsWidgets);
+      await tester.tap(find.text('停顿').last);
+      await tester.pumpAndSettle();
+      expect(find.text('毫秒'), findsOneWidget);
+
+      // 删除确认框与按钮列表里的删除共用，同样是中文。
+      await tester.tap(find.text('删除'));
+      await tester.pumpAndSettle();
+      expect(find.text('要删除这个按钮吗？'), findsOneWidget);
+    });
   });
 }

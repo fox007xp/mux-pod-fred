@@ -25,6 +25,7 @@ class ConnectionAuthSection extends StatelessWidget {
     required this.onAuthMethodChanged,
     required this.onObscurePasswordChanged,
     required this.onKeySelected,
+    required this.onGenerateKey,
   });
 
   /// 鍵一覧状態（[KeyNotifier] 由来）。
@@ -52,6 +53,9 @@ class ConnectionAuthSection extends StatelessWidget {
 
   /// 鍵ドロップダウンの選択（値を親へ通知）。
   final ValueChanged<String?> onKeySelected;
+
+  /// "去生成密钥"按钮的点击（一把密钥都没有时显示）。
+  final VoidCallback onGenerateKey;
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +231,10 @@ class ConnectionAuthSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         DropdownButtonFormField<String>(
-          initialValue: selectedKeyId,
+          // 选中的密钥已不在列表里（被删除）时按未选择显示，与跳板机下拉的处理一致。
+          initialValue: keysState.keys.any((k) => k.id == selectedKeyId)
+              ? selectedKeyId
+              : null,
           decoration: ConnectionInputStyle.borderlessDecoration(
             fillColor: inputColor,
             prefixIcon: Icon(
@@ -277,12 +284,30 @@ class ConnectionAuthSection extends StatelessWidget {
         ),
         if (authMethod == 'key' && keysState.keys.isEmpty) ...[
           const SizedBox(height: 8),
-          Text(
-            context.l10n.connNoKeysFoundAddInKeys,
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 12,
-              color: colorScheme.error,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.l10n.connNoKeysFoundAddInKeys,
+                  style: GoogleFonts.spaceGrotesk(
+                    fontSize: 12,
+                    color: colorScheme.error,
+                  ),
+                ),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  textStyle: GoogleFonts.spaceGrotesk(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                onPressed: onGenerateKey,
+                child: Text(context.l10n.connGoGenerateKey),
+              ),
+            ],
           ),
         ],
         if (authMethod == 'key' &&

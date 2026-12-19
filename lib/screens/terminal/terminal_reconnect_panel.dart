@@ -26,8 +26,13 @@ class TerminalReconnectPanel {
   final bool Function() isDisposed;
 
   /// 切断/再接続失敗の通知抑制フラグ。初回の切断検知で 1 回だけ表示し、
-  /// 真の再接続成功（isConnected）まで再表示しない。
+  /// 真の再接続成功（isConnected）まで同じ失敗は再表示しない。
   bool _disconnectToastShown = false;
+
+  /// 面板最近一次显示的错误（detail）。面板被用户关掉后，用它判断之后的失败
+  /// 是不是新的：错误内容没变（自动重试得到同一个错误）就不再弹，变了才再弹
+  /// 一次。
+  String? _shownError;
 
   /// 自動再接続待機中のカウントダウン（残り秒・null = 非表示）。
   final countdown = ReconnectCountdown();
@@ -46,28 +51,37 @@ class TerminalReconnectPanel {
   bool expanded = false;
   Future<void> Function()? onRetry;
 
+  /// "编辑服务器"点击处理（仅认证失败时非 null，null 时面板不显示该动作）。
+  VoidCallback? onEditServer;
+
   /// 通信エラーパネルを表示する（切断検知・再接続失敗）。
   void show({
     required String title,
     required String body,
     required String detail,
     required Future<void> Function() onRetry,
+    VoidCallback? onEditServer,
   }) {
     if (isDisposed()) return;
 
-    // 初回表示以降、真の再接続成功（isConnected 遷移）まで再表示しない。
+    // 初回表示以降、真の再接続成功（isConnected 遷移）まで同じ失敗は再表示しない。
     if (_disconnectToastShown) {
-      // 表示中は最新の失敗を反映する。閉じたパネルは再表示しない。
+      // 表示中は最新の失敗を反映する。
       if (this.body != null) {
         markNeedsBuild();
         this.title = title;
         this.body = body;
         this.detail = detail;
         this.onRetry = onRetry;
+        this.onEditServer = onEditServer;
+        _shownError = detail;
+        return;
       }
-      return;
+      // 面板被用户关掉后，错误内容没变就不是新的失败，保持关闭。
+      if (detail == _shownError) return;
     }
     _disconnectToastShown = true;
+    _shownError = detail;
 
     markNeedsBuild();
     this.title = title;
@@ -75,6 +89,7 @@ class TerminalReconnectPanel {
     this.detail = detail;
     expanded = false;
     this.onRetry = onRetry;
+    this.onEditServer = onEditServer;
   }
 
   /// 通信エラーパネルを閉じる（× 押下・接続復帰時）。

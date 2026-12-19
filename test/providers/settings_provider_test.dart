@@ -296,14 +296,62 @@ void main() {
     });
   });
 
-  group('SettingsNotifier keepKeyboardOnEnter 永続化', () {
-    test('未保存時はデフォルト false になる', () async {
+  group('传图片前确认（imageSkipConfirm）持久化', () {
+    test('未保存时默认关闭', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
       await container.read(settingsProvider.notifier).reload();
 
-      expect(container.read(settingsProvider).keepKeyboardOnEnter, isFalse);
+      expect(container.read(settingsProvider).imageSkipConfirm, isFalse);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.containsKey('settings_image_skip_confirm'), isFalse);
+    });
+
+    test('setImageSkipConfirm 更新 state 并写入 SharedPreferences', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await container.read(settingsProvider.notifier).reload();
+      await container.read(settingsProvider.notifier).setImageSkipConfirm(true);
+
+      expect(container.read(settingsProvider).imageSkipConfirm, isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('settings_image_skip_confirm'), isTrue);
+    });
+
+    test('保存的值在新的容器（相当于重启）里重新读取后恢复', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await container.read(settingsProvider.notifier).reload();
+      await container.read(settingsProvider.notifier).setImageSkipConfirm(true);
+
+      final restarted = ProviderContainer();
+      addTearDown(restarted.dispose);
+      await restarted.read(settingsProvider.notifier).reload();
+
+      expect(restarted.read(settingsProvider).imageSkipConfirm, isTrue);
+    });
+
+    test('copyWith 不指定 imageSkipConfirm 时保留原值', () {
+      const base = AppSettings(imageSkipConfirm: true);
+      final updated = base.copyWith(keepScreenOn: false);
+      expect(updated.imageSkipConfirm, isTrue);
+      expect(updated.keepScreenOn, isFalse);
+
+      final toggled = base.copyWith(imageSkipConfirm: false);
+      expect(toggled.imageSkipConfirm, isFalse);
+    });
+  });
+
+  group('SettingsNotifier keepKeyboardOnEnter 永続化', () {
+    test('未保存時はデフォルト true になる', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await container.read(settingsProvider.notifier).reload();
+
+      expect(container.read(settingsProvider).keepKeyboardOnEnter, isTrue);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.containsKey('settings_keep_keyboard_on_enter'), isFalse);
     });

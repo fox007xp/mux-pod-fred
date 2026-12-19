@@ -18,7 +18,7 @@ class FakeSpeechInputService implements SpeechInputService {
   int listenCalls = 0;
   int stopCalls = 0;
   void Function(String text, bool isFinal)? onResult;
-  void Function()? onError;
+  void Function(String errorCode)? onError;
 
   @override
   bool get isListening => listenCalls > stopCalls;
@@ -32,7 +32,7 @@ class FakeSpeechInputService implements SpeechInputService {
   @override
   Future<void> listen({
     required void Function(String text, bool isFinal) onResult,
-    required void Function() onError,
+    required void Function(String errorCode) onError,
     String? localeId,
   }) async {
     listenCalls++;
@@ -64,6 +64,36 @@ Widget _buildWidget({
     ),
   );
 }
+
+/// 按生产方式把面板放进 modal bottom sheet（页面级 SnackBar 会被面板盖住）。
+Widget _buildSheetApp({required SpeechInputService speech}) {
+  return MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Scaffold(
+      body: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => buildInputDialogContentForTesting(
+              speech: speech,
+              onValueChanged: (_) {},
+              onSend: (_) async {},
+            ),
+          ),
+          child: const Text('open'),
+        ),
+      ),
+    ),
+  );
+}
+
+/// 语音提示必须显示在面板内部（`InputDialogContent` 的子树里）。
+Finder _inPanel(String text) => find.descendant(
+  of: find.byType(InputDialogContent),
+  matching: find.text(text),
+);
 
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
@@ -106,18 +136,85 @@ void main() {
     expect(find.byIcon(Icons.mic_none), findsOneWidget);
   });
 
-  testWidgets('识别出错时停止监听并提示', (tester) async {
+  testWidgets('识别出错时停止监听，在面板内提示出错，面板保持打开', (tester) async {
     final speech = FakeSpeechInputService();
     await tester.pumpWidget(_buildWidget(speech: speech));
     await tester.pump();
 
     await tester.tap(find.byIcon(Icons.mic_none));
     await tester.pump();
-    speech.onError!();
+    speech.onError!('error_client');
     await tester.pump();
 
     expect(speech.stopCalls, 1);
-    expect(find.text(l10n.termVoiceError), findsOneWidget);
+    expect(_inPanel(l10n.termVoiceError), findsOneWidget);
+    expect(_inPanel(l10n.termVoiceNoSpeech), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byType(InputDialogContent), findsOneWidget);
+  });
+
+  for (final code in const ['error_no_match', 'error_speech_timeout']) {
+    testWidgets('没有听到语音（$code）时提示再点一次，而不是笼统的出错', (tester) async {
+      final speech = FakeSpeechInputService();
+      await tester.pumpWidget(_buildWidget(speech: speech));
+      await tester.pump();
+
+      await tester.tap(find.byIcon(Icons.mic_none));
+      await tester.pump();
+      speech.onError!(code);
+      await tester.pump();
+
+      expect(speech.stopCalls, 1);
+      expect(_inPanel(l10n.termVoiceNoSpeech), findsOneWidget);
+      expect(_inPanel(l10n.termVoiceError), findsNothing);
+    });
+  }
+
+  testWidgets('再次开始语音时清掉上一轮的提示', (tester) async {
+    final speech = FakeSpeechInputService();
+    await tester.pumpWidget(_buildWidget(speech: speech));
+    await tester.pump();
+
+    await tester.tap(find.byIcon(Icons.mic_none));
+    await tester.pump();
+    speech.onError!('error_no_match');
+    await tester.pump();
+    expect(_inPanel(l10n.termVoiceNoSpeech), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.mic_none));
+    await tester.pump();
+
+    expect(speech.listenCalls, 2);
+    expect(_inPanel(l10n.termVoiceNoSpeech), findsNothing);
+  });
+
+  testWidgets('语音不可用的提示显示在面板内部，不走页面级 SnackBar', (tester) async {
+    final speech = FakeSpeechInputService(available: false);
+    await tester.pumpWidget(_buildSheetApp(speech: speech));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.mic_none));
+    await tester.pump();
+
+    expect(speech.listenCalls, 0);
+    expect(_inPanel(l10n.termVoiceUnavailable), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('识别出错的提示显示在面板内部，不走页面级 SnackBar', (tester) async {
+    final speech = FakeSpeechInputService();
+    await tester.pumpWidget(_buildSheetApp(speech: speech));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.mic_none));
+    await tester.pump();
+    speech.onError!('error_no_match');
+    await tester.pump();
+
+    expect(_inPanel(l10n.termVoiceNoSpeech), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
   });
 
   testWidgets('设备不支持时提示改用输入法麦克风，且不开始监听', (tester) async {

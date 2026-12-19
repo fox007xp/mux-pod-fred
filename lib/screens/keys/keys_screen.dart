@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../l10n/l10n_ext.dart';
 import '../../navigation/current_tab_provider.dart';
+import '../../providers/connection_provider.dart';
 import '../../providers/key_provider.dart';
 import '../../theme/design_colors.dart';
 import 'key_generate_screen.dart';
@@ -87,7 +88,7 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
                 ? DesignColors.textSecondary
                 : DesignColors.textSecondaryLight,
           ),
-          onPressed: () => ref.read(currentTabProvider.notifier).setTab(3),
+          onPressed: () => ref.read(currentTabProvider.notifier).setTab(4),
           tooltip: context.l10n.keyMgmtSettings,
         ),
         const SizedBox(width: 8),
@@ -220,11 +221,36 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
     WidgetRef ref,
     SshKeyMeta keyMeta,
   ) {
+    // 使用这把密钥的连接：连接本身的认证，加上跳板机配置里的每一跳。
+    final usedBy = ref
+        .read(connectionsProvider)
+        .connections
+        .where(
+          (c) =>
+              c.keyId == keyMeta.id ||
+              (c.proxy?.hops.any((hop) => hop.keyId == keyMeta.id) ?? false),
+        )
+        .toList();
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(context.l10n.keyMgmtDeleteKeyTitle),
-        content: Text(context.l10n.keyMgmtDeleteKeyMessage(keyMeta.name)),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(context.l10n.keyMgmtDeleteKeyMessage(keyMeta.name)),
+            // 有连接在用这把密钥时列出服务器名，提醒删除后这些连接无法登录。
+            if (usedBy.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                context.l10n.keyMgmtDeleteKeyInUse,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+              for (final connection in usedBy) Text(connection.name),
+            ],
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),

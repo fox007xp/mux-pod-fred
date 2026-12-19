@@ -8,7 +8,7 @@ import 'helpers/custom_keys_screen_pump.dart';
 
 void main() {
   group('CustomKeysScreen', () {
-    testWidgets('default state shows headers and default layout chips', (
+    testWidgets('empty state shows headers and default layout chips', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
@@ -41,9 +41,8 @@ void main() {
       // Each row header offers "new button in this row" and "delete row".
       expect(find.byKey(const Key('row-0-add')), findsOneWidget);
       expect(find.byKey(const Key('row-2-delete')), findsOneWidget);
-      // 默认自定义行带 ^C（列表 + 行内 chip 各一次），不再显示空行说明。
-      expect(find.text('^C'), findsNWidgets(2));
-      expect(find.text('Empty — hidden in the bar'), findsNothing);
+      // An empty row says why it is invisible in the bar.
+      expect(find.text('Empty — hidden in the bar'), findsOneWidget);
     });
     testWidgets('custom row section renders its chips', (tester) async {
       SharedPreferences.setMockInitialValues({});
@@ -58,9 +57,7 @@ void main() {
       expect(find.byKey(Key('chip-0-$token')), findsOneWidget);
     });
     testWidgets('add button appears in list and row 0', (tester) async {
-      SharedPreferences.setMockInitialValues({
-        CustomKeysNotifier.interruptMigrationKey: true,
-      });
+      SharedPreferences.setMockInitialValues({});
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await pumpScreen(tester, container);
@@ -97,9 +94,7 @@ void main() {
       expect(s.unplacedButtons(), isEmpty);
     });
     testWidgets('edit button pre-filled then save updates', (tester) async {
-      SharedPreferences.setMockInitialValues({
-        CustomKeysNotifier.interruptMigrationKey: true,
-      });
+      SharedPreferences.setMockInitialValues({});
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await pumpScreen(tester, container);
@@ -137,9 +132,7 @@ void main() {
     testWidgets('delete removes from list and from layout tokens', (
       tester,
     ) async {
-      SharedPreferences.setMockInitialValues({
-        CustomKeysNotifier.interruptMigrationKey: true,
-      });
+      SharedPreferences.setMockInitialValues({});
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await pumpScreen(tester, container);
@@ -153,14 +146,86 @@ void main() {
       await tester.tap(find.byKey(Key('delete-$id')));
       await tester.pumpAndSettle();
 
+      // 列表里的删除先弹确认框，确认后才真正删除。
+      expect(find.text('Delete button?'), findsOneWidget);
+      expect(find.text('Doomed'), findsNWidgets(2));
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(AlertDialog, 'Delete button?'),
+          matching: find.text('Delete'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Delete button?'), findsNothing);
       expect(find.text('Doomed'), findsNothing);
       expect(container.read(customKeysProvider).buttons, isEmpty);
       expect(container.read(customKeysProvider).rows[0], <String>[]);
     });
+    testWidgets('list delete asks first and cancel keeps the button', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await pumpScreen(tester, container);
+
+      await addButton(tester, 'Kept', 'k');
+      final token = tokenOf(container, 'Kept');
+      final id = container.read(customKeysProvider).buttons.single.id;
+
+      await tester.tap(find.byKey(Key('delete-$id')));
+      await tester.pumpAndSettle();
+
+      // 确认框弹出时按钮还在：列表项和行里的 chip 各一个。
+      expect(find.text('Delete button?'), findsOneWidget);
+      expect(find.text('Kept'), findsNWidgets(2));
+
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(AlertDialog, 'Delete button?'),
+          matching: find.text('Cancel'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Delete button?'), findsNothing);
+      expect(find.text('Kept'), findsNWidgets(2));
+      expect(container.read(customKeysProvider).buttons.single.label, 'Kept');
+      expect(container.read(customKeysProvider).rows[0], contains(token));
+    });
+    testWidgets('shows Chinese copy under the zh locale', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await pumpScreen(tester, container, locale: const Locale('zh'));
+
+      expect(find.text('自定义按钮'), findsOneWidget);
+      expect(find.text('按钮'), findsOneWidget);
+      expect(find.text('+ 添加按钮'), findsOneWidget);
+      expect(find.text('布局 — 第 1 行'), findsOneWidget);
+      expect(find.text('布局 — 第 3 行'), findsOneWidget);
+      expect(find.text('空行 — 不会显示在按键栏中'), findsOneWidget);
+      expect(find.text('未使用'), findsOneWidget);
+      expect(find.text('把按钮拖到这里，即可从按键栏中隐藏。'), findsOneWidget);
+      expect(find.text('+ 添加行'), findsOneWidget);
+      expect(find.byTooltip('在此行新建按钮'), findsNWidgets(3));
+      expect(find.byTooltip('删除行'), findsNWidgets(3));
+      // 英文原文不再出现。
+      expect(find.text('Custom Buttons'), findsNothing);
+
+      // 架上默认放着 num1..num4 四个 chip，全部拖进行里之后架子显示空状态文案。
+      for (var i = 1; i <= 4; i++) {
+        await dragChip(
+          tester,
+          find.byKey(Key('chip-shelf-num$i')),
+          find.byKey(const Key('slot-0-0')),
+        );
+      }
+      expect(find.text('没有未使用的按钮'), findsOneWidget);
+    });
     testWidgets('persists across provider recreation', (tester) async {
-      SharedPreferences.setMockInitialValues({
-        CustomKeysNotifier.interruptMigrationKey: true,
-      });
+      SharedPreferences.setMockInitialValues({});
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await pumpScreen(tester, container);
@@ -181,9 +246,7 @@ void main() {
       expect(s.buttons.single.label, 'Persist Me');
     });
     testWidgets('edit placed button save unchanged keeps it', (tester) async {
-      SharedPreferences.setMockInitialValues({
-        CustomKeysNotifier.interruptMigrationKey: true,
-      });
+      SharedPreferences.setMockInitialValues({});
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await pumpScreen(tester, container);
@@ -206,9 +269,7 @@ void main() {
     testWidgets('delete from edit dialog removes button and tokens', (
       tester,
     ) async {
-      SharedPreferences.setMockInitialValues({
-        CustomKeysNotifier.interruptMigrationKey: true,
-      });
+      SharedPreferences.setMockInitialValues({});
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await pumpScreen(tester, container);

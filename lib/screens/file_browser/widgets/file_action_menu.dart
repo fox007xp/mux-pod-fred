@@ -19,6 +19,47 @@ class FileActionMenu {
     return ext == 'md' || ext == 'markdown';
   }
 
+  /// 文本预览的扩展名白名单（R45，全部小写）。
+  static const Set<String> _textFileExtensions = {
+    'txt',
+    'log',
+    'json',
+    'yaml',
+    'yml',
+    'toml',
+    'xml',
+    'csv',
+    'sh',
+    'py',
+    'js',
+    'ts',
+    'dart',
+    'c',
+    'h',
+    'cpp',
+    'java',
+    'kt',
+    'go',
+    'rs',
+    'rb',
+    'php',
+    'html',
+    'css',
+    'ini',
+    'conf',
+    'cfg',
+  };
+
+  /// 是否为文本预览对象文件（R45）。
+  ///
+  /// [FileEntry.extension] 已返回小写，因此比较不区分大小写。
+  /// .md / .markdown 走 [isMarkdown]（Markdown 预览），不在白名单内；
+  /// 无扩展名或不在白名单的文件保持原行为（点击弹操作菜单）。
+  /// 与 [isMarkdown] 同样供点击分支（file_browser_screen）和菜单的 open
+  /// 显示共用。
+  static bool isTextFile(FileEntry entry) =>
+      _textFileExtensions.contains(entry.extension);
+
   /// アクションメニューを表示し、選択されたアクションを返す
   static Future<FileAction?> show(BuildContext context, FileEntry entry) {
     return showModalBottomSheet<FileAction>(
@@ -106,10 +147,13 @@ class _FileActionMenuContent extends StatelessWidget {
             const SizedBox(height: 4),
 
             // アクション一覧
-            // open はディレクトリ・.md/.markdown のみ表示（合意#2: .md の
-            // メニュー open = プレビュー遷移。対象外ファイルは open 非表示 =
-            // ディレクトリ専用化）。rename/delete は全エントリで表示。
-            if (entry.isDirectory || FileActionMenu.isMarkdown(entry))
+            // open はディレクトリ・.md/.markdown・テキストファイルのみ表示
+            // （合意#2: .md のメニュー open = プレビュー遷移。テキストファイルは
+            // テキストプレビュー遷移。対象外ファイルは open 非表示）。
+            // rename/delete は全エントリで表示。
+            if (entry.isDirectory ||
+                FileActionMenu.isMarkdown(entry) ||
+                FileActionMenu.isTextFile(entry))
               _buildActionTile(
                 context,
                 icon: Icons.folder_open,

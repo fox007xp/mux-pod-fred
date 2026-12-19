@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
-import '../../../l10n/app_localizations.dart';
-import '../../../l10n/l10n_ext.dart';
 import '../../../providers/markdown_preview_provider.dart';
 import '../../../utils/external_links.dart';
 
 import '../../../theme/app_theme.dart';
 import '../../../theme/design_colors.dart';
+import '../widgets/preview_status_view.dart';
 import '../widgets/sftp_markdown_image.dart';
 import 'markdown_code_block.dart';
 import 'markdown_scroll_keys.dart';
@@ -49,196 +48,44 @@ class MarkdownPreviewBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final l10n = context.l10n;
 
     if (state.isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const PreviewStatusView.loading();
     }
 
     if (state.error != null) {
       // 取得失敗（mdLoadFailed は Provider 層でラップ済み）・SSH 切断
       // （mdSshLost）は再試行で復旧できる（再接続後に再読み込み）。
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.warning_amber_rounded,
-                size: 48,
-                color: DesignColors.error,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                state.error!,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: isDark
-                      ? DesignColors.textPrimary
-                      : DesignColors.textPrimaryLight,
-                ),
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton.icon(
-                onPressed: onReload,
-                icon: const Icon(Icons.refresh, size: 18),
-                label: Text(l10n.mdRetry),
-              ),
-            ],
-          ),
-        ),
-      );
+      return PreviewStatusView.error(error: state.error!, onRetry: onReload);
     }
 
     if (state.isTooLarge) {
       // 20MB 超は拒否＋警告（合意#1）。静的メッセージのみ・SFTP 非アクセス。
       // size は実サイズ MB（切り上げ・LOW-1 対応）。
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.error_outline,
-                size: 48,
-                color: DesignColors.warning,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.mdFileTooLargeTitle,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: isDark
-                      ? DesignColors.textPrimary
-                      : DesignColors.textPrimaryLight,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.mdFileTooLargeMessage(state.size ?? 0),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: isDark
-                      ? DesignColors.textMuted
-                      : DesignColors.textMutedLight,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+      return PreviewStatusView.tooLarge(sizeMb: state.size ?? 0);
     }
 
     if (state.isBinary) {
       // バイナリ判定: Markdown として読み込まず専用メッセージ（合意#1）。
       // isBinary && isTruncated の複合時もバイナリ表示を優先（レビュー #3
       // LOW-2: content を表示しないため切詰めバナーは無意味）。
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.insert_drive_file_outlined,
-                size: 48,
-                color: isDark
-                    ? DesignColors.textMuted
-                    : DesignColors.textMutedLight,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.mdBinaryFile,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: isDark
-                      ? DesignColors.textMuted
-                      : DesignColors.textMutedLight,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+      return const PreviewStatusView.binary();
     }
 
     if (state.content.trim().isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.article_outlined,
-              size: 48,
-              color: isDark
-                  ? DesignColors.textMuted
-                  : DesignColors.textMutedLight,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.mdEmpty,
-              style: TextStyle(
-                fontSize: 14,
-                color: isDark
-                    ? DesignColors.textMuted
-                    : DesignColors.textMutedLight,
-              ),
-            ),
-          ],
-        ),
-      );
+      return const PreviewStatusView.empty();
     }
 
     // 本文表示（能動ビューのみ構築・切詰めバナーは本文があるときだけ）
     return Column(
       children: [
-        if (state.isTruncated) _buildTruncatedBanner(context, isDark, l10n),
+        if (state.isTruncated) const PreviewTruncatedBanner(),
         Expanded(
           child: showRendered
               ? _buildRenderedView(context, state, isDark)
               : _buildRawView(state, isDark),
         ),
       ],
-    );
-  }
-
-  /// 切詰め保険発動時のバナー（size 不明時のみ・合意#1・M-4）。
-  Widget _buildTruncatedBanner(
-    BuildContext context,
-    bool isDark,
-    AppLocalizations l10n,
-  ) {
-    return Container(
-      width: double.infinity,
-      color: DesignColors.warning.withValues(alpha: 0.15),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.warning_amber_rounded,
-            size: 16,
-            color: DesignColors.warning,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              l10n.mdTruncatedMessage,
-              style: TextStyle(
-                fontSize: 12,
-                color: isDark
-                    ? DesignColors.textSecondary
-                    : DesignColors.textSecondaryLight,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 

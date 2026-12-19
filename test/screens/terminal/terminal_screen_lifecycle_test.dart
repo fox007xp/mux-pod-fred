@@ -88,10 +88,7 @@ void main() {
       client.setConnected(SshConnectionState.disconnected);
       expect(notifier.reconnectCalls, 0);
 
-      // 適応型ポーリング間隔（最大 2 秒）に依存せず、次の poll まで待つ。
-      for (var i = 0; i < 30 && notifier.reconnectCalls == 0; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await tester.pump(const Duration(milliseconds: 100));
       expect(notifier.reconnectCalls, greaterThan(0));
     });
     testWidgets(

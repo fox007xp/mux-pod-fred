@@ -12,6 +12,7 @@ import '../../services/backend/domain/multiplexer_backend.dart'
     show MultiplexerBackendKind;
 import '../../services/backend/domain/multiplexer_session.dart'
     show MultiplexerSession;
+import '../../services/connection_error.dart' show readableErrorText;
 import '../../services/herdr/herdr_models.dart' show HerdrSnapshot;
 import '../../services/herdr/herdr_to_domain.dart';
 import '../../services/ssh/ssh_client.dart' show SshClient;
@@ -189,7 +190,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
       if (!mounted) return;
       setState(() {
         _isLoadingSessions = false;
-        _sessionError = e.toString();
+        _sessionError = readableErrorText(e) ?? e.toString();
       });
     } finally {
       await client?.disconnect();
@@ -291,7 +292,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
       if (!mounted) return;
       setState(() {
         _isLoadingSessions = false;
-        _sessionError = e.toString();
+        _sessionError = readableErrorText(e) ?? e.toString();
       });
     } finally {
       await client?.disconnect();
@@ -377,7 +378,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
       if (!mounted) return;
       setState(() {
         _isLoadingSessions = false;
-        _sessionError = e.toString();
+        _sessionError = readableErrorText(e) ?? e.toString();
       });
     } finally {
       await client?.disconnect();
@@ -484,7 +485,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
       if (!mounted) return;
       setState(() {
         _isLoadingSessions = false;
-        _sessionError = e.toString();
+        _sessionError = readableErrorText(e) ?? e.toString();
       });
     } finally {
       await client?.disconnect();

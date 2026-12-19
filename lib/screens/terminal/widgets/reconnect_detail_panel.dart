@@ -22,11 +22,15 @@ class ReconnectDetailPanel extends StatelessWidget {
   final double arrowRight;
   final double width;
 
+  /// "立即重连"点击处理（不等退避，马上重连）。
+  final VoidCallback onRetryNow;
+
   const ReconnectDetailPanel({
     super.key,
     required this.countdown,
     required this.attempt,
     required this.visible,
+    required this.onRetryNow,
     this.arrowRight = 44,
     this.width = 264,
   });
@@ -109,6 +113,30 @@ class ReconnectDetailPanel extends StatelessWidget {
                     style: const TextStyle(
                       color: DesignColors.textSecondary,
                       fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  // "立即重连"：跳过退避等待。
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: onRetryNow,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: DesignColors.warning,
+                        side: const BorderSide(color: DesignColors.warning),
+                        minimumSize: const Size.fromHeight(36),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Text(
+                        context.l10n.termReconnectNow,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
                 ],

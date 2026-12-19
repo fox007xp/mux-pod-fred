@@ -1,16 +1,51 @@
 import 'dart:convert';
 
 import 'dart:typed_data';
+import 'dart:ui' show Locale;
 
 import 'package:dartssh2/dartssh2.dart';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/services/keychain/secure_storage.dart';
 import 'package:flutter_muxpod/services/ssh/ssh_client.dart';
 import 'package:flutter_muxpod/services/ssh/ssh_connector.dart';
 import 'package:flutter_muxpod/services/ssh/ssh_proxy_tunneler.dart';
 import 'helpers/ssh_client_fakes.dart' show FakeRawSshClient, FakeSocket;
 import 'helpers/ssh_proxy_fakes.dart';
+
+/// 注入 SshClient / SshConnector 的连接 factory 的类型。
+typedef _ConnectionFactory =
+    Future<({SSHSocket socket, SSHClient client})> Function(
+      String host,
+      int port,
+      String username,
+      SshConnectOptions options,
+      void Function() onAuthenticated,
+      Future<bool> Function(String type, Uint8List fingerprint) onVerifyHostKey,
+    );
+
+/// 主机密钥校验被拒时，照 dartssh2 2.22.5 的实际行为抛错的连接 factory。
+///
+/// dartssh2 在 onVerifyHostKey 返回 false 后关闭传输层
+/// （ssh_transport.dart 的 `closeWithError(SSHHostkeyError(...))`），
+/// `authenticated` 以 SSHAuthAbortError 结束，而不是 SSHAuthFailError。
+_ConnectionFactory _rejectingHostKeyFactory(String fingerprint) {
+  final bytes = Uint8List.fromList(utf8.encode(fingerprint));
+  return (host, port, username, options, onAuthenticated, verify) async {
+    final accepted = await verify('ssh-ed25519', bytes);
+    if (!accepted) {
+      throw SSHAuthAbortError(
+        'Connection closed before authentication',
+        SSHHostkeyError('Hostkey verification failed'),
+      );
+    }
+    final raw = FakeRawSshClient();
+    onAuthenticated();
+    raw.authentication.complete();
+    return (socket: FakeSocket(), client: raw);
+  };
+}
 
 void main() {
   group('SshClient lifecycle contracts', () {
@@ -75,6 +110,115 @@ void main() {
         expect(changed.lastError, contains('Authentication failed'));
       },
     );
+
+    test('审计项 3 之二：主机密钥变更时 connector 记下变更并写入本地化提示', () async {
+      SecureStorageService.setTestValues({
+        'hostkey_example.test_2222_ssh-ed25519': 'SHA256:testfingerprint123',
+      });
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      String? lastError;
+      final connector = SshConnector(
+        connectionFactory: _rejectingHostKeyFactory(
+          'SHA256:changedfingerprint456',
+        ),
+        l10n: () => l10n,
+        setLastError: (value) => lastError = value,
+      );
+
+      await expectLater(
+        connector.connect(
+          host: 'example.test',
+          port: 2222,
+          username: 'user',
+          options: SshConnectOptions(password: 'pw'),
+          onAuthenticated: () {},
+        ),
+        throwsA(isA<SSHAuthAbortError>()),
+      );
+
+      expect(connector.hostKeyChanged, isTrue);
+      expect(lastError, l10n.sshHostKeyChanged);
+    });
+
+    test('审计项 3 之二：主机密钥与已保存的一致时不记变更', () async {
+      SecureStorageService.setTestValues({
+        'hostkey_example.test_2222_ssh-ed25519': 'SHA256:testfingerprint123',
+      });
+      final connector = SshConnector(
+        connectionFactory: _rejectingHostKeyFactory(
+          'SHA256:testfingerprint123',
+        ),
+        l10n: () => null,
+        setLastError: (_) {},
+      );
+
+      await connector.connect(
+        host: 'example.test',
+        port: 2222,
+        username: 'user',
+        options: SshConnectOptions(password: 'pw'),
+        onAuthenticated: () {},
+      );
+
+      expect(connector.hostKeyChanged, isFalse);
+    });
+
+    test('审计项 3 之二：主机密钥变更的提示原样抛出，不套"连接失败："', () async {
+      SecureStorageService.setTestValues({
+        'hostkey_example.test_2222_ssh-ed25519': 'SHA256:testfingerprint123',
+      });
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      final client = SshClient(
+        connectionFactory: _rejectingHostKeyFactory(
+          'SHA256:changedfingerprint456',
+        ),
+      );
+
+      await expectLater(
+        client.connect(
+          host: 'example.test',
+          port: 2222,
+          username: 'user',
+          options: SshConnectOptions(password: 'pw'),
+          lightweight: true,
+          l10n: l10n,
+        ),
+        throwsA(
+          isA<SshConnectionError>().having(
+            (e) => e.message,
+            'message',
+            l10n.sshHostKeyChanged,
+          ),
+        ),
+      );
+      expect(client.lastError, l10n.sshHostKeyChanged);
+    });
+
+    test('审计项 3 之二：没有 l10n 时主机密钥变更提示回退到英文文案', () async {
+      SecureStorageService.setTestValues({
+        'hostkey_example.test_2222_ssh-ed25519': 'SHA256:testfingerprint123',
+      });
+      final client = SshClient(
+        connectionFactory: _rejectingHostKeyFactory(
+          'SHA256:changedfingerprint456',
+        ),
+      );
+
+      await expectLater(
+        client.connect(
+          host: 'example.test',
+          port: 2222,
+          username: 'user',
+          options: SshConnectOptions(password: 'pw'),
+          lightweight: true,
+        ),
+        throwsA(isA<SshConnectionError>()),
+      );
+      expect(
+        client.lastError,
+        lookupAppLocalizations(const Locale('en')).sshHostKeyChanged,
+      );
+    });
 
     test('SSH-LIFE-017b: 旧形式（MD5 hex）保存値は認証成功後に SHA256 形式へ移行する', () async {
       // 旧 dartssh2（<= 2.17）で保存された MD5 hex 形式の値をシード

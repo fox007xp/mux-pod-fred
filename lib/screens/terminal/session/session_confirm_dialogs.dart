@@ -147,4 +147,63 @@ class SessionConfirmDialogs {
       },
     );
   }
+
+  /// 指定名字的会话在服务器上已不存在时，先确认要不要新建同名会话。
+  ///
+  /// 选"新建"返回 true；选"取消"返回 false。必须明确选一个：点对话框外面和
+  /// 按返回键都不关闭（关掉会被当成"取消"而退出终端页，连按返回还可能多退
+  /// 一层）。新建会话由调用方（SessionConnectionFlow）执行。
+  Future<bool> confirmCreateMissingSession({
+    required String sessionName,
+  }) async {
+    final isDark = Theme.of(env.host.context).brightness == Brightness.dark;
+    final confirmed = await showDialog<bool>(
+      context: env.host.context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return PopScope(
+          canPop: false,
+          child: AlertDialog(
+            backgroundColor: isDark
+                ? DesignColors.surfaceDark
+                : DesignColors.surfaceLight,
+            title: Text(
+              env.host.context.l10n.termSessionMissingTitle,
+              style: TextStyle(
+                color: isDark
+                    ? DesignColors.textPrimary
+                    : DesignColors.textPrimaryLight,
+              ),
+            ),
+            content: Text(
+              env.host.context.l10n.termSessionMissingBody(sessionName),
+              style: TextStyle(
+                color: isDark
+                    ? DesignColors.textSecondary
+                    : DesignColors.textSecondaryLight,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(
+                  env.host.context.l10n.termCancel,
+                  style: TextStyle(
+                    color: isDark
+                        ? DesignColors.textSecondary
+                        : DesignColors.textSecondaryLight,
+                  ),
+                ),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(env.host.context.l10n.termSessionMissingCreate),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    return confirmed ?? false;
+  }
 }

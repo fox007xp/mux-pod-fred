@@ -95,11 +95,13 @@ class TerminalScreenPorts
     required String body,
     required String detail,
     required Future<void> Function() onRetry,
+    VoidCallback? onEditServer,
   }) => access.showCommErrorPanel(
     title: title,
     body: body,
     detail: detail,
     onRetry: onRetry,
+    onEditServer: onEditServer,
   );
   @override
   void closeCommErrorPanel() => access.closeCommErrorPanel();
@@ -185,6 +187,16 @@ class TerminalScreenPorts
         SnackBar(
           content: Text(access.context.l10n.termMultilineNeedsConnection),
         ),
+      );
+  }
+
+  @override
+  void notifyInputSendFailed() {
+    if (!access.isMounted) return;
+    ScaffoldMessenger.of(access.context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(access.context.l10n.termInputSendFailed)),
       );
   }
 

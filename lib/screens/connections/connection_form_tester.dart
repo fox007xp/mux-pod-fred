@@ -68,6 +68,7 @@ class ConnectionTester {
     ///
     /// hop パスワードが空欄のとき保存済みキーへフォールバックする
     /// （編集時に再入力不要にするため）。
+    /// 编辑时密码栏留空，同样回退到安全存储里已保存的密码。
     String? connectionId,
 
     /// keepalive 全体設定（接続個別のフォーム値が空欄のときのフォールバック）。
@@ -97,7 +98,11 @@ class ConnectionTester {
 
       if (values.authMethod == 'password') {
         password = values.password;
-        if (password.isEmpty) {
+        if (password.isEmpty && connectionId != null) {
+          // 编辑时密码栏留空：回退到安全存储里已保存的密码（与保存逻辑一致）。
+          password = await SecureStorageService().getPassword(connectionId);
+        }
+        if (password == null || password.isEmpty) {
           throw SshAuthenticationError(l10n.connPasswordRequiredForTest);
         }
       } else if (values.authMethod == 'key') {
@@ -197,9 +202,11 @@ class ConnectionTester {
       // hop 座標付きメッセージ（l10n 済み）をそのまま表示する。
       errorMessage = e.message;
     } on SshAuthenticationError catch (e) {
-      errorMessage = l10n.connTestAuthFailed(e.message);
+      // 审计项 3：SshClient.connect 已给 message 套过"认证失败："，这里不再套第二层。
+      errorMessage = e.message;
     } on SshConnectionError catch (e) {
-      errorMessage = l10n.connTestConnectionFailed(e.message);
+      // 同上，不再套第二层"连接失败："。
+      errorMessage = e.message;
     } catch (e) {
       errorMessage = l10n.connTestError('$e');
     } finally {

@@ -67,6 +67,9 @@
   "connSelectKey": "鍵を選択",
   "connNoKeysFoundAddInKeys": "SSH 鍵が見つかりません。鍵画面で鍵を追加してください。",
   "connDamagedKeyWarning": "選択中の鍵は破損しています（秘密鍵を読み出せません）。別の鍵を選択するか、鍵を再インポートしてください。",
+  "connDiscardChangesTitle": "変更を破棄しますか？",
+  "connDiscardChanges": "破棄",
+  "connGoGenerateKey": "鍵を生成する",
   "connTestSuccessHerdr": "接続に成功しました！Herdr が利用可能です。",
   "connTestSuccessTmux": "接続に成功しました！tmux が利用可能です。",
   "connTestSuccessWarning": "接続に成功しました！警告: {warning}",
@@ -415,6 +418,7 @@
       }
     }
   },
+  "keyMgmtDeleteKeyInUse": "この鍵を使用しているサーバー：",
   "keyMgmtCancel": "キャンセル",
   "keyMgmtDelete": "削除",
   "keyMgmtDeleted": "鍵「{name}」を削除しました",
@@ -588,6 +592,7 @@
   "notifRefreshAlerts": "アラートを更新",
   "notifNoAlerts": "アラートはありません",
   "notifAllPanesQuiet": "すべてのペインは静かです",
+  "notifEmptyHint": "アラートは tmux ウィンドウのベル・アクティビティ・サイレンスのフラグから取得します。アクティビティのアラートには tmux 側で monitor-activity を有効にする必要があります。",
   "notifDismiss": "閉じる",
   "notifFlagBell": "ベル",
   "notifFlagActivity": "アクティビティ",
@@ -642,7 +647,7 @@
   },
   "homeServers": "サーバー",
   "homeKeys": "鍵",
-  "homeNotify": "通知",
+  "homeNotify": "アラート",
   "homeSettings": "設定",
   "homeActiveSessions": "アクティブなセッション",
   "homeReloadSessions": "セッションを再読み込み",
@@ -773,6 +778,7 @@
     }
   },
   "termMultilineNeedsConnection": "複数行の送信にはライブ接続が必要です。接続後に再試行してください。",
+  "termInputSendFailed": "送信に失敗しました。もう一度お試しください。",
   "termWaitingForNetwork": "ネットワークを待機中...",
   "termChars": "{count} 文字",
   "@termChars": {
@@ -805,6 +811,7 @@
   },
   "termDisconnected": "未接続",
   "termReconnectNow": "今すぐ再接続",
+  "termEditServer": "サーバーを編集",
   "termFileBrowser": "ファイルブラウザ",
   "termResizeTerminal": "ターミナルをリサイズ",
   "termNewTab": "新規タブ",
@@ -853,6 +860,8 @@
   "termSettingsSubtitle": "フォント・テーマなどのオプション",
   "termDisconnect": "切断",
   "termCloseSshConnection": "SSH接続を閉じる",
+  "termGestureGuide": "ジェスチャーガイド",
+  "termGestureGuideBody": "ターミナル上を2本指でスワイプ：隣のペインに切り替えます。\nターミナルを長押ししてスワイプ：矢印キーを送信します。\n上にスクロールした後、右下の最下部へスクロールボタンを長押し：最下部にロックして新しい出力に追従します。タップで解除します。\nカスタムボタンを長押し：そのボタンを編集します。\nペイン一覧のペインを長押し：そのペインを閉じます（確認が表示されます）。",
   "termCloseWindowTitle": "ウィンドウを閉じますか？",
   "termCloseWindowLast": "セッションの最後のウィンドウです。閉じるとセッションが終了し、サーバーから切断されます。",
   "termCloseWindowConfirm": "ウィンドウ「{windowName}」を閉じてもよろしいですか？",
@@ -865,6 +874,16 @@
   },
   "termDisconnectTitle": "切断しますか？",
   "termDisconnectConfirm": "サーバーから切断してもよろしいですか？",
+  "termSessionMissingTitle": "セッションが見つかりません",
+  "termSessionMissingBody": "サーバーにセッション {name} はもうありません。同じ名前で新しいセッションを作成しますか？",
+  "@termSessionMissingBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "termSessionMissingCreate": "作成",
   "termClosePaneHerdrLastBoth": "最後のタブの最後のペインです。閉じるとタブとワークスペースも閉じられます。",
   "termClosePaneHerdrLast": "このタブの最後のペインです。閉じるとタブも閉じられます。",
   "termCloseTabTitle": "タブを閉じますか？",
@@ -898,12 +917,13 @@
   "termTapToSplit": "タップで分割",
   "termEnterCommand": "コマンドを入力",
   "termCtrlCmdEnterSend": "Ctrl/Cmd+Enter: 送信",
-  "termCommandHint": "コマンドを入力...（Ctrl/Cmd+Enterで送信）",
+  "termCommandHint": "コマンドを入力…（「実行」をタップ、または Ctrl/Cmd+Enter で送信）",
   "termExecute": "実行",
   "termVoiceInput": "音声入力",
   "termVoiceListening": "聞き取り中…",
   "termVoiceUnavailable": "音声認識を利用できません（権限が拒否されたか、端末が非対応です）。キーボードのマイク機能を使ってください。",
   "termVoiceError": "音声認識エラー",
+  "termVoiceNoSpeech": "声を聞き取れませんでした。もう一度タップしてください。",
   "termFailedToLoad": "読み込みに失敗しました",
   "termDisconnectedBanner": "未接続 — 表示のみ",
   "termGallery": "ギャラリー",
@@ -1028,6 +1048,7 @@
   "imgTransferAutoEnterSubtitle": "パス注入後にEnterを送信",
   "imgTransferCancel": "キャンセル",
   "imgTransferUpload": "アップロード",
+  "imgTransferRemember": "これらの設定を記憶して、次回から確認しない",
   "settingsTitle": "設定",
   "commonCancel": "キャンセル",
   "commonSave": "保存",
@@ -1172,6 +1193,7 @@
   "settingsAutoEnterDescription": "パス挿入後にEnterを送信",
   "settingsBracketedPaste": "ブラケットペースト",
   "settingsBracketedPasteDescription": "ブラケットペーストプロトコルを使用",
+  "settingsImageConfirm": "画像を送信する前に確認",
   "settingsVersion": "バージョン",
   "settingsSourceCode": "ソースコード",
   "settingsLicenses": "ライセンス",
@@ -1273,6 +1295,7 @@
   },
   "notifChannelName": "SSH 接続",
   "notifChannelDescription": "バックグラウンドで SSH 接続を維持します",
+  "notifPermissionDenied": "通知権限が許可されていません。バックグラウンドでは接続が切断されます。システム設定で MuxPod の通知を許可してください。",
   "sshHostRequired": "ホストが必要です",
   "sshUsernameRequired": "ユーザー名が必要です",
   "sshInvalidPortNumber": "無効なポート番号: {port}",
@@ -1284,6 +1307,7 @@
     }
   },
   "sshCredentialRequired": "パスワードまたは秘密鍵のいずれかを指定してください",
+  "sshHostKeyChanged": "サーバーのホストキーが変わりました。サーバーが信頼できることを確認したうえで、設定 → 接続と転送 → SSHホストキーをクリア で削除してから、再接続してください。",
   "sshNoValidKeyInPem": "PEM データに有効な鍵が見つかりません",
   "sshInvalidPrivateKeyFormat": "秘密鍵の形式が無効です: {error}",
   "@sshInvalidPrivateKeyFormat": {
@@ -1589,6 +1613,43 @@
   "settingsGroupScrollSend": "スクロール送信",
   "settingsCustomButtons": "カスタムボタン",
   "settingsCustomButtonsDescription": "キーバーにボタンとアクションシーケンスを追加",
+  "customKeysSectionButtons": "ボタン",
+  "customKeysAddButton": "+ ボタンを追加",
+  "customKeysDeleteButton": "ボタンを削除",
+  "customKeysDeleteButtonConfirm": "ボタンを削除しますか？",
+  "customKeysDelete": "削除",
+  "customKeysRowTitle": "レイアウト — 行 {number}",
+  "@customKeysRowTitle": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "customKeysAddRow": "+ 行を追加",
+  "customKeysNewButtonInRow": "この行にボタンを追加",
+  "customKeysDeleteRow": "行を削除",
+  "customKeysSectionUnused": "未使用",
+  "customKeysUnusedHint": "ボタンをここにドラッグするとキーバーに表示されなくなります。",
+  "customKeysEmptyRow": "空行 — キーバーには表示されません",
+  "customKeysNoUnusedButtons": "未使用のボタンはありません",
+  "customKeysEditorTitle": "ボタン",
+  "customKeysLabel": "ラベル",
+  "customKeysSteps": "ステップ",
+  "customKeysAddStep": "+ ステップを追加",
+  "customKeysStepTypeText": "テキスト",
+  "customKeysStepTypeKey": "キー",
+  "customKeysStepTypePause": "一時停止",
+  "customKeysHintText": "入力するテキスト",
+  "customKeysHintKey": "tmuxキー（Enter、C-c など）",
+  "customKeysHintPause": "ミリ秒",
+  "customKeysErrorLabelRequired": "ラベルを入力してください",
+  "customKeysErrorNoSteps": "ステップを1つ以上追加してください",
+  "customKeysErrorStepValueRequired": "ステップの値を入力してください",
+  "customKeysErrorInvalidPause": "一時停止の値が正しくありません",
+  "customKeysMoveUp": "上へ移動",
+  "customKeysMoveDown": "下へ移動",
+  "customKeysDeleteStep": "ステップを削除",
   "settingsClearHostKeys": "SSHホストキーをクリア",
   "settingsClearHostKeysDescription": "保存済みのサーバーフィンガープリントをリセット",
   "settingsClearHostKeysDialogTitle": "SSHホストキーをクリアしますか？",
@@ -1665,6 +1726,7 @@
   "mdTruncatedMessage": "ファイルがプレビュー上限を超えるため、先頭部分のみ表示しています。",
   "mdEmpty": "このファイルは空です。",
   "mdSshLost": "SSH 接続が切断されました",
+  "textPreviewTitle": "テキストプレビュー",
   "fileDownload": "ダウンロード",
   "fileDownloadExporting": "保存先を選択中…",
   "fileSelectedCount": "{count} 件選択中",
@@ -1677,6 +1739,8 @@
   },
   "fileBatchDownload": "一括ダウンロード",
   "fileClearSelection": "選択を解除",
+  "fileSelectAll": "すべて選択",
+  "fileDeselectAll": "全選択を解除",
   "fileDownloadCancelled": "ダウンロードをキャンセルしました",
   "fileDownloadError": "ダウンロードに失敗しました",
   "fileDownloadComplete": "ダウンロードが完了しました",
@@ -1789,6 +1853,21 @@
   "settingsUploadConflictAutoRename": "自動でリネーム",
   "settingsUploadConcurrency": "同時アップロード数",
   "settingsUploadChunkSize": "アップロード チャンクサイズ (KB)",
+  "settingsNumberInvalid": "整数を入力してください",
+  "settingsNumberOutOfRange": "許可範囲は {min} から {max} です。{clamped} として保存しました。",
+  "@settingsNumberOutOfRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "clamped": {
+        "type": "int"
+      }
+    }
+  },
   "termNextReconnectLabel": "次の再接続まで",
   "termAttemptsLabel": "再接続の試行回数",
   "termAutoRetryNote": "接続が戻るまで自動で再試行します",
@@ -1826,7 +1905,7 @@
   "settingsPowerConnectionDescription": "背景でも接続維持を優先します。電池消費が増えます。",
   "settingsPowerBalancedDescription": "背景移行後1分間は接続を維持し、その後は省電力にします。",
   "settingsPowerSavingDescription": "背景での接続維持処理を止め、復帰時に接続を確認・再接続します。",
-  "settingsBackgroundPowerNote": "どのモードでも背景の画面更新は停止します。転送はOSが許す範囲で継続します。接続優先でも切断を完全には防げず、特にiOSでは背景実行が制限されます。VPNなどで下位の回線を判定できない場合は「回線不明時」を使います。",
+  "settingsBackgroundPowerNote": "どのモードでも背景の画面更新は停止します。転送はOSが許す範囲で継続します。接続優先でも切断を完全には防げません。Xiaomi（MIUI）端末では、MuxPodの「自動起動」をオンにし、省電力設定を「制限なし」にして、最近使ったアプリ一覧でMuxPodをロックしてください。VPNなどで下位の回線を判定できない場合は「回線不明時」を使います。",
   "updaterTitle": "ソフトウェアアップデート",
   "updaterCheckNow": "アップデートを確認",
   "updaterChecking": "アップデートを確認中…",

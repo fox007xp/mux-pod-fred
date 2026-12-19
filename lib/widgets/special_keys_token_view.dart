@@ -104,6 +104,16 @@ class SpecialKeysTokenView {
           hapticFeedback: callbacks.hapticFeedback,
           width: 44,
         );
+      case 'ctrl_c':
+        return SpecialKeyButton(
+          label: '^C',
+          onTap: () {
+            modifiers.clearAll();
+            callbacks.onSpecialKeyPressed('C-c');
+          },
+          hapticFeedback: callbacks.hapticFeedback,
+          width: 40,
+        );
       case 'alt':
         return ModifierButton(
           label: 'ALT',

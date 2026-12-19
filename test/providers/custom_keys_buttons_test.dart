@@ -14,20 +14,16 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    container.read(customKeysProvider); // trigger build + async _load
     // wait for the async load
     await Future<void>.delayed(Duration.zero);
     final s = container.read(customKeysProvider);
-    expect(s.buttons.single.id, CustomKeysNotifier.defaultInterruptButtonId);
-    expect(s.rows[0], ['ck:default_ctrl_c']);
+    expect(s.buttons, isEmpty);
     expect(s.rows[1], CustomKeyRows.standardRow1);
     expect(s.rows[2], CustomKeyRows.standardRow2);
   });
 
   test('add/update/delete persist', () async {
-    SharedPreferences.setMockInitialValues({
-      CustomKeysNotifier.interruptMigrationKey: true,
-    });
+    SharedPreferences.setMockInitialValues({});
     final container = ProviderContainer();
     addTearDown(container.dispose);
     await Future<void>.delayed(Duration.zero);
@@ -91,7 +87,6 @@ void main() {
     SharedPreferences.setMockInitialValues({
       CustomKeysNotifier.buttonsKey: 'not json',
       CustomKeysNotifier.legacyRow1Key: 'also not json',
-      CustomKeysNotifier.interruptMigrationKey: true,
     });
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -118,7 +113,6 @@ void main() {
     };
     SharedPreferences.setMockInitialValues({
       CustomKeysNotifier.buttonsKey: jsonEncode([valid, invalid]),
-      CustomKeysNotifier.interruptMigrationKey: true,
     });
     final container = ProviderContainer();
     addTearDown(container.dispose);

@@ -173,7 +173,7 @@ class ConnectionsScreen extends ConsumerWidget {
 
   void _openSettings(BuildContext context, WidgetRef ref) {
     // 設定タブに切り替え（中立モジュール経由・home シムには依存しない）
-    ref.read(currentTabProvider.notifier).setTab(3);
+    ref.read(currentTabProvider.notifier).setTab(4);
   }
 
   Widget _buildFAB(BuildContext context, WidgetRef ref) {
@@ -334,6 +334,10 @@ class ConnectionsScreen extends ConsumerWidget {
       // ジャンプホストの認証情報も全 hop 分削除する（MR-4・🤝2 orphan 対応）。
       await storage.deleteProxyPassword(connection.id);
       await ref.read(connectionsProvider.notifier).remove(connection.id);
+      // 删除后同步清理首页的会话卡片，避免点开时因连接不存在而报错。
+      ref
+          .read(activeSessionsProvider.notifier)
+          .removeSessionsForConnection(connection.id);
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

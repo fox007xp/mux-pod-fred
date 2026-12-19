@@ -23,6 +23,9 @@ class TerminalCommErrorOverlay extends StatelessWidget {
   final VoidCallback onRetry;
   final VoidCallback onClose;
 
+  /// "编辑服务器"动作（仅认证失败时非 null）。
+  final VoidCallback? onEditServer;
+
   const TerminalCommErrorOverlay({
     super.key,
     required this.title,
@@ -32,6 +35,7 @@ class TerminalCommErrorOverlay extends StatelessWidget {
     required this.onToggleExpanded,
     required this.onRetry,
     required this.onClose,
+    this.onEditServer,
   });
 
   @override
@@ -70,6 +74,7 @@ class TerminalCommErrorOverlay extends StatelessWidget {
                   expanded: expanded,
                   onToggleExpanded: onToggleExpanded,
                   onRetry: onRetry,
+                  onEditServer: onEditServer,
                   onClose: onClose,
                 )
               : const SizedBox(width: double.infinity),
@@ -90,6 +95,9 @@ class TerminalReconnectDetailOverlay extends StatelessWidget {
   final int attempt;
   final double arrowRight;
 
+  /// 详情面板"立即重连"的点击处理（root 的 onRetryNow）。
+  final VoidCallback onRetryNow;
+
   const TerminalReconnectDetailOverlay({
     super.key,
     required this.headerLink,
@@ -98,6 +106,7 @@ class TerminalReconnectDetailOverlay extends StatelessWidget {
     required this.countdown,
     required this.attempt,
     required this.arrowRight,
+    required this.onRetryNow,
   });
 
   @override
@@ -128,6 +137,7 @@ class TerminalReconnectDetailOverlay extends StatelessWidget {
                     attempt: attempt,
                     visible: true,
                     arrowRight: arrowRight,
+                    onRetryNow: onRetryNow,
                     width: (MediaQuery.sizeOf(context).width - 32)
                         .clamp(0, 264)
                         .toDouble(),

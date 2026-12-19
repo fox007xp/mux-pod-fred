@@ -29,6 +29,9 @@ class CommErrorPanel extends StatelessWidget {
   /// 「今すぐ再接続」タップ処理。
   final VoidCallback onRetry;
 
+  /// "编辑服务器"点击处理（仅认证失败时传入；null 时不显示该动作）。
+  final VoidCallback? onEditServer;
+
   /// 「×」タップ処理。
   final VoidCallback onClose;
 
@@ -40,6 +43,7 @@ class CommErrorPanel extends StatelessWidget {
     required this.expanded,
     required this.onToggleExpanded,
     required this.onRetry,
+    this.onEditServer,
     required this.onClose,
   });
 
@@ -109,6 +113,25 @@ class CommErrorPanel extends StatelessWidget {
                   ),
                 ),
               ),
+              // 编辑服务器（仅认证失败时显示）
+              if (onEditServer != null) ...[
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onEditServer,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      context.l10n.termEditServer,
+                      style: TextStyle(
+                        color: DesignColors.primary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
               // 今すぐ再接続
               GestureDetector(
                 behavior: HitTestBehavior.opaque,

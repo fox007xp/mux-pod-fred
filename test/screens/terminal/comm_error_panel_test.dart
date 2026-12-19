@@ -74,4 +74,39 @@ void main() {
       expect(closes, 1);
     },
   );
+
+  // 审计项 3 之二：认证失败时面板多一个"编辑服务器"动作，其他错误不显示。
+  testWidgets('shows the edit action only when a handler is given', (
+    tester,
+  ) async {
+    var edits = 0;
+    Widget build({VoidCallback? onEditServer}) => MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: CommErrorPanel(
+          title: 'Connection failed',
+          body: 'Connection failed',
+          detail: 'Authentication failed: Permission denied',
+          expanded: false,
+          onToggleExpanded: () {},
+          onRetry: () {},
+          onClose: () {},
+          onEditServer: onEditServer,
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(build(onEditServer: () => edits++));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Edit server'), findsOneWidget);
+    expect(find.text('Reconnect now'), findsOneWidget);
+    await tester.tap(find.text('Edit server'));
+    expect(edits, 1);
+
+    await tester.pumpWidget(build());
+    expect(find.text('Edit server'), findsNothing);
+    expect(find.text('Reconnect now'), findsOneWidget);
+  });
 }

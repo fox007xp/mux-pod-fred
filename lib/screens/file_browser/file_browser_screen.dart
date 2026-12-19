@@ -16,6 +16,7 @@ import 'file_browser_dialogs.dart';
 import 'file_browser_download_flow.dart';
 import 'file_browser_upload_flow.dart';
 import 'markdown_preview_screen.dart';
+import 'text_preview/text_preview_screen.dart';
 import 'widgets/file_action_menu.dart';
 import 'widgets/path_bar.dart';
 
@@ -87,6 +88,8 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
               onUpload: () =>
                   runFileBrowserUpload(context, ref, state.currentPath),
               onBatchDownload: _handleBatchDownload,
+              onSelectAll: _handleSelectAll,
+              allSelected: _isAllSelected(state.displayEntries),
               onExitSelection: _exitSelectionMode,
             ),
             SliverToBoxAdapter(
@@ -170,31 +173,50 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
           .navigateToDirectory(entry.fullPath);
     } else if (FileActionMenu.isMarkdown(entry)) {
       // .md/.markdown タップ = プレビュー遷移（合意#2/#3）。
-      // 遷移前サイズチェック・load は呼ばない（H-3）。
+      // 遷移前サイズチェックは行い、load は呼ばない（H-3）。
       _openMarkdownPreview(context, entry);
+    } else if (FileActionMenu.isTextFile(entry)) {
+      // 文本文件（R45）点击 = 进入文本预览（与 .md 系同一条路径）。
+      _openTextPreview(context, entry);
     } else {
       _showActionMenu(context, entry);
     }
   }
 
+  /// 遷移前サイズチェック（合意#1）。Markdown プレビュー（[maxPreviewBytes]・
+  /// 20MB）とテキストプレビュー（[maxTextPreviewBytes]・2MB）で共用し、上限は
+  /// [maxBytes] で受け取る。超過時は警告 SnackBar のみ表示して true を返す
+  /// （プレビュー画面を build しないため load も開始されない・H-3）。
+  bool _showTooLargeWarningIfNeeded(
+    BuildContext context,
+    FileEntry entry, {
+    required int maxBytes,
+  }) {
+    final size = entry.size;
+    if (size == null || size <= maxBytes) return false;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${context.l10n.mdFileTooLargeTitle}: '
+          '${context.l10n.mdFileTooLargeMessage(_toMbCeil(size))}',
+        ),
+        backgroundColor: DesignColors.error,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    return true;
+  }
+
   /// .md / .markdown のプレビュー画面へ遷移する（タップ・メニュー open 共通）。
   ///
-  /// 遷移前に [maxPreviewBytes]（20MB）超過をチェックし、超過時は警告
-  /// SnackBar のみ表示して遷移しない（合意#1・[MarkdownPreviewScreen] を
-  /// build しないため load も開始されない・H-3）。
+  /// 遷移前に [maxPreviewBytes]（20MB）超過をチェックし、超過時は遷移しない
+  /// （合意#1・[_showTooLargeWarningIfNeeded]）。
   void _openMarkdownPreview(BuildContext context, FileEntry entry) {
-    final size = entry.size;
-    if (size != null && size > maxPreviewBytes) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '${context.l10n.mdFileTooLargeTitle}: '
-            '${context.l10n.mdFileTooLargeMessage(_toMbCeil(size))}',
-          ),
-          backgroundColor: DesignColors.error,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    if (_showTooLargeWarningIfNeeded(
+      context,
+      entry,
+      maxBytes: maxPreviewBytes,
+    )) {
       return;
     }
     Navigator.of(context).push(
@@ -203,6 +225,26 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
           connectionId: widget.connectionId,
           entry: entry,
         ),
+      ),
+    );
+  }
+
+  /// 进入文本文件（R45）的文本预览画面（点击、菜单 open 共用）。
+  /// 跳转前的大小检查做法与 Markdown 预览相同，但上限是文本预览自己的
+  /// [maxTextPreviewBytes]（2MB，正文一次排版，上限比 Markdown 的 20MB 小），
+  /// 超限不跳转。
+  void _openTextPreview(BuildContext context, FileEntry entry) {
+    if (_showTooLargeWarningIfNeeded(
+      context,
+      entry,
+      maxBytes: maxTextPreviewBytes,
+    )) {
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            TextPreviewScreen(connectionId: widget.connectionId, entry: entry),
       ),
     );
   }
@@ -251,6 +293,28 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
   /// （FileActionMenu の download 表示条件と同一）。
   bool _canSelect(FileEntry entry) => !entry.isDirectory && !entry.isSymlink;
 
+  /// [entries] 中的可选文件是否已全部选中（用于全选按钮在“全选 / 取消全选”之间
+  /// 切换显示）。没有可选文件时为 false。
+  bool _isAllSelected(List<FileEntry> entries) {
+    final selectable = entries.where(_canSelect);
+    return selectable.isNotEmpty && selectable.every(_selectedEntries.contains);
+  }
+
+  /// 全选（R44）：选中当前目录下全部可选文件。
+  /// 已全部选中时改为清空选中（仍留在多选模式）。没有可选文件时不做任何事。
+  void _handleSelectAll() {
+    final entries = ref.read(fileBrowserProvider).displayEntries;
+    final selectable = entries.where(_canSelect).toList();
+    if (selectable.isEmpty) return;
+    setState(() {
+      if (_isAllSelected(entries)) {
+        _selectedEntries.clear();
+      } else {
+        _selectedEntries.addAll(selectable);
+      }
+    });
+  }
+
   /// 一括ダウンロード（T15）: 選択一覧を保存先選択（1 回）→ 順次転送。
   /// awaitingOverwrite → 上書き確認 / downloading → 進捗シートは
   /// [_downloadFlow] のフェーズリスナーが担当する。
@@ -266,7 +330,8 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
 
     switch (action) {
       case FileAction.open:
-        // 合意#2: ディレクトリは従来どおり遷移・.md/.markdown はプレビュー遷移
+        // 合意#2: ディレクトリは従来どおり遷移・.md/.markdown は Markdown
+        // プレビュー遷移・テキストファイル（R45）はテキストプレビュー遷移
         // （タップと同義）・対象外ファイルは何もしない（従来の誤った
         // navigateToDirectory 呼び出しを除去。メニュー側で open 非表示のため
         // 通常は到達しない防御的分岐）。
@@ -276,6 +341,8 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
               .navigateToDirectory(entry.fullPath);
         } else if (FileActionMenu.isMarkdown(entry)) {
           _openMarkdownPreview(context, entry);
+        } else if (FileActionMenu.isTextFile(entry)) {
+          _openTextPreview(context, entry);
         }
       case FileAction.rename:
         await showRenameDialog(context, ref, entry);

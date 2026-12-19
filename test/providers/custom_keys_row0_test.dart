@@ -10,13 +10,13 @@ import 'package:flutter_muxpod/services/custom_keys/custom_key_button.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('row0 defaults to the ^C button', () async {
+  test('row0 defaults to empty', () async {
     SharedPreferences.setMockInitialValues({});
     final container = ProviderContainer();
     addTearDown(container.dispose);
     container.read(customKeysProvider); // trigger build + async _load
     await Future<void>.delayed(Duration.zero);
-    expect(container.read(customKeysProvider).rows[0], ['ck:default_ctrl_c']);
+    expect(container.read(customKeysProvider).rows[0], isEmpty);
   });
 
   test('legacy layout migrates custom tokens into the custom row', () async {
@@ -39,7 +39,6 @@ void main() {
       ]),
       CustomKeysNotifier.legacyRow1Key: jsonEncode(['esc', 'ck:1_a', 'tab']),
       CustomKeysNotifier.legacyRow2Key: jsonEncode(['left', 'ck:2_b']),
-      CustomKeysNotifier.interruptMigrationKey: true,
     });
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -65,7 +64,6 @@ void main() {
       ]),
       CustomKeysNotifier.legacyRow0Key: jsonEncode(<String>[]),
       CustomKeysNotifier.legacyRow1Key: jsonEncode(['esc', 'ck:1_a']),
-      CustomKeysNotifier.interruptMigrationKey: true,
     });
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -108,9 +106,7 @@ void main() {
   });
 
   test('button only in row0 is not reported unplaced', () async {
-    SharedPreferences.setMockInitialValues({
-      CustomKeysNotifier.interruptMigrationKey: true,
-    });
+    SharedPreferences.setMockInitialValues({});
     final container = ProviderContainer();
     addTearDown(container.dispose);
     container.read(customKeysProvider); // trigger build + async _load

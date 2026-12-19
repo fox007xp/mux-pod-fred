@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/services/backend/multiplexer_config.dart';
 import 'package:flutter_muxpod/services/ssh/ssh_client.dart';
@@ -314,5 +316,61 @@ void main() {
         await client.disconnect();
       },
     );
+  });
+
+  group('connect failure text', () {
+    // 让连接处理（connectionFactory）抛出 [error]，返回抛出的异常和 lastError。
+    Future<({Object thrown, String? lastError})> connectFailsWith(
+      Object error,
+    ) async {
+      final client = SshClient(
+        connectionFactory: (_, _, _, _, _, _) async => throw error,
+      );
+      Object? thrown;
+      try {
+        await client.connect(
+          host: 'host',
+          port: 22,
+          username: 'user',
+          options: SshConnectOptions(password: 'pw'),
+          lightweight: true,
+        );
+      } catch (e) {
+        thrown = e;
+      }
+      return (thrown: thrown!, lastError: client.lastError);
+    }
+
+    test('SocketException keeps the OS error reason', () async {
+      // dart:io 的 SocketException.message 可能只是笼统的 "Connection failed"，
+      // 真正的原因（端口写错、sshd 没启动）在 osError 里。
+      final result = await connectFailsWith(
+        const SocketException(
+          'Connection failed',
+          osError: OSError('Connection refused', 111),
+        ),
+      );
+
+      expect(result.lastError, 'Connection failed: Connection refused');
+      expect((result.thrown as SshConnectionError).message, result.lastError);
+    });
+
+    test('SocketException without an OS error uses its message', () async {
+      final result = await connectFailsWith(
+        const SocketException("Failed host lookup: 'nope.invalid'"),
+      );
+
+      expect(
+        result.lastError,
+        "Connection failed: Failed host lookup: 'nope.invalid'",
+      );
+    });
+
+    test('other errors carry no class name in the message', () async {
+      final result = await connectFailsWith(Exception('boom'));
+
+      expect(result.lastError, 'Connection failed: boom');
+      expect((result.thrown as SshConnectionError).message, result.lastError);
+    });
   });
 }

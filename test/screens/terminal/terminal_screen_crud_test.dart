@@ -17,6 +17,9 @@ void main() {
         tester,
         sessionName: 'created-by-screen',
       );
+      // 指定的会话在服务器上不存在时先弹确认框，确认后才创建。
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
 
       final create = client.execCommands.indexWhere(
         (c) => c.contains('new-session') && c.contains('created-by-screen'),

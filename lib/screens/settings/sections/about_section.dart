@@ -21,23 +21,26 @@ class AboutSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ListTile(
+          key: const ValueKey('version'),
           leading: const Icon(Icons.info),
           title: Text(l10n.settingsVersion),
           subtitle: Text(VersionInfo.version),
         ),
         ListTile(
+          key: const ValueKey('sourceCode'),
           leading: const Icon(Icons.code),
           title: Text(l10n.settingsSourceCode),
-          subtitle: const Text('github.com/moezakura/mux-pod'),
+          subtitle: const Text('github.com/fox007xp/mux-pod-fred'),
           onTap: () {
             // 🤝#5: 起動は util（launchExternalUri）の単一ソースへ最小委譲
             // （固定 URL の Uri.parse は従来どおり当該箇所に残す・M2）。
             launchExternalUri(
-              Uri.parse('https://github.com/moezakura/mux-pod'),
+              Uri.parse('https://github.com/fox007xp/mux-pod-fred'),
             );
           },
         ),
         ListTile(
+          key: const ValueKey('licenses'),
           leading: const Icon(Icons.description),
           title: Text(l10n.settingsLicenses),
           subtitle: Text(l10n.settingsLicensesDescription),
@@ -48,7 +51,7 @@ class AboutSection extends ConsumerWidget {
             );
           },
         ),
-        const UpdateSettingsTile(),
+        const UpdateSettingsTile(key: ValueKey('softwareUpdate')),
       ],
     );
   }
