@@ -31,7 +31,7 @@ enum TerminalMode {
   /// 通常モード（キー入力が有効・ライブ表示）
   normal,
 
-  /// 選択モード（履歴閲覧＋テキスト選択・tmux copy-mode / SelectionArea・バッファ保持）
+  /// 選択モード（履歴閲覧＋テキスト選択・tmux copy-mode / アプリ実装の選字・バッファ保持）
   ///
   /// 旧 `TerminalMode.scroll` のリネーム（D1）。
   select,

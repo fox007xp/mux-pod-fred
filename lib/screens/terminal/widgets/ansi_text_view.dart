@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../providers/terminal_display_provider.dart';
 import '../../../services/backend/domain/pane_frame_reader.dart';
@@ -21,6 +22,7 @@ import 'ansi_link_probe.dart';
 import 'ansi_scroll_driver.dart';
 import 'ansi_terminal_model.dart';
 import 'ansi_terminal_view.dart';
+import 'ansi_text_selection.dart';
 import 'herdr_hyperlink_reconciler.dart';
 import 'herdr_scrollback_hyperlink_overlay.dart';
 import 'terminal_zoom.dart';
@@ -197,6 +199,36 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
   /// 防止・同時結線禁止）。
   final AnsiLinkProbeRegistry _linkProbeRegistry = AnsiLinkProbeRegistry();
 
+  /// 长按选字的命中测试注册表（行 State が自行登记）。
+  final AnsiTextProbeRegistry _textProbeRegistry = AnsiTextProbeRegistry();
+
+  /// 进行中 / 已完成的文本选择（null = 无选区）。
+  TerminalTextSelection? _selection;
+
+  /// 选区存在期间冻结的源文本（选字时内容不再跟随轮询更新）。
+  ///
+  /// 冻结在文本层而不是解析结果层：解析器的行缓存与文本一一对应，直接复用
+  /// 旧的解析行会命中解析器的断言。
+  String? _selectionSourceText;
+
+  /// 最近一次 build 使用的源文本（进入选字时作为冻结快照）。
+  String? _lastText;
+
+  /// 选区存在期间冻结的纯文本行（复制时从这里截取）。
+  List<String>? _selectionText;
+
+  /// 手指尚未松开（拖动中）。
+  bool _selectionDragging = false;
+
+  /// 选字起点已确定、等待下一帧解析的按下位置。
+  ///
+  /// 光标可见时光标行的段落里多一个零宽占位符，此时解析会让起点偏移错一位。
+  /// 所以先触发一次重建（选字期间不画光标），下一帧再用同一坐标解析。
+  Offset? _pendingSelectionStart;
+
+  /// 进入选字时视图是否贴在底部（退出后需要重新追底）。
+  bool _selectionWasAtBottom = false;
+
   /// herdr 通常表示のリンク重ね合わせのメモ
   /// （入力が同じなら前回の結果を返す）。
   final HerdrHyperlinkReconcileMemo _herdrHyperlinkMemo =
@@ -266,10 +298,15 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
         background: widget.backgroundColor,
       );
     }
+    if (oldWidget.mode != widget.mode) {
+      _gestureEngine.cancelLongPress();
+      _clearSelection();
+    }
   }
 
   @override
   void dispose() {
+    _gestureEngine.dispose();
     _caretVisible.dispose();
     _focusNode.dispose();
     _horizontalScrollController.dispose();
@@ -397,6 +434,143 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
   void Function(int ticks)? get onScrollSendTicks => widget.onScrollSendTicks;
 
   @override
+  void Function(Offset globalPosition)? get onSelectionStart =>
+      _onSelectionStart;
+
+  @override
+  void Function(Offset globalPosition)? get onSelectionUpdate =>
+      _onSelectionUpdate;
+
+  @override
+  VoidCallback? get onSelectionEnd => _onSelectionEnd;
+
+  /// 选字开始：冻结当前内容 → 以命中点为起止建立选区。
+  void _onSelectionStart(Offset globalPosition) {
+    if (!mounted) return;
+    final sourceText = _lastText;
+    if (sourceText == null) return;
+    _selectionSourceText = sourceText;
+    _selectionText = List<String>.unmodifiable(bodyLineTexts());
+    _selectionDragging = true;
+    if (_selection != null) {
+      // 重新选字：光标早已隐藏，可以直接解析。追底状态沿用上一次进入时的记录。
+      final point = _textProbeRegistry.resolve(globalPosition);
+      if (point != null) {
+        _selection = TerminalTextSelection(anchor: point, focus: point);
+      }
+      setState(() {});
+      return;
+    }
+    if (_pendingSelectionStart == null) _selectionWasAtBottom = _isAtBottom();
+    _pendingSelectionStart = globalPosition;
+    setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final start = _pendingSelectionStart;
+      if (start == null) return;
+      _pendingSelectionStart = null;
+      if (!mounted || _selection != null) return;
+      final point = _textProbeRegistry.resolve(start);
+      if (point == null) return;
+      _selection = TerminalTextSelection(anchor: point, focus: point);
+      setState(() {});
+    });
+  }
+
+  /// 选字拖动：更新焦点端点。
+  void _onSelectionUpdate(Offset globalPosition) {
+    final current = _selection;
+    if (!mounted || current == null) return;
+    final point = _textProbeRegistry.resolve(globalPosition);
+    if (point == null || point == current.focus) return;
+    _selection = TerminalTextSelection(anchor: current.anchor, focus: point);
+    setState(() {});
+  }
+
+  /// 选字松手：停止拖动，显示操作条。
+  void _onSelectionEnd() {
+    if (!mounted) return;
+    if (_selection == null || _selection!.isCollapsed) {
+      // 只长按不动就松手：没有选中任何字符，直接退出（否则内容会一直冻结、
+      // 光标不显示，直到用户再点一下）。
+      _clearSelection();
+      return;
+    }
+    _selectionDragging = false;
+    setState(() {});
+  }
+
+  /// 清除选区并解除内容冻结（之前贴底的话重新追底）。
+  void _clearSelection() {
+    if (_selection == null && _pendingSelectionStart == null) return;
+    _pendingSelectionStart = null;
+    _selection = null;
+    _selectionSourceText = null;
+    _selectionText = null;
+    _selectionDragging = false;
+    final follow = _selectionWasAtBottom;
+    _selectionWasAtBottom = false;
+    if (mounted) setState(() {});
+    if (follow) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scrollDriver.followToBottom();
+      });
+    }
+  }
+
+  /// 复制选中的文本到剪贴板。
+  Future<void> _copySelection() async {
+    final selection = _selection;
+    final lines = _selectionText;
+    if (selection == null || lines == null) return;
+    final text = selection.text(lines);
+    _clearSelection();
+    if (text.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.l10n.termSelectionCopied)));
+  }
+
+  bool _isAtBottom() {
+    final controller = _scrollDriver.controller;
+    if (!controller.hasClients) return true;
+    final position = controller.position;
+    return position.pixels >= position.maxScrollExtent - 1.0;
+  }
+
+  /// 选字完成后的操作条（复制 / 取消）；拖动中与空选区不显示。
+  Widget? _buildSelectionBar(BuildContext context) {
+    final selection = _selection;
+    if (selection == null || _selectionDragging || selection.isCollapsed) {
+      return null;
+    }
+    final materialL10n = MaterialLocalizations.of(context);
+    return Material(
+      elevation: 4,
+      borderRadius: BorderRadius.circular(20),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextButton.icon(
+              onPressed: _copySelection,
+              icon: const Icon(Icons.copy, size: 18),
+              label: Text(materialL10n.copyButtonLabel),
+            ),
+            TextButton(
+              onPressed: _clearSelection,
+              child: Text(materialL10n.cancelButtonLabel),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
   void Function(double scale)? get onZoomChanged => widget.onZoomChanged;
 
   @override
@@ -495,8 +669,11 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
         final needsHorizontalScroll = terminalWidth > constraints.maxWidth;
 
         // 行データを取得（キャッシュ使用・仮想スクロール用）
+        // 选区存在期间使用冻结的源文本，保证选中坐标不随轮询漂移。
+        final sourceText = _selectionSourceText ?? widget.text;
+        _lastText = sourceText;
         final parsedLines = _content.parsedLines(
-          text: widget.text,
+          text: sourceText,
           fontSize: fontSize,
           fontFamily: settings.fontFamily,
         );
@@ -549,7 +726,12 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
             ? viewportHeight - contentHeight
             : 0.0;
 
-        final resolvedCaret = _resolvedCaret;
+        // 选区存在期间不画光标：光标行的段落多一个零宽占位符，会让命中与
+        // 高亮的字符偏移错一位；不画光标后所有行的偏移都与纯文本一致。
+        final resolvedCaret =
+            _selection != null || _pendingSelectionStart != null
+            ? (x: 0, y: 0, draw: false)
+            : _resolvedCaret;
 
         return AnsiTerminalView(
           verticalController: _scrollDriver.controller,
@@ -562,6 +744,14 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
           rowBuilder: (context, index) => AnsiLineRow(
             line: displayLines[index],
             index: index,
+            selectionRange: _selection?.rangeForLine(
+              index,
+              lineLength: displayLines[index].segments.fold<int>(
+                0,
+                (sum, segment) => sum + segment.text.length,
+              ),
+            ),
+            textProbeRegistry: _textProbeRegistry,
             content: _content,
             parsedLineCount: displayLines.length,
             paneHeight: widget.paneHeight,
@@ -589,7 +779,15 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
           currentScale: _gestureEngine.currentScale,
           focusNode: _focusNode,
           onKeyEvent: _handleKeyEvent,
-          onTap: widget.onTap,
+          onTap: () {
+            if (_selection != null || _pendingSelectionStart != null) {
+              _clearSelection();
+            }
+            widget.onTap?.call();
+          },
+          onSelectionCancel: _clearSelection,
+          onLongPressCancel: _gestureEngine.cancelLongPress,
+          selectionBar: _buildSelectionBar(context),
           onLongPressStart: _gestureEngine.onLongPressStart,
           onLongPressMoveUpdate: _gestureEngine.onLongPressMoveUpdate,
           onLongPressEnd: _gestureEngine.onLongPressEnd,
@@ -602,7 +800,8 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
           onPointerDown: _gestureEngine.pointerDown,
           onPointerUp: _gestureEngine.pointerUp,
           onPointerCancel: _gestureEngine.pointerCancel,
-          isLongPressing: _gestureEngine.isLongPressing,
+          isLongPressing:
+              _gestureEngine.isLongPressing && !_gestureEngine.isSelecting,
           lastSwipeDirection: _gestureEngine.lastSwipeDirection,
           isTwoFingerPanning: _gestureEngine.isTwoFingerPanning,
           twoFingerSwipeResult: _gestureEngine.twoFingerSwipeResult,

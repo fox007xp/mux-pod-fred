@@ -9,7 +9,7 @@ import 'helpers/scroll_send_test_helpers.dart';
 const _selectCopyLabel = 'Select / Copy Text';
 const _hint =
     'Long-press and swipe sends arrow keys. '
-    'To copy text, use the menu → Select / Copy Text';
+    'To copy text, long-press and hold still, then drag';
 
 /// 普通模式下长按终端并上滑（触发方向键）。
 Future<void> longPressSwipeUp(WidgetTester tester) async {

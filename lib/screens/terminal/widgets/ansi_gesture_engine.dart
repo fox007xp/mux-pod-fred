@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 
@@ -20,6 +22,14 @@ class AnsiGestureEngine {
   Offset? _longPressStartPosition;
   String? _lastSwipeDirection;
   static const double _swipeThreshold = 30.0;
+
+  /// 文本选择（长按不动 → 拖动选中）的状态。
+  bool _isSelecting = false;
+  bool _swipedDuringPress = false;
+  Timer? _selectionHoldTimer;
+
+  /// 长按识别后还要按住不动多久才进入选字（期间滑动则视为方向键）。
+  static const Duration _selectionHoldDelay = Duration(milliseconds: 350);
 
   /// 2本指ジェスチャーのモード（指の移動方向で判定し、終了までロック）
   TwoFingerGesture _twoFingerMode = TwoFingerGesture.undetermined;
@@ -171,12 +181,40 @@ class AnsiGestureEngine {
     _isLongPressing = true;
     _longPressStartPosition = details.localPosition;
     _lastSwipeDirection = null;
+    _swipedDuringPress = false;
     host.notifyChanged();
     HapticFeedback.lightImpact();
+
+    _selectionHoldTimer?.cancel();
+    _selectionHoldTimer = null;
+    if (host.onSelectionStart == null) return;
+    if (host.mode == TerminalMode.select) {
+      // 選択モード: 長押しでそのまま選字に入る（方向キーと競合しない）。
+      _beginSelection(details.globalPosition);
+      return;
+    }
+    // 通常モード: 少し按住不动才进入选字，给"长按后滑动=方向键"留出窗口。
+    final startPosition = details.globalPosition;
+    _selectionHoldTimer = Timer(_selectionHoldDelay, () {
+      _selectionHoldTimer = null;
+      if (!_isLongPressing || _swipedDuringPress || !host.isMounted) return;
+      _beginSelection(startPosition);
+    });
+  }
+
+  void _beginSelection(Offset globalPosition) {
+    _isSelecting = true;
+    HapticFeedback.selectionClick();
+    host.onSelectionStart?.call(globalPosition);
   }
 
   void onLongPressMoveUpdate(LongPressMoveUpdateDetails details) {
     if (!_isLongPressing || _longPressStartPosition == null) return;
+
+    if (_isSelecting) {
+      host.onSelectionUpdate?.call(details.globalPosition);
+      return;
+    }
 
     final delta = details.localPosition - _longPressStartPosition!;
     String? direction;
@@ -199,6 +237,9 @@ class AnsiGestureEngine {
     }
 
     if (direction != null) {
+      _swipedDuringPress = true;
+      _selectionHoldTimer?.cancel();
+      _selectionHoldTimer = null;
       _lastSwipeDirection = direction;
       host.notifyChanged();
       host.onArrowSwipe?.call(direction);
@@ -216,6 +257,12 @@ class AnsiGestureEngine {
   }
 
   void onLongPressEnd(LongPressEndDetails details) {
+    _selectionHoldTimer?.cancel();
+    _selectionHoldTimer = null;
+    if (_isSelecting) {
+      _isSelecting = false;
+      host.onSelectionEnd?.call();
+    }
     _isLongPressing = false;
     _longPressStartPosition = null;
     _lastSwipeDirection = null;
@@ -225,6 +272,34 @@ class AnsiGestureEngine {
   // === オーバーレイ表示用の状態 getter ===
 
   bool get isLongPressing => _isLongPressing;
+
+  /// 选字进行中（长按不动已判定、尚未松手）。
+  bool get isSelecting => _isSelecting;
+
+  /// 丢弃进行中的长按 / 选字状态（指针被系统取消・模式切换时）。
+  ///
+  /// 指针被取消时框架不会回调 [onLongPressEnd]，不重置的话定时器会在没有
+  /// 手指的情况下进入选字，之后的长按滑动也不再发方向键。
+  void cancelLongPress() {
+    _selectionHoldTimer?.cancel();
+    _selectionHoldTimer = null;
+    if (_isSelecting) {
+      _isSelecting = false;
+      host.onSelectionEnd?.call();
+    }
+    _isLongPressing = false;
+    _longPressStartPosition = null;
+    _lastSwipeDirection = null;
+    _swipedDuringPress = false;
+    host.notifyChanged();
+  }
+
+  /// 释放内部定时器。
+  void dispose() {
+    _selectionHoldTimer?.cancel();
+    _selectionHoldTimer = null;
+  }
+
   String? get lastSwipeDirection => _lastSwipeDirection;
   bool get isTwoFingerPanning => _isTwoFingerPanning;
   SwipeDirection? get twoFingerSwipeResult => _twoFingerSwipeResult;
@@ -305,6 +380,15 @@ abstract class AnsiGestureHost {
 
   /// ホールド+スワイプで矢印キー入力時のコールバック（ライブ参照）。
   void Function(String direction)? get onArrowSwipe;
+
+  /// 选字开始（长按不动・选择模式长按）时的回调（global 位置・ライブ参照）。
+  void Function(Offset globalPosition)? get onSelectionStart;
+
+  /// 选字拖动时的回调（global 位置・ライブ参照）。
+  void Function(Offset globalPosition)? get onSelectionUpdate;
+
+  /// 选字松手时的回调（ライブ参照）。
+  VoidCallback? get onSelectionEnd;
 
   /// scrollSend のドラッグ累積ティック通知コールバック（ライブ参照）。
   void Function(int ticks)? get onScrollSendTicks;

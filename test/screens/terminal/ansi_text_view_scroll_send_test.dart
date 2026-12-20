@@ -187,12 +187,19 @@ void main() {
       },
     );
 
-    testWidgets('select mode keeps SelectionArea (4 経路分離・D12)', (tester) async {
+    testWidgets('select mode uses the app-owned selection, not SelectionArea '
+        '(4 経路分離・D12)', (tester) async {
       await tester.pumpWidget(
         _buildSubject(mode: TerminalMode.select, ticks: <int>[]),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(SelectionArea), findsOneWidget);
+      // Flutter 標準の SelectionArea は ListView 内の長押し選字が位置によって
+      // 不成立になるため、select モードはアプリ実装の選字ジェスチャを使う。
+      expect(find.byType(SelectionArea), findsNothing);
+      expect(
+        find.byKey(const ValueKey('terminal-select-gesture')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('TERM-SCROLL-014 two-finger pan does not trigger pane swipe in '

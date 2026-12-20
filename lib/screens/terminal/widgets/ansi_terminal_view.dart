@@ -53,6 +53,9 @@ class AnsiTerminalView extends StatelessWidget {
     this.probeRegistry,
     this.onLinkTap,
     this.onLinkProbeTap,
+    this.selectionBar,
+    this.onSelectionCancel,
+    this.onLongPressCancel,
   });
 
   final ScrollController verticalController;
@@ -108,6 +111,15 @@ class AnsiTerminalView extends StatelessWidget {
   /// 使用する。引数 url String null 不可・sync（内部で async 実行）・
   /// 失敗時 throw しない・副作用はコーディネータ側（§L4 コーディネータ行）。
   final void Function(String url)? onLinkTap;
+
+  /// 文本选择完成（松手）后显示的操作条（复制 / 取消）；null = 不显示。
+  final Widget? selectionBar;
+
+  /// 选择模式下轻点终端时清除选区。
+  final VoidCallback? onSelectionCancel;
+
+  /// 指针被系统取消时重置进行中的长按 / 选字（框架不会回调 onLongPressEnd）。
+  final VoidCallback? onLongPressCancel;
 
   /// プローブ検出タップの合成済み委譲先（global 位置・#15）。
   ///
@@ -219,25 +231,49 @@ class AnsiTerminalView extends StatelessWidget {
       );
     }
 
-    // select モードの場合はテキスト選択を有効化（select 専用・D12）
+    // select モード: 履歴閲覧 + アプリ実装の文本選択（长按即选字）。
+    // Flutter 標準の SelectionArea は本プロジェクトの Flutter バージョンでは
+    // ListView 内の長押し選字が位置によって不成立になるため使わない。
     if (isSelectMode) {
-      final Widget selectionArea = SelectionArea(child: listWidget);
+      Widget selectWidget = _PrimaryPointerCancelListener(
+        onCancel: onLongPressCancel,
+        child: GestureDetector(
+          key: const ValueKey('terminal-select-gesture'),
+          onTap: onSelectionCancel,
+          onLongPressStart: onLongPressStart,
+          onLongPressMoveUpdate: onLongPressMoveUpdate,
+          onLongPressEnd: onLongPressEnd,
+          child: listWidget,
+        ),
+      );
       // 選択モードのリンクタッププローブ（🤝#3・Phase 5 #15）: gesture arena
       // に参加しない生ポインタリスナで「slop 未満・長押し未満の down→up」を
       // タップと判定し、行ウィジェットが登録した RenderParagraph からヒット
-      // 位置の url を解決して起動コーディネータへ渡す。長押し選択・ドラッグ
-      // 選択は検出対象外＝従来どおりの選択操作。registry / 合成先のいずれも
+      // 位置の url を解決して起動コーディネーターへ渡す。長押し選択・ドラッグ
+      // 選択は検出対象外。registry / 合成先のいずれも
       // 未結線ならプローブを配置せず従来挙動のまま。
-      if (probeRegistry == null && onLinkProbeTap == null) {
-        return Container(color: backgroundColor, child: selectionArea);
-      }
-      return Container(
-        color: backgroundColor,
-        child: AnsiSelectModeTapProbe(
+      if (probeRegistry != null || onLinkProbeTap != null) {
+        selectWidget = AnsiSelectModeTapProbe(
           onTapUp: _handleProbeTap,
-          child: selectionArea,
-        ),
+          child: selectWidget,
+        );
+      }
+      // 操作条はプローブの外（上層）に置く：押下時に下の行のリンクを
+      // 解決させない。Stack は操作条が無くても常に挟む：ツリー形状が変わると
+      // リストが再構築され、スクロール位置が先頭に戻る。
+      selectWidget = Stack(
+        children: [
+          selectWidget,
+          if (selectionBar != null)
+            Positioned(
+              top: 8,
+              left: 0,
+              right: 0,
+              child: Center(child: selectionBar!),
+            ),
+        ],
       );
+      return Container(color: backgroundColor, child: selectWidget);
     }
 
     // scrollSend モード: アプリへスクロール送信専用（D5）。
@@ -265,35 +301,84 @@ class AnsiTerminalView extends StatelessWidget {
       focusNode: focusNode,
       autofocus: true,
       onKeyEvent: onKeyEvent,
-      child: GestureDetector(
-        key: const ValueKey('terminal-input-gesture'),
-        onTap: () {
-          focusNode.requestFocus();
-          onTap?.call();
-        },
-        onLongPressStart: onLongPressStart,
-        onLongPressMoveUpdate: onLongPressMoveUpdate,
-        onLongPressEnd: onLongPressEnd,
-        child: Stack(
-          children: [
-            Container(color: backgroundColor, child: listWidget),
-            // ホールド+スワイプオーバーレイ
-            if (isLongPressing)
-              AnsiSwipeOverlay(
-                isLongPressing: isLongPressing,
-                lastSwipeDirection: lastSwipeDirection,
-              ),
-            // 2本指スワイプオーバーレイ
-            if (isTwoFingerPanning || twoFingerSwipeResult != null)
-              AnsiTwoFingerOverlay(
-                twoFingerSwipeResult: twoFingerSwipeResult,
-                isTwoFingerPanning: isTwoFingerPanning,
-                panDelta: twoFingerPanDelta,
-                navigableDirections: navigableDirections,
-              ),
-          ],
+      child: _PrimaryPointerCancelListener(
+        onCancel: onLongPressCancel,
+        child: GestureDetector(
+          key: const ValueKey('terminal-input-gesture'),
+          onTap: () {
+            focusNode.requestFocus();
+            onTap?.call();
+          },
+          onLongPressStart: onLongPressStart,
+          onLongPressMoveUpdate: onLongPressMoveUpdate,
+          onLongPressEnd: onLongPressEnd,
+          child: Stack(
+            children: [
+              Container(color: backgroundColor, child: listWidget),
+              // ホールド+スワイプオーバーレイ
+              if (isLongPressing)
+                AnsiSwipeOverlay(
+                  isLongPressing: isLongPressing,
+                  lastSwipeDirection: lastSwipeDirection,
+                ),
+              // 2本指スワイプオーバーレイ
+              if (isTwoFingerPanning || twoFingerSwipeResult != null)
+                AnsiTwoFingerOverlay(
+                  twoFingerSwipeResult: twoFingerSwipeResult,
+                  isTwoFingerPanning: isTwoFingerPanning,
+                  panDelta: twoFingerPanDelta,
+                  navigableDirections: navigableDirections,
+                ),
+              // 选字完成后的操作条（复制 / 取消）
+              if (selectionBar != null)
+                Positioned(
+                  top: 8,
+                  left: 0,
+                  right: 0,
+                  child: Center(child: selectionBar!),
+                ),
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// 先頭ポインタ（最初の 1 本）がキャンセルされたときだけ [onCancel] を呼ぶ。
+///
+/// 2 本目の指がキャンセルされても 1 本目の長按 / 選字は中断しない。
+class _PrimaryPointerCancelListener extends StatefulWidget {
+  const _PrimaryPointerCancelListener({
+    required this.onCancel,
+    required this.child,
+  });
+
+  final VoidCallback? onCancel;
+  final Widget child;
+
+  @override
+  State<_PrimaryPointerCancelListener> createState() =>
+      _PrimaryPointerCancelListenerState();
+}
+
+class _PrimaryPointerCancelListenerState
+    extends State<_PrimaryPointerCancelListener> {
+  int? _primaryPointer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      onPointerDown: (event) => _primaryPointer ??= event.pointer,
+      onPointerUp: (event) {
+        if (event.pointer == _primaryPointer) _primaryPointer = null;
+      },
+      onPointerCancel: (event) {
+        if (event.pointer != _primaryPointer) return;
+        _primaryPointer = null;
+        widget.onCancel?.call();
+      },
+      child: widget.child,
     );
   }
 }

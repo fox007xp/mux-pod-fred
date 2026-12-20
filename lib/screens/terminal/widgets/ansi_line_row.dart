@@ -1,3 +1,5 @@
+import 'dart:ui' show BoxHeightStyle, BoxWidthStyle;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -5,10 +7,12 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 
 import '../../../../services/terminal/ansi_parser.dart';
 import '../../../../services/terminal/font_calculator.dart';
+import '../../../../theme/design_colors.dart';
 import '../../../../utils/external_links.dart';
 import 'ansi_display_model.dart';
 import 'ansi_link_probe.dart';
 import 'ansi_terminal_model.dart';
+import 'ansi_text_selection.dart';
 
 /// ターミナルの 1 行レンダリング（P3-2）。
 ///
@@ -49,6 +53,8 @@ class AnsiLineRow extends StatefulWidget {
     required this.needsHorizontalScroll,
     this.onLinkTap,
     this.probeRegistry,
+    this.textProbeRegistry,
+    this.selectionRange,
   });
 
   /// 描画する行。
@@ -109,12 +115,21 @@ class AnsiLineRow extends StatefulWidget {
   /// null は登録なし（従来挙動）。
   final AnsiLinkProbeRegistry? probeRegistry;
 
+  /// 文本选择命中测试注册表（长按选字用）。
+  ///
+  /// 非 null 的とき本行の State を登録し、global 位置 →（行, 文字オフセット）
+  /// の解決に応じる。null は登録なし。
+  final AnsiTextProbeRegistry? textProbeRegistry;
+
+  /// 本行被选中的字符区间（null = 本行无选区）。
+  final TerminalLineRange? selectionRange;
+
   @override
   State<AnsiLineRow> createState() => _AnsiLineRowState();
 }
 
 class _AnsiLineRowState extends State<AnsiLineRow>
-    implements AnsiLinkProbeTarget {
+    implements AnsiLinkProbeTarget, AnsiTextProbeTarget {
   /// URL → タップ認識子（生成者・破棄者とも本 State）。
   final Map<String, TapGestureRecognizer> _recognizers =
       <String, TapGestureRecognizer>{};
@@ -126,6 +141,7 @@ class _AnsiLineRowState extends State<AnsiLineRow>
   void initState() {
     super.initState();
     widget.probeRegistry?.register(this);
+    widget.textProbeRegistry?.register(this);
   }
 
   @override
@@ -143,11 +159,18 @@ class _AnsiLineRowState extends State<AnsiLineRow>
       oldWidget.probeRegistry?.unregister(this);
       widget.probeRegistry?.register(this);
     }
+    // 行索引变化（列表元素被复用）或注册表变化时重新登记。
+    if (!identical(oldWidget.textProbeRegistry, widget.textProbeRegistry) ||
+        oldWidget.index != widget.index) {
+      oldWidget.textProbeRegistry?.unregister(this);
+      widget.textProbeRegistry?.register(this);
+    }
   }
 
   @override
   void dispose() {
     widget.probeRegistry?.unregister(this);
+    widget.textProbeRegistry?.unregister(this);
     _disposeRecognizers();
     super.dispose();
   }
@@ -271,6 +294,40 @@ class _AnsiLineRowState extends State<AnsiLineRow>
     return null;
   }
 
+  // === AnsiTextProbeTarget 実装（长按选字的命中测试） ===
+
+  /// 本行纯文本的字符数（不含光标占位与行尾补齐列）。
+  int get _plainLength =>
+      widget.line.segments.fold<int>(0, (sum, s) => sum + s.text.length);
+
+  @override
+  int get lineIndex => widget.index;
+
+  @override
+  double verticalDistanceTo(Offset globalPosition) {
+    final paragraph = _findRenderParagraph();
+    if (paragraph == null || !paragraph.attached) return double.infinity;
+    final local = paragraph.globalToLocal(globalPosition);
+    final height = paragraph.size.height;
+    if (local.dy < 0) return -local.dy;
+    if (local.dy > height) return local.dy - height;
+    return 0;
+  }
+
+  @override
+  int resolveOffset(Offset globalPosition) {
+    final paragraph = _findRenderParagraph();
+    if (paragraph == null) return 0;
+    final local = paragraph.globalToLocal(globalPosition);
+    final length = _plainLength;
+    if (local.dx <= 0) return 0;
+    if (local.dx >= paragraph.size.width) return length;
+    final position = paragraph.getPositionForOffset(
+      Offset(local.dx, local.dy.clamp(0.0, paragraph.size.height)),
+    );
+    return position.offset.clamp(0, length);
+  }
+
   @override
   Widget build(BuildContext context) {
     // カーソルの描画処理
@@ -371,6 +428,27 @@ class _AnsiLineRowState extends State<AnsiLineRow>
       );
     }
 
+    // 选区高亮: 行的实际排版（RenderParagraph）上取选中字符的矩形，
+    // 文字上层に半透明で描く（各 span が不透明背景色を持つため下层では
+    // 見えない）。选中范围延伸到下一行时画到行尾之外（表示换行被选中）。
+    final selectionRange = widget.selectionRange;
+    if (selectionRange != null &&
+        (selectionRange.start < selectionRange.end ||
+            selectionRange.continues)) {
+      lineWidget = Stack(
+        children: [
+          lineWidget,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _SelectionHighlightPainter(this, selectionRange),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     // 行背景レイヤー（C-001）: 背景色付き行は行末まで、空行は行全体を
     // 塗る。テキストは実データのまま、背景を下層レイヤーで描画する。
     // 背景 Container は IgnorePointer で包み、タップ・選択を奪わない。
@@ -400,4 +478,44 @@ class _AnsiLineRowState extends State<AnsiLineRow>
 
     return lineWidget;
   }
+}
+
+/// 选区高亮（半透明，画在文字上层）。
+///
+/// 绘制时读取本行已布局的 [RenderParagraph]，用与文字完全一致的排版计算
+/// 选中字符的矩形（全角 / 半角混排也准确）。
+class _SelectionHighlightPainter extends CustomPainter {
+  const _SelectionHighlightPainter(this.row, this.range);
+
+  final _AnsiLineRowState row;
+  final TerminalLineRange range;
+
+  static final Color _color = DesignColors.primary.withValues(alpha: 0.35);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paragraph = row._findRenderParagraph();
+    if (paragraph == null) return;
+    final boxes = paragraph.getBoxesForSelection(
+      TextSelection(baseOffset: range.start, extentOffset: range.end),
+      boxHeightStyle: BoxHeightStyle.max,
+      boxWidthStyle: BoxWidthStyle.tight,
+    );
+    final paint = Paint()..color = _color;
+    var right = 0.0;
+    for (final box in boxes) {
+      canvas.drawRect(
+        Rect.fromLTRB(box.left, 0, box.right, size.height),
+        paint,
+      );
+      if (box.right > right) right = box.right;
+    }
+    if (range.continues) {
+      canvas.drawRect(Rect.fromLTRB(right, 0, size.width, size.height), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SelectionHighlightPainter oldDelegate) =>
+      oldDelegate.range != range;
 }
