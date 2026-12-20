@@ -134,6 +134,9 @@ class TerminalViewShell extends ConsumerWidget {
   final void Function(CustomKeyButton)? onCustomButtonEdit;
   final VoidCallback? onManageCustomKeys;
 
+  /// 直接入力欄へのフォーカス要求シグナル（特殊キーバーへそのまま渡す）。
+  final ValueListenable<int>? directInputFocusRequests;
+
   const TerminalViewShell({
     super.key,
     required this.viewNotifier,
@@ -204,6 +207,7 @@ class TerminalViewShell extends ConsumerWidget {
     this.onImagePickRequested,
     this.onCustomButtonEdit,
     this.onManageCustomKeys,
+    this.directInputFocusRequests,
   });
 
   @override
@@ -312,6 +316,7 @@ class TerminalViewShell extends ConsumerWidget {
                   onImagePickRequested: onImagePickRequested,
                   onCustomButtonEdit: onCustomButtonEdit,
                   onManageCustomKeys: onManageCustomKeys,
+                  directInputFocusRequests: directInputFocusRequests,
                 ),
             ],
           ),

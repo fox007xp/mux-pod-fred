@@ -78,6 +78,9 @@ class TerminalSpecialKeysArea extends ConsumerWidget {
   final void Function(CustomKeyButton)? onCustomButtonEdit;
   final VoidCallback? onManageCustomKeys;
 
+  /// 直接入力欄へのフォーカス要求シグナル（[SpecialKeysBar] へそのまま渡す）。
+  final ValueListenable<int>? directInputFocusRequests;
+
   const TerminalSpecialKeysArea({
     super.key,
     required this.onKeyPressed,
@@ -88,6 +91,7 @@ class TerminalSpecialKeysArea extends ConsumerWidget {
     this.onImagePickRequested,
     this.onCustomButtonEdit,
     this.onManageCustomKeys,
+    this.directInputFocusRequests,
   });
 
   @override
@@ -115,6 +119,7 @@ class TerminalSpecialKeysArea extends ConsumerWidget {
       rows: customKeys.rows,
       onCustomButtonEdit: onCustomButtonEdit,
       onManageButtons: onManageCustomKeys,
+      directInputFocusRequests: directInputFocusRequests,
     );
   }
 }

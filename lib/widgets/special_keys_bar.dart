@@ -66,6 +66,12 @@ class SpecialKeysBar extends StatefulWidget {
   /// ボタン管理画面を開くリクエスト（鉛筆ボタン）
   final VoidCallback? onManageButtons;
 
+  /// 直接入力欄へのフォーカス要求シグナル（値が変わるたびに要求する）。
+  ///
+  /// 终端画面タップ時にキーボードを復帰させるために使う。直接入力が
+  /// 無効なときは何もしない。
+  final ValueListenable<int>? directInputFocusRequests;
+
   const SpecialKeysBar({
     super.key,
     required this.onKeyPressed,
@@ -81,6 +87,7 @@ class SpecialKeysBar extends StatefulWidget {
     this.customButtons = const [],
     this.onCustomButtonEdit,
     this.onManageButtons,
+    this.directInputFocusRequests,
   });
 
   @override
@@ -123,10 +130,25 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
       ..setKeepKeyboardOnEnter(widget.keepKeyboardOnEnter);
     _scrollers.sync(widget.rows.length);
     _modifiers.addListener(_onModifiersChanged);
+    widget.directInputFocusRequests?.addListener(_onDirectInputFocusRequest);
   }
 
   /// 修飾子状態の変更を画面へ反映する（ChangeNotifier → setState）。
   void _onModifiersChanged() => setState(() {});
+
+  /// 外部からのフォーカス要求：直接入力が有効なときだけ入力欄へ戻す。
+  void _onDirectInputFocusRequest() {
+    if (!mounted || !widget.directInputEnabled) return;
+    final focusNode = _engine.focusNode;
+    // 终端自身的 requestFocus 还在排队，先把焦点要回来，否则输入框会失焦。
+    final hadFocus = focusNode.hasFocus;
+    focusNode.requestFocus();
+    if (hadFocus) {
+      // 键盘被系统收起（返回手势等）时焦点仍在输入框，requestFocus 是空操作：
+      // 显式请求显示软键盘（与 TextInputConnection.show 走同一条通道）。
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+    }
+  }
 
   @override
   void didUpdateWidget(SpecialKeysBar oldWidget) {
@@ -138,6 +160,12 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
     _engine.setCallbacks(_callbacksFor(widget));
     _engine.setCjkMode(widget.cjkMode);
     _engine.setKeepKeyboardOnEnter(widget.keepKeyboardOnEnter);
+    if (oldWidget.directInputFocusRequests != widget.directInputFocusRequests) {
+      oldWidget.directInputFocusRequests?.removeListener(
+        _onDirectInputFocusRequest,
+      );
+      widget.directInputFocusRequests?.addListener(_onDirectInputFocusRequest);
+    }
     // これとは別に、従来どおりの分岐駆動の副作用（伝播と役割が異なる）。
     if (widget.directInputEnabled && !oldWidget.directInputEnabled) {
       _engine.resetToSentinel();
@@ -168,6 +196,7 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
 
   @override
   void dispose() {
+    widget.directInputFocusRequests?.removeListener(_onDirectInputFocusRequest);
     _modifiers.removeListener(_onModifiersChanged);
     _modifiers.dispose();
     _engine.dispose();

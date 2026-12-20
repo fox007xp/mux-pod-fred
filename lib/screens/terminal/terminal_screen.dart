@@ -131,6 +131,9 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   final _ansiTextViewKey = GlobalKey<AnsiTextViewState>();
   final _scrollToBottomKey = GlobalKey<ScrollToBottomButtonState>();
   final _terminalScrollController = ScrollController();
+
+  /// 终端点按时的直接输入焦点请求（每次点按自增，特殊キーバーが監視する）。
+  final ValueNotifier<int> _directInputFocusRequests = ValueNotifier<int>(0);
   bool _isDisposed = false;
 
   /// 长按滑动提示的"已显示"标记（本次运行内）与持久化键（跨启动）。
@@ -248,6 +251,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   void dispose() {
     // P0
     _isDisposed = true;
+    _directInputFocusRequests.dispose();
     // P1 herdr bridge reset（先頭・単独フェーズ）
     _adapter.disposeP1Bridge();
     // P2 removeObserver / Wakelock 解除
@@ -497,7 +501,12 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
       onKeyPressed: input.sendKeyWithOverlay,
       onSpecialKeyPressed: input.sendSpecialKeyWithOverlay,
       onZoomChanged: (scale) => setState(() => input.setZoomScale(scale)),
-      onTerminalTap: () => _adapter.ports.showScrollToBottomButton(),
+      onTerminalTap: () {
+        _adapter.ports.showScrollToBottomButton();
+        // 直接输入开启时，点终端不能把键盘收走：终端自身的 requestFocus の
+        // 直後に入力欄へ戻し、キーボードを復帰させる。
+        if (runtime.directInputEnabled) _directInputFocusRequests.value++;
+      },
       onArrowSwipe: (direction) {
         _maybeShowCopyHint();
         input.onArrowSwipe?.call(direction);
@@ -588,6 +597,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
       onImagePickRequested: () => _adapter.transfer.handleImageTransfer(),
       onCustomButtonEdit: (button) => input.editCustomButton(button, context),
       onManageCustomKeys: () => input.openCustomKeysScreen(context),
+      directInputFocusRequests: _directInputFocusRequests,
     );
     // 选择/滚动发送模式下，返回键先退回普通模式，不离开终端。
     return PopScope(
