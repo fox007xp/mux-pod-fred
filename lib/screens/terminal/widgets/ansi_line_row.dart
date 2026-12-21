@@ -309,9 +309,21 @@ class _AnsiLineRowState extends State<AnsiLineRow>
     if (paragraph == null || !paragraph.attached) return double.infinity;
     final local = paragraph.globalToLocal(globalPosition);
     final height = paragraph.size.height;
+    // 行区间取 [0, height)：正好落在行底边上的点归下一行，否则行与行的交界
+    // 会被上一行"吞掉"。
     if (local.dy < 0) return -local.dy;
-    if (local.dy > height) return local.dy - height;
+    if (local.dy >= height) return local.dy - height + 1e-6;
     return 0;
+  }
+
+  @override
+  Offset? globalPositionForOffset(int offset) {
+    final paragraph = _findRenderParagraph();
+    if (paragraph == null || !paragraph.attached) return null;
+    final x = paragraph
+        .getOffsetForCaret(TextPosition(offset: offset), Rect.zero)
+        .dx;
+    return paragraph.localToGlobal(Offset(x, 0));
   }
 
   @override

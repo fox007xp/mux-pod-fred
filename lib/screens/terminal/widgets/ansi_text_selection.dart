@@ -110,6 +110,9 @@ abstract interface class AnsiTextProbeTarget {
 
   /// global 位置对应的本行字符偏移（水平方向夹到行首 / 行尾）。
   int resolveOffset(Offset globalPosition);
+
+  /// 本行内 [offset] 字符边界在屏幕上的位置（行顶）；本行未布局时返回 null。
+  Offset? globalPositionForOffset(int offset);
 }
 
 /// 行ウィジェットの登记与命中测试。
@@ -126,6 +129,15 @@ class AnsiTextProbeRegistry {
   /// 注销一行（按对象身份匹配，行索引变化后也能正确移除）。
   void unregister(AnsiTextProbeTarget target) {
     _targets.removeWhere((_, value) => identical(value, target));
+  }
+
+  /// 取端点所在行（已布局时）返回该字符边界在屏幕上的位置。
+  ///
+  /// 端点所在行不在已布局范围内（滚出视口）时返回 null。
+  Offset? globalPositionFor(TerminalTextPoint point) {
+    final target = _targets[point.line];
+    if (target == null || !target.isProbeValid) return null;
+    return target.globalPositionForOffset(point.offset);
   }
 
   /// 把 global 位置解析成（行，字符偏移）。

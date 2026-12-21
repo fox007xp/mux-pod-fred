@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'caret_blink_controller.dart';
 
 import 'package:flutter/material.dart';
@@ -5,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n_ext.dart';
+import '../../../theme/design_colors.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../providers/terminal_display_provider.dart';
 import '../../../services/backend/domain/pane_frame_reader.dart';
@@ -202,6 +205,9 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
   /// 长按选字的命中测试注册表（行 State が自行登记）。
   final AnsiTextProbeRegistry _textProbeRegistry = AnsiTextProbeRegistry();
 
+  /// 承载列表与操作条的 Stack（手柄坐标换算用）。
+  final GlobalKey _viewStackKey = GlobalKey();
+
   /// 进行中 / 已完成的文本选择（null = 无选区）。
   TerminalTextSelection? _selection;
 
@@ -219,6 +225,26 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
 
   /// 手指尚未松开（拖动中）。
   bool _selectionDragging = false;
+
+  /// 正在拖动的端点（null = 没有拖动；true = anchor，false = focus）。
+  bool? _draggingAnchor;
+
+  /// 最近一次拖动的 global 位置（自动滚动时用它扩展选区）。
+  Offset? _lastDragGlobal;
+
+  /// 拖到视口上下边缘时的自动滚动。
+  Timer? _autoScrollTimer;
+  int _autoScrollDirection = 0;
+
+  /// 手柄拖动开始时，抓取点相对端点所在行行中心的纵向偏移。
+  ///
+  /// 圆钮在行外（小字号时命中区中心也在行外），直接按手指坐标解析会让端点
+  /// 跳到相邻行；解析时扣掉这个偏移，等价于始终按"行中心"解析。
+  double _handleGrabDy = 0;
+
+  /// 上一次 build 的字号 / 视口 / 缩放（变化后手柄位置要重算）。
+  ({double fontSize, double width, double height, double scale})?
+  _lastHandleGeometry;
 
   /// 选字起点已确定、等待下一帧解析的按下位置。
   ///
@@ -278,6 +304,15 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
 
     // 外部からScrollControllerが渡されていない場合は内部で作成
     _scrollDriver.attach();
+    _scrollDriver.controller.addListener(_onScrollDuringSelection);
+  }
+
+  /// 选区存在时列表滚动后重算手柄位置（等这一帧布局完再重建）。
+  void _onScrollDuringSelection() {
+    if (_selection == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _selection != null) setState(() {});
+    });
   }
 
   @override
@@ -306,10 +341,12 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
 
   @override
   void dispose() {
+    _autoScrollTimer?.cancel();
     _gestureEngine.dispose();
     _caretVisible.dispose();
     _focusNode.dispose();
     _horizontalScrollController.dispose();
+    _scrollDriver.controller.removeListener(_onScrollDuringSelection);
     // 内部で作成した場合のみ破棄
     _scrollDriver.dispose();
     super.dispose();
@@ -478,17 +515,131 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
 
   /// 选字拖动：更新焦点端点。
   void _onSelectionUpdate(Offset globalPosition) {
+    if (!mounted || _selection == null) return;
+    _draggingAnchor = false;
+    _applyDraggedPoint(globalPosition);
+  }
+
+  /// 拖动选区端点手柄（isStart = 起点手柄）。
+  /// 按下手柄（尚未移动）：从现在起忽略外层长按，否则按住手柄不动会开始
+  /// 新的选字，把原选区丢掉。
+  void _onHandleGrab() => _gestureEngine.setLongPressSuppressed(true);
+
+  /// 指针离开手柄（抬起或被系统取消）：解除长按抑制。
+  void _onHandleRelease() => _gestureEngine.setLongPressSuppressed(false);
+
+  /// 拖动手柄（isAnchor = 这个手柄对应 anchor 端还是 focus 端，拖动期间不变）。
+  void _onHandleDrag(bool isAnchor, Offset globalPosition) {
+    final current = _selection;
+    if (!mounted || current == null) return;
+    if (_draggingAnchor == null) {
+      final rowTop = _textProbeRegistry
+          .globalPositionFor(isAnchor ? current.anchor : current.focus)
+          ?.dy;
+      _handleGrabDy = rowTop == null
+          ? 0.0
+          : globalPosition.dy - (rowTop + _content.lineHeight / 2);
+    }
+    _draggingAnchor = isAnchor;
+    _selectionDragging = true;
+    _applyDraggedPoint(globalPosition - Offset(0, _handleGrabDy));
+  }
+
+  /// 手柄拖动结束：停止自动滚动，重新显示操作条。
+  void _onHandleDragEnd() {
+    _stopAutoScroll();
+    _handleGrabDy = 0;
+    _draggingAnchor = null;
+    if (!mounted || _selection == null) return;
+    if (_selection!.isCollapsed) {
+      // 两端拖到重合：没有选中任何字符，直接退出。
+      _clearSelection();
+      return;
+    }
+    _selectionDragging = false;
+    setState(() {});
+  }
+
+  /// 把正在拖动的端点移到 [globalPosition]，并按位置更新自动滚动。
+  void _applyDraggedPoint(Offset globalPosition) {
     final current = _selection;
     if (!mounted || current == null) return;
     final point = _textProbeRegistry.resolve(globalPosition);
-    if (point == null || point == current.focus) return;
-    _selection = TerminalTextSelection(anchor: current.anchor, focus: point);
+    _lastDragGlobal = globalPosition;
+    if (point != null) {
+      final next = _draggingAnchor ?? false
+          ? TerminalTextSelection(anchor: point, focus: current.focus)
+          : TerminalTextSelection(anchor: current.anchor, focus: point);
+      if (next.anchor != current.anchor || next.focus != current.focus) {
+        _selection = next;
+      }
+    }
     setState(() {});
+    _updateAutoScroll(globalPosition);
+  }
+
+  /// 拖动位置进入视口上下边缘区域时开始自动滚动（每 60ms 两行），离开则停。
+  void _updateAutoScroll(Offset globalPosition) {
+    final rect = _viewportRect();
+    if (rect == null || _selection == null) {
+      _stopAutoScroll();
+      return;
+    }
+    const edge = 28.0;
+    var direction = 0;
+    if (globalPosition.dy < rect.top + edge) {
+      direction = -1;
+    } else if (globalPosition.dy > rect.bottom - edge) {
+      direction = 1;
+    }
+    if (direction == 0) {
+      _stopAutoScroll();
+      return;
+    }
+    _autoScrollDirection = direction;
+    _autoScrollTimer ??= Timer.periodic(
+      const Duration(milliseconds: 60),
+      (_) => _autoScrollTick(),
+    );
+  }
+
+  void _autoScrollTick() {
+    final controller = _scrollDriver.controller;
+    if (!mounted || _selection == null || !controller.hasClients) {
+      _stopAutoScroll();
+      return;
+    }
+    final position = controller.position;
+    final target =
+        (position.pixels + _autoScrollDirection * _content.lineHeight * 2)
+            .clamp(0.0, position.maxScrollExtent);
+    if (target == position.pixels) return;
+    controller.jumpTo(target);
+    final last = _lastDragGlobal;
+    if (last != null) _applyDraggedPoint(last);
+  }
+
+  void _stopAutoScroll() {
+    _autoScrollTimer?.cancel();
+    _autoScrollTimer = null;
+    _autoScrollDirection = 0;
+  }
+
+  /// 终端列表视口在屏幕上的矩形（判断拖动位置是否贴近上下边缘）。
+  Rect? _viewportRect() {
+    final controller = _scrollDriver.controller;
+    if (!controller.hasClients) return null;
+    final renderObject = controller.position.context.notificationContext
+        ?.findRenderObject();
+    if (renderObject is! RenderBox || !renderObject.attached) return null;
+    return renderObject.localToGlobal(Offset.zero) & renderObject.size;
   }
 
   /// 选字松手：停止拖动，显示操作条。
   void _onSelectionEnd() {
     if (!mounted) return;
+    _stopAutoScroll();
+    _draggingAnchor = null;
     if (_selection == null || _selection!.isCollapsed) {
       // 只长按不动就松手：没有选中任何字符，直接退出（否则内容会一直冻结、
       // 光标不显示，直到用户再点一下）。
@@ -502,6 +653,11 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
   /// 清除选区并解除内容冻结（之前贴底的话重新追底）。
   void _clearSelection() {
     if (_selection == null && _pendingSelectionStart == null) return;
+    _stopAutoScroll();
+    _gestureEngine.setLongPressSuppressed(false);
+    _handleGrabDy = 0;
+    _draggingAnchor = null;
+    _lastDragGlobal = null;
     _pendingSelectionStart = null;
     _selection = null;
     _selectionSourceText = null;
@@ -515,6 +671,52 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
         if (mounted) _scrollDriver.followToBottom();
       });
     }
+  }
+
+  /// 选区端点手柄（画在列表上层，拖动可调整选区）。
+  ///
+  /// 长按拖动途中不显示（手指本身就是端点）；松手后与手柄拖动中显示。
+  List<Widget> _buildSelectionHandles() {
+    final selection = _selection;
+    if (selection == null) return const <Widget>[];
+    // 长按拖动途中不显示（手指本身就是端点）；手柄拖动中始终显示，即使两端
+    // 暂时重合（否则正在拖的手柄会消失，拖动手势跟着断掉）。
+    if (_selectionDragging && _draggingAnchor == null) return const <Widget>[];
+    if (selection.isCollapsed && _draggingAnchor == null) {
+      return const <Widget>[];
+    }
+    final stack = _viewStackKey.currentContext?.findRenderObject();
+    if (stack is! RenderBox || !stack.attached) return const <Widget>[];
+    final handles = <Widget>[];
+    // 手柄按端点身份（anchor / focus）建，拖动中两端交叉也不会换手；
+    // 圆钮朝上还是朝下只看该端点此刻是不是起点。
+    for (final (isAnchor: isAnchor, point: point) in [
+      (isAnchor: true, point: selection.anchor),
+      (isAnchor: false, point: selection.focus),
+    ]) {
+      final global = _textProbeRegistry.globalPositionFor(point);
+      if (global == null) continue;
+      final local = stack.globalToLocal(global);
+      final isStart = isAnchor
+          ? selection.anchor < selection.focus
+          : selection.focus < selection.anchor;
+      handles.add(
+        _SelectionHandle(
+          key: ValueKey(
+            isAnchor ? 'selection-handle-anchor' : 'selection-handle-focus',
+          ),
+          isStart: isStart,
+          lineHeight: _content.lineHeight,
+          left: local.dx,
+          top: local.dy,
+          onGrab: _onHandleGrab,
+          onDrag: (position) => _onHandleDrag(isAnchor, position),
+          onDragEnd: _onHandleDragEnd,
+          onRelease: _onHandleRelease,
+        ),
+      );
+    }
+    return handles;
   }
 
   /// 复制选中的文本到剪贴板。
@@ -658,6 +860,23 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
           minFontSize: settings.minFontSize,
         );
 
+        // 字号 / 视口变化后手柄位置要重算：几何在这一帧布局后才更新，帧后
+        // 再重建一次。
+        final handleGeometry = (
+          fontSize: fontSize,
+          width: constraints.maxWidth,
+          height: constraints.maxHeight,
+          scale: _gestureEngine.currentScale,
+        );
+        if (_selection != null &&
+            _lastHandleGeometry != null &&
+            handleGeometry != _lastHandleGeometry) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _selection != null) setState(() {});
+          });
+        }
+        _lastHandleGeometry = handleGeometry;
+
         // ターミナル幅を計算（ズーム後の実サイズ基準）
         final terminalWidth = FontCalculator.calculateTerminalWidth(
           paneCharWidth: widget.paneWidth,
@@ -788,6 +1007,8 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
           onSelectionCancel: _clearSelection,
           onLongPressCancel: _gestureEngine.cancelLongPress,
           selectionBar: _buildSelectionBar(context),
+          selectionHandles: _buildSelectionHandles(),
+          viewStackKey: _viewStackKey,
           onLongPressStart: _gestureEngine.onLongPressStart,
           onLongPressMoveUpdate: _gestureEngine.onLongPressMoveUpdate,
           onLongPressEnd: _gestureEngine.onLongPressEnd,
@@ -815,4 +1036,117 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
       },
     );
   }
+}
+
+/// 选区端点手柄：拖动可调整选区。
+///
+/// 命中区宽 44px，比外观大；起点手柄的圆钮在行上方，终点手柄的圆钮在行下方。
+class _SelectionHandle extends StatefulWidget {
+  const _SelectionHandle({
+    super.key,
+    required this.isStart,
+    required this.lineHeight,
+    required this.left,
+    required this.top,
+    required this.onGrab,
+    required this.onDrag,
+    required this.onDragEnd,
+    required this.onRelease,
+  });
+
+  final bool isStart;
+  final double lineHeight;
+  final double left;
+  final double top;
+
+  /// 手指按在手柄上（尚未移动）。
+  final VoidCallback onGrab;
+
+  /// 拖动开始 / 移动（global 位置）。
+  final void Function(Offset globalPosition) onDrag;
+
+  /// 拖动结束（手指抬起，或拖动被取消）。
+  final VoidCallback onDragEnd;
+
+  /// 指针离开手柄（抬起或被系统取消）。
+  final VoidCallback onRelease;
+
+  static const double _hitWidth = 44.0;
+  static const double _knob = 12.0;
+
+  @override
+  State<_SelectionHandle> createState() => _SelectionHandleState();
+}
+
+class _SelectionHandleState extends State<_SelectionHandle> {
+  bool _dragging = false;
+
+  void _endDrag() {
+    if (!_dragging) return;
+    _dragging = false;
+    widget.onDragEnd();
+  }
+
+  /// 指针真正离开手柄时才解除长按抑制。
+  ///
+  /// 外层长按在 500ms 赢下竞技场时，手柄的拖动识别器会先收到 onPanCancel、
+  /// 之后外层才回调 onLongPressStart；如果在 onPanCancel 里就解除抑制，按住
+  /// 手柄不动会开始新的选字，把原选区丢掉。
+  void _release() {
+    _endDrag();
+    widget.onRelease();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: widget.left - _SelectionHandle._hitWidth / 2,
+      top: widget.isStart ? widget.top - _SelectionHandle._knob : widget.top,
+      width: _SelectionHandle._hitWidth,
+      height: widget.lineHeight + _SelectionHandle._knob,
+      child: Listener(
+        onPointerUp: (_) => _release(),
+        onPointerCancel: (_) => _release(),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          // 吞掉点击，避免触发外层的"轻点清除选区"。
+          onTap: () {},
+          onPanDown: (_) => widget.onGrab(),
+          onPanStart: (details) {
+            _dragging = true;
+            widget.onDrag(details.globalPosition);
+          },
+          onPanUpdate: (details) => widget.onDrag(details.globalPosition),
+          onPanEnd: (_) => _endDrag(),
+          onPanCancel: _endDrag,
+          child: Align(
+            alignment: widget.isStart
+                ? Alignment.topCenter
+                : Alignment.bottomCenter,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.isStart) _knobWidget(),
+                Container(
+                  width: 2,
+                  height: widget.lineHeight,
+                  color: DesignColors.primary,
+                ),
+                if (!widget.isStart) _knobWidget(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _knobWidget() => Container(
+    width: _SelectionHandle._knob,
+    height: _SelectionHandle._knob,
+    decoration: const BoxDecoration(
+      color: DesignColors.primary,
+      shape: BoxShape.circle,
+    ),
+  );
 }

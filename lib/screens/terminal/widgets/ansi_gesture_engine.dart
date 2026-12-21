@@ -31,6 +31,9 @@ class AnsiGestureEngine {
   /// 长按识别后还要按住不动多久才进入选字（期间滑动则视为方向键）。
   static const Duration _selectionHoldDelay = Duration(milliseconds: 350);
 
+  /// 长按被抑制（正在拖动选区手柄）：外层长按识别器照常触发，但不做任何事。
+  bool _longPressSuppressed = false;
+
   /// 2本指ジェスチャーのモード（指の移動方向で判定し、終了までロック）
   TwoFingerGesture _twoFingerMode = TwoFingerGesture.undetermined;
   Offset _twoFingerPanStart = Offset.zero;
@@ -177,7 +180,11 @@ class AnsiGestureEngine {
 
   // === ホールド+スワイプ処理 ===
 
+  /// 抑制 / 解除抑制外层长按（手柄按下时抑制，拖动结束或选区清除时解除）。
+  void setLongPressSuppressed(bool value) => _longPressSuppressed = value;
+
   void onLongPressStart(LongPressStartDetails details) {
+    if (_longPressSuppressed) return;
     _isLongPressing = true;
     _longPressStartPosition = details.localPosition;
     _lastSwipeDirection = null;

@@ -54,8 +54,10 @@ class AnsiTerminalView extends StatelessWidget {
     this.onLinkTap,
     this.onLinkProbeTap,
     this.selectionBar,
+    this.selectionHandles = const <Widget>[],
     this.onSelectionCancel,
     this.onLongPressCancel,
+    this.viewStackKey,
   });
 
   final ScrollController verticalController;
@@ -115,8 +117,14 @@ class AnsiTerminalView extends StatelessWidget {
   /// 文本选择完成（松手）后显示的操作条（复制 / 取消）；null = 不显示。
   final Widget? selectionBar;
 
+  /// 选区端点手柄（画在列表上层，Positioned 列表）。
+  final List<Widget> selectionHandles;
+
   /// 选择模式下轻点终端时清除选区。
   final VoidCallback? onSelectionCancel;
+
+  /// 承载列表与操作条的 Stack 的 key（手柄坐标换算用）。
+  final GlobalKey? viewStackKey;
 
   /// 指针被系统取消时重置进行中的长按 / 选字（框架不会回调 onLongPressEnd）。
   final VoidCallback? onLongPressCancel;
@@ -262,8 +270,12 @@ class AnsiTerminalView extends StatelessWidget {
       // 解決させない。Stack は操作条が無くても常に挟む：ツリー形状が変わると
       // リストが再構築され、スクロール位置が先頭に戻る。
       selectWidget = Stack(
+        key: viewStackKey,
+        clipBehavior: Clip.none,
         children: [
           selectWidget,
+          ...selectionHandles,
+          // 操作条在手柄之上：两者重叠时按钮仍可点。
           if (selectionBar != null)
             Positioned(
               top: 8,
@@ -313,6 +325,8 @@ class AnsiTerminalView extends StatelessWidget {
           onLongPressMoveUpdate: onLongPressMoveUpdate,
           onLongPressEnd: onLongPressEnd,
           child: Stack(
+            key: viewStackKey,
+            clipBehavior: Clip.none,
             children: [
               Container(color: backgroundColor, child: listWidget),
               // ホールド+スワイプオーバーレイ
@@ -329,7 +343,9 @@ class AnsiTerminalView extends StatelessWidget {
                   panDelta: twoFingerPanDelta,
                   navigableDirections: navigableDirections,
                 ),
-              // 选字完成后的操作条（复制 / 取消）
+              // 选区端点手柄
+              ...selectionHandles,
+              // 选字完成后的操作条（复制 / 取消）：在手柄之上，重叠时仍可点
               if (selectionBar != null)
                 Positioned(
                   top: 8,

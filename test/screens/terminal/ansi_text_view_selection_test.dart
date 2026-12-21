@@ -46,13 +46,14 @@ Widget _subject({
   String text = _text,
   int cursorX = 0,
   int cursorY = 0,
+  double fontSize = 10.0,
   void Function(String url)? onLinkTap,
 }) {
   return ProviderScope(
     overrides: [
       settingsProvider.overrideWith(
         () => FakeSettingsNotifier(
-          settings: const AppSettings(adjustMode: 'none', fontSize: 10.0),
+          settings: AppSettings(adjustMode: 'none', fontSize: fontSize),
         ),
       ),
       terminalDisplayProvider.overrideWith(
@@ -471,5 +472,300 @@ void main() {
 
     expect(find.text(_copyLabel), findsOneWidget);
     expect(controller.offset, 300);
+  });
+
+  testWidgets('普通模式：松手后出现起止手柄，拖动结束手柄可缩小选区', (tester) async {
+    await pumpSubject(tester, _subject());
+
+    final gesture = await tester.startGesture(rowStart(tester, 0));
+    await holdStill(tester);
+    await gesture.moveBy(const Offset(400, 0));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
+
+    final startHandle = find.byKey(const ValueKey('selection-handle-anchor'));
+    final endHandle = find.byKey(const ValueKey('selection-handle-focus'));
+    expect(startHandle, findsOneWidget);
+    expect(endHandle, findsOneWidget);
+
+    // 把结束手柄往左拖 30px。
+    final center = tester.getCenter(endHandle);
+    final drag = await tester.startGesture(center);
+    await drag.moveBy(const Offset(-30, 0));
+    await tester.pump();
+    // 拖动中不显示操作条。
+    expect(find.text(_copyLabel), findsNothing);
+    await drag.up();
+    await tester.pump();
+
+    // 预期终点要在复制前算：复制后选区清除，光标重新画出来，段落里会多一个
+    // 零宽占位符，按像素反查的偏移会多 1。
+    final expectedEnd = offsetAt(tester, 0, center + const Offset(-30, 0));
+
+    await tester.tap(find.text(_copyLabel));
+    await tester.pump();
+
+    // 复制的文本会去掉行尾空白。
+    expect(clipboard, _lines[0].substring(0, expectedEnd).trimRight());
+  });
+
+  testWidgets('普通模式：拖动手柄不发方向键，选区保留', (tester) async {
+    final arrows = <String>[];
+    await pumpSubject(tester, _subject(arrows: arrows));
+
+    final gesture = await tester.startGesture(rowStart(tester, 0));
+    await holdStill(tester);
+    await gesture.moveBy(const Offset(400, 0));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
+
+    final drag = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('selection-handle-focus'))),
+    );
+    await drag.moveBy(const Offset(0, 40));
+    await tester.pump();
+    await drag.up();
+    await tester.pump();
+
+    expect(arrows, isEmpty);
+    expect(find.text(_copyLabel), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('selection-handle-anchor')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('selection-handle-focus')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('普通模式：拖到视口底部边缘会自动滚动并扩展选区', (tester) async {
+    final text = List.generate(100, (i) => 'row $i filler line').join('\n');
+    await pumpSubject(tester, _subject(text: text));
+
+    final controller = tester
+        .widget<ListView>(find.byType(ListView))
+        .controller!;
+    final gesture = await tester.startGesture(rowStart(tester, 0));
+    await holdStill(tester);
+    final bottom = tester.getBottomRight(find.byType(ListView)).dy;
+    await gesture.moveTo(Offset(20, bottom - 5));
+    await tester.pump();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    expect(controller.offset, greaterThan(0));
+
+    await gesture.up();
+    await tester.pump();
+    await tester.tap(find.text(_copyLabel));
+    await tester.pump();
+
+    expect(clipboard!.split('\n').length, greaterThan(3));
+  });
+
+  testWidgets('普通模式：把结束手柄拖到起点后松手，选区清除', (tester) async {
+    await pumpSubject(tester, _subject());
+
+    final gesture = await tester.startGesture(rowStart(tester, 0));
+    await holdStill(tester);
+    await gesture.moveBy(const Offset(400, 0));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
+
+    final startCenter = tester.getCenter(
+      find.byKey(const ValueKey('selection-handle-anchor')),
+    );
+    final drag = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('selection-handle-focus'))),
+    );
+    // 拖到起点手柄的左侧：两端重合后选区折叠，手柄仍在（可以继续拖开）。
+    await drag.moveTo(startCenter + const Offset(-10, 0));
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('selection-handle-focus')),
+      findsOneWidget,
+    );
+    await drag.up();
+    await tester.pump();
+
+    expect(find.text(_copyLabel), findsNothing);
+    expect(find.byKey(const ValueKey('selection-handle-anchor')), findsNothing);
+    expect(find.byKey(const ValueKey('selection-handle-focus')), findsNothing);
+
+    // 内容不再冻结。
+    await tester.pumpWidget(_subject(text: _text2));
+    await tester.pump();
+    final firstRow = tester.renderObject<RenderParagraph>(
+      find.byType(RichText).at(0),
+    );
+    expect(firstRow.text.toPlainText(), contains('new output line'));
+  });
+
+  testWidgets('普通模式：抓结束手柄的圆钮拖动，端点不跳行', (tester) async {
+    await pumpSubject(tester, _subject());
+
+    final gesture = await tester.startGesture(rowStart(tester, 0));
+    await holdStill(tester);
+    await gesture.moveBy(const Offset(30, 0)); // 选中 "hello"
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
+
+    // 手柄命中区中心在圆钮上（行下方），从这里抓。
+    final center = tester.getCenter(
+      find.byKey(const ValueKey('selection-handle-focus')),
+    );
+    final rowTop = tester.getTopLeft(find.byType(RichText).at(0)).dy;
+    expect(center.dy, greaterThan(rowTop + 8));
+
+    final drag = await tester.startGesture(center);
+    await drag.moveBy(const Offset(24, 0)); // 再往右 4 个字符
+    await tester.pump();
+    await drag.up();
+    await tester.pump();
+
+    final expectedEnd = offsetAt(tester, 0, Offset(center.dx + 24, rowTop + 2));
+    await tester.tap(find.text(_copyLabel));
+    await tester.pump();
+
+    expect(clipboard, _lines[0].substring(0, expectedEnd).trimRight());
+  });
+
+  testWidgets('普通模式：端点拖过另一端后继续拖，固定端不动', (tester) async {
+    await pumpSubject(tester, _subject());
+
+    // 第 2 行（不是光标行，偏移与纯文本一致）上选中 [5, 12)。
+    Offset at(int offset) {
+      final finder = find.byType(RichText).at(2);
+      final paragraph = tester.renderObject<RenderParagraph>(finder);
+      return tester.getTopLeft(finder) +
+          Offset(
+            paragraph
+                .getOffsetForCaret(TextPosition(offset: offset), Rect.zero)
+                .dx,
+            2,
+          );
+    }
+
+    final gesture = await tester.startGesture(at(5));
+    await holdStill(tester);
+    await gesture.moveTo(at(12));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
+
+    // 把结束手柄拖过起点到 3，再到 2。
+    final drag = await tester.startGesture(at(12));
+    await drag.moveTo(at(3));
+    await tester.pump();
+    await drag.moveTo(at(2));
+    await tester.pump();
+    await drag.up();
+    await tester.pump();
+
+    await tester.tap(find.text(_copyLabel));
+    await tester.pump();
+
+    expect(clipboard, _lines[2].substring(2, 5));
+  });
+
+  testWidgets('普通模式：视口高度变化后手柄跟到新的行位置', (tester) async {
+    await pumpSubject(tester, _subject());
+
+    final gesture = await tester.startGesture(rowStart(tester, 0));
+    await holdStill(tester);
+    await gesture.moveBy(const Offset(400, 0));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
+
+    final handle = find.byKey(const ValueKey('selection-handle-focus'));
+    final before = tester.getCenter(handle).dy;
+
+    // 视口变高（相当于键盘收起）：内容贴底，行位置下移。
+    tester.view.physicalSize = const Size(2400, 2700);
+    addTearDown(tester.view.reset);
+    await tester.pump();
+    await tester.pump();
+
+    final rowTop = tester.getTopLeft(find.byType(RichText).at(0)).dy;
+    expect(tester.getCenter(handle).dy, greaterThan(before + 100));
+    // 手柄命中区从行顶开始，高 = 行高 + 圆钮 12。
+    expect(tester.getCenter(handle).dy, closeTo(rowTop + 12, 1.0));
+  });
+
+  testWidgets('普通模式：手柄与操作条重叠时，操作条按钮仍可点', (tester) async {
+    final text = List.generate(100, (i) => 'row $i ${'x' * 70}').join('\n');
+    await pumpSubject(tester, _subject(text: text));
+
+    // 第一遍：只为量出操作条上「取消」的位置。
+    var gesture = await tester.startGesture(rowStart(tester, 0));
+    await holdStill(tester);
+    await gesture.moveBy(const Offset(100, 0));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
+    final cancelRect = tester.getRect(find.text(_cancelLabel));
+    await tester.tap(find.byType(AnsiTextView));
+    await tester.pump();
+    expect(find.text(_copyLabel), findsNothing);
+
+    // 第二遍：让终点正好落在「取消」下面，手柄与按钮重叠。
+    gesture = await tester.startGesture(rowStart(tester, 0));
+    await holdStill(tester);
+    await gesture.moveTo(Offset(cancelRect.center.dx, rowStart(tester, 0).dy));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
+
+    final handleRect = tester.getRect(
+      find.byKey(const ValueKey('selection-handle-focus')),
+    );
+    final cancelButtonRect = tester.getRect(
+      find.ancestor(
+        of: find.text(_cancelLabel),
+        matching: find.byType(TextButton),
+      ),
+    );
+    final overlap = handleRect.intersect(cancelButtonRect);
+    expect(overlap.width, greaterThan(8));
+    expect(overlap.height, greaterThan(4));
+
+    await tester.tapAt(overlap.center);
+    await tester.pump();
+
+    expect(find.text(_copyLabel), findsNothing);
+  });
+
+  testWidgets('普通模式：按住手柄不动超过长按时间，原选区保留', (tester) async {
+    await pumpSubject(tester, _subject());
+
+    final gesture = await tester.startGesture(rowStart(tester, 0));
+    await holdStill(tester);
+    await gesture.moveBy(const Offset(400, 0));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
+
+    final hold = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('selection-handle-focus'))),
+    );
+    await holdStill(tester);
+    await hold.up();
+    await tester.pump();
+
+    expect(find.text(_copyLabel), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('selection-handle-anchor')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('selection-handle-focus')),
+      findsOneWidget,
+    );
   });
 }

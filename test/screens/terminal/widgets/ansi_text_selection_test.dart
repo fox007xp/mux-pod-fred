@@ -31,6 +31,9 @@ class _FakeTarget implements AnsiTextProbeTarget {
   @override
   int resolveOffset(Offset globalPosition) =>
       (globalPosition.dx ~/ 10).clamp(0, length);
+
+  @override
+  Offset? globalPositionForOffset(int offset) => Offset(offset * 10.0, top);
 }
 
 void main() {
