@@ -140,14 +140,22 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
   void _onDirectInputFocusRequest() {
     if (!mounted || !widget.directInputEnabled) return;
     final focusNode = _engine.focusNode;
-    // 终端自身的 requestFocus 还在排队，先把焦点要回来，否则输入框会失焦。
-    final hadFocus = focusNode.hasFocus;
-    focusNode.requestFocus();
-    if (hadFocus) {
-      // 键盘被系统收起（返回手势等）时焦点仍在输入框，requestFocus 是空操作：
-      // 显式请求显示软键盘（与 TextInputConnection.show 走同一条通道）。
-      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+    if (!focusNode.hasFocus) {
+      // 终端自身的 requestFocus 还在排队，先把焦点要回来，否则输入框会失焦。
+      focusNode.requestFocus();
+      return;
     }
+    // 输入框已有焦点但键盘没显示（被系统收起）：requestFocus 是空操作，只发
+    // TextInput.show 在真机上也可能弹不出来（引擎没有可显示的输入连接）。
+    // 让输入框失焦再聚焦，由框架重建输入连接并显示键盘（与"失焦后点输入框"
+    // 同一条路径）。键盘已经显示时什么都不做，避免闪一下。
+    final keyboardVisible =
+        (MediaQuery.maybeViewInsetsOf(context)?.bottom ?? 0) > 0;
+    if (keyboardVisible) return;
+    focusNode.unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.directInputEnabled) focusNode.requestFocus();
+    });
   }
 
   @override

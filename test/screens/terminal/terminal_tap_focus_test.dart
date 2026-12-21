@@ -27,6 +27,8 @@ void main() {
     expect(focusNode.hasFocus, isFalse);
 
     await tester.tap(find.byType(AnsiTextView));
+    // 失焦后下一帧重新聚焦，再下一帧框架重建输入连接。
+    await tester.pump();
     await tester.pump();
 
     expect(focusNode.hasFocus, isTrue);
@@ -48,6 +50,8 @@ void main() {
     expect(focusNode.hasFocus, isTrue);
 
     await tester.tap(find.byType(AnsiTextView));
+    // 失焦后下一帧重新聚焦，再下一帧框架重建输入连接。
+    await tester.pump();
     await tester.pump();
 
     expect(focusNode.hasFocus, isTrue);
@@ -96,13 +100,44 @@ void main() {
     tester.testTextInput.log.clear();
 
     await tester.tap(find.byType(AnsiTextView));
+    // 失焦后下一帧重新聚焦，再下一帧框架重建输入连接。
+    await tester.pump();
     await tester.pump();
 
     expect(focusNode.hasFocus, isTrue);
-    expect(
-      tester.testTextInput.log.map((call) => call.method),
-      contains('TextInput.show'),
+    final methods = tester.testTextInput.log.map((call) => call.method);
+    expect(methods, contains('TextInput.setClient'));
+    expect(methods, contains('TextInput.show'));
+  });
+
+  testWidgets('直接输入开启：输入连接被输入法关闭后点终端，重建连接并显示键盘', (tester) async {
+    await TerminalTestScaffold.pumpTerminalScreen(
+      tester,
+      settings: _directInputSettings,
     );
+
+    final field = find.byType(TextField);
+    expect(field, findsOneWidget);
+    final focusNode = tester.widget<TextField>(field).focusNode!;
+
+    await tester.tap(field);
+    await tester.pump();
+    expect(focusNode.hasFocus, isTrue);
+
+    // 输入法关闭输入连接（焦点仍在输入框）。
+    tester.testTextInput.closeConnection();
+    await tester.pump();
+    tester.testTextInput.log.clear();
+
+    await tester.tap(find.byType(AnsiTextView));
+    // 失焦后下一帧重新聚焦，再下一帧框架重建输入连接。
+    await tester.pump();
+    await tester.pump();
+
+    expect(focusNode.hasFocus, isTrue);
+    final methods = tester.testTextInput.log.map((call) => call.method);
+    expect(methods, contains('TextInput.setClient'));
+    expect(methods, contains('TextInput.show'));
   });
 
   testWidgets('直接输入关闭：点终端不产生直接输入焦点请求', (tester) async {
@@ -119,6 +154,8 @@ void main() {
     expect(find.byType(TextField), findsNothing);
 
     await tester.tap(find.byType(AnsiTextView));
+    // 失焦后下一帧重新聚焦，再下一帧框架重建输入连接。
+    await tester.pump();
     await tester.pump();
 
     // 终端自身持有焦点（物理键盘路径），没有输入框。
