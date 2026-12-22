@@ -157,12 +157,15 @@ class SshCommandExecutor {
     }
   }
 
+  /// ephemeral で timeout 未指定のときの既定 deadline。
+  static const Duration _defaultEphemeralTimeout = Duration(seconds: 10);
+
   /// ephemeral（毎回チャネル開閉 + exec ロック直列化）でコマンドを実行する。
   ///
   /// SSH exec はコマンド文字列をログインシェル（fish 等）に `-c` で渡すため、
   /// bash 構文（`$'...'` の ANSI-C quoting 等）が解釈できない。
   /// [PersistentShell] と同様に bash へ固定するため、exec では `bash -s` だけを
-  /// 起動し、コマンド本体は stdin から渡す（ログインシェルでのクオート不要）。
+  /// 起動し、コマンド本体を stdin から渡す（ログインシェルでのクオート不要）。
   Future<({String stdout, String stderr, int? exitCode})> _executeEphemeral(
     CommandRequest request,
   ) async {
@@ -171,54 +174,15 @@ class SshCommandExecutor {
     }
 
     try {
-      final resolvedCommand = request.command;
-      return await _withExecLock(() async {
-        // ignore: avoid_init_to_null
-        SSHSession? session = null;
-        // ignore: avoid_init_to_null
-        int? exitCode = null;
-        final stdoutBytes = <int>[];
-        final stderrBytes = <int>[];
-        try {
-          session = await client()!.execute('bash -s');
-          session.write(utf8.encode('$resolvedCommand\n'));
-          unawaited(session.stdin.close());
-
-          final stdoutCompleter = Completer<void>();
-          final stderrCompleter = Completer<void>();
-
-          session.stdout.listen(
-            (data) => stdoutBytes.addAll(data),
-            onDone: () => stdoutCompleter.complete(),
-            onError: (e) => stdoutCompleter.completeError(e),
-          );
-
-          session.stderr.listen(
-            (data) => stderrBytes.addAll(data),
-            onDone: () => stderrCompleter.complete(),
-            onError: (e) => stderrCompleter.completeError(e),
-          );
-
-          if (request.timeout != null) {
-            await Future.wait([
-              stdoutCompleter.future,
-              stderrCompleter.future,
-            ]).timeout(request.timeout!);
-          } else {
-            await Future.wait([stdoutCompleter.future, stderrCompleter.future]);
-          }
-
-          exitCode = session.exitCode;
-        } finally {
-          session?.close();
-        }
-
-        return (
-          stdout: utf8.decode(stdoutBytes, allowMalformed: true),
-          stderr: utf8.decode(stderrBytes, allowMalformed: true),
-          exitCode: exitCode,
-        );
-      });
+      // チャネル open（client.execute）から出力待ちまでを 1 つの deadline で縛る。
+      // 対端が無言のまま消えた接続では open 応答が永久に返らず、exec ロックを
+      // 握ったまま execute() が終わらない（probe / poll / verify が全部固まる）。
+      // timeout はロックの内側に掛ける（外側だとロックを保持したままになる）。
+      return await _withExecLock(
+        () => _runEphemeral(
+          request,
+        ).timeout(request.timeout ?? _defaultEphemeralTimeout),
+      );
     } on TimeoutException {
       throw SshConnectionError(
         l10n()?.sshCommandTimedOut ?? 'Command execution timed out',
@@ -230,6 +194,58 @@ class SshCommandExecutor {
         e,
       );
     }
+  }
+
+  /// チャネルを毎回開閉して [request] を実行する（exec ロックの内側で呼ぶ）。
+  Future<({String stdout, String stderr, int? exitCode})> _runEphemeral(
+    CommandRequest request,
+  ) async {
+    final resolvedCommand = request.command;
+    // ignore: avoid_init_to_null
+    SSHSession? session = null;
+    // ignore: avoid_init_to_null
+    int? exitCode = null;
+    final stdoutBytes = <int>[];
+    final stderrBytes = <int>[];
+    try {
+      session = await client()!.execute('bash -s');
+      session.write(utf8.encode('$resolvedCommand\n'));
+      unawaited(session.stdin.close());
+
+      final stdoutCompleter = Completer<void>();
+      final stderrCompleter = Completer<void>();
+
+      session.stdout.listen(
+        (data) => stdoutBytes.addAll(data),
+        onDone: () => stdoutCompleter.complete(),
+        onError: (e) => stdoutCompleter.completeError(e),
+      );
+
+      session.stderr.listen(
+        (data) => stderrBytes.addAll(data),
+        onDone: () => stderrCompleter.complete(),
+        onError: (e) => stderrCompleter.completeError(e),
+      );
+
+      if (request.timeout != null) {
+        await Future.wait([
+          stdoutCompleter.future,
+          stderrCompleter.future,
+        ]).timeout(request.timeout!);
+      } else {
+        await Future.wait([stdoutCompleter.future, stderrCompleter.future]);
+      }
+
+      exitCode = session.exitCode;
+    } finally {
+      session?.close();
+    }
+
+    return (
+      stdout: utf8.decode(stdoutBytes, allowMalformed: true),
+      stderr: utf8.decode(stderrBytes, allowMalformed: true),
+      exitCode: exitCode,
+    );
   }
 
   /// execチャネルを排他的に使用する

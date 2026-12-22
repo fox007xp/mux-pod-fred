@@ -215,10 +215,20 @@ class SshReconnectPolicy {
   }
 
   /// 今すぐ再接続を試みる（ユーザー操作用）
+  ///
+  /// 省電力ゲート（[_enabled]）は自動再接続と同じく適用する（省電力停止中は
+  /// 手动重连も開始しない・既存契約）。試行中であることが UI に伝わるよう
+  /// 再接続中フラグを立ててから試す。
   Future<bool> reconnectNow() async {
     if (!_enabled) return false;
     cancelTimer();
-    _updateState((s) => s.copyWith(reconnectAttempt: 0, isPaused: false));
+    _updateState(
+      (s) => s.copyWith(
+        isReconnecting: true,
+        reconnectAttempt: 0,
+        isPaused: false,
+      ),
+    );
     return _reconnectAction();
   }
 

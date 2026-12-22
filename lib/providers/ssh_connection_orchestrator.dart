@@ -361,9 +361,11 @@ class SshConnectionOrchestrator {
         return false;
       }
 
-      // ネットワークがオフラインの場合は中断
+      // ネットワークがオフラインの場合は中断。再接続中・一時停止の両方を立てて
+      // おき、online 復帰時（_onNetworkStatusChanged は isPaused && isReconnecting
+      // のみ再開する）に自動再開できるようにする。
       if (!_getState().isNetworkAvailable) {
-        _updateState((s) => s.copyWith(isPaused: true));
+        _updateState((s) => s.copyWith(isReconnecting: true, isPaused: true));
         completer.complete(false);
         return false;
       }

@@ -89,6 +89,17 @@ class FakeRawSshClient implements SSHClient {
   bool closed = false;
   SSHPtyConfig? lastPty;
 
+  /// 転送層の close（対端 close / RST）をテストから起こす。
+  final Completer<void> _transportDone = Completer<void>();
+
+  @override
+  Future<void> get done => _transportDone.future;
+
+  /// 転送層が閉じた状態にする（接続中の SshClient はこれを検知して切断扱いにする）。
+  void finishTransport() {
+    if (!_transportDone.isCompleted) _transportDone.complete();
+  }
+
   @override
   Future<void> get authenticated => authentication.future;
 
@@ -115,7 +126,10 @@ class FakeRawSshClient implements SSHClient {
   }
 
   @override
-  void close() => closed = true;
+  void close() {
+    closed = true;
+    finishTransport();
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;

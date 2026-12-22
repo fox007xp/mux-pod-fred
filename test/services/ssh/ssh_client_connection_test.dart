@@ -48,6 +48,48 @@ void main() {
     );
 
     test(
+      'transport closed while connected emits disconnected at once',
+      () async {
+        final rawClient = FakeRawSshClient();
+        final client = SshClient(
+          connectionFactory: (_, _, _, _, onAuthenticated, _) async {
+            onAuthenticated();
+            rawClient.authentication.complete();
+            return (socket: FakeSocket(), client: rawClient);
+          },
+          persistentShellFactory: (raw) async => FakePersistentShell(raw),
+        );
+        final states = <SshConnectionState>[];
+        final subscription = client.connectionStateStream.listen(states.add);
+        addTearDown(subscription.cancel);
+
+        await client.connect(
+          host: 'host',
+          port: 22,
+          username: 'user',
+          options: SshConnectOptions(password: 'pw'),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(client.isConnected, isTrue);
+
+        // 对端关闭 / RST：不等 keep-alive 的连续失败，立即解除连接状态。
+        rawClient.finishTransport();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(client.state, SshConnectionState.disconnected);
+        expect(states, [
+          SshConnectionState.connected,
+          SshConnectionState.disconnected,
+        ]);
+
+        // 之后用户主动断开不重复发 disconnected（close 也会让 done 完成）。
+        await client.disconnect();
+        await Future<void>.delayed(Duration.zero);
+        expect(states, hasLength(2));
+      },
+    );
+
+    test(
       'SSH-LIFE-003/004: input shell restart disposes, recreates, and notifies',
       () async {
         final rawClient = FakeRawSshClient();

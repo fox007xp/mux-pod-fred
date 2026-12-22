@@ -104,21 +104,46 @@ class SshClient implements BackendAdapter {
   }
 
   /// Validate an idle socket on foreground return instead of trusting its flag.
+  ///
+  /// 専用の exec チャネルで 1 回叩く（ポーリング用の持続的シェルと競合しない）。
+  /// 対端が無言のまま消えた接続（NAT 超過・バックグラウンド凍結）では、シェルを
+  /// 経由すると「シェルの timeout → ephemeral フォールバック」で待ち時間が倍に
+  /// なるため、最初から ephemeral だけで確かめる。
+  static const int verifyTimeoutSeconds = 5;
+
   Future<bool> verifyConnection() async {
     if (!isConnected) return false;
     try {
       await _executor.execute(
         const CommandRequest(
           command: 'echo ping',
-          transport: CommandTransportPreference.persistentPreferred,
+          transport: CommandTransportPreference.ephemeralOnly,
           output: CommandOutputRequirement.outputOnly,
-          timeout: Duration(seconds: SshKeepAlive.keepAliveTimeoutSeconds),
+          timeout: Duration(seconds: verifyTimeoutSeconds),
         ),
       );
       return isConnected;
     } catch (_) {
       return false;
     }
+  }
+
+  /// ユーザー操作（disconnect / dispose）で切断中か。
+  ///
+  /// 転送層の close 検知（[_onTransportClosed]）を「意図しない切断」と誤認
+  /// しないためのガード。
+  bool _closing = false;
+
+  /// 転送層が閉じた（対端の close / RST / 転送層エラー）。
+  ///
+  /// dartssh2 はチャネルを破棄するだけで接続状態は変えないため、放置すると
+  /// keep-alive の連続失敗（数十秒）まで「接続中」のままになる。接続中の
+  /// うちにここで解除し、orchestrator の切断検知へ即座に流す。
+  void _onTransportClosed() {
+    if (_closing || _stateController.state != SshConnectionState.connected) {
+      return;
+    }
+    _stateController.transition(SshConnectionState.disconnected);
   }
 
   /// インタラクティブシェル。
@@ -322,6 +347,7 @@ class SshClient implements BackendAdapter {
     // inventory: SSH-LIFE-016
     _connector.validateConnectionParams(host, port, username, options);
 
+    _closing = false;
     _stateController.setState(SshConnectionState.connecting);
     _stateController.lastError = null;
 
@@ -340,6 +366,14 @@ class SshClient implements BackendAdapter {
       // M5: jump clients も attachConnection と同一位置（認証待ちの前）で登録。
       // これにより target 認証失敗時も _cleanup → disposeAll が jump を閉じられる。
       _resourceManager.attachJumpClients(connection.jumpClients);
+
+      // 転送層の close を検知して接続済み状態を解除する（[_onTransportClosed]）。
+      unawaited(
+        _resourceManager.client!.done.then(
+          (_) => _onTransportClosed(),
+          onError: (Object _) => _onTransportClosed(),
+        ),
+      );
 
       // 🤝3: keepalive 開始前に probe タイムアウトを解決して適用する
       //（options.keepAliveTimeoutSeconds は UI が「接続個別 > 全体設定」を
@@ -424,6 +458,7 @@ class SshClient implements BackendAdapter {
   // inventory: LEGACY-0151
   /// 接続を切断する
   Future<void> disconnect() async {
+    _closing = true;
     await _cleanup();
     // inventory: SSH-LIFE-019
     _stateController.transition(SshConnectionState.disconnected);

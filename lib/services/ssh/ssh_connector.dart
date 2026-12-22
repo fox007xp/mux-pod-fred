@@ -275,6 +275,11 @@ class SshConnector {
     void Function() onAuthenticated,
     Future<bool> Function(String type, Uint8List fingerprint) onVerifyHostKey,
   ) {
+    // 握手・認証の沈黙点防御: TCP は張れたが対端が何も返さない場合、dartssh2 は
+    // 既定で authenticated を無限に待つ（hop 経路は per-hop で同じ防御済み）。
+    // ダイヤル超时を握手・認証それぞれの时限に使い、超過時は dartssh2 側が
+    // 転送層を閉じて authenticated がエラーで完了する。
+    final timeout = Duration(seconds: options.timeout);
     if (options.privateKey != null) {
       // 鍵認証
       return SSHClient(
@@ -285,6 +290,8 @@ class SshConnector {
         // inventory: SSH-LIFE-018
         onAuthenticated: onAuthenticated,
         onVerifyHostKey: onVerifyHostKey,
+        handshakeTimeout: timeout,
+        authTimeout: timeout,
       );
     }
     if (options.password != null) {
@@ -296,6 +303,8 @@ class SshConnector {
         onPasswordRequest: () => options.password!,
         onAuthenticated: onAuthenticated,
         onVerifyHostKey: onVerifyHostKey,
+        handshakeTimeout: timeout,
+        authTimeout: timeout,
       );
     }
     throw SshAuthenticationError('No authentication method provided');

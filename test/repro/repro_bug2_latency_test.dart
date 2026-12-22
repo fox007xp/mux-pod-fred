@@ -180,6 +180,10 @@ class _CountingRawSshClient implements SSHClient {
   @override
   void close() => closed = true;
 
+  /// 転送層の close はテストから起こさない（完了しない Future を返す）。
+  @override
+  Future<void> get done => Completer<void>().future;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }

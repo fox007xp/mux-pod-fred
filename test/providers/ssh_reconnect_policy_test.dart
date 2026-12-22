@@ -103,6 +103,15 @@ void main() {
     expect(reconnectCalls, 0);
   });
 
+  test('手动重连立即执行并标记为重连中', () async {
+    state = const SshState(connectionState: SshConnectionState.error);
+
+    await policy.reconnectNow();
+
+    expect(reconnectCalls, 1);
+    expect(state.isReconnecting, isTrue);
+  });
+
   test('退避上限为 30 秒', () {
     state = const SshState(reconnectAttempt: 20);
 

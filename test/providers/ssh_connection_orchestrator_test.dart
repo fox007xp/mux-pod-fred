@@ -183,6 +183,42 @@ void main() {
     );
   });
 
+  group('SshConnectionOrchestrator offline reconnect', () {
+    test('离线时标记为暂停且保持重连中（网络恢复后能自动继续）', () async {
+      var state = const SshState(isNetworkAvailable: false);
+      final orchestrator = SshConnectionOrchestrator(
+        getState: () => state,
+        updateState: (reducer) => state = reducer(state),
+        requestReconnect: () async => false,
+        shouldScheduleNextAttempt: () => false,
+        onLastConnected: (_) {},
+        startForeground: (_, _, _) async => true,
+        stopForeground: () async {},
+        currentBackgroundMode: () => BackgroundMode.powerSaving,
+        hasNotificationPermission: () async => true,
+        clientFactory: RecordingSshClient.new,
+      );
+      final connection = Connection(
+        id: 'c1',
+        name: 'Server',
+        host: 'target.test',
+        port: 22,
+        username: 'user',
+        createdAt: DateTime(2025, 1, 1),
+      );
+      await orchestrator.connectWithoutShell(
+        connection,
+        SshConnectOptions(password: 'pw'),
+      );
+
+      final reconnected = await orchestrator.reconnectConnection();
+
+      expect(reconnected, isFalse);
+      expect(state.isPaused, isTrue);
+      expect(state.isReconnecting, isTrue);
+    });
+  });
+
   group('SshConnectionOrchestrator reconnect options (Issue #56)', () {
     test(
       'reconnectConnection reuses the same proxy and keepalive options',
