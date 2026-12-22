@@ -84,15 +84,15 @@ class SettingsPersistence {
     return AppSettings(
       mobileBackgroundMode: BackgroundMode.parse(
         prefs.get(mobileBackgroundModeKey),
-        BackgroundMode.powerSaving,
+        BackgroundMode.connection,
       ),
       wifiBackgroundMode: BackgroundMode.parse(
         prefs.get(wifiBackgroundModeKey),
-        BackgroundMode.balanced,
+        BackgroundMode.connection,
       ),
       unknownBackgroundMode: BackgroundMode.parse(
         prefs.get(unknownBackgroundModeKey),
-        BackgroundMode.powerSaving,
+        BackgroundMode.connection,
       ),
       darkMode: prefs.getBool(darkModeKey) ?? true,
       fontSize: prefs.getDouble(fontSizeKey) ?? 14.0,

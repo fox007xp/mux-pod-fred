@@ -108,9 +108,9 @@ void main() {
       SettingsPersistence.wifiBackgroundModeKey: 42,
     });
     final settings = await SettingsPersistence().load();
-    expect(settings.mobileBackgroundMode, BackgroundMode.powerSaving);
-    expect(settings.wifiBackgroundMode, BackgroundMode.balanced);
-    expect(settings.unknownBackgroundMode, BackgroundMode.powerSaving);
+    expect(settings.mobileBackgroundMode, BackgroundMode.connection);
+    expect(settings.wifiBackgroundMode, BackgroundMode.connection);
+    expect(settings.unknownBackgroundMode, BackgroundMode.connection);
     final persistence = SettingsPersistence();
     await persistence.save(
       SettingsPersistence.unknownBackgroundModeKey,

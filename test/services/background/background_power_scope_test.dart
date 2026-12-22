@@ -49,7 +49,17 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          settingsProvider.overrideWith(() => FakeSettingsNotifier()),
+          //  grace 失効とネットワーク切替を検証するため、既定値ではなく
+          //  Wi-Fi=均衡（1 分宽限）/ 移动=省电 を明示的に指定する。
+          settingsProvider.overrideWith(
+            () => FakeSettingsNotifier(
+              settings: const AppSettings(
+                keepScreenOn: false,
+                wifiBackgroundMode: BackgroundMode.balanced,
+                mobileBackgroundMode: BackgroundMode.powerSaving,
+              ),
+            ),
+          ),
           sshProvider.overrideWith(() => ssh),
           networkMonitorProvider.overrideWithValue(network),
         ],
@@ -84,6 +94,36 @@ void main() {
     await tester.pump();
     expect(ssh.maintenance.last, true);
     expect(ssh.verifications, greaterThan(0));
+    await tester.pumpWidget(const SizedBox());
+    unawaited(network.events.close());
+  });
+
+  testWidgets('default settings keep the connection maintained in background', (
+    tester,
+  ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final network = _Network();
+    final ssh = _Ssh();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(() => FakeSettingsNotifier()),
+          sshProvider.overrideWith(() => ssh),
+          networkMonitorProvider.overrideWithValue(network),
+        ],
+        child: BackgroundPowerScope(
+          now: tester.binding.clock.now,
+          child: const SizedBox(),
+        ),
+      ),
+    );
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(minutes: 5));
+    expect(ssh.maintenance.last, true);
+    network.change(NetworkKind.mobile);
+    await tester.pump();
+    expect(ssh.maintenance.last, true);
     await tester.pumpWidget(const SizedBox());
     unawaited(network.events.close());
   });
