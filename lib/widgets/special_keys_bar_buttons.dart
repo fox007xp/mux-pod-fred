@@ -60,12 +60,17 @@ class SpecialKeyButton extends StatelessWidget {
           ],
         ),
         child: Center(
-          child: Text(
-            label,
-            style: GoogleFonts.jetBrainsMono(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: colorScheme.onSurface.withValues(alpha: 0.9),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: GoogleFonts.jetBrainsMono(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: colorScheme.onSurface.withValues(alpha: 0.9),
+              ),
             ),
           ),
         ),
@@ -126,12 +131,17 @@ class LiteralKeyButton extends StatelessWidget {
           ],
         ),
         child: Center(
-          child: Text(
-            label,
-            style: GoogleFonts.jetBrainsMono(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: colorScheme.onSurface.withValues(alpha: 0.9),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: GoogleFonts.jetBrainsMono(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: colorScheme.onSurface.withValues(alpha: 0.9),
+              ),
             ),
           ),
         ),
@@ -199,12 +209,17 @@ class ModifierButton extends StatelessWidget {
           ],
         ),
         child: Center(
-          child: Text(
-            label,
-            style: GoogleFonts.jetBrainsMono(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: isPressed ? colorScheme.onPrimary : colorScheme.primary,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: GoogleFonts.jetBrainsMono(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: isPressed ? colorScheme.onPrimary : colorScheme.primary,
+              ),
             ),
           ),
         ),
@@ -262,14 +277,19 @@ class ShiftEnterKeyButton extends StatelessWidget {
           ],
         ),
         child: Center(
-          child: Text(
-            'S-RET',
-            style: GoogleFonts.jetBrainsMono(
-              fontSize: 8,
-              fontWeight: FontWeight.w700,
-              color: isDark
-                  ? DesignColors.secondary
-                  : DesignColors.secondaryTextLight,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'S-RET',
+              maxLines: 1,
+              softWrap: false,
+              style: GoogleFonts.jetBrainsMono(
+                fontSize: 8,
+                fontWeight: FontWeight.w700,
+                color: isDark
+                    ? DesignColors.secondary
+                    : DesignColors.secondaryTextLight,
+              ),
             ),
           ),
         ),
@@ -337,6 +357,8 @@ class EnterKeyButton extends StatelessWidget {
                 const SizedBox(width: 2),
                 Text(
                   'RET',
+                  maxLines: 1,
+                  softWrap: false,
                   style: GoogleFonts.jetBrainsMono(
                     fontSize: 9,
                     fontWeight: FontWeight.w700,

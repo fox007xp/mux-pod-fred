@@ -76,6 +76,36 @@ void main() {
       },
     );
   });
+  group('modifier row label wrapping', () {
+    testWidgets(
+      'SHIFT / S-RET / CTRL stay on a single line at 320dp and 360dp without horizontal scrolling',
+      (tester) async {
+        for (final width in [320.0, 360.0]) {
+          await tester.pumpWidget(customHarness(width: width));
+          await tester.pump();
+
+          expect(
+            horizontalScroller(),
+            findsNothing,
+            reason: '默认修饰键行保持一屏内全显示，不引入横向滚动器',
+          );
+          for (final label in ['SHIFT', 'S-RET', 'CTRL']) {
+            final textWidget = tester.widget<Text>(find.text(label));
+            expect(textWidget.maxLines, 1, reason: '$label 应限制为单行显示，不折成多行');
+            final height = tester.getSize(find.text(label)).height;
+            expect(
+              height,
+              lessThan(18.0),
+              reason:
+                  '$label 在 ${width.toInt()}dp 宽度下不应折行（实测文字高 ${height.toStringAsFixed(1)}dp）',
+            );
+          }
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
+  });
+
   group('SpecialKeysBar arbitrary layout', () {
     testWidgets('a standard nav token in row0 renders in the top row', (
       tester,

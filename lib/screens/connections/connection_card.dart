@@ -7,6 +7,7 @@ import '../../providers/active_session_provider.dart'
 import '../../providers/connection_provider.dart' show Connection;
 import '../../providers/key_provider.dart' show isKeyDamaged, keysProvider;
 import '../../providers/settings_provider.dart' show settingsProvider;
+import '../../providers/ssh_provider.dart' show sshProvider;
 import '../../services/backend/backend_type.dart' show BackendType;
 import '../../services/backend/domain/multiplexer_backend.dart'
     show MultiplexerBackendKind;
@@ -15,7 +16,7 @@ import '../../services/backend/domain/multiplexer_session.dart'
 import '../../services/connection_error.dart' show readableErrorText;
 import '../../services/herdr/herdr_models.dart' show HerdrSnapshot;
 import '../../services/herdr/herdr_to_domain.dart';
-import '../../services/ssh/ssh_client.dart' show SshClient;
+import '../../services/ssh/ssh_client.dart' show SshClient, SshConnectionState;
 import '../../services/tmux/tmux_models.dart' show TmuxSession;
 import '../../services/tmux/tmux_to_domain.dart';
 import '../../theme/design_colors.dart';
@@ -55,6 +56,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
 
   bool _isExpanded = false;
   bool _isLoadingSessions = false;
+  bool _writingToProvider = false;
   List<TmuxSession> _sessions = [];
   String? _sessionError;
 
@@ -63,6 +65,36 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
 
   @override
   Widget build(BuildContext context) {
+    // 展开状态下，该连接已知活跃会话的组成变化时（例如进入终端连接会话后返回列表），
+    // 自动重拉一次会话，避免面板残留旧的 _sessionError 而与卡片头绿灯在线状态矛盾。
+    // 只按会话签名串比较而非对象引用：_fetchSessions 成功后会回写 activeSessionsProvider，
+    // 签名不变时 select 不触发，杜绝「拉取→回写→再拉取」死循环。
+    ref.listen<String>(
+      activeSessionsProvider.select(
+        (s) =>
+            _sessionSignature(s.getSessionsForConnection(widget.connection.id)),
+      ),
+      (previous, next) {
+        if (_writingToProvider || previous == next) return;
+        _scheduleSyncFetch();
+      },
+    );
+
+    // 主 SSH 连接建立/恢复（例如终端里重连了本地已有历史缓存的同名会话，
+    // 此时 activeSessions 签名不变）时，同步一次展开面板以清掉旧的错误状态。
+    // 卡片拉会话使用自身独立 client，不会改变全局 sshProvider 的 connectionState，无自触发循环。
+    ref.listen<SshConnectionState>(
+      sshProvider.select((s) => s.connectionState),
+      (previous, next) {
+        if (_writingToProvider ||
+            previous == next ||
+            next != SshConnectionState.connected) {
+          return;
+        }
+        _scheduleSyncFetch();
+      },
+    );
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     // アクティブセッションからこの接続のセッション情報を取得
     final activeSessionsState = ref.watch(activeSessionsProvider);
@@ -131,16 +163,57 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     setState(() {
       _isExpanded = !_isExpanded;
     });
-    // 展開時にセッション/スナップショット情報をフェッチ
-    if (!_isExpanded) return;
-    final isHerdr = _backendKind == MultiplexerBackendKind.herdr;
-    if (isHerdr) {
-      if (_herdrSnapshot == null && !_isLoadingSessions) {
-        _fetchSessions();
+    // 展開時には毎回最新のセッション/スナップショットを取得する
+    // （ローカルキャッシュの古いエラー・一覧を表示したままにしない）。
+    if (!_isExpanded || _isLoadingSessions) return;
+    _fetchSessions();
+  }
+
+  void _scheduleSyncFetch() {
+    if (!_isExpanded || _isLoadingSessions) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          _writingToProvider ||
+          !_isExpanded ||
+          _isLoadingSessions) {
+        return;
       }
-    } else if (_sessions.isEmpty && !_isLoadingSessions) {
       _fetchSessions();
+    });
+  }
+
+  /// 回写活跃会话 provider 时标记为「卡片自身写入」，
+  /// 让上面的 ref.listen 忽略本次同步通知，避免多发一次冗余 SSH 拉取。
+  void _writeActiveSessions({
+    required String connectionId,
+    required String connectionName,
+    required String host,
+    required List<MultiplexerSession> sessions,
+    MultiplexerBackendKind backend = MultiplexerBackendKind.tmux,
+  }) {
+    final prev = _writingToProvider;
+    _writingToProvider = true;
+    try {
+      ref
+          .read(activeSessionsProvider.notifier)
+          .updateSessionsFromDomain(
+            connectionId: connectionId,
+            connectionName: connectionName,
+            host: host,
+            sessions: sessions,
+            backend: backend,
+          );
+    } finally {
+      _writingToProvider = prev;
     }
+  }
+
+  static String _sessionSignature(List<ActiveSession> sessions) {
+    final entries = [
+      for (final s in sessions)
+        '${s.sessionId ?? s.sessionName}:${s.windowCount}',
+    ]..sort();
+    return entries.join('|');
   }
 
   /// セッション一覧を取得し、状態と provider へ反映する。
@@ -174,15 +247,13 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
           _isLoadingSessions = false;
         });
         // アクティブセッションへも共通 domain 経由で登録する。
-        ref
-            .read(activeSessionsProvider.notifier)
-            .updateSessionsFromDomain(
-              connectionId: widget.connection.id,
-              connectionName: widget.connection.name,
-              host: widget.connection.host,
-              sessions: snapshot.toDomainSessions(),
-              backend: MultiplexerBackendKind.herdr,
-            );
+        _writeActiveSessions(
+          connectionId: widget.connection.id,
+          connectionName: widget.connection.name,
+          host: widget.connection.host,
+          sessions: snapshot.toDomainSessions(),
+          backend: MultiplexerBackendKind.herdr,
+        );
       } else {
         await _reloadSessions(client);
       }
@@ -205,15 +276,13 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
       _sessions = sessions;
       _isLoadingSessions = false;
     });
-    ref
-        .read(activeSessionsProvider.notifier)
-        .updateSessionsFromDomain(
-          connectionId: widget.connection.id,
-          connectionName: widget.connection.name,
-          host: widget.connection.host,
-          sessions: sessions.map((s) => s.toDomain()).toList(),
-          backend: MultiplexerBackendKind.tmux,
-        );
+    _writeActiveSessions(
+      connectionId: widget.connection.id,
+      connectionName: widget.connection.name,
+      host: widget.connection.host,
+      sessions: sessions.map((s) => s.toDomain()).toList(),
+      backend: MultiplexerBackendKind.tmux,
+    );
   }
 
   /// セッション / workspace を kill する（確認ダイアログ付き）。
@@ -274,15 +343,13 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
         _sessions = sessions;
         _isLoadingSessions = false;
       });
-      ref
-          .read(activeSessionsProvider.notifier)
-          .updateSessionsFromDomain(
-            connectionId: widget.connection.id,
-            connectionName: widget.connection.name,
-            host: widget.connection.host,
-            sessions: sessions.map((s) => s.toDomain()).toList(),
-            backend: MultiplexerBackendKind.tmux,
-          );
+      _writeActiveSessions(
+        connectionId: widget.connection.id,
+        connectionName: widget.connection.name,
+        host: widget.connection.host,
+        sessions: sessions.map((s) => s.toDomain()).toList(),
+        backend: MultiplexerBackendKind.tmux,
+      );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.l10n.connSessionKilled(sessionName))),
@@ -358,15 +425,13 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
         _herdrSnapshot = snapshot;
         _isLoadingSessions = false;
       });
-      ref
-          .read(activeSessionsProvider.notifier)
-          .updateSessionsFromDomain(
-            connectionId: widget.connection.id,
-            connectionName: widget.connection.name,
-            host: widget.connection.host,
-            sessions: snapshot.toDomainSessions(),
-            backend: MultiplexerBackendKind.herdr,
-          );
+      _writeActiveSessions(
+        connectionId: widget.connection.id,
+        connectionName: widget.connection.name,
+        host: widget.connection.host,
+        sessions: snapshot.toDomainSessions(),
+        backend: MultiplexerBackendKind.herdr,
+      );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -467,15 +532,13 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
         _herdrSnapshot = snapshot;
         _isLoadingSessions = false;
       });
-      ref
-          .read(activeSessionsProvider.notifier)
-          .updateSessionsFromDomain(
-            connectionId: widget.connection.id,
-            connectionName: widget.connection.name,
-            host: widget.connection.host,
-            sessions: snapshot.toDomainSessions(),
-            backend: MultiplexerBackendKind.herdr,
-          );
+      _writeActiveSessions(
+        connectionId: widget.connection.id,
+        connectionName: widget.connection.name,
+        host: widget.connection.host,
+        sessions: snapshot.toDomainSessions(),
+        backend: MultiplexerBackendKind.herdr,
+      );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.l10n.connWorkspaceCreated(label))),
