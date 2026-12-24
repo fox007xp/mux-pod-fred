@@ -283,4 +283,81 @@ void main() {
     }
     expect(connects, after);
   });
+
+  testWidgets('展开面板内刷新与结束会话按钮触控尺寸至少 48x48dp（360 小屏不溢出）', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    SharedPreferences.setMockInitialValues({});
+    final connection = Connection(
+      id: 'connection-1',
+      name: 'Test Server',
+      host: 'localhost',
+      username: 'tester',
+      createdAt: DateTime(2026),
+    );
+    final client = FakeSshClient();
+    client.execOutputQueues['list-sessions'] = [kSessionOutput];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          connectionsProvider.overrideWith(
+            () => _StaticConnectionsNotifier(connection),
+          ),
+          activeSessionsProvider.overrideWith(_EmptyActiveSessions.new),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ConnectionsScreen(
+            sshClientFactory: (_) async {
+              client.setConnected(SshConnectionState.connected);
+              return client;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Test Server'));
+    await tester.pumpAndSettle();
+    expect(find.text('mysession'), findsOneWidget);
+
+    for (final finder in [
+      find.byTooltip('Reload sessions'),
+      find.byTooltip('Kill session').first,
+    ]) {
+      final iconButton = find
+          .ancestor(of: finder, matching: find.byType(IconButton))
+          .first;
+      expect(iconButton, findsOneWidget);
+      final size = tester.getSize(iconButton);
+      expect(
+        size.width,
+        greaterThanOrEqualTo(48.0),
+        reason: 'IconButton 宽度应 ≥48dp，实测 $size',
+      );
+      expect(
+        size.height,
+        greaterThanOrEqualTo(48.0),
+        reason: 'IconButton 高度应 ≥48dp，实测 $size',
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _EmptyActiveSessions extends ActiveSessionsNotifier {
+  @override
+  ActiveSessionsState build() => const ActiveSessionsState();
+
+  @override
+  void updateWindowCount(
+    String connectionId,
+    String sessionName,
+    int windowCount, {
+    String? sessionId,
+  }) {}
 }

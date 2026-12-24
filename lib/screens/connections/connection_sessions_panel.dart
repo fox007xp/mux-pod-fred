@@ -85,8 +85,8 @@ class ExpandedSessionsPanel extends StatelessWidget {
                 ),
                 const Spacer(),
                 SizedBox(
-                  width: 24,
-                  height: 24,
+                  width: 48,
+                  height: 48,
                   child: IconButton(
                     padding: EdgeInsets.zero,
                     iconSize: 16,
@@ -340,8 +340,8 @@ class SessionRow extends StatelessWidget {
             // Kill ボタン（tmux: Kill Session / herdr: Kill Workspace・Q-05）
             const SizedBox(width: 4),
             SizedBox(
-              width: 24,
-              height: 24,
+              width: 48,
+              height: 48,
               child: IconButton(
                 padding: EdgeInsets.zero,
                 iconSize: 16,

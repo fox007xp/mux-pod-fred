@@ -60,6 +60,7 @@
   "connDeepLinkIdHint": "例: macbook-pro",
   "connDeepLinkIdNoSpaces": "空白は使用できません（ハイフンまたはアンダースコアを使用）",
   "connAuthPassword": "パスワード",
+  "connPasswordHint": "パスワードを入力",
   "connAuthPrivateKey": "秘密鍵",
   "connPasswordRequired": "パスワードを入力してください",
   "connSelectKeyRequired": "SSH 鍵を選択してください",

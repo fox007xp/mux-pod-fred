@@ -187,12 +187,13 @@ class ConnectionAuthSection extends StatelessWidget {
     return TextFormField(
       controller: passwordController,
       obscureText: obscurePassword,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       style: GoogleFonts.jetBrainsMono(
         fontSize: 14,
         color: colorScheme.onSurface,
       ),
       decoration: ConnectionInputStyle.borderlessDecoration(
-        hintText: '••••••••••••',
+        hintText: context.l10n.connPasswordHint,
         hintStyle: GoogleFonts.jetBrainsMono(color: mutedColor),
         prefixIcon: Icon(Icons.key, color: mutedColor, size: 20),
         suffixIcon: IconButton(

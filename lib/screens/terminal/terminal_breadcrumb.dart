@@ -438,7 +438,7 @@ class TerminalBreadcrumbHeader extends StatelessWidget {
                 constraints: const BoxConstraints(),
                 tooltip: context.l10n.termFileBrowser,
               ),
-            // Settings button
+            // Menu button（终端菜单；提供 tooltip 作为 TalkBack 语义标签）
             IconButton(
               // inventory: TERM-DIALOG-002
               onPressed: onMenuOpen,
@@ -449,6 +449,7 @@ class TerminalBreadcrumbHeader extends StatelessWidget {
               ),
               padding: const EdgeInsets.all(8),
               constraints: const BoxConstraints(),
+              tooltip: context.l10n.termTerminalOptions,
             ),
             const SizedBox(width: 4),
           ],

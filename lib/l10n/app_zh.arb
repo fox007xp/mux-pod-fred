@@ -60,6 +60,7 @@
   "connDeepLinkIdHint": "例如 macbook-pro",
   "connDeepLinkIdNoSpaces": "不能包含空格（可用连字符或下划线）",
   "connAuthPassword": "密码",
+  "connPasswordHint": "输入密码",
   "connAuthPrivateKey": "私钥",
   "connPasswordRequired": "请输入密码",
   "connSelectKeyRequired": "请选择 SSH 密钥",

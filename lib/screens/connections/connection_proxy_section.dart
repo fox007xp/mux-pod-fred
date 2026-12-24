@@ -426,12 +426,13 @@ class ConnectionProxySection extends StatelessWidget {
       key: Key('proxy_hop_password_${row.index}'),
       controller: row.passwordController,
       obscureText: true,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       style: GoogleFonts.jetBrainsMono(
         fontSize: 14,
         color: colorScheme.onSurface,
       ),
       decoration: ConnectionInputStyle.borderlessDecoration(
-        hintText: '••••••••••••',
+        hintText: context.l10n.connPasswordHint,
         hintStyle: GoogleFonts.jetBrainsMono(color: mutedColor),
         prefixIcon: Icon(Icons.key, color: mutedColor, size: 20),
         fillColor: _inputColor(context),

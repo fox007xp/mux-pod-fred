@@ -60,6 +60,7 @@
   "connDeepLinkIdHint": "e.g. macbook-pro",
   "connDeepLinkIdNoSpaces": "No spaces allowed (use hyphens or underscores)",
   "connAuthPassword": "Password",
+  "connPasswordHint": "Enter password",
   "connAuthPrivateKey": "Private Key",
   "connPasswordRequired": "Please enter a password",
   "connSelectKeyRequired": "Please select an SSH key",

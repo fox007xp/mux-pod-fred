@@ -19,25 +19,37 @@ import 'widgets/home_bottom_nav_bar.dart';
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
+  /// 起動時の既定タブ（CurrentTabNotifier.build の初期値と一致させる）。
+  static const int _initialTabIndex = 2;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentTab = ref.watch(currentTabProvider);
+    final isInitialTab = currentTab == _initialTabIndex;
 
-    return Scaffold(
-      body: IndexedStack(
-        index: currentTab,
-        children: const [
-          ConnectionsScreen(), // 0: Servers
-          KeysScreen(), // 1: Keys
-          DashboardScreen(), // 2: Dashboard（中央）
-          NotificationPanesScreen(), // 3: Alerts
-          SettingsScreen(), // 4: Settings
-        ],
-      ),
-      bottomNavigationBar: HomeBottomNavBar(
-        currentTab: currentTab,
-        onSelectTab: (index) =>
-            ref.read(currentTabProvider.notifier).setTab(index),
+    return PopScope(
+      // 非起始タブでシステムバックを押したらアプリを終了せず起始 Dashboard へ戻す。
+      canPop: isInitialTab,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        ref.read(currentTabProvider.notifier).setTab(_initialTabIndex);
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: currentTab,
+          children: const [
+            ConnectionsScreen(), // 0: Servers
+            KeysScreen(), // 1: Keys
+            DashboardScreen(), // 2: Dashboard（中央）
+            NotificationPanesScreen(), // 3: Alerts
+            SettingsScreen(), // 4: Settings
+          ],
+        ),
+        bottomNavigationBar: HomeBottomNavBar(
+          currentTab: currentTab,
+          onSelectTab: (index) =>
+              ref.read(currentTabProvider.notifier).setTab(index),
+        ),
       ),
     );
   }
