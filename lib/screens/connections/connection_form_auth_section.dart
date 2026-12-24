@@ -193,9 +193,7 @@ class ConnectionAuthSection extends StatelessWidget {
       ),
       decoration: ConnectionInputStyle.borderlessDecoration(
         hintText: '••••••••••••',
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: mutedColor.withValues(alpha: 0.5),
-        ),
+        hintStyle: GoogleFonts.jetBrainsMono(color: mutedColor),
         prefixIcon: Icon(Icons.key, color: mutedColor, size: 20),
         suffixIcon: IconButton(
           icon: Icon(

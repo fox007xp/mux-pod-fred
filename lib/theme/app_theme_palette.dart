@@ -11,7 +11,7 @@ import 'design_colors.dart';
 /// ColorScheme の差分（10 フィールド）:
 /// - onPrimary / onSecondary: dark=Colors.black / light=Colors.white
 /// - primaryContainer / secondaryContainer: dark=primary a0.2 / light=primary a0.1
-/// - onPrimaryContainer / onSecondaryContainer: dark=primary / light=primaryDark
+/// - onPrimaryContainer / onSecondaryContainer: dark=primary / light=primaryLight
 /// - surface: dark=surfaceDark / light=surfaceLight
 /// - onSurface: dark=textPrimary / light=textPrimaryLight
 /// - outline: dark=borderDark / light=borderLight
@@ -24,19 +24,24 @@ import 'design_colors.dart';
 /// - inputFill: inputDark / inputLight
 /// - textMuted（input label / navBar 非選択 / segmented 非選択 fg / switch thumb 非選択）:
 ///   textMuted / textMutedLight
-/// - hintColor: textMuted 系の a0.7
+/// - hintColor: dark=textMuted a0.7 / light=textMutedLight（不透明，保对比度）
 /// - textSecondary（iconTheme）: textSecondary / textSecondaryLight
 ///
-/// ## 構造差分 6 箇所（色値ではなく「値の種類」が異なる箇所）
+/// ## 構造差分（色値ではなく「値の種類」が異なる箇所）
 /// 1. [fabElevation]: dark=0 / light=2
-/// 2. [fabForeground]: dark=Colors.black / light=Colors.white
-/// 3. [elevatedButtonForeground]: dark=Colors.black / light=Colors.white
-/// 4. [segmentedUnselectedBackground]: dark=Colors.black a0.4 / light=inputLight
-/// 5. [enabledBorder]: dark=Colors.white a0.1 / light=borderLight
-/// 6. [hasSwitchTheme]: dark=false（switchTheme なし）/ light=true
+/// 2. [segmentedUnselectedBackground]: dark=Colors.black a0.4 / light=inputLight
+/// 3. [enabledBorder]: dark=Colors.white a0.1 / light=borderLight
+/// 4. [hasSwitchTheme]: dark=false（switchTheme なし）/ light=true
 ///    （[switchTrackSelected] は light 専用の track 選択色: primary a0.3）
+///
+/// ※ ボタン前景（[fabForeground]・[elevatedButtonForeground]・
+///   [segmentedSelectedForeground]）は light で白字だとブランド亮青（#00C0D1）上で
+///   2.22:1 と WCAG AA 未満のため、dark と同じ Colors.black に統一している。
+///   ColorScheme.primary は light で深青 [DesignColors.primaryLight]、dark は
+///   亮青 primary を使い、文字・塗り両用途で 4.5:1 以上を満たす。
 class AppThemePalette {
   const AppThemePalette({
+    required this.primary,
     required this.onPrimary,
     required this.primaryContainer,
     required this.onPrimaryContainer,
@@ -64,13 +69,16 @@ class AppThemePalette {
     required this.switchTrackSelected,
   });
 
+  /// ColorScheme.primary（dark=品牌亮青 primary / light=深青 primaryLight，保证文字与填充双用途对比度）
+  final Color primary;
+
   /// ColorScheme.onPrimary（dark=black / light=white）
   final Color onPrimary;
 
   /// ColorScheme.primaryContainer（dark=primary a0.2 / light=primary a0.1）
   final Color primaryContainer;
 
-  /// ColorScheme.onPrimaryContainer（dark=primary / light=primaryDark）
+  /// ColorScheme.onPrimaryContainer（dark=primary / light=primaryLight）
   final Color onPrimaryContainer;
 
   /// ColorScheme.onSecondary（dark=black / light=white）
@@ -79,7 +87,7 @@ class AppThemePalette {
   /// ColorScheme.secondaryContainer（dark=primary a0.2 / light=primary a0.1）
   final Color secondaryContainer;
 
-  /// ColorScheme.onSecondaryContainer（dark=primary / light=primaryDark）
+  /// ColorScheme.onSecondaryContainer（dark=primary / light=primaryLight）
   final Color onSecondaryContainer;
 
   /// ColorScheme.surface / cardTheme.color / snackBar・dialog・popupMenu・bottomSheet 背景
@@ -112,26 +120,26 @@ class AppThemePalette {
   /// switch thumb 非選択色（textMuted 系）
   final Color textMuted;
 
-  /// inputDecorationTheme.hintStyle 色（textMuted 系の a0.7）
+  /// inputDecorationTheme.hintStyle 色（dark=textMuted a0.7 / light=textMutedLight）
   final Color hintColor;
 
   /// iconTheme 色
   final Color textSecondary;
 
-  /// 構造差分 1: FAB elevation（dark=0 / light=2）
+  /// FAB elevation（dark=0 / light=2）
   final double fabElevation;
 
-  /// 構造差分 2: FAB foregroundColor（dark=black / light=white）
+  /// FAB foregroundColor（dark=black / light=black）
   final Color fabForeground;
 
-  /// 構造差分 3: elevatedButton foregroundColor（dark=black / light=white）
+  /// elevatedButton foregroundColor（dark=black / light=black）
   final Color elevatedButtonForeground;
 
-  /// 構造差分 4: segmentedButton 非選択背景色
+  /// segmentedButton 非選択背景色
   /// （dark=Colors.black a0.4 / light=DesignColors.inputLight）
   final Color segmentedUnselectedBackground;
 
-  /// segmentedButton 選択時 foregroundColor（dark=black / light=white）
+  /// segmentedButton 選択時 foregroundColor（dark=black / light=black）
   final Color segmentedSelectedForeground;
 
   /// 構造差分 5: input の enabledBorder 色（dark=Colors.white a0.1 / light=borderLight）
@@ -145,6 +153,7 @@ class AppThemePalette {
 
   /// ダークテーマ用パレット。
   static final AppThemePalette dark = AppThemePalette(
+    primary: DesignColors.primary,
     onPrimary: Colors.black,
     primaryContainer: DesignColors.primary.withValues(alpha: 0.2),
     onPrimaryContainer: DesignColors.primary,
@@ -174,12 +183,13 @@ class AppThemePalette {
 
   /// ライトテーマ用パレット。
   static final AppThemePalette light = AppThemePalette(
+    primary: DesignColors.primaryLight,
     onPrimary: Colors.white,
     primaryContainer: DesignColors.primary.withValues(alpha: 0.1),
-    onPrimaryContainer: DesignColors.primaryDark,
+    onPrimaryContainer: DesignColors.primaryLight,
     onSecondary: Colors.white,
     secondaryContainer: DesignColors.primary.withValues(alpha: 0.1),
-    onSecondaryContainer: DesignColors.primaryDark,
+    onSecondaryContainer: DesignColors.primaryLight,
     surface: DesignColors.surfaceLight,
     onSurface: DesignColors.textPrimaryLight,
     outline: DesignColors.borderLight,
@@ -189,13 +199,13 @@ class AppThemePalette {
     navBackground: DesignColors.backgroundLight.withValues(alpha: 0.9),
     inputFill: DesignColors.inputLight,
     textMuted: DesignColors.textMutedLight,
-    hintColor: DesignColors.textMutedLight.withValues(alpha: 0.7),
+    hintColor: DesignColors.textMutedLight,
     textSecondary: DesignColors.textSecondaryLight,
     fabElevation: 2,
-    fabForeground: Colors.white,
-    elevatedButtonForeground: Colors.white,
+    fabForeground: Colors.black,
+    elevatedButtonForeground: Colors.black,
     segmentedUnselectedBackground: DesignColors.inputLight,
-    segmentedSelectedForeground: Colors.white,
+    segmentedSelectedForeground: Colors.black,
     enabledBorder: DesignColors.borderLight,
     hasSwitchTheme: true,
     switchTrackSelected: DesignColors.primary.withValues(alpha: 0.3),

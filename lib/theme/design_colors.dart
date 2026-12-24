@@ -30,7 +30,24 @@ class DesignColors {
   // Text Colors (Light Theme)
   static const textPrimaryLight = Color(0xFF111827);
   static const textSecondaryLight = Color(0xFF4B5563);
-  static const textMutedLight = Color(0xFF9CA3AF);
+  // 浅色次要文字：白/浅灰/键帽灰底上对比度均 ≥ 4.85:1（WCAG AA 4.5:1）。
+  static const textMutedLight = Color(0xFF5A6472);
+
+  // 浅色专用高对比前景色（背景填充仍用 primary/secondary/success/error 原色）
+  // primaryLight: 浅底文字 5.1~6.3:1、白字在其上 6.32:1。
+  static const primaryLight = Color(0xFF006A76);
+  // secondaryTextLight: 浅琥珀底上 5.66:1、白底上 7.13:1。
+  static const secondaryTextLight = Color(0xFF7A4F00);
+  // successTextLight: 浅绿底上 5.51:1。
+  static const successTextLight = Color(0xFF166534);
+  // errorTextLight: 白底/浅灰底上 5.88~6.47:1。
+  static const errorTextLight = Color(0xFFB91C1C);
+
+  // 浅色强调键不透明浅底色（原 alpha 0.3 半透明会透出下层黑色 boxShadow 致底色发灰变浑）
+  // 搭配上方深色文字色对比度分别为 5.13:1 / 5.90:1 / 5.82:1。
+  static const keyRetBackgroundLight = Color(0xFFC2F0F4);
+  static const keySretBackgroundLight = Color(0xFFFDE7C0);
+  static const keyActiveBackgroundLight = Color(0xFFCBF1DA);
 
   // Surface Colors (Light Theme)
   static const surfaceLight = Color(0xFFFFFFFF);

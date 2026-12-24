@@ -145,7 +145,7 @@ class HomeBottomNavBar extends StatelessWidget {
           Icons.terminal,
           size: 36,
           color: isSelected
-              ? Colors.white
+              ? Colors.black
               : (isDark
                     ? DesignColors.textSecondary
                     : DesignColors.textSecondaryLight),
@@ -162,6 +162,7 @@ class HomeBottomNavBar extends StatelessWidget {
     required bool isSelected,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeColor = Theme.of(context).colorScheme.primary;
     final inactiveColor = isDark
         ? DesignColors.textMuted
         : DesignColors.textMutedLight;
@@ -182,11 +183,11 @@ class HomeBottomNavBar extends StatelessWidget {
                   height: 2,
                   margin: const EdgeInsets.only(bottom: 6),
                   decoration: BoxDecoration(
-                    color: DesignColors.primary,
+                    color: activeColor,
                     borderRadius: BorderRadius.circular(1),
                     boxShadow: [
                       BoxShadow(
-                        color: DesignColors.primary.withValues(alpha: 0.5),
+                        color: activeColor.withValues(alpha: 0.5),
                         blurRadius: 8,
                         spreadRadius: 0,
                       ),
@@ -198,7 +199,7 @@ class HomeBottomNavBar extends StatelessWidget {
               Icon(
                 icon,
                 size: 22,
-                color: isSelected ? DesignColors.primary : inactiveColor,
+                color: isSelected ? activeColor : inactiveColor,
               ),
               const SizedBox(height: 4),
               Text(
@@ -207,7 +208,7 @@ class HomeBottomNavBar extends StatelessWidget {
                   fontSize: 9,
                   fontWeight: FontWeight.w500,
                   letterSpacing: 0.3,
-                  color: isSelected ? DesignColors.primary : inactiveColor,
+                  color: isSelected ? activeColor : inactiveColor,
                 ),
               ),
             ],

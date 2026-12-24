@@ -231,6 +231,7 @@ class ShiftEnterKeyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final button = GestureDetector(
       onTapDown: (_) {
         if (hapticFeedback) {
@@ -242,7 +243,9 @@ class ShiftEnterKeyButton extends StatelessWidget {
         height: 32,
         margin: const EdgeInsets.symmetric(horizontal: 2),
         decoration: BoxDecoration(
-          color: DesignColors.secondary.withValues(alpha: 0.3),
+          color: isDark
+              ? DesignColors.secondary.withValues(alpha: 0.3)
+              : DesignColors.keySretBackgroundLight,
           borderRadius: BorderRadius.circular(4),
           border: Border(
             bottom: BorderSide(
@@ -264,7 +267,9 @@ class ShiftEnterKeyButton extends StatelessWidget {
             style: GoogleFonts.jetBrainsMono(
               fontSize: 8,
               fontWeight: FontWeight.w700,
-              color: DesignColors.secondary,
+              color: isDark
+                  ? DesignColors.secondary
+                  : DesignColors.secondaryTextLight,
             ),
           ),
         ),
@@ -291,6 +296,8 @@ class EnterKeyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final keyAccent = Theme.of(context).colorScheme.primary;
     final button = GestureDetector(
       onTapDown: (_) {
         if (hapticFeedback) {
@@ -302,7 +309,9 @@ class EnterKeyButton extends StatelessWidget {
         height: 32,
         margin: const EdgeInsets.symmetric(horizontal: 2),
         decoration: BoxDecoration(
-          color: DesignColors.primary.withValues(alpha: 0.3),
+          color: isDark
+              ? DesignColors.primary.withValues(alpha: 0.3)
+              : DesignColors.keyRetBackgroundLight,
           borderRadius: BorderRadius.circular(4),
           border: Border(
             bottom: BorderSide(
@@ -324,18 +333,14 @@ class EnterKeyButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.keyboard_return,
-                  size: 12,
-                  color: DesignColors.primary,
-                ),
+                Icon(Icons.keyboard_return, size: 12, color: keyAccent),
                 const SizedBox(width: 2),
                 Text(
                   'RET',
                   style: GoogleFonts.jetBrainsMono(
                     fontSize: 9,
                     fontWeight: FontWeight.w700,
-                    color: DesignColors.primary,
+                    color: keyAccent,
                   ),
                 ),
               ],

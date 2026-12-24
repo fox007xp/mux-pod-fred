@@ -43,7 +43,7 @@ class KeyTile extends StatelessWidget {
                 Icon(
                   Icons.lock,
                   size: 12,
-                  color: Theme.of(context).colorScheme.outline,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ],
             ],
@@ -55,7 +55,7 @@ class KeyTile extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 fontFamily: 'monospace',
                 fontSize: 10,
-                color: Theme.of(context).colorScheme.outline,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

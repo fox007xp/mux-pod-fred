@@ -78,4 +78,27 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.text(l10n.termGestureGuide), findsNothing);
   });
+
+  testWidgets('横屏低高度下菜单可滚动，滑到底部能点击"断开连接"且不溢出', (tester) async {
+    tester.view.physicalSize = const Size(800, 360);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final counts = await pumpMenu(tester);
+
+    expect(
+      tester.takeException(),
+      isNull,
+      reason: '横屏下不应出现 RenderFlex overflow',
+    );
+
+    await tester.ensureVisible(find.text(l10n.termDisconnect));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.termDisconnect));
+    await tester.pumpAndSettle();
+
+    expect(counts.disconnects(), 1);
+    expect(counts.sheetCloses(), 1);
+    expect(tester.takeException(), isNull);
+  });
 }

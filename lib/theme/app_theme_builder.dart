@@ -38,7 +38,7 @@ class AppThemeBuilder {
             outlineVariant: palette.outlineVariant,
           )
         : ColorScheme.light(
-            primary: DesignColors.primary,
+            primary: palette.primary,
             onPrimary: palette.onPrimary,
             primaryContainer: palette.primaryContainer,
             onPrimaryContainer: palette.onPrimaryContainer,
@@ -109,7 +109,7 @@ class AppThemeBuilder {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: DesignColors.primary),
+          borderSide: BorderSide(color: palette.primary),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -127,7 +127,7 @@ class AppThemeBuilder {
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: palette.navBackground,
-        selectedItemColor: DesignColors.primary,
+        selectedItemColor: palette.primary,
         unselectedItemColor: palette.textMuted,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
@@ -149,7 +149,7 @@ class AppThemeBuilder {
             return GoogleFonts.spaceGrotesk(
               fontSize: 10,
               fontWeight: FontWeight.w500,
-              color: DesignColors.primary,
+              color: palette.primary,
             );
           }
           return GoogleFonts.spaceGrotesk(
@@ -160,7 +160,7 @@ class AppThemeBuilder {
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return const IconThemeData(color: DesignColors.primary);
+            return IconThemeData(color: palette.primary);
           }
           return IconThemeData(color: palette.textMuted);
         }),
@@ -169,7 +169,7 @@ class AppThemeBuilder {
       iconTheme: IconThemeData(color: palette.textSecondary),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: DesignColors.primary,
+          foregroundColor: palette.primary,
           textStyle: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w600),
         ),
       ),
@@ -251,7 +251,7 @@ class AppThemeBuilder {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return DesignColors.primary;
+            return palette.primary;
           }
           return palette.textMuted;
         }),

@@ -156,9 +156,7 @@ class ConnectionServerSection extends StatelessWidget {
       ),
       decoration: ConnectionInputStyle.decoration(
         hintText: context.l10n.connNameHint,
-        hintStyle: GoogleFonts.spaceGrotesk(
-          color: mutedColor.withValues(alpha: 0.5),
-        ),
+        hintStyle: GoogleFonts.spaceGrotesk(color: mutedColor),
         prefixIcon: Icon(Icons.label_outline, color: mutedColor, size: 20),
         fillColor: inputColor,
         outlineColor: colorScheme.outline.withValues(alpha: 0.2),
@@ -191,9 +189,7 @@ class ConnectionServerSection extends StatelessWidget {
       ),
       decoration: ConnectionInputStyle.decoration(
         hintText: context.l10n.connHostHint,
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: mutedColor.withValues(alpha: 0.5),
-        ),
+        hintStyle: GoogleFonts.jetBrainsMono(color: mutedColor),
         fillColor: inputColor,
         outlineColor: colorScheme.outline.withValues(alpha: 0.2),
         primaryColor: colorScheme.primary,
@@ -247,9 +243,7 @@ class ConnectionServerSection extends StatelessWidget {
       ),
       decoration: ConnectionInputStyle.decoration(
         hintText: '22',
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: mutedColor.withValues(alpha: 0.5),
-        ),
+        hintStyle: GoogleFonts.jetBrainsMono(color: mutedColor),
         fillColor: inputColor,
         outlineColor: colorScheme.outline.withValues(alpha: 0.2),
         primaryColor: colorScheme.primary,
@@ -284,9 +278,7 @@ class ConnectionServerSection extends StatelessWidget {
       ),
       decoration: ConnectionInputStyle.decoration(
         hintText: 'root',
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: mutedColor.withValues(alpha: 0.5),
-        ),
+        hintStyle: GoogleFonts.jetBrainsMono(color: mutedColor),
         prefixIcon: Icon(Icons.person_outline, color: mutedColor, size: 20),
         fillColor: inputColor,
         outlineColor: colorScheme.outline.withValues(alpha: 0.2),
@@ -324,9 +316,7 @@ class ConnectionServerSection extends StatelessWidget {
             hintText: isHerdr
                 ? context.l10n.connMultiplexerPathHint('/usr/local/bin/herdr')
                 : context.l10n.connMultiplexerPathHint('/usr/bin/tmux'),
-            hintStyle: GoogleFonts.jetBrainsMono(
-              color: mutedColor.withValues(alpha: 0.5),
-            ),
+            hintStyle: GoogleFonts.jetBrainsMono(color: mutedColor),
             prefixIcon: Icon(
               Icons.terminal_outlined,
               color: mutedColor,
@@ -350,10 +340,7 @@ class ConnectionServerSection extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           context.l10n.connLeaveEmptyForAutoDetect,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 11,
-            color: mutedColor.withValues(alpha: 0.7),
-          ),
+          style: GoogleFonts.spaceGrotesk(fontSize: 11, color: mutedColor),
         ),
       ],
     );
@@ -376,9 +363,7 @@ class ConnectionServerSection extends StatelessWidget {
       ),
       decoration: ConnectionInputStyle.decoration(
         hintText: context.l10n.connDeepLinkIdHint,
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: mutedColor.withValues(alpha: 0.5),
-        ),
+        hintStyle: GoogleFonts.jetBrainsMono(color: mutedColor),
         prefixIcon: Icon(Icons.link, color: mutedColor, size: 20),
         fillColor: inputColor,
         outlineColor: colorScheme.outline.withValues(alpha: 0.2),

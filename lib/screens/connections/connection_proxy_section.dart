@@ -286,9 +286,7 @@ class ConnectionProxySection extends StatelessWidget {
       ),
       decoration: ConnectionInputStyle.decoration(
         hintText: 'bastion.example.com',
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: _mutedColor(context).withValues(alpha: 0.5),
-        ),
+        hintStyle: GoogleFonts.jetBrainsMono(color: _mutedColor(context)),
         fillColor: _inputColor(context),
         outlineColor: colorScheme.outline.withValues(alpha: 0.2),
         primaryColor: colorScheme.primary,
@@ -311,9 +309,7 @@ class ConnectionProxySection extends StatelessWidget {
       ),
       decoration: ConnectionInputStyle.decoration(
         hintText: '22',
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: _mutedColor(context).withValues(alpha: 0.5),
-        ),
+        hintStyle: GoogleFonts.jetBrainsMono(color: _mutedColor(context)),
         fillColor: _inputColor(context),
         outlineColor: colorScheme.outline.withValues(alpha: 0.2),
         primaryColor: colorScheme.primary,
@@ -343,9 +339,7 @@ class ConnectionProxySection extends StatelessWidget {
       ),
       decoration: ConnectionInputStyle.decoration(
         hintText: 'root',
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: _mutedColor(context).withValues(alpha: 0.5),
-        ),
+        hintStyle: GoogleFonts.jetBrainsMono(color: _mutedColor(context)),
         fillColor: _inputColor(context),
         outlineColor: colorScheme.outline.withValues(alpha: 0.2),
         primaryColor: colorScheme.primary,
@@ -438,9 +432,7 @@ class ConnectionProxySection extends StatelessWidget {
       ),
       decoration: ConnectionInputStyle.borderlessDecoration(
         hintText: '••••••••••••',
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: mutedColor.withValues(alpha: 0.5),
-        ),
+        hintStyle: GoogleFonts.jetBrainsMono(color: mutedColor),
         prefixIcon: Icon(Icons.key, color: mutedColor, size: 20),
         fillColor: _inputColor(context),
         primaryColor: colorScheme.primary,
@@ -518,7 +510,7 @@ class ConnectionProxySection extends StatelessWidget {
                 decoration: ConnectionInputStyle.decoration(
                   hintText: '10.0.0.5',
                   hintStyle: GoogleFonts.jetBrainsMono(
-                    color: _mutedColor(context).withValues(alpha: 0.5),
+                    color: _mutedColor(context),
                   ),
                   fillColor: _inputColor(context),
                   outlineColor: colorScheme.outline.withValues(alpha: 0.2),
@@ -541,7 +533,7 @@ class ConnectionProxySection extends StatelessWidget {
                 decoration: ConnectionInputStyle.decoration(
                   hintText: '22',
                   hintStyle: GoogleFonts.jetBrainsMono(
-                    color: _mutedColor(context).withValues(alpha: 0.5),
+                    color: _mutedColor(context),
                   ),
                   fillColor: _inputColor(context),
                   outlineColor: colorScheme.outline.withValues(alpha: 0.2),
@@ -567,7 +559,7 @@ class ConnectionProxySection extends StatelessWidget {
           context.l10n.connProxyForwardHint,
           style: GoogleFonts.spaceGrotesk(
             fontSize: 11,
-            color: _mutedColor(context).withValues(alpha: 0.7),
+            color: _mutedColor(context),
           ),
         ),
       ],
@@ -591,7 +583,7 @@ class ConnectionProxySection extends StatelessWidget {
             context.l10n.connProxyMaxHops(maxProxyHops),
             style: GoogleFonts.spaceGrotesk(
               fontSize: 11,
-              color: _mutedColor(context).withValues(alpha: 0.7),
+              color: _mutedColor(context),
             ),
           ),
         ],

@@ -26,6 +26,20 @@ class LatencyIndicator extends StatelessWidget {
       indicatorColor = DesignColors.error; // 赤: 遅い
     }
 
+    Color textColor = indicatorColor.withValues(alpha: 0.8);
+    if (Theme.of(context).brightness != Brightness.dark) {
+      // 浅色下文字用不透明高对比状态色，0.8 alpha 亮绿/亮青在白底仅约 1.9:1
+      if (latency < 100) {
+        textColor = DesignColors.successTextLight;
+      } else if (latency < 300) {
+        textColor = DesignColors.primaryLight;
+      } else if (latency < 500) {
+        textColor = DesignColors.secondaryTextLight;
+      } else {
+        textColor = DesignColors.errorTextLight;
+      }
+    }
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -37,10 +51,7 @@ class LatencyIndicator extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           '${latency}ms',
-          style: GoogleFonts.jetBrainsMono(
-            fontSize: 10,
-            color: indicatorColor.withValues(alpha: 0.8),
-          ),
+          style: GoogleFonts.jetBrainsMono(fontSize: 10, color: textColor),
         ),
       ],
     );

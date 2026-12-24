@@ -387,7 +387,9 @@ class DirectInputRow extends StatelessWidget {
                       style: GoogleFonts.jetBrainsMono(
                         fontSize: 9,
                         fontWeight: FontWeight.w700,
-                        color: DesignColors.success,
+                        color: isDark
+                            ? DesignColors.success
+                            : DesignColors.successTextLight,
                       ),
                     ),
                   ],

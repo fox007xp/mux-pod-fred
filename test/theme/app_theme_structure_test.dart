@@ -21,31 +21,37 @@ void main() {
       expect(AppTheme.light.floatingActionButtonTheme.elevation, 2);
     });
 
-    test('2. FAB foregroundColor: dark=black / light=white', () {
-      expect(
-        AppTheme.dark.floatingActionButtonTheme.foregroundColor,
-        Colors.black,
-      );
-      expect(
-        AppTheme.light.floatingActionButtonTheme.foregroundColor,
-        Colors.white,
-      );
-    });
+    test(
+      '2. FAB foregroundColor: dark=black / light=black（亮青底配黑字对比度 9.46:1）',
+      () {
+        expect(
+          AppTheme.dark.floatingActionButtonTheme.foregroundColor,
+          Colors.black,
+        );
+        expect(
+          AppTheme.light.floatingActionButtonTheme.foregroundColor,
+          Colors.black,
+        );
+      },
+    );
 
-    test('3. elevatedButton foregroundColor: dark=black / light=white', () {
-      expect(
-        AppTheme.dark.elevatedButtonTheme.style!.foregroundColor?.resolve(
-          const <WidgetState>{},
-        ),
-        Colors.black,
-      );
-      expect(
-        AppTheme.light.elevatedButtonTheme.style!.foregroundColor?.resolve(
-          const <WidgetState>{},
-        ),
-        Colors.white,
-      );
-    });
+    test(
+      '3. elevatedButton foregroundColor: dark=black / light=black（亮青底配黑字）',
+      () {
+        expect(
+          AppTheme.dark.elevatedButtonTheme.style!.foregroundColor?.resolve(
+            const <WidgetState>{},
+          ),
+          Colors.black,
+        );
+        expect(
+          AppTheme.light.elevatedButtonTheme.style!.foregroundColor?.resolve(
+            const <WidgetState>{},
+          ),
+          Colors.black,
+        );
+      },
+    );
 
     test('4. segmentedButton 非選択背景: dark=black a0.4 / light=inputLight', () {
       final darkBg = AppTheme.dark.segmentedButtonTheme.style!.backgroundColor!
@@ -79,7 +85,7 @@ void main() {
       expect(lightSwitch, isNot(const SwitchThemeData()));
       expect(
         lightSwitch.thumbColor?.resolve(const {WidgetState.selected}),
-        DesignColors.primary,
+        DesignColors.primaryLight,
       );
       expect(
         lightSwitch.trackColor?.resolve(const {WidgetState.selected}),

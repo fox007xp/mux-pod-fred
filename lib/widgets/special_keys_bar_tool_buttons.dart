@@ -24,6 +24,7 @@ class ManageButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: () {
         if (hapticFeedback) {
@@ -35,12 +36,22 @@ class ManageButton extends StatelessWidget {
         width: 32,
         height: 32,
         decoration: BoxDecoration(
-          color: DesignColors.keyBackground,
+          color: isDark
+              ? DesignColors.keyBackground
+              : DesignColors.keyBackgroundLight,
           borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.05)
+                : Colors.grey.shade400,
+          ),
         ),
-        child: const Center(
-          child: Icon(Icons.edit_outlined, size: 18, color: Colors.white70),
+        child: Center(
+          child: Icon(
+            Icons.edit_outlined,
+            size: 18,
+            color: isDark ? Colors.white70 : DesignColors.textSecondaryLight,
+          ),
         ),
       ),
     );
@@ -236,6 +247,7 @@ class CmdInputButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final keyAccent = Theme.of(context).colorScheme.primary;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -254,18 +266,14 @@ class CmdInputButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.keyboard,
-                  size: 15,
-                  color: DesignColors.primary.withValues(alpha: 0.7),
-                ),
+                Icon(Icons.keyboard, size: 15, color: keyAccent),
                 const SizedBox(width: 6),
                 Text(
                   // "Cmd" keeps the non-direct toolbar compact enough for fixed nav keys.
                   'Cmd',
                   style: GoogleFonts.jetBrainsMono(
                     fontSize: 12,
-                    color: DesignColors.primary.withValues(alpha: 0.5),
+                    color: keyAccent,
                   ),
                 ),
               ],
@@ -292,6 +300,10 @@ class DirectInputToggleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fgColor = isEnabled
+        ? (isDark ? DesignColors.success : DesignColors.successTextLight)
+        : (isDark ? Colors.white70 : DesignColors.textSecondaryLight);
     return GestureDetector(
       onTap: () {
         if (hapticFeedback) {
@@ -304,13 +316,19 @@ class DirectInputToggleButton extends StatelessWidget {
         height: 36,
         decoration: BoxDecoration(
           color: isEnabled
-              ? DesignColors.success.withValues(alpha: 0.3)
-              : DesignColors.keyBackground,
+              ? (isDark
+                    ? DesignColors.success.withValues(alpha: 0.3)
+                    : DesignColors.keyActiveBackgroundLight)
+              : (isDark
+                    ? DesignColors.keyBackground
+                    : DesignColors.keyBackgroundLight),
           borderRadius: BorderRadius.circular(4),
           border: Border.all(
             color: isEnabled
                 ? DesignColors.success.withValues(alpha: 0.5)
-                : Colors.white.withValues(alpha: 0.05),
+                : (isDark
+                      ? Colors.white.withValues(alpha: 0.05)
+                      : Colors.grey.shade400),
           ),
         ),
         child: Center(
@@ -320,7 +338,7 @@ class DirectInputToggleButton extends StatelessWidget {
               Icon(
                 isEnabled ? Icons.flash_on : Icons.flash_off,
                 size: 14,
-                color: isEnabled ? DesignColors.success : Colors.white70,
+                color: fgColor,
               ),
               const SizedBox(height: 1),
               // 图标下加一行文字，入口不再只有闪电图标。
@@ -332,7 +350,7 @@ class DirectInputToggleButton extends StatelessWidget {
                   style: GoogleFonts.jetBrainsMono(
                     fontSize: 8,
                     fontWeight: FontWeight.w700,
-                    color: isEnabled ? DesignColors.success : Colors.white70,
+                    color: fgColor,
                   ),
                 ),
               ),
