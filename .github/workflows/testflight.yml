@@ -1,13 +1,6 @@
 name: Upload to TestFlight
 
 on:
-  push:
-    tags:
-      # release.yml と同じ v* パターン。正式版（v0.7.0）も
-      # プレリリース（v0.7.0-pre1）も発火する。
-      # Apple への提出バージョンからは -suffix を取り除き、
-      # 区別はビルド番号で行う
-      - 'v*'
   workflow_dispatch:
     inputs:
       version:
