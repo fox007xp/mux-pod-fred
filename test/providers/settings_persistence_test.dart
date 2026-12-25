@@ -15,6 +15,7 @@ void main() {
     test('45 キーの文字列が既存定義と完全互換である', () {
       // テストはキー文字列直書きで検証するため、ここで互換を固定する。
       expect(SettingsPersistence.darkModeKey, 'settings_dark_mode');
+      expect(SettingsPersistence.themeModeKey, 'settings_theme_mode');
       expect(SettingsPersistence.fontSizeKey, 'settings_font_size');
       expect(SettingsPersistence.fontFamilyKey, 'settings_font_family');
       expect(SettingsPersistence.keepScreenOnKey, 'settings_keep_screen_on');

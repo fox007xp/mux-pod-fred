@@ -184,7 +184,7 @@ void main() {
           l10n: l10n,
         ),
         throwsA(
-          isA<SshConnectionError>().having(
+          isA<SshHostKeyChangedError>().having(
             (e) => e.message,
             'message',
             l10n.sshHostKeyChanged,
@@ -212,7 +212,7 @@ void main() {
           options: SshConnectOptions(password: 'pw'),
           lightweight: true,
         ),
-        throwsA(isA<SshConnectionError>()),
+        throwsA(isA<SshHostKeyChangedError>()),
       );
       expect(
         client.lastError,

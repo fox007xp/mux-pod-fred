@@ -24,6 +24,7 @@ import 'terminal_breadcrumb.dart';
 import 'terminal_overlays.dart';
 import 'terminal_reconnect_overlays.dart';
 import 'terminal_shell_areas.dart';
+import 'terminal_snack_bar_inset.dart';
 import 'widgets/disconnect_bar.dart';
 import 'widgets/ansi_text_view.dart';
 import 'widgets/link_confirmation_dialog.dart';
@@ -217,126 +218,129 @@ class TerminalViewShell extends ConsumerWidget {
     // これにより親build()がポーリングで呼ばれず、BottomSheetが安定する
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: Stack(
-        children: [
-          Column(
-            children: [
-              CompositedTransformTarget(
-                link: headerLink,
-                child: _buildBreadcrumbRow(context, ref),
-              ),
-              // 切断/再接続/エラー状態をヘッダー直下の赤バーで示す
-              // （タップ不可・状態表示専用）。
-              if (sshState.isReconnecting ||
-                  sshState.isDisconnected ||
-                  sshState.hasError)
-                const DisconnectBar(),
-              Expanded(
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      // H2: scrollSend 中もモード枠線を表示（normal 以外すべて）
-                      color: mode != TerminalMode.normal
-                          ? DesignColors.warning
-                          : Colors.transparent,
-                      width: 3,
+    return TerminalSnackBarInsetScope(
+      bottomBar: !canSendSpecialKey
+          ? DisconnectedBanner(isDark: isDark, backendKind: backendKind)
+          : TerminalSpecialKeysArea(
+              onKeyPressed: onKeyPressed,
+              onSpecialKeyPressed: onSpecialKeyPressed,
+              onInputDialog: onInputDialog,
+              directInputEnabled: directInputEnabled,
+              onToggleDirectInput: onToggleDirectInput,
+              onImagePickRequested: onImagePickRequested,
+              onCustomButtonEdit: onCustomButtonEdit,
+              onManageCustomKeys: onManageCustomKeys,
+              directInputFocusRequests: directInputFocusRequests,
+            ),
+      builder: (bottomBar) => Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: Stack(
+          children: [
+            Column(
+              children: [
+                CompositedTransformTarget(
+                  link: headerLink,
+                  child: _buildBreadcrumbRow(context, ref),
+                ),
+                // 切断/再接続/エラー状態をヘッダー直下の赤バーで示す
+                // （タップ不可・状態表示専用）。
+                if (sshState.isReconnecting ||
+                    sshState.isDisconnected ||
+                    sshState.hasError)
+                  const DisconnectBar(),
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        // H2: scrollSend 中もモード枠線を表示（normal 以外すべて）
+                        color: mode != TerminalMode.normal
+                            ? DesignColors.warning
+                            : Colors.transparent,
+                        width: 3,
+                      ),
+                    ),
+                    child: Stack(
+                      children: [
+                        _buildTerminalArea(context, ref),
+                        TerminalPaneIndicatorArea(
+                          backendKind: backendKind,
+                          herdrPaneIndicatorNotifier:
+                              herdrPaneIndicatorNotifier,
+                          onHerdrPaneIndicatorTap: onHerdrPaneIndicatorTap,
+                          tmuxActions: tmuxActions,
+                        ),
+                        // スクロールボタン: ターミナルエリア右下
+                        Positioned(
+                          bottom: 8,
+                          right: 16,
+                          child: ScrollToBottomButton(
+                            key: scrollToBottomKey,
+                            locked: isBottomLock,
+                            onPressed: onBottomTap,
+                            onLongPress: onBottomLongPress,
+                          ),
+                        ),
+                        // キーオーバーレイ
+                        KeyOverlayWidget(
+                          overlayState: keyOverlayState,
+                          position: keyOverlayPosition,
+                        ),
+                        // 通信エラーパネル（下からスライドしてフェードイン）。
+                        TerminalCommErrorOverlay(
+                          title: commErrorPanelTitle,
+                          body: commErrorPanelBody,
+                          detail: commErrorPanelDetail,
+                          expanded: commErrorPanelExpanded,
+                          onToggleExpanded: onToggleCommErrorExpanded,
+                          onRetry: onRetryCommError,
+                          onEditServer: onEditServerCommError,
+                          onClose: onCloseCommError,
+                        ),
+                      ],
                     ),
                   ),
-                  child: Stack(
-                    children: [
-                      _buildTerminalArea(context, ref),
-                      TerminalPaneIndicatorArea(
-                        backendKind: backendKind,
-                        herdrPaneIndicatorNotifier: herdrPaneIndicatorNotifier,
-                        onHerdrPaneIndicatorTap: onHerdrPaneIndicatorTap,
-                        tmuxActions: tmuxActions,
-                      ),
-                      // スクロールボタン: ターミナルエリア右下
-                      Positioned(
-                        bottom: 8,
-                        right: 16,
-                        child: ScrollToBottomButton(
-                          key: scrollToBottomKey,
-                          locked: isBottomLock,
-                          onPressed: onBottomTap,
-                          onLongPress: onBottomLongPress,
-                        ),
-                      ),
-                      // キーオーバーレイ
-                      KeyOverlayWidget(
-                        overlayState: keyOverlayState,
-                        position: keyOverlayPosition,
-                      ),
-                      // 通信エラーパネル（下からスライドしてフェードイン）。
-                      TerminalCommErrorOverlay(
-                        title: commErrorPanelTitle,
-                        body: commErrorPanelBody,
-                        detail: commErrorPanelDetail,
-                        expanded: commErrorPanelExpanded,
-                        onToggleExpanded: onToggleCommErrorExpanded,
-                        onRetry: onRetryCommError,
-                        onEditServer: onEditServerCommError,
-                        onClose: onCloseCommError,
-                      ),
-                    ],
-                  ),
                 ),
-              ),
-              // 画像アップロード進捗バー
-              Consumer(
-                builder: (context, ref, _) {
-                  final transfer = ref.watch(imageTransferProvider);
-                  final isActive =
-                      transfer.phase == ImageTransferPhase.uploading ||
-                      transfer.phase == ImageTransferPhase.converting;
-                  if (!isActive) return const SizedBox.shrink();
-                  return LinearProgressIndicator(
-                    value: transfer.uploadProgress > 0
-                        ? transfer.uploadProgress
-                        : null,
-                    minHeight: 3,
-                    backgroundColor: Colors.transparent,
-                  );
-                },
-              ),
-              // 特殊キー入力バー（`_canSendSpecialKey` が false のときは
-              // 未接続バナーを表示し mutation 導線を隠す）
-              if (!canSendSpecialKey)
-                DisconnectedBanner(isDark: isDark, backendKind: backendKind)
-              else
-                TerminalSpecialKeysArea(
-                  onKeyPressed: onKeyPressed,
-                  onSpecialKeyPressed: onSpecialKeyPressed,
-                  onInputDialog: onInputDialog,
-                  directInputEnabled: directInputEnabled,
-                  onToggleDirectInput: onToggleDirectInput,
-                  onImagePickRequested: onImagePickRequested,
-                  onCustomButtonEdit: onCustomButtonEdit,
-                  onManageCustomKeys: onManageCustomKeys,
-                  directInputFocusRequests: directInputFocusRequests,
+                // 画像アップロード進捗バー
+                Consumer(
+                  builder: (context, ref, _) {
+                    final transfer = ref.watch(imageTransferProvider);
+                    final isActive =
+                        transfer.phase == ImageTransferPhase.uploading ||
+                        transfer.phase == ImageTransferPhase.converting;
+                    if (!isActive) return const SizedBox.shrink();
+                    return LinearProgressIndicator(
+                      value: transfer.uploadProgress > 0
+                          ? transfer.uploadProgress
+                          : null,
+                      minHeight: 3,
+                      backgroundColor: Colors.transparent,
+                    );
+                  },
                 ),
-            ],
-          ),
-          // ローディングオーバーレイ
-          if (isConnecting)
-            Container(
-              color: isDark ? Colors.black54 : Colors.white70,
-              child: const Center(child: CircularProgressIndicator()),
+                // 特殊キー入力バー（`_canSendSpecialKey` が false のときは
+                // 未接続バナーを表示し mutation 導線を隠す）
+                bottomBar,
+              ],
             ),
-          // 再接続詳細パネル（ヘッダーの ReconnectingIndicator タップで開閉）。
-          TerminalReconnectDetailOverlay(
-            headerLink: headerLink,
-            visible: reconnectPanelVisible,
-            isReconnecting: sshState.isReconnecting,
-            countdown: reconnectCountdown,
-            attempt: sshState.reconnectAttempt,
-            arrowRight: reconnectArrowRight,
-            onRetryNow: onRetryNow,
-          ),
-        ],
+            // ローディングオーバーレイ
+            if (isConnecting)
+              Container(
+                color: isDark ? Colors.black54 : Colors.white70,
+                child: const Center(child: CircularProgressIndicator()),
+              ),
+            // 再接続詳細パネル（ヘッダーの ReconnectingIndicator タップで開閉）。
+            TerminalReconnectDetailOverlay(
+              headerLink: headerLink,
+              visible: reconnectPanelVisible,
+              isReconnecting: sshState.isReconnecting,
+              countdown: reconnectCountdown,
+              attempt: sshState.reconnectAttempt,
+              arrowRight: reconnectArrowRight,
+              onRetryNow: onRetryNow,
+            ),
+          ],
+        ),
       ),
     );
   }

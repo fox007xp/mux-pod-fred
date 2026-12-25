@@ -163,7 +163,7 @@ class _MyAppState extends ConsumerState<MyApp> {
       title: 'MuxPod',
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: settings.darkMode ? ThemeMode.dark : ThemeMode.light,
+      themeMode: resolveAppThemeMode(settings.themeMode),
       // 言語設定: 'system' なら端末のロケールに追従、それ以外は明示指定
       locale: settings.language == 'system' ? null : Locale(settings.language),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -182,3 +182,11 @@ class _MyAppState extends ConsumerState<MyApp> {
     );
   }
 }
+
+/// AppSettings.themeMode 文字列を Flutter の [ThemeMode] へ変換する。
+/// 不正値・未知値は従来の既定値 dark にフォールバックする。
+ThemeMode resolveAppThemeMode(String mode) => switch (mode) {
+  'light' => ThemeMode.light,
+  'system' => ThemeMode.system,
+  _ => ThemeMode.dark,
+};

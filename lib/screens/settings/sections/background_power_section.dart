@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -27,6 +29,20 @@ String modeDescription(AppLocalizations l10n, BackgroundMode mode) =>
       BackgroundMode.balanced => l10n.settingsPowerBalancedDescription,
       BackgroundMode.powerSaving => l10n.settingsPowerSavingDescription,
     };
+
+const MethodChannel _appSettingsChannel = MethodChannel(
+  'com.muxpod.app/app_settings',
+);
+
+Future<void> _openSystemAppSettings() async {
+  try {
+    await _appSettingsChannel.invokeMethod<void>('openAppSettings');
+  } on PlatformException catch (e) {
+    debugPrint('openAppSettings failed: ${e.message}');
+  } on MissingPluginException {
+    // 未注册原生通道（如测试或非 Android 环境）时静默忽略
+  }
+}
 
 class BackgroundPowerSection extends ConsumerWidget {
   const BackgroundPowerSection({super.key});
@@ -88,6 +104,19 @@ class BackgroundPowerSection extends ConsumerWidget {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
+        if (defaultTargetPlatform == TargetPlatform.android)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 16, bottom: 8),
+              child: TextButton.icon(
+                key: const ValueKey('openSystemAppSettings'),
+                icon: const Icon(Icons.settings, size: 18),
+                label: Text(l10n.settingsOpenSystemAppSettings),
+                onPressed: _openSystemAppSettings,
+              ),
+            ),
+          ),
       ],
     );
   }

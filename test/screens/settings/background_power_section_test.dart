@@ -1,5 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_muxpod/l10n/app_localizations.dart';
@@ -43,6 +45,82 @@ void main() {
         container.read(settingsProvider).backgroundModeFor(network),
         BackgroundMode.connection,
       );
+    }
+  });
+
+  testWidgets(
+    'Android shows open-system-settings button that invokes channel',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        SharedPreferences.setMockInitialValues({});
+        final methods = <String>[];
+        const channel = MethodChannel('com.muxpod.app/app_settings');
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          methods.add(call.method);
+          return true;
+        });
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              settingsProvider.overrideWith(
+                () => FakeSettingsNotifier(settings: const AppSettings()),
+              ),
+            ],
+            child: const MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: Scaffold(
+                body: SingleChildScrollView(child: BackgroundPowerSection()),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final button = find.byKey(const ValueKey('openSystemAppSettings'));
+        expect(button, findsOneWidget);
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pump();
+
+        expect(methods, ['openAppSettings']);
+        messenger.setMockMethodCallHandler(channel, null);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+  );
+
+  testWidgets('non-Android hides open-system-settings button', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            settingsProvider.overrideWith(
+              () => FakeSettingsNotifier(settings: const AppSettings()),
+            ),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(child: BackgroundPowerSection()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('openSystemAppSettings')), findsNothing);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
     }
   });
 }

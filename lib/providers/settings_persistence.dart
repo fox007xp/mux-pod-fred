@@ -15,6 +15,7 @@ class SettingsPersistence {
   static const String unknownBackgroundModeKey =
       'settings_unknown_background_mode';
   static const String darkModeKey = 'settings_dark_mode';
+  static const String themeModeKey = 'settings_theme_mode';
   static const String fontSizeKey = 'settings_font_size';
   static const String fontFamilyKey = 'settings_font_family';
   static const String keepScreenOnKey = 'settings_keep_screen_on';
@@ -81,6 +82,13 @@ class SettingsPersistence {
     final prefs = await SharedPreferences.getInstance();
     await SettingsMigrationRunner.run(prefs);
 
+    final legacyDarkMode = prefs.getBool(darkModeKey) ?? true;
+    final rawThemeMode = prefs.getString(themeModeKey);
+    final themeMode = switch (rawThemeMode) {
+      'dark' || 'light' || 'system' => rawThemeMode!,
+      _ => legacyDarkMode ? 'dark' : 'light',
+    };
+
     return AppSettings(
       mobileBackgroundMode: BackgroundMode.parse(
         prefs.get(mobileBackgroundModeKey),
@@ -94,7 +102,8 @@ class SettingsPersistence {
         prefs.get(unknownBackgroundModeKey),
         BackgroundMode.connection,
       ),
-      darkMode: prefs.getBool(darkModeKey) ?? true,
+      darkMode: themeMode == 'system' ? legacyDarkMode : themeMode == 'dark',
+      themeMode: themeMode,
       fontSize: prefs.getDouble(fontSizeKey) ?? 14.0,
       fontFamily: prefs.getString(fontFamilyKey) ?? 'JetBrains Mono',
       keepScreenOn: prefs.getBool(keepScreenOnKey) ?? true,

@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_ext.dart';
 
-/// テーマ選択ダイアログ
+/// テーマ選択ダイアログ（'system' / 'dark' / 'light' を返す）
 class ThemeDialog extends StatelessWidget {
-  final bool isDarkMode;
+  final String themeMode;
 
-  const ThemeDialog({super.key, required this.isDarkMode});
+  const ThemeDialog({super.key, required this.themeMode});
 
   @override
   Widget build(BuildContext context) {
@@ -18,20 +18,30 @@ class ThemeDialog extends StatelessWidget {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          RadioListTile<bool>(
-            title: Text(l10n.themeDark),
-            value: true,
-            groupValue: isDarkMode,
+          RadioListTile<String>(
+            title: Text(l10n.themeSystem),
+            value: 'system',
+            groupValue: themeMode,
             onChanged: (value) {
               if (value != null) {
                 Navigator.pop(context, value);
               }
             },
           ),
-          RadioListTile<bool>(
+          RadioListTile<String>(
+            title: Text(l10n.themeDark),
+            value: 'dark',
+            groupValue: themeMode,
+            onChanged: (value) {
+              if (value != null) {
+                Navigator.pop(context, value);
+              }
+            },
+          ),
+          RadioListTile<String>(
             title: Text(l10n.themeLight),
-            value: false,
-            groupValue: isDarkMode,
+            value: 'light',
+            groupValue: themeMode,
             onChanged: (value) {
               if (value != null) {
                 Navigator.pop(context, value);

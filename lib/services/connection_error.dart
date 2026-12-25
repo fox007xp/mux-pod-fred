@@ -27,6 +27,16 @@ class SshConnectionError implements Exception {
       'SshConnectionError: $message${cause != null ? ' ($cause)' : ''}';
 }
 
+/// SSH server host key differs from the saved fingerprint.
+///
+/// Extends [SshConnectionError] so existing catch clauses and
+/// [readableErrorText] behave identically, while UI can offer a direct
+/// shortcut to Settings → Connection & Transfer → Clear SSH Host Keys
+/// without matching localized strings.
+class SshHostKeyChangedError extends SshConnectionError {
+  SshHostKeyChangedError(super.message, [super.cause]);
+}
+
 /// 把异常转成给用户看的文本。
 ///
 /// 已知类型（[SshConnectionError] 及其派生、[SshAuthenticationError]）直接取

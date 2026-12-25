@@ -20,6 +20,9 @@ class ExpandedSessionsPanel extends StatelessWidget {
   final Map<String, int> liveWindowCounts;
   final bool isLoading;
   final String? sessionError;
+
+  /// ホストキー不一致エラーのときだけ非 null：設定の該当項目へ遷移する。
+  final VoidCallback? onOpenHostKeySettings;
   final MultiplexerBackendKind backendKind;
   final VoidCallback onReload;
   final VoidCallback onNewSession;
@@ -39,6 +42,7 @@ class ExpandedSessionsPanel extends StatelessWidget {
     required this.liveWindowCounts,
     required this.isLoading,
     required this.sessionError,
+    this.onOpenHostKeySettings,
     required this.backendKind,
     required this.onReload,
     required this.onNewSession,
@@ -118,12 +122,28 @@ class ExpandedSessionsPanel extends StatelessWidget {
           else if (sessionError != null)
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text(
-                sessionError!,
-                style: GoogleFonts.jetBrainsMono(
-                  fontSize: 12,
-                  color: DesignColors.error,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    sessionError!,
+                    style: GoogleFonts.jetBrainsMono(
+                      fontSize: 12,
+                      color: DesignColors.error,
+                    ),
+                  ),
+                  if (onOpenHostKeySettings != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: TextButton.icon(
+                        key: const ValueKey('openHostKeySettings'),
+                        icon: const Icon(Icons.key_off, size: 16),
+                        label: Text(context.l10n.settingsClearHostKeys),
+                        onPressed: onOpenHostKeySettings,
+                      ),
+                    ),
+                ],
               ),
             )
           else if (sessions.isEmpty)

@@ -33,14 +33,18 @@ class DisplaySection extends ConsumerWidget {
           key: const ValueKey('theme'),
           leading: const Icon(Icons.dark_mode),
           title: Text(l10n.settingsTheme),
-          subtitle: Text(settings.darkMode ? l10n.themeDark : l10n.themeLight),
+          subtitle: Text(switch (settings.themeMode) {
+            'system' => l10n.themeSystem,
+            'light' => l10n.themeLight,
+            _ => l10n.themeDark,
+          }),
           onTap: () async {
-            final isDark = await showDialog<bool>(
+            final mode = await showDialog<String>(
               context: context,
-              builder: (context) => ThemeDialog(isDarkMode: settings.darkMode),
+              builder: (context) => ThemeDialog(themeMode: settings.themeMode),
             );
-            if (isDark != null) {
-              ref.read(settingsProvider.notifier).setDarkMode(isDark);
+            if (mode != null) {
+              ref.read(settingsProvider.notifier).setThemeMode(mode);
             }
           },
         ),
@@ -264,7 +268,11 @@ final List<SettingsSearchItem> displaySearchDescriptors = [
     orderInCategory: 0,
     id: 'theme',
     title: (l10n) => l10n.settingsTheme,
-    valueLabels: [(l10n) => l10n.themeDark, (l10n) => l10n.themeLight],
+    valueLabels: [
+      (l10n) => l10n.themeDark,
+      (l10n) => l10n.themeLight,
+      (l10n) => l10n.themeSystem,
+    ],
     groupLabel: (l10n) => l10n.settingsGroupAppearance,
     icon: Icons.dark_mode,
   ),

@@ -7,63 +7,47 @@ import 'package:flutter_muxpod/widgets/dialogs/theme_dialog.dart';
 
 void main() {
   group('ThemeDialog', () {
-    testWidgets('displays all theme options', (tester) async {
+    Future<void> pumpDialog(WidgetTester tester, String themeMode) async {
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: ThemeDialog(isDarkMode: true)),
+          home: Scaffold(body: ThemeDialog(themeMode: themeMode)),
         ),
       );
+    }
+
+    testWidgets('displays system, dark, and light options', (tester) async {
+      await pumpDialog(tester, 'dark');
 
       expect(find.text('Theme'), findsOneWidget);
+      expect(find.text('System'), findsOneWidget);
       expect(find.text('Dark'), findsOneWidget);
       expect(find.text('Light'), findsOneWidget);
     });
 
-    testWidgets('dark mode is selected when isDarkMode is true', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: ThemeDialog(isDarkMode: true)),
-        ),
-      );
+    for (final mode in ['system', 'dark', 'light']) {
+      testWidgets('$mode mode is selected when themeMode is $mode', (
+        tester,
+      ) async {
+        await pumpDialog(tester, mode);
 
-      final darkRadio = find.byWidgetPredicate(
-        (widget) =>
-            widget is RadioListTile<bool> &&
-            widget.value == true &&
-            widget.groupValue == true,
-      );
-      expect(darkRadio, findsOneWidget);
-    });
+        final radio = find.byWidgetPredicate(
+          (widget) =>
+              widget is RadioListTile<String> &&
+              widget.value == mode &&
+              widget.groupValue == mode,
+        );
+        expect(radio, findsOneWidget);
+      });
+    }
 
-    testWidgets('light mode is selected when isDarkMode is false', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: ThemeDialog(isDarkMode: false)),
-        ),
-      );
-
-      final lightRadio = find.byWidgetPredicate(
-        (widget) =>
-            widget is RadioListTile<bool> &&
-            widget.value == false &&
-            widget.groupValue == false,
-      );
-      expect(lightRadio, findsOneWidget);
-    });
-
-    testWidgets('selecting light returns false', (tester) async {
-      bool? selectedTheme;
-
+    Future<String?> openAndTap(
+      WidgetTester tester,
+      String option, {
+      String initialMode = 'dark',
+    }) async {
+      String? selectedTheme;
       await tester.pumpWidget(
         MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -72,9 +56,9 @@ void main() {
             body: Builder(
               builder: (context) => ElevatedButton(
                 onPressed: () async {
-                  selectedTheme = await showDialog<bool>(
+                  selectedTheme = await showDialog<String>(
                     context: context,
-                    builder: (context) => const ThemeDialog(isDarkMode: true),
+                    builder: (context) => ThemeDialog(themeMode: initialMode),
                   );
                 },
                 child: const Text('Open'),
@@ -86,15 +70,25 @@ void main() {
 
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Light'));
+      await tester.tap(find.text(option));
       await tester.pumpAndSettle();
+      return selectedTheme;
+    }
 
-      expect(selectedTheme, false);
+    testWidgets('selecting System returns system', (tester) async {
+      expect(await openAndTap(tester, 'System'), 'system');
+    });
+
+    testWidgets('selecting Light returns light', (tester) async {
+      expect(await openAndTap(tester, 'Light'), 'light');
+    });
+
+    testWidgets('selecting Dark returns dark', (tester) async {
+      expect(await openAndTap(tester, 'Dark', initialMode: 'light'), 'dark');
     });
 
     testWidgets('cancel returns null', (tester) async {
-      bool? selectedTheme = true;
+      String? selectedTheme = 'dark';
 
       await tester.pumpWidget(
         MaterialApp(
@@ -104,9 +98,9 @@ void main() {
             body: Builder(
               builder: (context) => ElevatedButton(
                 onPressed: () async {
-                  selectedTheme = await showDialog<bool>(
+                  selectedTheme = await showDialog<String>(
                     context: context,
-                    builder: (context) => const ThemeDialog(isDarkMode: true),
+                    builder: (context) => const ThemeDialog(themeMode: 'dark'),
                   );
                 },
                 child: const Text('Open'),

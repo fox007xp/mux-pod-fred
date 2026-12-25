@@ -13,7 +13,8 @@ import '../../services/backend/domain/multiplexer_backend.dart'
     show MultiplexerBackendKind;
 import '../../services/backend/domain/multiplexer_session.dart'
     show MultiplexerSession;
-import '../../services/connection_error.dart' show readableErrorText;
+import '../../services/connection_error.dart'
+    show SshHostKeyChangedError, readableErrorText;
 import '../../services/herdr/herdr_models.dart' show HerdrSnapshot;
 import '../../services/herdr/herdr_to_domain.dart';
 import '../../services/ssh/ssh_client.dart' show SshClient, SshConnectionState;
@@ -25,6 +26,8 @@ import 'connection_card_header.dart' show CardHeader;
 import 'connection_new_session_dialog.dart' show NewSessionDialog;
 import 'connection_session_operations.dart' show ConnectionSessionOperations;
 import 'connection_sessions_panel.dart' show ExpandedSessionsPanel;
+import '../settings/category_detail_screen.dart';
+import '../settings/settings_category.dart';
 
 /// 接続カード（展開可能、tmux セッション / herdr workspace 表示）。
 ///
@@ -59,6 +62,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
   bool _writingToProvider = false;
   List<TmuxSession> _sessions = [];
   String? _sessionError;
+  bool _hostKeyError = false;
 
   /// herdr 接続のスナップショット（T16/Q-05: workspace 一覧表示 + mutation 後同期用）。
   HerdrSnapshot? _herdrSnapshot;
@@ -225,6 +229,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     setState(() {
       _isLoadingSessions = true;
       _sessionError = null;
+      _hostKeyError = false;
     });
 
     SshClient? client;
@@ -262,6 +267,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
       setState(() {
         _isLoadingSessions = false;
         _sessionError = readableErrorText(e) ?? e.toString();
+        _hostKeyError = e is SshHostKeyChangedError;
       });
     } finally {
       await client?.disconnect();
@@ -320,6 +326,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     setState(() {
       _isLoadingSessions = true;
       _sessionError = null;
+      _hostKeyError = false;
     });
 
     SshClient? client;
@@ -360,6 +367,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
       setState(() {
         _isLoadingSessions = false;
         _sessionError = readableErrorText(e) ?? e.toString();
+        _hostKeyError = e is SshHostKeyChangedError;
       });
     } finally {
       await client?.disconnect();
@@ -406,6 +414,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     setState(() {
       _isLoadingSessions = true;
       _sessionError = null;
+      _hostKeyError = false;
     });
 
     SshClient? client;
@@ -444,10 +453,24 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
       setState(() {
         _isLoadingSessions = false;
         _sessionError = readableErrorText(e) ?? e.toString();
+        _hostKeyError = e is SshHostKeyChangedError;
       });
     } finally {
       await client?.disconnect();
     }
+  }
+
+  /// ホストキー不一致時のショートカット：設定の「接続と転送」内の
+  /// 「SSHホストキーをクリア」項目へ直接遷移する。
+  void _openHostKeySettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const SettingsCategoryDetailScreen(
+          category: SettingsCategory.connection,
+          initialItemId: 'clearHostKeys',
+        ),
+      ),
+    );
   }
 
   Widget _buildExpandedContent(List<ActiveSession> activeSessions) {
@@ -471,6 +494,9 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
       liveWindowCounts: liveWindowCounts,
       isLoading: _isLoadingSessions,
       sessionError: _sessionError,
+      onOpenHostKeySettings: _hostKeyError && _sessionError != null
+          ? _openHostKeySettings
+          : null,
       backendKind: _backendKind,
       onReload: _fetchSessions,
       onNewSession: _showNewSessionDialog,
@@ -513,6 +539,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     setState(() {
       _isLoadingSessions = true;
       _sessionError = null;
+      _hostKeyError = false;
     });
 
     SshClient? client;
@@ -549,6 +576,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
       setState(() {
         _isLoadingSessions = false;
         _sessionError = readableErrorText(e) ?? e.toString();
+        _hostKeyError = e is SshHostKeyChangedError;
       });
     } finally {
       await client?.disconnect();

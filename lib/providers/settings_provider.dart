@@ -36,10 +36,27 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await _applier.applyRefreshRate(state.refreshRate);
   }
 
-  /// ダークモードを設定
+  /// ダークモードを設定（旧 API 互換：themeMode も同期する）
   Future<void> setDarkMode(bool value) async {
-    state = state.copyWith(darkMode: value);
-    await _persistence.save(SettingsPersistence.darkModeKey, value);
+    await setThemeMode(value ? 'dark' : 'light');
+  }
+
+  /// テーマモード（'dark' / 'light' / 'system'）を設定。
+  /// 'system' 中は [AppSettings.darkMode] と旧 bool キーを変更せず、
+  /// 非 system 選択時のみ両方を同期保存する。
+  Future<void> setThemeMode(String value) async {
+    final normalized = switch (value) {
+      'dark' || 'light' || 'system' => value,
+      _ => 'dark',
+    };
+    final isDark = normalized == 'system'
+        ? state.darkMode
+        : normalized == 'dark';
+    state = state.copyWith(themeMode: normalized, darkMode: isDark);
+    await _persistence.save(SettingsPersistence.themeModeKey, normalized);
+    if (normalized != 'system') {
+      await _persistence.save(SettingsPersistence.darkModeKey, isDark);
+    }
   }
 
   /// フォントサイズを設定

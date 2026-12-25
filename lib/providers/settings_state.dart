@@ -33,6 +33,10 @@ enum TransferConflictPolicy {
 /// アプリ設定
 class AppSettings {
   final bool darkMode;
+
+  /// テーマモード（'dark' / 'light' / 'system'）。
+  /// [darkMode] は旧キー互換用に非 system 時の値と同期する。
+  final String themeMode;
   final double fontSize;
   final String fontFamily;
   final bool keepScreenOn;
@@ -151,6 +155,7 @@ class AppSettings {
 
   const AppSettings({
     this.darkMode = true,
+    this.themeMode = 'dark',
     this.fontSize = 14.0,
     this.fontFamily = 'JetBrains Mono',
     this.keepScreenOn = true,
@@ -212,6 +217,7 @@ class AppSettings {
 
   AppSettings copyWith({
     bool? darkMode,
+    String? themeMode,
     double? fontSize,
     String? fontFamily,
     bool? keepScreenOn,
@@ -264,6 +270,7 @@ class AppSettings {
   }) {
     return AppSettings(
       darkMode: darkMode ?? this.darkMode,
+      themeMode: themeMode ?? this.themeMode,
       fontSize: fontSize ?? this.fontSize,
       fontFamily: fontFamily ?? this.fontFamily,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,

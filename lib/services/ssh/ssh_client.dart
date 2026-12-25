@@ -439,7 +439,7 @@ class SshClient implements BackendAdapter {
       if (_connector.hostKeyChanged) {
         _stateController.setState(SshConnectionState.error);
         await _cleanup();
-        throw SshConnectionError(_stateController.lastError!, e);
+        throw SshHostKeyChangedError(_stateController.lastError!, e);
       }
       // 审计项 3：去掉类名，避免它留在文案中间。
       final reason = readableErrorText(e) ?? e.toString();
