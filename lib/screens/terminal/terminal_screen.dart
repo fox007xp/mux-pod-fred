@@ -1,12 +1,12 @@
-// P4: terminal_screen.dart（シム + root State・仲裁 §2 の限定スコープ）。
+// P4：terminal_screen.dart（兼容层 shim + root State，仲裁方案 §2 限定范围）。
 //
-// 公開 API の再 export（1 経路・仲裁 §7）と、root State の「鍵・ライフサイクル・
-// dispose P0-P9 統括・テストフック転送・build 合成」のみを保持する。状態・機械
-// ロジックは session（SessionRuntimeController ほか）/ herdr（HerdrController）/
-// view-input（TerminalInputCoordinator）が所有し、[TerminalScreenAdapter]
-// （terminal_root_bindings.dart）が port 実装と協調オブジェクト生成を担う。
+// 仅负责公开 API 的 re-export（单一路径，仲裁 §7）与 root State 的「键值、生命周期、
+// dispose P0-P9 统筹、测试钩子转发、build 组装」。状态与底层
+// 逻辑由 session（SessionRuntimeController 等）/ herdr（HerdrController）/
+// view-input（TerminalInputCoordinator）持有，[TerminalScreenAdapter]
+// （terminal_root_bindings.dart）负责 port 实现与协作者创建。
 //
-// import パスは不変（24 test + 4 lib 呼出元）。`test/` は一切変更しない。
+// import 路径保持不变（24 个测试 + 4 处 lib 调用方）。不修改 `test/` 任何内容。
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 library;
 
@@ -17,7 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-// 公開 API の再 export（シムから 1 経路のみ・他設計で再定義禁止）。
+// 公开 API 的 re-export（仅从 shim 单一路径导出，禁止其它处重复定义）。
 export 'download_snackbar_display.dart'
     show DownloadSnackBarDisplay, downloadSnackBarDisplay;
 export 'herdr/herdr_types.dart' show HerdrSyncTargetPolicy;
@@ -58,7 +58,7 @@ import 'terminal_view_shell.dart' show TerminalViewShell;
 import 'widgets/ansi_terminal_model.dart' show TerminalMode;
 import 'widgets/ansi_text_view.dart' show AnsiTextViewState;
 
-/// ターミナル画面（公開 API・コンストラクタは HEAD と同一）。
+/// 终端页面（公开 API，构造参数与原 HEAD 一致）。
 class TerminalScreen extends ConsumerStatefulWidget {
   // inventory: LEGACY-0063
   final String connectionId;
@@ -66,7 +66,7 @@ class TerminalScreen extends ConsumerStatefulWidget {
   final String? sessionName;
 
   // inventory: TERM-SCREEN-007
-  /// セッション ID（tmux: "$0" / herdr: "w3"）。
+  /// 会话 ID（tmux: `"$0"` / herdr: `"w3"`）。
   final String? sessionId;
 
   // inventory: LEGACY-0065
@@ -84,21 +84,21 @@ class TerminalScreen extends ConsumerStatefulWidget {
   // inventory: TERM-SCREEN-006
   final String? initialPaneId;
 
-  /// テスト用: herdr snapshot cache の時刻源。
+  /// 测试用：herdr snapshot cache 的时钟源。
   final DateTime Function()? herdrCacheClock;
 
-  /// テスト用: herdr caret snapshot reader の注入。
+  /// 测试用：注入 herdr caret snapshot reader。
   final HerdrCaretSnapshotReader? herdrCaretReader;
 
-  /// テスト用: 通常表示のハイパーリンク reader の注入（herdr OSC 8 ハイパー
-  /// リンク実験機能）。[herdrCaretReader] と同じ経路（本番は null）。
+  /// 测试用：注入普通显示的超链接 reader（herdr OSC 8 超链接实验功能）。
+  /// 与 [herdrCaretReader] 走同一路径（生产环境为 null）。
   final HerdrHyperlinkReader? herdrHyperlinkReader;
 
-  /// テスト用: スクロールモードのリンク読取の SSH 境界（helper runner）の
-  /// 注入（herdr OSC 8 ハイパーリンク実験機能）。[herdrCaretReader]
-  /// と同じ経路（本番は null）。[herdrCaretReader]/[herdrHyperlinkReader] は
-  /// reader 本体を注入するが、これは SSH 境界だけを差し替え、reader 本体
-  /// （`HerdrScrollbackLinkReader`）は本番と同じものが動く。
+  /// 测试用：注入滚动模式链接读取的 SSH 边界（helper runner）
+  /// （herdr OSC 8 超链接实验功能），与 [herdrCaretReader] 同路径
+  /// 相同（生产环境为 null）。[herdrCaretReader]/[herdrHyperlinkReader] 注入的是
+  /// reader 实例本身，而这里仅替换 SSH 边界，reader 实例
+  /// （`HerdrScrollbackLinkReader`）运行的仍是与生产一致的实现。
   final HerdrScrollbackLinkHelperRunner? herdrScrollbackLinkHelperRunner;
 
   const TerminalScreen({
@@ -123,16 +123,16 @@ class TerminalScreen extends ConsumerStatefulWidget {
   ConsumerState<TerminalScreen> createState() => _TerminalScreenState();
 }
 
-/// root State（仲裁 §2 の限定スコープ）: keys / subscription / ライフサイクル /
-/// dispose P0-P9 統括 / テストフック forwarding / build 合成のみ。
+/// 根 State（仲裁方案 §2 限定范围）：仅包含 keys / 订阅 / 生命周期 /
+/// dispose P0-P9 统筹 / 测试钩子转发 / build 组装。
 class _TerminalScreenState extends ConsumerState<TerminalScreen>
     with WidgetsBindingObserver {
-  // ---- 鍵・root 所有の表示状態 ----
+  // ---- 键值与根节点持有的展示状态 ----
   final _ansiTextViewKey = GlobalKey<AnsiTextViewState>();
   final _scrollToBottomKey = GlobalKey<ScrollToBottomButtonState>();
   final _terminalScrollController = ScrollController();
 
-  /// 终端点按时的直接输入焦点请求（每次点按自增，特殊キーバーが監視する）。
+  /// 点击终端时请求直接输入框焦点（每次点击递增，由特殊键栏监听）。
   final ValueNotifier<int> _directInputFocusRequests = ValueNotifier<int>(0);
   bool _isDisposed = false;
 
@@ -140,14 +140,14 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   static const String _copyHintShownKey = 'terminal_long_press_hint_shown';
   bool _copyHintShown = false;
 
-  /// #125 切断UX（通信エラーパネル・再接続詳細パネル）の状態所有者。
+  /// #125 断线 UX（通信错误面板、重连详情面板）的状态持有者。
   late final TerminalReconnectPanel _reconnectUi = TerminalReconnectPanel(
     markNeedsBuild: () => setState(() {}),
     contextOf: () => context,
     isDisposed: () => !mounted || _isDisposed,
   );
 
-  /// adapter へ渡すアクセサ（root から切り出し・値のみ）。
+  /// 传给适配器的访问器（从根节点提取，仅含值读取）。
   late final TerminalScreenAccessImpl _access = TerminalScreenAccessImpl(
     ref: ref,
     connectionId: widget.connectionId,
@@ -173,10 +173,10 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
     reconnectUi: _reconnectUi,
   );
 
-  /// 合成アダプタ（port 実装 + 協調オブジェクト生成・破棄統括）。
+  /// 组装适配器（port 实现 + 协作者创建与销毁统筹）。
   late TerminalScreenAdapter _adapter;
 
-  // ===================== ライフサイクル =====================
+  // ===================== 生命周期 =====================
 
   @override
   void initState() {
@@ -188,7 +188,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     _adapter.runtime.isInBackground =
         lifecycle != null && lifecycle != AppLifecycleState.resumed;
-    // follow-scroll の listener 登録（P9 で detach・HEAD initState L809 相当）。
+    // 注册跟随滚动监听器（在 P9 中 detach，对应原 HEAD initState L809）。
     _adapter.input.scrollFollow.attach(_terminalScrollController);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _adapter.lifecycle.initPostFrame();
@@ -202,13 +202,13 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
         _adapter.lifecycle.resumePolling();
         break;
       case AppLifecycleState.inactive:
-        // 一時的な非アクティブ（通知シェード等）: 600ms 猶予後に復元を予約。
+        // 短暂非激活（如通知栏下拉）：等待 600ms 宽限期后再安排恢复。
         _adapter.lifecycle.pausePolling();
         _adapter.resize.scheduleBackgroundRestore();
         break;
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
-        // 明確なバックグラウンド化: 猶予を待たず即時復元（TERM-RESIZE-002）。
+        // 明确进入后台：不等宽限期，立即安排恢复（TERM-RESIZE-002）。
         _adapter.lifecycle.pausePolling();
         _adapter.resize.onBackgroundNow();
         break;
@@ -221,19 +221,19 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
 
   @override
   void didChangeMetrics() {
-    // autoResize の debounce・再フィットは session 側（SessionResizeFlow）に一元化。
+    // autoResize 的防抖与重新缩放统一收拢在会话层（SessionResizeFlow）。
     _adapter.resize.onMetricsChanged();
   }
 
   @override
   void deactivate() {
-    // ref.read は deactivate までは安全（dispose では elements から外れている）。
+    // ref.read 在 deactivate 前调用是安全的（dispose 时已从元素树摘除）。
     final sshNotifier = ref.read(sshProvider.notifier);
     sshNotifier.onReconnectSuccess = null;
     sshNotifier.onDisconnectDetected = null;
 
-    // popUntil 等で _disconnect() を経由せずに pop された場合も SSH を切断する。
-    // 切断前にリサイズしたウィンドウを自動サイズへ戻す（best-effort・HEAD 同等）。
+    // 即使因 popUntil 等未经 `_disconnect()` 直接 pop 出栈，也要断开 SSH 连接。
+    // 断开前将被调整过尺寸的窗口恢复为自动尺寸（尽力而为，与原 HEAD 一致）。
     final restore = _adapter.runtime.restoreResizedWindows;
     if (restore != null) {
       unawaited(
@@ -252,24 +252,24 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
     // P0
     _isDisposed = true;
     _directInputFocusRequests.dispose();
-    // P1 herdr bridge reset（先頭・単独フェーズ）
+    // P1 重置 herdr bridge（最优先、单独阶段执行）
     _adapter.disposeP1Bridge();
     // P2 removeObserver / Wakelock 解除
     WidgetsBinding.instance.removeObserver(this);
     WakelockPlus.disable();
     // P3 ProviderSubscription（root 4 + transfer 2）
     _adapter.disposeP3Subscriptions();
-    // P4 poll / tree タイマー
+    // P4 轮询 / 会话树定时器
     _adapter.disposeP4Pollers();
-    // P5 scrollSend / keyOverlay タイマー（view-input + root 表示用）
+    // P5 scrollSend / 键浮层定时器（view-input 与根节点展示用）
     _adapter.disposeP5InputTimers();
     // P6 autoResize / background
     _adapter.disposeP6ResizeTimers();
-    // P7 herdr cache / identity / resolved target の null 化
+    // P7 将 herdr 缓存 / identity / 已解析目标置为 null
     _adapter.disposeP7Caches();
     // P8 notifier 群（view → herdrDisplay → herdrPaneIndicator → latency）
     _adapter.disposeP8Notifiers();
-    // #125: 再接続詳細パネルのタイマーとカウントダウン
+    // #125：重连详情面板定时器与倒计时
     _reconnectUi.dispose();
     // P9 ScrollController（listener 解除 → dispose）
     _adapter.disposeP9Detach();
@@ -290,7 +290,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
     ).showSnackBar(SnackBar(content: Text(context.l10n.termLongPressCopyHint)));
   }
 
-  // ===================== テストフック forwarding =====================
+  // ===================== 测试钩子转发 =====================
   @visibleForTesting
   void overrideScrollSendKindForTesting(ScrollSendKind? kind) =>
       _adapter.input.overrideScrollSendKindForTesting(kind);
@@ -307,53 +307,53 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   String bufferedContentForTesting() =>
       _adapter.input.bufferedContentForTesting();
 
-  /// 選択モード中にバッファされた hyperlinks（herdr OSC 8 ハイパーリンク
-  /// 実験機能）。[bufferedContentForTesting] と同型。
+  /// 选择模式下缓冲的超链接（herdr OSC 8 超链接实验功能）。
+  /// 类型与 [bufferedContentForTesting] 相同。
   @visibleForTesting
   PaneHyperlinks? bufferedHyperlinksForTesting() =>
       _adapter.input.bufferedHyperlinksForTesting();
 
-  /// 現在の表示に反映済みの hyperlinks（herdr OSC 8 ハイパーリンク実験機能）。
-  /// poll → pendingHyperlinks → view 反映の結果を直接検証する。
+  /// 已应用到当前显示的超链接（herdr OSC 8 超链接实验功能）。
+  /// 用于直接验证 poll → pendingHyperlinks → view 更新的结果。
   @visibleForTesting
   PaneHyperlinks? currentHyperlinksForTesting() =>
       _adapter.runtime.viewNotifier.value.hyperlinks;
 
-  /// 表示 view（viewNotifier）の更新回数を検証するための購読フック（herdr
-  /// OSC 8 ハイパーリンク実験機能: 「本文も hyperlinks も
-  /// 変わらない poll では更新を予約しない」の検証用）。戻り値は解除用
-  /// コールバック。
+  /// 用于验证展示视图（viewNotifier）更新次数的订阅钩子（herdr OSC 8
+  /// 超链接实验功能：验证「正文与超链接均未变化的轮询不安排刷新」。
+  /// 返回值为用于取消订阅的回调函数。
+  /// 回调函数。
   @visibleForTesting
   VoidCallback watchViewForTesting(VoidCallback listener) {
     _adapter.runtime.viewNotifier.addListener(listener);
     return () => _adapter.runtime.viewNotifier.removeListener(listener);
   }
 
-  /// スクロールモードのリンクキャッシュの内容（herdr OSC 8 ハイパーリンク
-  /// 実験機能）。fake runner の結果が overlay 用のキャッシュへ
-  /// 反映されたこと（またはendSession/cancelPendingで空になったこと）を
-  /// 検証する。
+  /// 滚动模式链接缓存的内容（herdr OSC 8 超链接实验功能）。
+  /// 用于验证 fake runner 的结果已写入 overlay 用缓存
+  /// （或已通过 endSession/cancelPending 清空）。
+  /// 是否已生效。
   @visibleForTesting
   Map<int, List<HerdrHyperlinkRange>> scrollbackLinksForTesting() =>
       _adapter.herdr.scrollbackLinkCache?.linksByBodyLine ?? const {};
 
-  /// `HerdrScrollbackLinkReader.bodyLinesFor` に実際に渡っている値
-  /// （herdr OSC 8 ハイパーリンク実験機能）。
-  /// `terminal_root_bindings.dart` の `bodyLinesFor: () =>
-  /// viewport.bodyLineTexts() ?? const []` と同じ式を直接呼び、空配列の
-  /// まま通ってしまう偽の GREEN でないこと（実際の本文が渡っていること）を
-  /// 検証する。
+  /// 实际传给 `HerdrScrollbackLinkReader.bodyLinesFor` 的值
+  /// （herdr OSC 8 超链接实验功能）。
+  /// 直接调用与 `terminal_root_bindings.dart` 中 `bodyLinesFor: () =>
+  /// viewport.bodyLineTexts() ?? const []` 相同的表达式，以验证不是
+  /// 始终传空列表也能通过的假绿测试（确实传入了真实正文）。
+  /// 确实把真实正文传进去了。
   @visibleForTesting
   List<String> scrollbackLinkBodyLinesForTesting() =>
       _adapter.input.viewport.bodyLineTexts() ?? const [];
 
-  /// select モードでのスクロール確定（[TerminalScrollFollowController]
-  /// の `onScrollNotification` の軸ガードを通すだけの合成
-  /// `ScrollEndNotification`）を模擬する（herdr OSC 8 ハイパーリンク実験
-  /// 機能）。実際のドラッグ操作なしに `onViewportSettled` を発火させ、
-  /// スクロールモードのリンク読取を検証する
-  /// （`terminal_scroll_follow_controller_test.dart` の
-  /// `syntheticVerticalScrollEnd` と同じ手法）。
+  /// 模拟 select 模式下的滚动结束（通过 [TerminalScrollFollowController]
+  /// 的 `onScrollNotification` 轴向守卫的合成 `ScrollEndNotification`）
+  /// （herdr OSC 8 超链接实验功能）。不做真实拖拽操作即可触发
+  /// `onViewportSettled`，用于测试滚动模式的链接读取
+  /// （与 `terminal_scroll_follow_controller_test.dart` 中的
+  /// `syntheticVerticalScrollEnd` 采用相同手法）。
+  /// `syntheticVerticalScrollEnd` 相同的技术手段）。
   @visibleForTesting
   void notifyViewportSettledForTesting(BuildContext context) {
     _adapter.input.scrollFollow.onScrollNotification(
@@ -371,14 +371,14 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
     );
   }
 
-  /// 実際のスクロール位置を変える（herdr OSC 8 ハイパーリンク実験機能）。
-  /// [notifyViewportSettledForTesting] が読む
-  /// `viewport.visibleLineRange()` はこの合成通知の metrics ではなく実際の
-  /// スクロール位置から計算される
-  /// （`TerminalScrollFollowController._notifyViewportSettled`）ため、
-  /// 「往復済みの窓を再度要求して `ScrollbackLinkCache.hasFetched` に
-  /// 弾かれ、配線の有無に関わらず往復 0 回になる」偽の GREEN を避けるには、
-  /// [notifyViewportSettledForTesting] の前に実際の位置を変える必要がある。
+  /// 修改真实滚动位置（herdr OSC 8 超链接实验功能）。
+  /// [notifyViewportSettledForTesting] 读取的
+  /// `viewport.visibleLineRange()` 按真实滚动位置计算而非合成通知的 metrics
+  /// （见 `TerminalScrollFollowController._notifyViewportSettled`）。
+  /// 因此，为避免「重复请求已拉取过的窗口被 `ScrollbackLinkCache.hasFetched`
+  /// 拦截，无论接线是否正确都返回 0 次调用」的假绿结果，
+  /// 必须在调用 [notifyViewportSettledForTesting] 前先改变实际滚动位置。
+  /// （接续上句说明）。
   @visibleForTesting
   void jumpToLineFromTopForTesting(int lineIndex) =>
       _adapter.input.viewport.jumpToLineFromTop(lineIndex);
@@ -454,7 +454,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   void sendSpecialKeyForTesting(String tmuxKey) =>
       _adapter.input.sendSpecialKeyForTesting(tmuxKey);
 
-  // ===================== build（合成のみ） =====================
+  // ===================== build（仅负责组装） =====================
 
   KeyOverlayPosition get _keyOverlayPosition {
     return switch (ref.read(settingsProvider).keyOverlayPosition) {
@@ -503,8 +503,8 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
       onZoomChanged: (scale) => setState(() => input.setZoomScale(scale)),
       onTerminalTap: () {
         _adapter.ports.showScrollToBottomButton();
-        // 直接输入开启时，点终端不能把键盘收走：终端自身的 requestFocus の
-        // 直後に入力欄へ戻し、キーボードを復帰させる。
+        // 开启直接输入时，点击终端不能收起软键盘：在终端自身的 requestFocus
+        // 之后立即将焦点交还输入框，恢复软键盘显示。
         if (runtime.directInputEnabled) _directInputFocusRequests.value++;
       },
       onArrowSwipe: (direction) {

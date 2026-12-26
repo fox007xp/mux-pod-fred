@@ -2,16 +2,16 @@ import '../services/backend/domain/multiplexer_backend.dart';
 import '../services/backend/domain/multiplexer_session.dart';
 import 'active_session.dart';
 
-/// 接続単位のセッション差分マージと履歴引継ぎ（純関数）。
+/// 按连接维度的 session 差分合并与历史继承（纯函数）。
 ///
-/// 既存保持マップ構築、sessionId 優先キー化、legacy（sessionId null）
-/// エントリの adopting 判定（同名ラベル唯一のみ）・重複継承防止を行う。
-/// 既存一覧・新一覧・接続情報・`now` を受け取り新一覧を返す。
-/// アプリ内専用（internal）。
+/// 构建既有保持映射、以 sessionId 为优先键、处理 legacy（sessionId 为 null）
+/// 条目的 adopting 判定（仅当同名标签唯一时），并防止重复继承。
+/// 接收既有列表、新列表、连接信息与 `now`，返回新列表。
+/// 仅应用内使用（internal）。
 class ActiveSessionsMerger {
-  /// 接続のセッション一覧を共通 domain モデルから更新した結果を返す。
+  /// 返回用通用 domain 模型更新后的连接 session 列表。
   ///
-  /// 既存のセッションの lastWindowIndex/lastPaneId/lastAccessedAt は保持する。
+  /// 保留既有 session 的 lastWindowIndex/lastPaneId/lastAccessedAt。
   List<ActiveSession> merge({
     required List<ActiveSession> currentSessions,
     required String connectionId,
@@ -21,9 +21,9 @@ class ActiveSessionsMerger {
     MultiplexerBackendKind backend = MultiplexerBackendKind.tmux,
     required DateTime now,
   }) {
-    // 既存のセッション情報をマップに保存
-    // キーは sessionId ?? sessionName（ID 優先）にすることで、同名ラベル
-    // （herdr の "tmp" w3/w4）の履歴が相互誤継承されるのを防ぐ。
+    // 把既有 session 信息存进映射
+    // 键取 sessionId ?? sessionName（ID 优先），这样可以避免同名标签
+    // （herdr 的 "tmp" w3/w4）的历史被互相错误继承。
     final connectionSessions = currentSessions
         .where((s) => s.connectionId == connectionId)
         .toList();
@@ -32,11 +32,11 @@ class ActiveSessionsMerger {
       existingMap[s.sessionId ?? s.sessionName] = s;
     }
 
-    // 旧データ移行: sessionId 導入前のエントリ（sessionId == null）のうち、
-    // 同名ラベル（sessionName）が一意なものを、新データの ID キーへ履歴ごと
-    // 引き継ぐ。同名ラベルが複数ある場合（herdr の "tmp" w3/w4 が両方
-    // sessionId: null で保存された旧データ）は対応関係を一意に決められない
-    // ため移行しない（旧エントリは replace セマンティクスで破棄される）。
+    // 旧数据迁移：sessionId 引入之前的条目（sessionId == null）中，
+    // 同名标签（sessionName）唯一的那些，连同历史一起迁到新数据的 ID 键上；
+    // 同名标签存在多个时（herdr 的 "tmp" w3/w4 两个都是
+    // 以 sessionId: null 保存的旧数据）无法唯一确定对应关系，
+    // 因此不做迁移（旧条目按 replace 语义被丢弃）。
     final legacyLabelCounts = <String, int>{};
     for (final s in connectionSessions) {
       if (s.sessionId == null) {
@@ -45,22 +45,22 @@ class ActiveSessionsMerger {
       }
     }
 
-    // 他の接続のセッションを保持
+    // 保留其他连接的 session
     final otherSessions = currentSessions
         .where((s) => s.connectionId != connectionId)
         .toList();
 
-    // 移行で adopting 済みの旧エントリのキー（重複継承防止）。
+    // 迁移中已 adopting 的旧条目的键（防止重复继承）。
     final adoptedLegacyKeys = <String>{};
 
     final newSessions = sessions.map((ms) {
       var existing = existingMap[ms.id ?? ms.name];
-      // 旧エントリ（sessionId: null）→ 新データ（sessionId 付き）の引き継ぎ:
-      // ID キーでヒットせず、ラベル一致する旧エントリが唯一の場合のみ
-      // その旧エントリを adopting して履歴（connectedAt / lastAccessedAt /
-      // lastWindowIndex / lastPaneId）を新エントリへ引き継ぐ。
-      // adopting した旧エントリは以降の新エントリへ再利用しない
-      // （新データ側にも同名ラベルが複数ある場合、履歴が重複継承されるのを防ぐ）。
+      // 旧条目（sessionId: null）→ 新数据（带 sessionId）的继承：
+      // 只有在 ID 键未命中、且标签匹配的旧条目唯一时，
+      // 才 adopting 该旧条目，并把历史（connectedAt / lastAccessedAt /
+      // lastWindowIndex / lastPaneId）继承到新条目上。
+      // 已 adopting 的旧条目不再复用于之后的新条目
+      // （防止新数据侧也有多个同名标签时，历史被重复继承）。
       if (existing == null && ms.id != null) {
         final legacy = existingMap[ms.name];
         if (legacy != null &&

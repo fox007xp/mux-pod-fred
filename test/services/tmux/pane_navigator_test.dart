@@ -5,7 +5,7 @@ import 'package:flutter_muxpod/services/tmux/tmux_models.dart';
 void main() {
   group('PaneNavigator', () {
     group('findAdjacentPane', () {
-      test('水平2分割でleft/rightナビゲーション', () {
+      test('水平 2 分割下的 left/right 导航', () {
         final panes = [
           const TmuxPane(
             index: 0,
@@ -25,7 +25,7 @@ void main() {
           ),
         ];
 
-        // pane0から右 → pane1
+        // 从 pane0 向右 → pane1
         final right = PaneNavigator.findAdjacentPane(
           panes: panes,
           current: panes[0],
@@ -33,7 +33,7 @@ void main() {
         );
         expect(right?.id, '%1');
 
-        // pane1から左 → pane0
+        // 从 pane1 向左 → pane0
         final left = PaneNavigator.findAdjacentPane(
           panes: panes,
           current: panes[1],
@@ -41,7 +41,7 @@ void main() {
         );
         expect(left?.id, '%0');
 
-        // pane0から左 → null（端）
+        // 从 pane0 向左 → null（边缘）
         final noLeft = PaneNavigator.findAdjacentPane(
           panes: panes,
           current: panes[0],
@@ -49,7 +49,7 @@ void main() {
         );
         expect(noLeft, isNull);
 
-        // pane1から右 → null（端）
+        // 从 pane1 向右 → null（边缘）
         final noRight = PaneNavigator.findAdjacentPane(
           panes: panes,
           current: panes[1],
@@ -58,7 +58,7 @@ void main() {
         expect(noRight, isNull);
       });
 
-      test('垂直2分割でup/downナビゲーション', () {
+      test('垂直 2 分割下的 up/down 导航', () {
         final panes = [
           const TmuxPane(
             index: 0,
@@ -78,7 +78,7 @@ void main() {
           ),
         ];
 
-        // pane0から下 → pane1
+        // 从 pane0 向下 → pane1
         final down = PaneNavigator.findAdjacentPane(
           panes: panes,
           current: panes[0],
@@ -86,7 +86,7 @@ void main() {
         );
         expect(down?.id, '%1');
 
-        // pane1から上 → pane0
+        // 从 pane1 向上 → pane0
         final up = PaneNavigator.findAdjacentPane(
           panes: panes,
           current: panes[1],
@@ -94,7 +94,7 @@ void main() {
         );
         expect(up?.id, '%0');
 
-        // pane0から上 → null
+        // 从 pane0 向上 → null
         expect(
           PaneNavigator.findAdjacentPane(
             panes: panes,
@@ -105,7 +105,7 @@ void main() {
         );
       });
 
-      test('垂直3分割で最も近いペインを返す', () {
+      test('垂直 3 分割时返回最近的 pane', () {
         final panes = [
           const TmuxPane(
             index: 0,
@@ -133,7 +133,7 @@ void main() {
           ),
         ];
 
-        // pane0から下 → pane1（pane2ではなく最も近いpane1）
+        // 从 pane0 向下 → pane1（不是 pane2，而是最近的 pane1）
         final down = PaneNavigator.findAdjacentPane(
           panes: panes,
           current: panes[0],
@@ -141,7 +141,7 @@ void main() {
         );
         expect(down?.id, '%1');
 
-        // pane2から上 → pane1
+        // 从 pane2 向上 → pane1
         final up = PaneNavigator.findAdjacentPane(
           panes: panes,
           current: panes[2],
@@ -150,9 +150,9 @@ void main() {
         expect(up?.id, '%1');
       });
 
-      test('T字レイアウトで重なり条件が機能する', () {
-        // 上: 1つの幅広ペイン
-        // 下: 左右2つのペイン
+      test('T 字布局下重叠条件生效', () {
+        // 上: 1 个宽 pane
+        // 下: 左右 2 个 pane
         final panes = [
           const TmuxPane(
             index: 0,
@@ -180,7 +180,7 @@ void main() {
           ),
         ];
 
-        // pane0から下: pane1またはpane2（両方重なりあり、最も近いものを返す）
+        // 从 pane0 向下: pane1 或 pane2（两者都有重叠，返回最近的）
         final down = PaneNavigator.findAdjacentPane(
           panes: panes,
           current: panes[0],
@@ -189,7 +189,7 @@ void main() {
         expect(down, isNotNull);
         expect(['%1', '%2'], contains(down?.id));
 
-        // pane1から上 → pane0（重なりあり）
+        // 从 pane1 向上 → pane0（有重叠）
         final up = PaneNavigator.findAdjacentPane(
           panes: panes,
           current: panes[1],
@@ -197,7 +197,7 @@ void main() {
         );
         expect(up?.id, '%0');
 
-        // pane1から右 → pane2
+        // 从 pane1 向右 → pane2
         final right = PaneNavigator.findAdjacentPane(
           panes: panes,
           current: panes[1],
@@ -206,10 +206,10 @@ void main() {
         expect(right?.id, '%2');
       });
 
-      test('L字レイアウトで重なりがない方向はnull', () {
+      test('L 字布局下无重叠的方向返回 null', () {
         // 左上: pane0
         // 右上: pane1
-        // 左下: pane2（右下にはペインなし）
+        // 左下: pane2（右下没有 pane）
         final panes = [
           const TmuxPane(
             index: 0,
@@ -237,7 +237,7 @@ void main() {
           ),
         ];
 
-        // pane2から右 → pane1（垂直方向の重なりあり）
+        // 从 pane2 向右 → pane1（垂直方向有重叠）
         final right = PaneNavigator.findAdjacentPane(
           panes: panes,
           current: panes[2],
@@ -246,7 +246,7 @@ void main() {
         expect(right?.id, '%1');
       });
 
-      test('ペインが1つのみの場合は全方向null', () {
+      test('只有 1 个 pane 时所有方向均为 null', () {
         final panes = [
           const TmuxPane(
             index: 0,
@@ -270,7 +270,7 @@ void main() {
         }
       });
 
-      test('ペインリストが空の場合はnull', () {
+      test('pane 列表为空时返回 null', () {
         const current = TmuxPane(
           index: 0,
           id: '%0',
@@ -293,7 +293,7 @@ void main() {
     });
 
     group('getNavigableDirections', () {
-      test('水平2分割で正しい方向マップを返す', () {
+      test('水平 2 分割时返回正确的方向映射', () {
         final panes = [
           const TmuxPane(
             index: 0,
@@ -324,7 +324,7 @@ void main() {
         expect(dirs[SwipeDirection.down], isFalse);
       });
 
-      test('ペイン1つの場合は全方向false', () {
+      test('只有 1 个 pane 时所有方向为 false', () {
         final panes = [
           const TmuxPane(
             index: 0,
@@ -348,35 +348,35 @@ void main() {
     });
 
     group('detectSwipeDirection', () {
-      test('右方向のスワイプを検出', () {
+      test('检测向右的滑动', () {
         expect(
           PaneNavigator.detectSwipeDirection(const Offset(60, 10)),
           SwipeDirection.right,
         );
       });
 
-      test('左方向のスワイプを検出', () {
+      test('检测向左的滑动', () {
         expect(
           PaneNavigator.detectSwipeDirection(const Offset(-60, -10)),
           SwipeDirection.left,
         );
       });
 
-      test('下方向のスワイプを検出', () {
+      test('检测向下的滑动', () {
         expect(
           PaneNavigator.detectSwipeDirection(const Offset(10, 60)),
           SwipeDirection.down,
         );
       });
 
-      test('上方向のスワイプを検出', () {
+      test('检测向上的滑动', () {
         expect(
           PaneNavigator.detectSwipeDirection(const Offset(-10, -60)),
           SwipeDirection.up,
         );
       });
 
-      test('閾値未満の移動はnull', () {
+      test('移动距离低于阈值时返回 null', () {
         expect(
           PaneNavigator.detectSwipeDirection(const Offset(30, 10)),
           isNull,
@@ -388,8 +388,8 @@ void main() {
         expect(PaneNavigator.detectSwipeDirection(Offset.zero), isNull);
       });
 
-      test('カスタム閾値で検出', () {
-        // デフォルト閾値(50)では検出されないが、閾値20なら検出される
+      test('使用自定义阈值检测', () {
+        // 默认阈值(50)下检测不到，但阈值为 20 时可以检测到
         expect(PaneNavigator.detectSwipeDirection(const Offset(30, 5)), isNull);
         expect(
           PaneNavigator.detectSwipeDirection(
@@ -400,8 +400,8 @@ void main() {
         );
       });
 
-      test('dx == dyの場合は垂直方向優先', () {
-        // abs(dx) == abs(dy)の場合、dy側のelse分岐に入る
+      test('dx == dy 时优先垂直方向', () {
+        // abs(dx) == abs(dy) 时进入 dy 侧的 else 分支
         expect(
           PaneNavigator.detectSwipeDirection(const Offset(60, 60)),
           SwipeDirection.down,
@@ -414,23 +414,23 @@ void main() {
     });
 
     group('SwipeDirectionExtension.inverted', () {
-      test('upの反転はdown', () {
+      test('up 的反向是 down', () {
         expect(SwipeDirection.up.inverted, SwipeDirection.down);
       });
 
-      test('downの反転はup', () {
+      test('down 的反向是 up', () {
         expect(SwipeDirection.down.inverted, SwipeDirection.up);
       });
 
-      test('leftの反転はright', () {
+      test('left 的反向是 right', () {
         expect(SwipeDirection.left.inverted, SwipeDirection.right);
       });
 
-      test('rightの反転はleft', () {
+      test('right 的反向是 left', () {
         expect(SwipeDirection.right.inverted, SwipeDirection.left);
       });
 
-      test('二重反転で元に戻る', () {
+      test('两次反转后恢复原值', () {
         for (final dir in SwipeDirection.values) {
           expect(dir.inverted.inverted, dir);
         }

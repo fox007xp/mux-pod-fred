@@ -1,4 +1,4 @@
-// poll 本体・表示更新駆動（session-poll・移設元 L2197-2413 / L2953-3110 の
+// poll 本体与显示更新驱动（session-poll，迁移自 L2197-2413 / L2953-3110 的
 // content 差分 / geometry / latency 部分）。
 import 'dart:async';
 
@@ -14,7 +14,7 @@ import 'session_env.dart';
 import 'session_models.dart';
 import 'session_runtime.dart';
 
-/// poll ループの本体（`SessionRuntimeController.pollTick` に注入される）。
+/// poll 循环本体（注入到 `SessionRuntimeController.pollTick`）。
 class SessionPollEngine {
   SessionPollEngine(
     this.env,
@@ -26,7 +26,7 @@ class SessionPollEngine {
   final SessionRuntimeController runtime;
   final SessionConnectionFlow _connection;
 
-  /// `_pollPaneContent` の移設（C1/C7 は port 呼出）。
+  /// `_pollPaneContent` 的迁移（C1/C7 走 port 调用）。
   Future<void> pollPaneContent() async {
     if (!runtime.canPoll || runtime.isPolling || env.host.isDisposed) return;
     runtime.isPolling = true;
@@ -52,7 +52,7 @@ class SessionPollEngine {
         return;
       }
 
-      // A3改: read 開始前に対象同一性を記録。
+      // A3改：开始 read 前记录目标同一性。
       final herdrIdentity = env.herdr.captureTargetIdentity();
 
       final startTime = DateTime.now();
@@ -69,10 +69,10 @@ class SessionPollEngine {
 
       if (!env.herdr.isCurrentTargetIdentity(herdrIdentity)) return;
 
-      // ポーリング契機の pane indicator 再設定（🤝#3）
+      // 由轮询触发的 pane indicator 重新设置（🤝#3）
       await env.herdr.refreshPaneIndicatorFromCache();
 
-      // カーソル位置とペインサイズを更新
+      // 更新光标位置与 pane 尺寸
       final geometry = snapshot.geometry;
       final w = geometry?.width ?? 0;
       final h = geometry?.height ?? 0;
@@ -106,13 +106,13 @@ class SessionPollEngine {
       final processedOutput = snapshot.content;
       final paneModeOutput = snapshot.paneMode;
 
-      // G7: latency（専用 notifier・唯一の書込）
+      // G7：latency（专用 notifier，唯一写入方）
       final latency = endTime.difference(startTime).inMilliseconds;
       if (env.host.isMounted && !env.host.isDisposed) {
         runtime.latencyNotifier.value = latency;
       }
 
-      // 適応型ポーリング記録
+      // 记录自适应轮询
       if (processedOutput == runtime.lastPolledContent) {
         runtime.unchangedPolls++;
       } else {
@@ -120,11 +120,11 @@ class SessionPollEngine {
         runtime.lastPolledContent = processedOutput;
       }
 
-      // コンテンツ差分があれば更新（C1/C7 port 経由・select バッファは 3 段契約）
-      // hyperlinks（herdr OSC 8 ハイパーリンク実験機能）も差分判定に
-      // 含める。本文・caret が同じでもリンクだけ変わった poll を取りこぼさ
-      // ない（変更判定にリンクの同値判定を加えないと、本文が同じでリンクだけ
-      // 変わった更新が表示に届かない）。
+      // 内容有差异则更新（经 C1/C7 port；select 缓冲遵循 3 段契约）
+      // hyperlinks（herdr OSC 8 超链接实验功能）也纳入差异判定，
+      // 避免漏掉正文与 caret 相同、只有链接变化的 poll
+      // （若变更判定不加链接的相等比较，正文相同、只有链接
+      // 变化的更新就显示不出来）。
       final currentView = runtime.viewNotifier.value;
       if (processedOutput != currentView.content ||
           !caretEquals(snapshot.caret, currentView.caret) ||
@@ -146,7 +146,7 @@ class SessionPollEngine {
         }
       }
 
-      // tmux copy-mode 検出による自動モード切替（view-input port）
+      // 检测到 tmux copy-mode 时自动切换模式（view-input port）
       if (env.host.isMounted && !env.host.isDisposed) {
         final paneMode = paneModeOutput.trim();
         final isTmuxCopyMode = paneMode.isNotEmpty;
@@ -164,8 +164,8 @@ class SessionPollEngine {
             env.input.isCopyModeActive || env.input.isScrollSendActive,
       );
     } catch (e) {
-      // A2: herdr は例外種別で分岐。tmux パスは切断検知を Path B（ポーリング
-      // 冒頭の接続確認）へ集約したため、ここでは再接続を試みない（#125）。
+      // A2：herdr 按异常类型分支。tmux 路径的断线检测已集中到 Path B（轮询
+      // 开头的连接确认），因此这里不再尝试重连（#125）。
       if (runtime.backendKind == MultiplexerBackendKind.herdr) {
         await env.herdr.handlePollError(e);
       }

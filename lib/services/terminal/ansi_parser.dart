@@ -9,28 +9,28 @@ export 'ansi_line_parser.dart' show CharLinkRange;
 export 'ansi_models.dart';
 export 'ansi_span_renderer.dart' show LinkTapResolver;
 
-/// ANSIエスケープシーケンスパーサー
+/// ANSI 转义序列解析器
 ///
-/// capture-pane -e の出力（ANSIカラー付きテキスト）を
-/// TextSpanに変換するためのパーサー。
+/// 把 capture-pane -e 的输出（带 ANSI 颜色的文本）
+/// 转换为 TextSpan 的解析器。
 ///
-/// 責務ベース再設計（refactor-p1）の公開ファサード。実処理は
-/// [AnsiSgrParser]（SGR 解釈・パレット）/ [AnsiLineParser]（行分解・行キャッシュ）/
-/// [AnsiSpanRenderer]（TextSpan 変換・スパンキャッシュ）へ委譲する。
+/// 按职责重新设计（refactor-p1）后的公开门面。实际处理委托给
+/// [AnsiSgrParser]（SGR 解释、调色板）/ [AnsiLineParser]（行拆分、行缓存）/
+/// [AnsiSpanRenderer]（TextSpan 转换、span 缓存）。
 class AnsiParser {
-  /// SGRパラメータ解釈器
+  /// SGR 参数解释器
   final AnsiSgrParser _sgr;
 
-  /// 行パーサ（行キャッシュ所有）
+  /// 行解析器（持有行缓存）
   late final AnsiLineParser _lineParser;
 
-  /// スパンレンダラ（スパンキャッシュ所有）
+  /// span 渲染器（持有 span 缓存）
   final AnsiSpanRenderer _spanRenderer;
 
-  /// デフォルトの前景色
+  /// 默认前景色
   final Color defaultForeground;
 
-  /// デフォルトの背景色
+  /// 默认背景色
   final Color defaultBackground;
 
   AnsiParser({
@@ -47,13 +47,13 @@ class AnsiParser {
     _lineParser = AnsiLineParser(sgr: _sgr);
   }
 
-  /// ANSIテキストをセグメントに分解
+  /// 把 ANSI 文本拆分为 segment
   ///
-  /// 正規化（CRLF/CR 置換）や行分割は行わず、入力全体を1ストリームで走査する
-  /// （[parseLines] と経路分離）。
+  /// 不做规范化（CRLF/CR 替换）和分行，把整个输入当作一条流扫描
+  /// （与 [parseLines] 走不同路径）。
   List<AnsiSegment> parse(String input) => _lineParser.parse(input);
 
-  /// ANSIテキストを直接TextSpanに変換
+  /// 把 ANSI 文本直接转换为 TextSpan
   TextSpan parseToTextSpan(
     String input, {
     required double fontSize,
@@ -67,23 +67,23 @@ class AnsiParser {
     );
   }
 
-  /// 行単位でパース（仮想スクロール用）
+  /// 按行解析（用于虚拟滚动）
   ///
-  /// 各行を個別にパースし、スタイルと OSC 8 リンク状態（endUrl）を次の行に
-  /// 引き継ぐ（🤝#2 行間 URL carry）。
-  /// 返り値の[ParsedLine]リストは、仮想スクロールで行単位にレンダリングするために使用。
+  /// 逐行单独解析，并把样式与 OSC 8 链接状态（endUrl）带到下一行
+  /// （🤝#2 跨行 URL carry）。
+  /// 返回的 [ParsedLine] 列表用于虚拟滚动时按行渲染。
   List<ParsedLine> parseLines(String input) => _lineParser.parseLines(input);
 
-  /// [line] に文字オフセット単位の URL 範囲を重ねた行を返す（委譲のみ）。
+  /// 返回在 [line] 上叠加了按字符偏移的 URL 范围的行（仅委托）。
   ///
-  /// 呼び出し規約・assert は [AnsiLineParser.overlayLineLinks] のドキュメント
-  /// を参照。
+  /// 调用约定与 assert 参见 [AnsiLineParser.overlayLineLinks] 的
+  /// 文档。
   ParsedLine overlayLineLinks(
     ParsedLine line, {
     required List<CharLinkRange> ranges,
   }) => _lineParser.overlayLineLinks(line, ranges: ranges);
 
-  /// セグメントをTextSpanに変換
+  /// 把 segment 转换为 TextSpan
   TextSpan toTextSpan(
     List<AnsiSegment> segments, {
     required double fontSize,
@@ -96,11 +96,11 @@ class AnsiParser {
     );
   }
 
-  /// ParsedLineをTextSpanに変換
+  /// 把 ParsedLine 转换为 TextSpan
   ///
-  /// [linkTapResolver] を渡すと recognizer 付き span を都度構築し、
-  /// スパンキャッシュを読みも書きもしない（recognizer の寿命は呼び出し側に
-  /// 閉じる）。null（既定）なら現行どおりキャッシュ経路。
+  /// 传入 [linkTapResolver] 时每次都构建带 recognizer 的 span，
+  /// 既不读也不写 span 缓存（recognizer 的生命周期由调用方
+  /// 负责）。为 null（默认）时仍走现有的缓存路径。
   TextSpan lineToTextSpan(
     ParsedLine line, {
     required double fontSize,
@@ -109,8 +109,8 @@ class AnsiParser {
   }) {
     assert(
       _lineParser.contains(line),
-      'ParsedLine は AnsiLineParser.parseLines が返したインスタンスであること'
-      '（スパンキャッシュのキーはインスタンス同一性に依存する）',
+      'ParsedLine 必须由 AnsiLineParser.parseLines 返回'
+      '（span 缓存键依赖实例同一性）',
     );
     return _spanRenderer.lineToTextSpan(
       line,
@@ -120,19 +120,19 @@ class AnsiParser {
     );
   }
 
-  /// キャレット（任意のインライン要素）を指定文字位置に直接挿入した行スパンを構築する。
+  /// 构建在指定字符位置直接插入 caret（任意内联元素）的行 span。
   ///
-  /// テキストレイアウト中の正確な位置にキャレットを「合成（Stack+Positioned）」
-  /// せず直接埋め込むための API（Issue #70 根本対応）。
+  /// 用于把 caret 直接嵌入文本布局中的准确位置，而不做「合成（Stack+Positioned）」
+  /// 的 API（Issue #70 根本修复）。
   ///
-  /// - [caretCharOffset]: キャレットを挿入するコードユニットオフセット。
-  ///   セグメント境界・行末・空行のいずれでもよい（クランプされる）。
-  /// - [padColumns]: 行テキスト終端よりさらに右のカラムにキャレットを置く場合の
-  ///   埋めセル数（No-Break Space で埋める）。
-  /// - [caret]: 挿入するインライン要素。null の場合は [linkTapResolver] を
-  ///   透過した通常行スパンを返す（blink off 相のリンクタップ対応・H2）。
-  /// - [linkTapResolver]: リンク断片に recognizer を注入する解決器。
-  ///   キャレットの substring 分割でも url は両断片に引き継がれる。
+  /// - [caretCharOffset]: 插入 caret 的 code unit 偏移。
+  ///   可以是 segment 边界、行尾或空行（会被钳制）。
+  /// - [padColumns]: 需要把 caret 放到行文本末尾更靠右的列时
+  ///   填充的单元格数（用 No-Break Space 填充）。
+  /// - [caret]: 要插入的内联元素。为 null 时返回透传 [linkTapResolver] 的
+  ///   普通行 span（支持 blink off 相位的链接点击，H2）。
+  /// - [linkTapResolver]: 给链接片段注入 recognizer 的解析器。
+  ///   即便 caret 把 substring 切开，url 也会带到两个片段上。
   TextSpan lineToTextSpanWithCaret(
     ParsedLine line, {
     required double fontSize,
@@ -144,8 +144,8 @@ class AnsiParser {
   }) {
     assert(
       _lineParser.contains(line),
-      'ParsedLine は AnsiLineParser.parseLines が返したインスタンスであること'
-      '（スパンキャッシュのキーはインスタンス同一性に依存する）',
+      'ParsedLine 必须由 AnsiLineParser.parseLines 返回'
+      '（span 缓存键依赖实例同一性）',
     );
     return _spanRenderer.lineToTextSpanWithCaret(
       line,
@@ -158,35 +158,35 @@ class AnsiParser {
     );
   }
 
-  /// セグメント/行スタイルから描画用の前景色・背景色と「背景を描くか」を決定する。
+  /// 根据 segment/行样式决定绘制用的前景色、背景色以及「是否绘制背景」。
   ///
-  /// inverse 時は前背景を入れ替える。`paintBackground`（`inverse || 背景≠default`）
-  /// は行背景レイヤー（[effectiveLineBackgroundColor]）の要否判定に使う単一ソース
-  /// （R3）であり、セグメント→span 変換側は opaque 化により背景色を常時設定する
+  /// inverse 时交换前景与背景。`paintBackground`（`inverse || 背景≠default`）
+  /// 是判断是否需要行背景图层（[effectiveLineBackgroundColor]）的唯一来源
+  /// （R3），而 segment→span 转换侧因为做了 opaque 化会始终设置背景色
   /// （HYP-4 opaque）。
   ({Color foreground, Color background, bool paintBackground})
   resolvePaintColors(AnsiStyle style) =>
       _spanRenderer.resolvePaintColors(style);
 
-  /// 行全体の有効背景色（行末まで延長・空行背景用）を返す。
+  /// 返回整行的有效背景色（延伸到行尾，用于空行背景）。
   ///
-  /// tmux capture-pane は「デフォルト背景の末尾空セル」を出力せず、行が有色で
-  /// 終わる場合に合成 `\x1b[49m` を付加する（skeptic ライブ実験・EV-LOG-006）。
-  /// したがって行末セルの真のスタイルは「行内最後の SGR 適用後」= [ParsedLine.endStyle]
-  /// であり、非空行も endStyle から導出する（旧「最終セグメントと同じ」前提は FALSE）。
+  /// tmux capture-pane 不输出「默认背景的末尾空单元格」，当行以有色
+  /// 结束时才附加合成的 `\x1b[49m`（skeptic 实机实验、EV-LOG-006）。
+  /// 因此行尾单元格的真实样式是「行内最后一次 SGR 生效后」=
+  /// [ParsedLine.endStyle]，非空行也要从 endStyle 推导（旧前提「与最后一个 segment 相同」是 FALSE）。
   ///
-  /// 例外: 最終セグメントが**背景付きで空白で終わる**行（例: アプリが明示的に書いた
-  /// 色付きスペース列 EV-LOG-006 型）は、その空白が実在の色付きセルであり、実機の
-  /// Flutter は span 末尾の空白背景を描画しない（EV-LOG-003 before: blue x=8..158 で
-  /// 終端）ため、最終セグメント色で全幅レイヤーを残す（PR#98 の「行末まで色埋め」を
-  /// 回帰させない）。末尾空白でない最終セグメントの行（S1/S3/S4）は余白=endStyle。
+  /// 例外: 最后一个 segment **带背景且以空白结尾**的行（例如 App 显式写出的
+  /// 带颜色空格序列 EV-LOG-006 型），这些空白是真实存在的带色单元格，而实机
+  /// Flutter 不绘制 span 末尾空白的背景（EV-LOG-003 before: 以 blue x=8..158
+  /// 结束），因此保留最后一个 segment 颜色的全宽图层（不让 PR#98 的「填充到行尾」
+  /// 回归）。最后一个 segment 不以空白结尾的行（S1/S3/S4），余白=endStyle。
   ///
-  /// デフォルト背景と等しい場合は null（背景レイヤー不要）を返す。
+  /// 与默认背景相同时返回 null（不需要背景图层）。
   Color? effectiveLineBackgroundColor(ParsedLine line) {
     assert(
       _lineParser.contains(line),
-      'ParsedLine は AnsiLineParser.parseLines が返したインスタンスであること'
-      '（スパンキャッシュのキーはインスタンス同一性に依存する）',
+      'ParsedLine 必须由 AnsiLineParser.parseLines 返回'
+      '（span 缓存键依赖实例同一性）',
     );
     return _spanRenderer.effectiveLineBackgroundColor(line);
   }

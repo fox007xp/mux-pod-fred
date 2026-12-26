@@ -4,12 +4,12 @@ import 'package:flutter/foundation.dart';
 import '../../l10n/app_localizations.dart';
 import '../connection_error.dart';
 
-/// SFTP クライアントのキャッシュ管理（openSftp）。
+/// SFTP 客户端的缓存管理（openSftp）。
 ///
-/// 初回呼び出し時にSFTPセッションを開始し、以降はキャッシュを返す。
-/// dartssh2の SftpClient.close() はSSHチャネルを解放しないため、
-/// SSH接続のライフサイクルで1つのSftpClientを使い回す（資源は
-/// [SshResourceManager] が保持し、本クラスは入出力のみ）。
+/// 首次调用时开启 SFTP 会话，之后返回缓存。
+/// dartssh2 的 SftpClient.close() 不会释放 SSH 通道，
+/// 所以在 SSH 连接的生命周期内复用同一个 SftpClient（资源由
+/// [SshResourceManager] 持有，本类只做读写）。
 class SshSftpAccess {
   SshSftpAccess({
     required this.l10n,
@@ -19,26 +19,26 @@ class SshSftpAccess {
     required this.setCachedSftp,
   });
 
-  /// ローカライズ文字列プロバイダ（現在値を返すクロージャ）。
+  /// 本地化字符串 Provider（返回当前值的闭包）。
   final AppLocalizations? Function() l10n;
 
-  /// 接続中かどうか（現在値を返すクロージャ）。
+  /// 是否已连接（返回当前值的闭包）。
   final bool Function() isConnected;
 
-  /// SSH トランスポート本体（現在値を返すクロージャ）。
+  /// SSH 传输本体（返回当前值的闭包）。
   final SSHClient? Function() client;
 
-  /// 現在の SFTP キャッシュ（現在値を返すクロージャ）。
+  /// 当前的 SFTP 缓存（返回当前值的闭包）。
   final SftpClient? Function() cachedSftp;
 
-  /// SFTP キャッシュの登録先（resource manager）。
+  /// SFTP 缓存的注册位置（resource manager）。
   final void Function(SftpClient?) setCachedSftp;
 
   // inventory: SSH-025
   // inventory: LEGACY-0149
-  /// SFTPクライアントを取得（キャッシュ付き）
+  /// 获取 SFTP 客户端（带缓存）
   ///
-  /// 呼び出し側で close() を呼んではならない。
+  /// 调用方不得调用 close()。
   Future<SftpClient> openSftp() async {
     if (!isConnected() || client() == null) {
       throw SshConnectionError(

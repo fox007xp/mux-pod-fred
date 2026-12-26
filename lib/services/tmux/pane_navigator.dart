@@ -2,13 +2,13 @@ import 'dart:ui' show Offset;
 
 import 'tmux_models.dart';
 
-/// スワイプ方向
+/// 滑动方向
 // inventory: TMUX-NAV-005
 enum SwipeDirection { up, down, left, right }
 
-/// SwipeDirectionの方向反転
+/// SwipeDirection 的方向反转
 extension SwipeDirectionExtension on SwipeDirection {
-  /// 反転した方向を返す（up↔down, left↔right）
+  /// 返回相反方向（up↔down，left↔right）
   SwipeDirection get inverted => switch (this) {
     SwipeDirection.up => SwipeDirection.down,
     SwipeDirection.down => SwipeDirection.up,
@@ -17,22 +17,22 @@ extension SwipeDirectionExtension on SwipeDirection {
   };
 }
 
-/// ペイン間の空間ナビゲーション
+/// 窗格间的空间位置导航
 ///
-/// TmuxPaneのleft/top/width/heightフィールド（文字単位）を使用して
-/// 隣接ペインを特定する。
+/// 利用 TmuxPane 的 left/top/width/height 字段（字符单位）
+/// 定位相邻窗格。
 ///
-/// tmuxのペイン間には1カラム/1行のセパレータがあるため、
-/// 隣接ペインの座標は `current.left + current.width + 1` となる。
-/// 隣接判定に `>=` を使用することで、セパレータ幅に依存しない。
+/// 由于 tmux 相邻窗格之间有 1 列/1 行的分隔条，
+/// 相邻窗格的坐标为 `current.left + current.width + 1`。
+/// 相邻判断使用 `>=`，因此不依赖分隔条的具体宽度。
 // inventory: TMUX-NAV-001
 class PaneNavigator {
-  /// 指定方向の隣接ペインを検索
+  /// 查找指定方向上的相邻窗格
   ///
-  /// [panes] 現在のウィンドウの全ペイン
-  /// [current] アクティブペイン
-  /// [direction] スワイプ方向
-  /// 見つからなければnullを返す
+  /// [panes] 当前窗口内的全部窗格
+  /// [current] 当前激活的窗格
+  /// [direction] 滑动方向
+  /// 找不到时返回 null
   // inventory: TMUX-NAV-002
   static TmuxPane? findAdjacentPane({
     required List<TmuxPane> panes,
@@ -48,25 +48,25 @@ class PaneNavigator {
 
       switch (direction) {
         case SwipeDirection.right:
-          // 右方向: ペインの左端が現在ペインの右端以上 + 垂直方向の重なりあり
+          // 向右：候选窗格左边缘 ≥ 当前窗格右边缘，且纵向区间有重叠
           if (pane.left >= current.left + current.width &&
               _hasVerticalOverlap(current, pane)) {
             candidates.add(pane);
           }
         case SwipeDirection.left:
-          // 左方向: ペインの右端が現在ペインの左端以下 + 垂直方向の重なりあり
+          // 向左：候选窗格右边缘 ≤ 当前窗格左边缘，且纵向区间有重叠
           if (pane.left + pane.width <= current.left &&
               _hasVerticalOverlap(current, pane)) {
             candidates.add(pane);
           }
         case SwipeDirection.down:
-          // 下方向: ペインの上端が現在ペインの下端以上 + 水平方向の重なりあり
+          // 向下：候选窗格上边缘 ≥ 当前窗格下边缘，且横向区间有重叠
           if (pane.top >= current.top + current.height &&
               _hasHorizontalOverlap(current, pane)) {
             candidates.add(pane);
           }
         case SwipeDirection.up:
-          // 上方向: ペインの下端が現在ペインの上端以下 + 水平方向の重なりあり
+          // 向上：候选窗格下边缘 ≤ 当前窗格上边缘，且横向区间有重叠
           if (pane.top + pane.height <= current.top &&
               _hasHorizontalOverlap(current, pane)) {
             candidates.add(pane);
@@ -76,7 +76,7 @@ class PaneNavigator {
 
     if (candidates.isEmpty) return null;
 
-    // 最も近い候補を返す（重心間のマンハッタン距離）
+    // 返回距离最近的候选窗格（按重心间曼哈顿距离衡量）
     candidates.sort((a, b) {
       final distA = _manhattanDistance(current, a);
       final distB = _manhattanDistance(current, b);
@@ -86,7 +86,7 @@ class PaneNavigator {
     return candidates.first;
   }
 
-  /// 各方向に隣接ペインが存在するかのマップを返す
+  /// 返回四个方向上是否存在相邻窗格的映射表
   // inventory: TMUX-NAV-003
   static Map<SwipeDirection, bool> getNavigableDirections({
     required List<TmuxPane> panes,
@@ -100,9 +100,9 @@ class PaneNavigator {
     };
   }
 
-  /// 2本指スワイプのdelta(dx, dy)からスワイプ方向を判定
+  /// 根据双指滑动的位移 delta(dx, dy) 判断滑动方向
   ///
-  /// 移動量が[threshold]未満の場合はnullを返す
+  /// 位移小于 [threshold] 阈值时返回 null
   // inventory: TMUX-NAV-004
   static SwipeDirection? detectSwipeDirection(
     Offset delta, {
@@ -120,17 +120,17 @@ class PaneNavigator {
     return null;
   }
 
-  /// 垂直方向の重なりがあるか（水平移動時に使用）
+  /// 判断纵向区间是否有重叠（横向移动时使用）
   static bool _hasVerticalOverlap(TmuxPane a, TmuxPane b) {
     return b.top < a.top + a.height && b.top + b.height > a.top;
   }
 
-  /// 水平方向の重なりがあるか（垂直移動時に使用）
+  /// 判断横向区间是否有重叠（纵向移动时使用）
   static bool _hasHorizontalOverlap(TmuxPane a, TmuxPane b) {
     return b.left < a.left + a.width && b.left + b.width > a.left;
   }
 
-  /// 重心間のマンハッタン距離
+  /// 计算两矩形重心之间的曼哈顿距离
   static double _manhattanDistance(TmuxPane a, TmuxPane b) {
     final aCenterX = a.left + a.width / 2.0;
     final aCenterY = a.top + a.height / 2.0;

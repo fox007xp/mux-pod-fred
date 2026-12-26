@@ -6,9 +6,9 @@ import 'helpers/herdr_layout_fixtures.dart';
 import 'helpers/herdr_test_helpers.dart';
 
 void main() {
-  group('Q-05: herdr tab セレクタの tab CRUD 配線', () {
-    testWidgets('ヘッダーの New Tab ボタンでラベル入力ダイアログが開き、空欄 Create で '
-        'tab create --focus を発行し、新タブの表示へ自動切替わる', (tester) async {
+  group('Q-05: herdr tab 选择器的 tab CRUD 接线', () {
+    testWidgets('点击标题栏的 New Tab 按钮打开标签输入对话框，留空 Create 时 '
+        '发出 tab create --focus，并自动切换到新标签页的显示', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
@@ -16,8 +16,8 @@ void main() {
         execOutputs: {'herdr pane read': 'hello\n'},
         execOutputQueues: {
           'herdr api snapshot': [
-            kHerdrSnapshotWithLayoutFixture, // 接続時: w1:t1（単一 pane）
-            kHerdrNewTabActiveSnapshotFixture, // create --focus 後: 新タブ focused
+            kHerdrSnapshotWithLayoutFixture, // 连接时: w1:t1（单个 pane）
+            kHerdrNewTabActiveSnapshotFixture, // create --focus 之后: 新标签页 focused
           ],
         },
         settle: false,
@@ -34,36 +34,34 @@ void main() {
       await tester.pump(const Duration(milliseconds: 250));
       await tester.pump(const Duration(milliseconds: 100));
 
-      // ラベル入力ダイアログ（空欄許容・確認ボタン 'Create'）。
+      // 标签输入对话框（允许留空、确认按钮 'Create'）。
       expect(find.text('New Tab'), findsOneWidget);
       await tester.tap(find.text('Create'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 300));
 
-      // 空欄確定 = デフォルト名（--label なし）+ --focus（従来の即時作成 +
-      // フォーカス移動・L-3）。
+      // 留空确认 = 默认名（不带 --label）+ --focus（沿用原有的立即创建 +
+      // 焦点移动、L-3）。
       expect(
         client.execCommands.any(
           (c) => c == 'herdr tab create --workspace w1 --focus',
         ),
         isTrue,
-        reason: 'New Tab は空欄確定で --label なし + --focus の tab create を発行すること',
+        reason: 'New Tab 留空确认时应发出不带 --label + --focus 的 tab create',
       );
-      // アプリ契約（作成後自動切替）: 旧 pane（w1:p1）が残存しても新タブの
-      // focused pane（w1:p2）が表示される。
+      // 应用契约（创建后自动切换）: 即使旧 pane（w1:p1）仍存在，也显示新标签页的
+      // focused pane（w1:p2）。
       expect(
         find.text('Pane 2'),
         findsOneWidget,
-        reason: 'New Tab 作成後は新タブへ表示が自動切替わること',
+        reason: 'New Tab 创建后显示应自动切换到新标签页',
       );
 
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('New Tab で空白のみのラベルはデフォルト作成（--label なし + --focus）', (
-      tester,
-    ) async {
+    testWidgets('New Tab 中只输入空白时按默认创建（不带 --label + --focus）', (tester) async {
       final client = await pumpHerdrAndOpenTabSelector(tester);
 
       await tester.tap(find.byTooltip('New Tab'));
@@ -82,7 +80,7 @@ void main() {
           (c) => c == 'herdr tab create --workspace w1 --focus',
         ),
         isTrue,
-        reason: '空白のみラベルは trim 正規化で null になり --label なしで作成される',
+        reason: '仅空白的标签经 trim 归一化后为 null，因此创建时不带 --label',
       );
       expect(
         client.execCommands
@@ -94,7 +92,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('New Tab でラベルを入力すると --label \'<label>\' --focus で作成される', (
+    testWidgets('New Tab 中输入标签时以 --label \'<label>\' --focus 创建', (
       tester,
     ) async {
       final client = await pumpHerdrAndOpenTabSelector(tester);
@@ -105,7 +103,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('New Tab'), findsOneWidget);
 
-      // 実ラベル入力（trim 後も非 null になる経路）。
+      // 实际输入标签（trim 后仍非 null 的路径）。
       await tester.enterText(find.byType(TextField), 'logs');
       await tester.tap(find.text('Create'));
       await tester.pump();
@@ -117,14 +115,13 @@ void main() {
           (c) => c == "herdr tab create --workspace w1 --label 'logs' --focus",
         ),
         isTrue,
-        reason:
-            'ラベル入力ありは trim 後も非 null のため --label \'<label>\' + --focus を発行すること',
+        reason: '有标签输入时 trim 后仍非 null，因此应发出 --label \'<label>\' + --focus',
       );
 
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('New Tab ダイアログのキャンセルはコマンドを発行しない', (tester) async {
+    testWidgets('取消 New Tab 对话框时不发出命令', (tester) async {
       final client = await pumpHerdrAndOpenTabSelector(tester);
 
       await tester.tap(find.byTooltip('New Tab'));
@@ -140,13 +137,13 @@ void main() {
       expect(
         client.execCommands.where((c) => c.startsWith('herdr tab create')),
         isEmpty,
-        reason: 'キャンセルは mounted ガードでコマンド未発行になること',
+        reason: '取消时应因 mounted 守卫而不发出命令',
       );
 
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('タイル ⋮ → Rename Window で tab rename コマンドを発行する', (tester) async {
+    testWidgets('磁贴 ⋮ → Rename Window 时发出 tab rename 命令', (tester) async {
       final client = await pumpHerdrAndOpenTabSelector(tester);
 
       await tester.tap(find.byIcon(Icons.more_vert).first);
@@ -157,7 +154,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
 
-      // 入力ダイアログ（初期値 = 現在ラベル '1'）→ 変更して確定。
+      // 输入对话框（初始值 = 当前标签 '1'）→ 修改后确认。
       expect(find.text('Rename Tab'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'work');
       await tester.tap(find.text('Rename'));
@@ -167,13 +164,13 @@ void main() {
       expect(
         client.execCommands.any((c) => c == "herdr tab rename w1:t1 'work'"),
         isTrue,
-        reason: 'Rename Tab UI は PaneWriter.renameTab（herdr tab rename）を発行すること',
+        reason: 'Rename Tab UI 应发出 PaneWriter.renameTab（herdr tab rename）',
       );
 
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('タイル ⋮ → Close Window で連鎖 close 確認後に tab close を発行する', (
+    testWidgets('磁贴 ⋮ → Close Window 时在确认连锁 close 后发出 tab close', (
       tester,
     ) async {
       final client = await pumpHerdrAndOpenTabSelector(tester);
@@ -186,12 +183,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
 
-      // 最後の tab（単一 tab fixture）→ workspace 連鎖終了の確認文言。
+      // 最后一个 tab（单 tab fixture）→ 确认 workspace 连锁结束的文案。
       expect(find.text('Close Tab?'), findsOneWidget);
       expect(
         find.textContaining('last tab in this workspace'),
         findsOneWidget,
-        reason: '最後の tab を閉じる場合は workspace 連鎖 close を確認する（R2）',
+        reason: '关闭最后一个 tab 时应确认 workspace 连锁 close（R2）',
       );
 
       await tester.tap(find.text('Close'));
@@ -201,7 +198,7 @@ void main() {
       expect(
         client.execCommands.any((c) => c == 'herdr tab close w1:t1'),
         isTrue,
-        reason: 'Close Tab UI は PaneWriter.closeTab（herdr tab close）を発行すること',
+        reason: 'Close Tab UI 应发出 PaneWriter.closeTab（herdr tab close）',
       );
 
       await tester.pump(const Duration(milliseconds: 200));

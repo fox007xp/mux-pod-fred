@@ -8,11 +8,11 @@ import '../../l10n/app_localizations.dart';
 import '../connection_error.dart';
 import 'ssh_models.dart';
 
-/// インタラクティブシェル（startShell / write / writeBytes / resize）の担い手。
+/// 交互式 shell（startShell / write / writeBytes / resize）的承担者。
 ///
-/// stream 購読からのイベント配信（onData / onError / onDone）は注入クロージャ
-/// で broker / state controller へ届ける。session と購読自体の保存先は
-/// [SshResourceManager]（attach / session クロージャ）。
+/// 来自 stream 订阅的事件投递（onData / onError / onDone）通过注入的闭包
+/// 送到 broker / state controller。session 与订阅本身的存放处是
+/// [SshResourceManager]（attach / session 闭包）。
 class SshInteractiveShell {
   SshInteractiveShell({
     required this.l10n,
@@ -26,19 +26,19 @@ class SshInteractiveShell {
     required this.onDone,
   });
 
-  /// ローカライズ文字列プロバイダ（現在値を返すクロージャ）。
+  /// 本地化字符串 provider（返回当前值的闭包）。
   final AppLocalizations? Function() l10n;
 
-  /// 接続中かどうか（現在値を返すクロージャ）。
+  /// 是否已连接（返回当前值的闭包）。
   final bool Function() isConnected;
 
-  /// SSH トランスポート本体（現在値を返すクロージャ）。
+  /// SSH transport 本体（返回当前值的闭包）。
   final SSHClient? Function() client;
 
-  /// 現在のインタラクティブシェルセッション（現在値を返すクロージャ）。
+  /// 当前的交互式 shell 会话（返回当前值的闭包）。
   final SSHSession? Function() session;
 
-  /// session と stream 購読の登録先（resource manager）。
+  /// session 与 stream 订阅的登记处（resource manager）。
   final void Function(
     SSHSession session,
     StreamSubscription<Uint8List> stdoutSubscription,
@@ -46,23 +46,23 @@ class SshInteractiveShell {
   )
   attachSession;
 
-  /// lastError の書込先（state controller）。
+  /// lastError 的写入处（state controller）。
   final void Function(String?) setLastError;
 
-  /// データ受信の配信先（event broker）。
+  /// 数据接收的投递处（event broker）。
   final void Function(Uint8List data) onData;
 
-  /// エラーの配信先（event broker）。
+  /// 错误的投递处（event broker）。
   final void Function(Object error) onError;
 
-  /// シェル完了の配信先（state controller + event broker を facade が配線）。
+  /// shell 完成的投递处（facade 接线 state controller + event broker）。
   final void Function() onDone;
 
   // inventory: SSH-037
   // inventory: LEGACY-0154
-  /// インタラクティブシェルを開始する
+  /// 启动交互式 shell
   ///
-  /// [options] シェルオプション
+  /// [options] shell 选项
   Future<void> startShell([ShellOptions options = const ShellOptions()]) async {
     if (!isConnected() || client() == null) {
       throw SshConnectionError(l10n()?.sshNotConnected ?? 'Not connected');
@@ -77,7 +77,7 @@ class SshInteractiveShell {
         ),
       );
 
-      // stdout/stderrのリスナーを設定
+      // 设置 stdout/stderr 的监听器
       final stdoutSubscription = shellSession.stdout.listen(
         // inventory: SSH-LIFE-013
         _handleData,
@@ -102,9 +102,9 @@ class SshInteractiveShell {
     }
   }
 
-  /// シェルにデータを書き込む
+  /// 向 shell 写入数据
   ///
-  /// [data] 送信データ（文字列）
+  /// [data] 要发送的数据（字符串）
   // inventory: SSH-038
   // inventory: LEGACY-0155
   void write(String data) {
@@ -119,9 +119,9 @@ class SshInteractiveShell {
 
   // inventory: SSH-039
   // inventory: LEGACY-0156
-  /// シェルにバイトデータを書き込む
+  /// 向 shell 写入字节数据
   ///
-  /// [data] 送信データ（バイト）
+  /// [data] 要发送的数据（字节）
   void writeBytes(Uint8List data) {
     if (!isConnected() || session() == null) {
       throw SshConnectionError(
@@ -134,35 +134,35 @@ class SshInteractiveShell {
 
   // inventory: SSH-040
   // inventory: LEGACY-0157
-  /// ターミナルサイズを変更する
+  /// 修改终端尺寸
   ///
-  /// [cols] カラム数
+  /// [cols] 列数
   /// [rows] 行数
   void resize(int cols, int rows) {
     if (session() == null) {
-      return; // シェルが開始されていない場合は何もしない
+      return; // 若 shell 尚未启动则不执行任何操作
     }
 
     try {
       session()!.resizeTerminal(cols, rows);
     } catch (e) {
-      // リサイズエラーは警告のみ（致命的ではない）
+      // 调整大小出错只做警告（非致命）
       setLastError('Failed to resize: $e');
     }
   }
 
-  /// データ受信ハンドラ
+  /// 数据接收处理函数
   void _handleData(Uint8List data) {
     onData(data);
   }
 
-  /// エラーハンドラ
+  /// 错误处理函数
   void _handleError(Object error) {
     setLastError(error.toString());
     onError(error);
   }
 
-  /// 完了ハンドラ
+  /// 完成处理函数
   void _handleDone() {
     onDone();
   }

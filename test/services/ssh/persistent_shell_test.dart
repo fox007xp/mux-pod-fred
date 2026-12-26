@@ -71,7 +71,7 @@ class _FakeSSHClient implements SSHClient {
   }) async {
     shellCalls++;
     lastPty = pty;
-    // 再起動（timeout 後の再作成）時は新しい session を返す。
+    // 重启（timeout 后重建）时返回新的 session。
     if (shellCalls > sessions.length) {
       sessions.add(_FakeSSHSession());
     }
@@ -277,7 +277,7 @@ void main() {
       final markerId = RegExp(
         r'START_([0-9a-f]{16})',
       ).firstMatch(command)!.group(1)!;
-      // RC エコーがコマンド末尾に付与される（終了コード捕捉用）
+      // 命令末尾会附加 RC 回显（用于捕获退出码）
       expect(
         command,
         contains("printf '\\x01###RC_$markerId###:%d\\n' \"\$__muxpod_rc\""),
@@ -318,7 +318,7 @@ void main() {
       await shell.dispose();
     });
 
-    test('exec (RC エコーなし) は exitCode を返さない', () async {
+    test('exec（无 RC 回显）不返回 exitCode', () async {
       final client = _FakeSSHClient();
       final shell = PersistentShell(client);
       await shell.start();
@@ -328,7 +328,7 @@ void main() {
       final markerId = RegExp(
         r'START_([0-9a-f]{16})',
       ).firstMatch(command)!.group(1)!;
-      // exec は RC エコーを付与しない（tmux 既存利用者に影響させない）
+      // exec 不附加 RC 回显（避免影响既有 tmux 用户）
       expect(
         command,
         isNot(contains("printf '\\x01###RC_$markerId###:%d\\n'")),
@@ -361,30 +361,26 @@ void main() {
         await shell.start();
         final firstSession = client._session;
 
-        // 第1コマンド: 応答が返らず timeout する。
+        // 第 1 条命令: 收不到响应而 timeout。
         await expectLater(
           shell.exec('slow-command', timeout: const Duration(milliseconds: 50)),
           throwsA(isA<PersistentShellError>()),
         );
 
-        // timeout 後は shell が破棄され、旧 session は閉じられる。
+        // timeout 后 shell 被销毁，旧 session 被关闭。
         expect(
           shell.isStarted,
           isFalse,
-          reason: 'timeout 後は shell が破棄されること（stale frame 混入防止）',
+          reason: 'timeout 后 shell 应被销毁（防止混入 stale frame）',
         );
-        expect(
-          firstSession.closed,
-          isTrue,
-          reason: '旧 session は閉じられ、遅延フレームを読まないこと',
-        );
+        expect(firstSession.closed, isTrue, reason: '旧 session 应被关闭且不读取延迟帧');
 
-        // 再起動すると新しい session になる。
+        // 重启后会得到新的 session。
         await shell.start();
         expect(client.shellCalls, 2);
         expect(shell.isStarted, isTrue);
 
-        // 新 session でコマンドが正常に実行できる。
+        // 在新 session 中可以正常执行命令。
         final resultFuture = shell.exec('whoami');
         final command = String.fromCharCodes(client._session.written.last);
         final markerId = RegExp(
@@ -410,8 +406,8 @@ void main() {
         throwsA(isA<PersistentShellError>()),
       );
 
-      // timeout したコマンドは shell 側で自動再実行されない。
-      // （旧 session は閉じられ、新 session には初期化以外は書かれていない）
+      // timeout 的命令不会在 shell 侧被自动重跑。
+      // （旧 session 已关闭，新 session 中除初始化外没有写入任何内容）
       await shell.start();
       final newSession = client._session;
       final newWrites = newSession.written.where(
@@ -419,7 +415,7 @@ void main() {
             !String.fromCharCodes(w).contains('HISTFILE=/dev/null') &&
             String.fromCharCodes(w) != 'exec bash --norc\n',
       );
-      expect(newWrites, isEmpty, reason: 'timeout コマンドの自動再実行が無いこと');
+      expect(newWrites, isEmpty, reason: '不应自动重跑 timeout 的命令');
       expect(beforeTimeout, greaterThanOrEqualTo(0));
       await shell.dispose();
     });

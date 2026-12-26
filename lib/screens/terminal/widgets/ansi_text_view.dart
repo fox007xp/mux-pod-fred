@@ -32,21 +32,21 @@ import 'terminal_zoom.dart';
 
 export 'ansi_terminal_model.dart' show KeyInputEvent, TerminalMode;
 
-/// ANSIテキスト表示ウィジェット
+/// ANSI 文本显示组件
 ///
-/// capture-pane -e の出力をANSIカラー付きで表示する。
-/// RichText/SelectableTextを使用し、xterm依存を排除。
+/// 以 ANSI 颜色显示 capture-pane -e 的输出。
+/// 使用 RichText/SelectableText，去掉对 xterm 的依赖。
 class AnsiTextView extends ConsumerStatefulWidget {
-  /// 表示するANSIテキスト
+  /// 要显示的 ANSI 文本
   final String text;
 
-  /// ペインの文字幅
+  /// pane 的字符宽度
   final int paneWidth;
 
-  /// ペインの文字高さ
+  /// pane 的字符高度
   final int paneHeight;
 
-  /// キー入力コールバック
+  /// 按键输入回调
   final void Function(KeyInputEvent)? onKeyInput;
 
   /// 背景色
@@ -55,85 +55,85 @@ class AnsiTextView extends ConsumerStatefulWidget {
   /// 前景色
   final Color foregroundColor;
 
-  /// 操作モード
+  /// 操作模式
   final TerminalMode mode;
 
-  /// ピンチズームが有効かどうか
+  /// 是否启用双指缩放
   final bool zoomEnabled;
 
-  /// ズームスケール変更時のコールバック
+  /// 缩放比例变化时的回调
   final void Function(double scale)? onZoomChanged;
 
-  /// 外部から渡される垂直スクロールコントローラー（オプション）
+  /// 外部传入的垂直滚动控制器（可选）
   final ScrollController? verticalScrollController;
 
-  /// カーソルX位置（0-based）
+  /// 光标 X 位置（0-based）
   final int cursorX;
 
-  /// カーソルY位置（0-based, ペイン上部基準）
+  /// 光标 Y 位置（0-based，以 pane 顶部为基准）
   final int cursorY;
 
-  /// herdr のカーソル情報（Phase 4）。
+  /// herdr 的光标信息（Phase 4）。
   ///
-  /// null なら従来どおり [cursorX] / [cursorY]（tmux 等）を描画する。
-  /// 非 null の場合、[PaneCaret.visible] == false・位置不明（x/y null）・
-  /// 範囲外（frame 寸法を超える）は**カーソルを描画しない**（従来の
-  /// cursorX/cursorY へフォールバックしない。`cursor: null` 観測と正当な
-  /// `(0,0)` を nullable で分離するため）。座標変換（[FontCalculator]
-  /// による全角セル・行末のオフセット計算）は [cursorX] / [cursorY] と
-  /// 同じ経路へ集約する。
+  /// 为 null 时按原样绘制 [cursorX] / [cursorY]（tmux 等）。
+  /// 非 null 时，[PaneCaret.visible] == false、位置未知（x/y 为 null）、
+  /// 越界（超出 frame 尺寸）这几种情况**都不绘制光标**（不回退到原有的
+  /// cursorX/cursorY。用 nullable 区分「观测到 `cursor: null`」与合法的
+  /// `(0,0)`）。坐标换算（[FontCalculator]
+  /// 计算全角单元格与行尾偏移）与 [cursorX] / [cursorY]
+  /// 走同一条路径。
   final PaneCaret? caret;
 
-  /// herdr 通常表示のリンク情報。
+  /// herdr 普通显示的链接信息。
   ///
-  /// null なら重ね合わせを行わない（パーサ由来の OSC 8 のみ表示。既存挙動と
-  /// 同一）。[mode] が [TerminalMode.select]（スクロールモード）の間は、
-  /// このフィールドの値に関わらず重ね合わせを行わない（スクロールモード中は
-  /// 通常表示の viewport リンクを重ねず、別経路の `ScrollbackLinkCache` に
-  /// 切り替える）。
+  /// 为 null 时不做叠加（只显示解析器得到的 OSC 8，与既有行为
+  /// 一致）。[mode] 为 [TerminalMode.select]（滚动模式）期间，
+  /// 不管该字段的值如何都不做叠加（滚动模式中
+  /// 不叠加普通显示的 viewport 链接，而是切换到另一条路径的
+  /// `ScrollbackLinkCache`）。
   final PaneHyperlinks? herdrHyperlinks;
 
-  /// herdr スクロールモードのリンクキャッシュ。
+  /// herdr 滚动模式的链接缓存。
   ///
-  /// [mode] が [TerminalMode.select] のときだけ参照する。`null` なら
-  /// 重ね合わせを行わない（未取得・機能 OFF・非 herdr backend 等）。
-  /// 世代ガード（[currentScrollbackSnapshotIdentity] との identity・
-  /// generation 照合。identity は `==` で比較する）は [AnsiTextViewState]
-  /// 側で行う（`herdr_scrollback_hyperlink_overlay.dart`）。
+  /// 只在 [mode] 为 [TerminalMode.select] 时引用。为 `null` 时
+  /// 不做叠加（未获取、功能关闭、非 herdr backend 等）。
+  /// 世代守卫（与 [currentScrollbackSnapshotIdentity] 的 identity、
+  /// generation 校验。identity 用 `==` 比较）在 [AnsiTextViewState]
+  /// 侧进行（`herdr_scrollback_hyperlink_overlay.dart`）。
   final ScrollbackLinkCache? scrollbackLinkCache;
 
-  /// 現在のスクロールモードのスナップショット identity。
+  /// 当前滚动模式的快照 identity。
   ///
-  /// `TerminalScrollFollowController.currentSnapshotIdentity` と同じ形。
-  /// [scrollbackLinkCache] の identity・generation のどちらかと一致しなければ
-  /// 重ね合わせない（スナップショット差し替え後の結果を表示に混ぜない）。
+  /// 与 `TerminalScrollFollowController.currentSnapshotIdentity` 形式相同。
+  /// 若与 [scrollbackLinkCache] 的 identity、generation 之一都不一致，
+  /// 则不叠加（避免把快照替换后的结果混进显示）。
   final ({Object? identity, int generation})? currentScrollbackSnapshotIdentity;
 
-  /// ホールド+スワイプで矢印キー入力時のコールバック
+  /// 长按+滑动输入方向键时的回调
   /// direction: 'Up', 'Down', 'Left', 'Right'
   final void Function(String direction)? onArrowSwipe;
 
-  /// 2本指スワイプでペイン切り替え時のコールバック
+  /// 双指滑动切换 pane 时的回调
   final void Function(SwipeDirection direction)? onTwoFingerSwipe;
 
-  /// scrollSend モード中のドラッグ累積ティック通知コールバック（M2・D5）。
+  /// scrollSend 模式下拖动累计 tick 的通知回调（M2、D5）。
   ///
-  /// `ticks > 0` = 上スクロール送信・`ticks < 0` = 下スクロール送信。
-  /// 1 ティック = 行高 × 1.5（`_lineHeight` 基準・±25% ヒステリシス）。
-  /// null なら通知しない。
+  /// `ticks > 0` = 发送向上滚动、`ticks < 0` = 发送向下滚动。
+  /// 1 tick = 行高 × 1.5（以 `_lineHeight` 为基准，±25% 迟滞）。
+  /// 为 null 时不通知。
   // inventory: TERM-SCROLL-006
   final void Function(int ticks)? onScrollSendTicks;
 
-  /// 各方向にペインが存在するかのマップ（視覚フィードバック用）
+  /// 各方向是否存在 pane 的映射（用于视觉反馈）
   final Map<SwipeDirection, bool>? navigableDirections;
 
-  /// ターミナル領域タップ時のコールバック
+  /// 点击终端区域时的回调
   final VoidCallback? onTap;
 
-  /// OSC 8 リンクタップ時のコールバック（起動コーディネータへ伝搬・#12）。
+  /// 点击 OSC 8 链接时的回调（传给启动协调器，#12）。
   ///
-  /// 行ウィジェットの recognizer / プローブ（Phase 5 #14・#15）が呼び出す。
-  /// null の場合はリンクタップは無反応。
+  /// 由行组件的 recognizer / 探针（Phase 5 #14、#15）调用。
+  /// 为 null 时点击链接无反应。
   final void Function(String url)? onLinkTap;
 
   const AnsiTextView({
@@ -166,43 +166,43 @@ class AnsiTextView extends ConsumerStatefulWidget {
   ConsumerState<AnsiTextView> createState() => AnsiTextViewState();
 }
 
-/// AnsiTextView のファサード State（P3-2 合成ルート）。
+/// AnsiTextView 的门面 State（P3-2 组合根）。
 ///
-/// 表示モデル・キーエンジン・ジェスチャーエンジン・スクロールドライバーを
-/// has-a で所有し、公開 API の委譲と [AnsiTerminalView] への配線のみを行う。
-/// 協調オブジェクトはすべて initState で生成（`late final`）する。
-/// テストが `AnsiTextViewState()` を直接 new した場合も、静的委譲
-/// （[deriveBaseChar]/[isAsciiPrintable]）はインスタンス状態に触れない。
+/// 以 has-a 方式持有显示模型、按键引擎、手势引擎、滚动驱动，
+/// 只负责公开 API 的委托和到 [AnsiTerminalView] 的接线。
+/// 协作对象全部在 initState 中创建（`late final`）。
+/// 即使测试直接 new `AnsiTextViewState()`，静态委托
+/// （[deriveBaseChar]/[isAsciiPrintable]）也不触碰实例状态。
 class AnsiTextViewState extends ConsumerState<AnsiTextView>
     implements AnsiGestureHost, AnsiScrollDriverHost {
   final FocusNode _focusNode = FocusNode();
   final ScrollController _horizontalScrollController = ScrollController();
 
-  /// キャレット点滅用（離散トグル）。連続アニメだと毎 vsync 再描画され、
-  /// 待機中も 60-120fps を消費するため、500ms ごとに ON/OFF を切り替える。
+  /// 光标闪烁用（离散开关）。若用连续动画，每个 vsync 都会重绘，
+  /// 空闲时也会占用 60-120fps，因此改为每 500ms 切换一次 ON/OFF。
   late final CaretBlinkController _caretVisible;
 
-  /// 表示モデル（parser・キャッシュ・行高の所有）。
+  /// 显示模型（持有 parser、缓存、行高）。
   late final AnsiDisplayModel _content;
 
-  /// キーイベント状態機械（修飾子 4 状態の所有）。
+  /// 按键事件状态机（持有 4 个修饰键状态）。
   late final AnsiKeyInputEngine _keyEngine;
 
-  /// タッチ操作状態機械（ズーム・スワイプ・ティックの所有）。
+  /// 触摸操作状态机（持有缩放、滑动、tick）。
   late final AnsiGestureEngine _gestureEngine;
 
-  /// 垂直スクロールの所有と制御命令。
+  /// 垂直滚动的持有与控制指令。
   late final AnsiScrollDriver _scrollDriver;
 
-  /// 選択モードのリンクタップ解決レジストリ（Phase 5 #15・gamma 設計）。
+  /// 选择模式的链接点击解析注册表（Phase 5 #15、gamma 设计）。
   ///
-  /// 生成・所有は本 State、登録 / 解除は行ウィジェット（AnsiLineRow の
-  /// State）が行う。解決は AnsiTerminalView 内のプローブ（registry 直結
-  /// 方式）から行われる。`onLinkProbeTap` 合成方式は結線しない（二重起動
-  /// 防止・同時結線禁止）。
+  /// 创建与持有在本 State，登记 / 注销由行组件（AnsiLineRow 的
+  /// State）负责。解析由 AnsiTerminalView 内的探针（registry 直连
+  /// 方式）完成。不接线 `onLinkProbeTap` 合成方式（防止重复启动，
+  /// 禁止同时接线）。
   final AnsiLinkProbeRegistry _linkProbeRegistry = AnsiLinkProbeRegistry();
 
-  /// 长按选字的命中测试注册表（行 State が自行登记）。
+  /// 长按选字的命中测试注册表（行 State 自行登记）。
   final AnsiTextProbeRegistry _textProbeRegistry = AnsiTextProbeRegistry();
 
   /// 承载列表与操作条的 Stack（手柄坐标换算用）。
@@ -255,31 +255,31 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
   /// 进入选字时视图是否贴在底部（退出后需要重新追底）。
   bool _selectionWasAtBottom = false;
 
-  /// herdr 通常表示のリンク重ね合わせのメモ
-  /// （入力が同じなら前回の結果を返す）。
+  /// herdr 普通显示链接叠加的 memo
+  /// （输入相同时返回上次的结果）。
   final HerdrHyperlinkReconcileMemo _herdrHyperlinkMemo =
       HerdrHyperlinkReconcileMemo();
 
-  /// herdr スクロールモードのリンク重ね合わせのメモ。
-  /// `(cache.generation, cache.revision)` をキーにする
-  /// （[ScrollbackLinkCache.revision] のドキュメント参照）。
+  /// herdr 滚动模式链接叠加的 memo。
+  /// 以 `(cache.generation, cache.revision)` 为键
+  /// （参见 [ScrollbackLinkCache.revision] 的文档）。
   final HerdrScrollbackHyperlinkMemo _scrollbackHyperlinkMemo =
       HerdrScrollbackHyperlinkMemo();
 
-  /// 直近の `build()` が計算した本文（herdr のリンク重ね合わせを適用する
-  /// **前**の解析済み行）。[bodyLineTexts] が呼ばれたときに初めて
-  /// プレーンテキストへ変換する遅延評価（電力方針 #128。設定 OFF・tmux
-  /// backend など `bodyLineTexts()` を誰も呼ばない場合は `segments.map((s)=>s.text).join()` のコストを払わない）。
-  /// 描画前（`initState` 直後）は `null`。
+  /// 最近一次 `build()` 计算出的正文（应用 herdr 链接叠加
+  /// **之前**的已解析行）。只有 [bodyLineTexts] 被调用时才
+  /// 转换为纯文本的惰性求值（功耗策略 #128。设置关闭、tmux
+  /// backend 等没人调用 `bodyLineTexts()` 的情况下，不付出 `segments.map((s)=>s.text).join()` 的开销）。
+  /// 绘制前（`initState` 刚结束时）为 `null`。
   List<ParsedLine>? _bodyLineTextsSource;
 
-  /// [bodyLineTexts] の計算結果のメモ（[_bodyLineTextsSource] が
-  /// `AnsiDisplayModel.parsedLines` のキャッシュにより同一インスタンスの
-  /// ままなら、呼ばれるたびに再計算しない）。
+  /// [bodyLineTexts] 计算结果的 memo（只要 [_bodyLineTextsSource]
+  /// 因 `AnsiDisplayModel.parsedLines` 的缓存而保持同一实例，
+  /// 每次调用就不重新计算）。
   List<ParsedLine>? _cachedBodyLineTextsSource;
   List<String>? _cachedBodyLineTexts;
 
-  /// 描画に使う解決済みカーソル位置と描画可否。
+  /// 用于绘制的已解析光标位置与是否可绘制。
   ({int x, int y, bool draw}) get _resolvedCaret =>
       AnsiDisplayModel.resolveCaret(
         caret: widget.caret,
@@ -291,9 +291,9 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
   void initState() {
     super.initState();
     _caretVisible = CaretBlinkController();
-    // 協調オブジェクトは initState / late final で生成する（フィールド
-    // 初期化子にしない）。`AnsiTextViewState()` を直接 new するテストが
-    // LateInitializationError を起こさないための規約（v2・critique §2.3）。
+    // 协作对象在 initState / late final 中创建（不要写成字段
+    // 初始化器）。这是为了避免直接 new `AnsiTextViewState()` 的测试
+    // 抛出 LateInitializationError 的约定（v2、critique §2.3）。
     _content = AnsiDisplayModel(
       foreground: widget.foregroundColor,
       background: widget.backgroundColor,
@@ -302,7 +302,7 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
     _keyEngine = AnsiKeyInputEngine();
     _scrollDriver = AnsiScrollDriver(content: _content, host: this);
 
-    // 外部からScrollControllerが渡されていない場合は内部で作成
+    // 外部未传入 ScrollController 时在内部创建
     _scrollDriver.attach();
     _scrollDriver.controller.addListener(_onScrollDuringSelection);
   }
@@ -326,8 +326,8 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.foregroundColor != widget.foregroundColor ||
         oldWidget.backgroundColor != widget.backgroundColor) {
-      // 色変更時のみ AnsiParser を再生成しキャッシュを無効化する
-      // （現行の parser 再生成→_invalidateCache と等価）。
+      // 仅在颜色变化时重建 AnsiParser 并使缓存失效
+      // （等价于现有的重建 parser → _invalidateCache）。
       _content.updatePalette(
         foreground: widget.foregroundColor,
         background: widget.backgroundColor,
@@ -347,47 +347,47 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
     _focusNode.dispose();
     _horizontalScrollController.dispose();
     _scrollDriver.controller.removeListener(_onScrollDuringSelection);
-    // 内部で作成した場合のみ破棄
+    // 仅在内部创建时销毁
     _scrollDriver.dispose();
     super.dispose();
   }
 
-  // === 公開 API（委譲） ===
+  // === 公开 API（委托） ===
 
-  /// ズームをリセット
+  /// 重置缩放
   void resetZoom() => _gestureEngine.resetZoom();
 
-  /// 現在のズームスケールを取得
+  /// 获取当前缩放比例
   double get currentScale => _gestureEngine.currentScale;
 
-  /// 指定した行インデックスがビューポート最上部に来るよう即座にスクロールする。
+  /// 立即滚动，使指定行索引位于视口最顶部。
   void jumpToLineFromTop(int lineIndex, [int attempt = 0]) =>
       _scrollDriver.jumpToLineFromTop(lineIndex, attempt);
 
-  /// 一番下までスクロール
+  /// 滚动到最底部
   Future<void> scrollToBottom() => _scrollDriver.scrollToBottom();
 
-  /// コンテンツ追従で最下部へジャンプする（自動スクロール・Issue #87）。
+  /// 跟随内容跳到最底部（自动滚动，Issue #87）。
   void followToBottom([int attempt = 0]) =>
       _scrollDriver.followToBottom(attempt);
 
-  /// 一番上までスクロール
+  /// 滚动到最顶部
   void scrollToTop() => _scrollDriver.scrollToTop();
 
-  /// カーソル位置までスクロール
+  /// 滚动到光标位置
   void scrollToCaret() => _scrollDriver.scrollToCaret();
 
-  /// 現在描画中の行の範囲（`AnsiScrollDriver.visibleLineRange` への
-  /// 委譲）。
+  /// 当前正在绘制的行范围（`AnsiScrollDriver.visibleLineRange` 的
+  /// 委托）。
   ({int top, int bottom})? visibleLineRange() =>
       _scrollDriver.visibleLineRange();
 
-  /// 直近の `build()` が計算した本文のプレーンテキスト行
-  /// （[_bodyLineTextsSource] 参照）。herdr のリンク重ね合わせを適用する前の
-  /// 行数・行内容と一致する（オーバーレイは表示スタイルのみを変え、行数・
-  /// テキスト内容自体は変えない）。呼ばれたときに初めて変換する遅延評価
-  /// （電力方針 #128）。throw しない・sync・副作用は
-  /// このメモの更新のみ。描画前（`initState` 直後）は空リスト。
+  /// 最近一次 `build()` 计算出的正文纯文本行
+  /// （参见 [_bodyLineTextsSource]）。与应用 herdr 链接叠加之前的
+  /// 行数、行内容一致（叠加层只改变显示样式，行数、
+  /// 文本内容本身不变）。只有被调用时才转换的惰性求值
+  /// （功耗策略 #128）。不 throw、sync、副作用只有
+  /// 更新这个 memo。绘制前（`initState` 刚结束时）为空列表。
   List<String> bodyLineTexts() {
     final source = _bodyLineTextsSource;
     if (source == null) return const [];
@@ -404,7 +404,7 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
     return texts;
   }
 
-  // === 修飾キートグル（外部からの制御用） ===
+  // === 修饰键开关（供外部控制） ===
 
   void toggleCtrl() {
     setState(() => _keyEngine.toggleCtrl());
@@ -429,26 +429,26 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
     setState(_keyEngine.resetModifiers);
   }
 
-  /// 単一の ASCII 印字可能文字 (0x20-0x7E) かどうか
+  /// 是否为单个 ASCII 可打印字符 (0x20-0x7E)
   ///
-  /// テストから直接参照するため公開している（@visibleForTesting）。
+  /// 为了让测试能直接引用而公开（@visibleForTesting）。
   @visibleForTesting
   static bool isAsciiPrintable(String s) => AnsiKeyComposer.isAsciiPrintable(s);
 
-  /// event.character が非 ASCII（OS 合成文字）の場合に logicalKey から
-  /// ASCII 文字を導出する（静的委譲・インスタンス状態不使用）。
+  /// event.character 为非 ASCII（OS 合成字符）时，从 logicalKey
+  /// 推导 ASCII 字符（静态委托，不使用实例状态）。
   ///
-  /// テストから直接参照するため公開している（@visibleForTesting）。
+  /// 为了让测试能直接引用而公开（@visibleForTesting）。
   @visibleForTesting
   String? deriveBaseChar(String keyLabel, {bool shiftPressed = false}) =>
       AnsiKeyComposer.deriveBaseChar(keyLabel, shiftPressed: shiftPressed);
 
-  // === キーイベント（エンジン経由・ライブ参照） ===
+  // === 按键事件（经引擎、实时引用） ===
 
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) =>
       _keyEngine.handleKeyEvent(node, event, onKeyInput: widget.onKeyInput);
 
-  // === AnsiGestureHost 実装 ===
+  // === AnsiGestureHost 实现 ===
 
   @override
   TerminalMode get mode => widget.mode;
@@ -795,7 +795,7 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
     if (mounted) setState(() {});
   }
 
-  // === AnsiScrollDriverHost 実装 ===
+  // === AnsiScrollDriverHost 实现 ===
 
   @override
   ScrollController? get externalVerticalScrollController =>
@@ -813,15 +813,15 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
-    // select 専用（4 経路分離・D12）: テキスト選択は選択モードのみ。
-    // scrollSend はここに含まれない（SelectionArea 非配置）。
+    // select 专用（4 条路径分离、D12）: 文本选择只在选择模式下。
+    // scrollSend 不包含在内（不放置 SelectionArea）。
     final isSelectMode = widget.mode == TerminalMode.select;
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // スクリーンサイズをTerminalDisplayProviderに通知（リサイズダイアログ用）
-        // build中のprovider変更は禁止のためフレーム後に実行
-        // 値が変わった時のみ更新（無限ループ防止）
+        // 把屏幕尺寸通知给 TerminalDisplayProvider（用于调整大小对话框）
+        // build 过程中禁止修改 provider，因此放到帧之后执行
+        // 仅在值变化时更新（防止无限循环）
         final currentDisplay = ref.read(terminalDisplayProvider);
         if (currentDisplay.screenWidth != constraints.maxWidth ||
             currentDisplay.screenHeight != constraints.maxHeight) {
@@ -837,10 +837,10 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
           });
         }
 
-        // 基本フォントサイズを決定
+        // 确定基础字体大小
         late final double baseFontSize;
         if (settings.isAutoFit) {
-          // 自動フィット: 画面幅に合わせて計算
+          // 自动适配: 按屏幕宽度计算
           final calcResult = FontCalculator.calculate(
             screenWidth: constraints.maxWidth,
             paneCharWidth: widget.paneWidth,
@@ -849,11 +849,11 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
           );
           baseFontSize = calcResult.fontSize;
         } else {
-          // 手動設定: settings.fontSizeを使用
+          // 手动设置: 使用 settings.fontSize
           baseFontSize = settings.fontSize;
         }
 
-        // ピンチズーム倍率を適用（永続 zoomFactor × 基本サイズ、クランプ）
+        // 应用双指缩放倍率（持久 zoomFactor × 基础大小，并做钳制）
         final fontSize = zoomedFontSize(
           baseFontSize: baseFontSize,
           zoomFactor: settings.zoomFactor,
@@ -877,17 +877,17 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
         }
         _lastHandleGeometry = handleGeometry;
 
-        // ターミナル幅を計算（ズーム後の実サイズ基準）
+        // 计算终端宽度（以缩放后的实际大小为基准）
         final terminalWidth = FontCalculator.calculateTerminalWidth(
           paneCharWidth: widget.paneWidth,
           fontSize: fontSize,
           fontFamily: settings.fontFamily,
         );
 
-        // 幅が画面を超える場合は水平スクロール（ズーム時のはみ出しをパン可能に）
+        // 宽度超出屏幕时启用水平滚动（缩放时溢出部分可以平移）
         final needsHorizontalScroll = terminalWidth > constraints.maxWidth;
 
-        // 行データを取得（キャッシュ使用・仮想スクロール用）
+        // 获取行数据（使用缓存，用于虚拟滚动）
         // 选区存在期间使用冻结的源文本，保证选中坐标不随轮询漂移。
         final sourceText = _selectionSourceText ?? widget.text;
         _lastText = sourceText;
@@ -897,16 +897,16 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
           fontFamily: settings.fontFamily,
         );
 
-        // herdr のリンク重ね合わせを適用する**前**の本文（parsedLines）
-        // の参照だけを持つ（電力方針 #128）。プレーン
-        // テキストへの変換（`segments.map((s)=>s.text).join()`。
-        // `herdr_hyperlink_reconciler.dart` と同じ式）は [bodyLineTexts] が
-        // 実際に呼ばれたときにだけ行う（遅延評価）。
+        // 只持有应用 herdr 链接叠加**之前**的正文（parsedLines）
+        // 的引用（功耗策略 #128）。转换为纯
+        // 文本（`segments.map((s)=>s.text).join()`，
+        // 与 `herdr_hyperlink_reconciler.dart` 同一表达式）只在 [bodyLineTexts]
+        // 真正被调用时才做（惰性求值）。
         _bodyLineTextsSource = parsedLines;
 
-        // herdr 通常表示のリンク重ね合わせ。
-        // スクロールモード（select）は通常表示の viewport リンクを重ねず、
-        // ScrollbackLinkCache 経由の重ね合わせに切り替える。
+        // herdr 普通显示的链接叠加。
+        // 滚动模式（select）不叠加普通显示的 viewport 链接，
+        // 而是切换为经由 ScrollbackLinkCache 的叠加。
         final displayLines = isSelectMode
             ? _scrollbackHyperlinkMemo.overlay(
                 bodyLines: parsedLines,
@@ -923,8 +923,8 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
                 paneHeight: widget.paneHeight,
               );
 
-        // 行に依存しない基本スタイルは1回だけ計算
-        // （itemBuilder内での毎フレームGoogleFonts呼び出しを回避）
+        // 与行无关的基础样式只计算一次
+        // （避免在 itemBuilder 内每帧调用 GoogleFonts）
         final baseTextStyle = TerminalFontStyles.getTextStyle(
           settings.fontFamily,
           fontSize: fontSize,
@@ -934,9 +934,9 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
 
         final lineHeight = _content.lineHeight;
 
-        // コンテンツがビューポートに満たない場合、先頭パディングで下端に揃える
-        // （履歴が少ないライブ表示でもターミナルとして自然な見た目になる）。
-        // コンテンツ高 ≥ ビューポート高ならパディングなし（従来動作を維持）。
+        // 内容不足视口高度时，用顶部内边距把内容对齐到底部
+        // （即使历史很少的实时显示，看起来也像自然的终端）。
+        // 内容高度 ≥ 视口高度时不加内边距（保持原有行为）。
         final contentHeight = displayLines.length * lineHeight;
         final viewportHeight = constraints.maxHeight.isFinite
             ? constraints.maxHeight
@@ -1028,8 +1028,8 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
           twoFingerSwipeResult: _gestureEngine.twoFingerSwipeResult,
           twoFingerPanDelta: _gestureEngine.twoFingerPanDelta,
           navigableDirections: widget.navigableDirections,
-          // 選択モードのリンクタップ（registry 直結方式・合成先 onLinkProbeTap
-          // は結線しない＝二重起動防止）。resolveUrl 後の委譲先は onLinkTap。
+          // 选择模式的链接点击（registry 直连方式，不接线合成目标 onLinkProbeTap
+          // ＝防止重复启动）。resolveUrl 之后的委托目标是 onLinkTap。
           probeRegistry: _linkProbeRegistry,
           onLinkTap: widget.onLinkTap,
         );

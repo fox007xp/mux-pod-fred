@@ -5,38 +5,38 @@ import '../../services/backend/domain/multiplexer_pane.dart';
 import '../../theme/design_colors.dart';
 
 // ====================================================================
-// PaneChooserDialog（tmux / herdr 共通の対象 pane 選択モーダル）
+// PaneChooserDialog（tmux 与 herdr 共用的目标窗格选择弹窗）
 // ====================================================================
 
-/// リサイズ対象 pane をグラフィカルに選択する共通ダイアログ。
+/// 以图形化方式选择要调整大小的目标窗格的通用对话框。
 ///
-/// [MultiplexerPane] ベースのため tmux / herdr の両バックエンドで共用できる
-/// （選択肢A: 二重実装による描画ズレ・振る舞い乖離の排除・R6）。
-/// 旧 `_ResizePaneChooserDialog`（TmuxPane 依存）と旧 `_PaneLayoutVisualizer`
-/// の 0 起点正規化（min 引き算方式）を一般化した実装。
+/// 基于 [MultiplexerPane] 构建，因此 tmux 与 herdr 两种后端都能复用
+/// （方案 A：消除两套实现带来的绘制偏差与行为分歧、R6）。
+/// 将旧的 `_ResizePaneChooserDialog`（依赖 TmuxPane）与旧的 `_PaneLayoutVisualizer`
+/// 的 0 起点归一化方法（减去最小值）泛化为通用实现。
 ///
-/// - 0 起点正規化: herdr の rect は 0 起点でない（実測 x:26 / y:1）ため、
-///   全 pane の minLeft / minTop を引いて描画する。
-/// - 初期選択: [initialPaneId] → リスト内 active（`pane.active`）→ `panes.first`
-///   （条件10 フォールバックチェーン）。どれも該当しなければ未選択。
-/// - ラベル: [labelBuilder] が非 null ならその結果（herdr の cwd 表示等）、
-///   null なら `'Pane N'`（index ベース・条件9）。
-/// - 'Selected: Pane N (WxH)' 形式（tmux 互換文言・H-6）。
-/// - 未選択時・空リスト時は Resize ボタン disabled（tmux L7501 の前例）。
-/// - [onResize] は選択済みのときのみ発火する。失敗時 throw せず return・
-///   sync・副作用は呼び出し元コールバック起動のみ。
+/// - 0 起点归一化：herdr 的坐标并非从 0 开始（实测 x:26 / y:1），因此
+/// 绘制时统一减去所有窗格的最小 minLeft / minTop。
+/// - 初始选中顺序：[initialPaneId] → 列表中的活动项（`pane.active`）→ `panes.first`
+/// （条件 10 的回退链）。若三者均不匹配则不选中任何项。
+/// - 标签：若 [labelBuilder] 非 null 则使用其返回值（如 herdr 显示 cwd）；
+/// 返回 null 时回退为 `'Pane N'`（按索引显示，条件 9）。
+/// - 选中信息格式为 `'Selected: Pane N (WxH)'`（与 tmux 文案一致，H-6）。
+/// - 未选中或列表为空时禁用 Resize 按钮（沿用原 tmux L7501 的先例）。
+/// - [onResize] 仅在存在选中项时触发；失败不抛异常直接返回；同步执行，
+/// 副作用仅限于调用传入的回调函数。
 class PaneChooserDialog extends StatefulWidget {
-  /// 選択候補の pane 一覧（空可: グリッド非表示・Resize disabled）。
+  /// 候选窗格列表（允许为空：此时隐藏网格并禁用 Resize）。
   final List<MultiplexerPane> panes;
 
-  /// 初期選択 pane の id（null 可・不在時はフォールバックチェーンを適用）。
+  /// 初始选中窗格的 ID（可为 null；不在列表时应用回退链）。
   final String? initialPaneId;
 
-  /// pane の表示ラベルを生成するビルダー（null なら `'Pane N'`）。
-  /// 戻り値 null / 空文字は `'Pane N'` へフォールバックする。
+  /// 生成窗格显示标签的构建函数（为 null 时显示 `'Pane N'`）。
+  /// 若返回 null 或空字符串，同样回退为 `'Pane N'`。
   final String? Function(MultiplexerPane pane)? labelBuilder;
 
-  /// 選択済み pane の id で呼ばれるコールバック（Resize ボタン押下時のみ）。
+  /// 以选中窗格 ID 为参数调用的回调（仅在点击 Resize 按钮时触发）。
   final void Function(String paneId) onResize;
 
   const PaneChooserDialog({
@@ -60,8 +60,8 @@ class _PaneChooserDialogState extends State<PaneChooserDialog> {
     _selectedPaneId = _resolveInitialSelection();
   }
 
-  /// 初期選択フォールバックチェーン（条件10）:
-  /// [initialPaneId]（リスト内に存在する場合）→ リスト内 active → panes.first。
+  /// 初始选中回退链（条件 10）：
+  /// [initialPaneId]（若存在于列表中）→ 列表中的活动窗格 → panes.first。
   String? _resolveInitialSelection() {
     if (widget.panes.isEmpty) return null;
 
@@ -86,14 +86,14 @@ class _PaneChooserDialogState extends State<PaneChooserDialog> {
     return null;
   }
 
-  /// ラベル生成（条件9）: labelBuilder の結果 or `'Pane N'`（index ベース）。
+  /// 标签生成（条件 9）：取 labelBuilder 的结果，或回退为按索引的 `'Pane N'`。
   String _labelFor(MultiplexerPane pane) {
     final custom = widget.labelBuilder?.call(pane);
     if (custom != null && custom.isNotEmpty) return custom;
     return context.l10n.termPaneLabel(pane.index);
   }
 
-  /// サイズ表記（width/height <= 0 のサイズ不明 pane は「サイズ不明」・E1）。
+  /// 尺寸文本（width/height <= 0 的未知尺寸窗格显示「未知尺寸」提示、E1）。
   String _sizeLabel(MultiplexerPane pane) {
     if (pane.width <= 0 || pane.height <= 0) {
       return context.l10n.paneChooserSizeUnknown;
@@ -119,10 +119,10 @@ class _PaneChooserDialogState extends State<PaneChooserDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ペインレイアウトのグリッドプレビュー（空リストは非表示）
+              // 窗格布局的网格预览（空列表时隐藏）
               _buildSelectablePaneGrid(),
               const SizedBox(height: 12),
-              // 選択中のペイン情報
+              // 当前选中的窗格信息
               if (selected != null)
                 Text(
                   context.l10n.paneChooserSelected(
@@ -152,7 +152,7 @@ class _PaneChooserDialogState extends State<PaneChooserDialog> {
           child: Text(context.l10n.paneChooserCancel),
         ),
         FilledButton(
-          // 未選択・空リスト時は disabled（tmux L7501 の前例）
+          // 未选中或空列表时禁用（沿用原 tmux L7501 的先例）
           onPressed: selected != null
               ? () => widget.onResize(selected.id)
               : null,
@@ -166,9 +166,9 @@ class _PaneChooserDialogState extends State<PaneChooserDialog> {
   Widget _buildSelectablePaneGrid() {
     if (widget.panes.isEmpty) return const SizedBox.shrink();
 
-    // 0 起点へ正規化（全 pane の min を引く・L6527-6547 と同方式）。
-    // herdr の layout rect は 0 起点でないため（実測 x:26 / y:1）、min を
-    // 引いて描画する（tmux は 0 起点のため正規化は恒等）。
+    // 归一化为从 0 开始的坐标（减去所有窗格的最小坐标，方式同原 L6527-6547）。
+    // herdr 的布局坐标并非从 0 开始（实测 x:26 / y:1），因此减去最小值后再绘制
+    // （tmux 本身从 0 开始，归一化相当于恒等操作）。
     var minLeft = widget.panes.first.left;
     var minTop = widget.panes.first.top;
     var maxRight = 0;
@@ -210,7 +210,7 @@ class _PaneChooserDialogState extends State<PaneChooserDialog> {
                 SizedBox(width: areaW, height: areaH),
                 ...widget.panes.map((pane) {
                   final isSelected = pane.id == _selectedPaneId;
-                  // 正規化済みの位置とサイズから Rect を計算
+                  // 根据归一化后的坐标与尺寸计算 Rect
                   final left = (pane.left - minLeft) * scaleX;
                   final top = (pane.top - minTop) * scaleY;
                   final width = (pane.width * scaleX).clamp(20.0, areaW - left);

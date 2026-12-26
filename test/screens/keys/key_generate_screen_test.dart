@@ -20,7 +20,7 @@ Future<void> _openGenerateScreen(WidgetTester tester) async {
   await tester.pumpWidget(
     ProviderScope(
       child: MaterialApp(
-        locale: const Locale('ja'),
+        locale: const Locale('zh'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
@@ -81,10 +81,10 @@ void main() {
 
       // 生成成功：生成页关闭，宿主页面上显示带动作的提示。
       expect(find.byType(KeyGenerateScreen), findsNothing);
-      expect(find.text('鍵「deploy-key」を生成しました'), findsOneWidget);
-      expect(find.text('公開鍵をコピー'), findsOneWidget);
+      expect(find.text('密钥"deploy-key"生成成功'), findsOneWidget);
+      expect(find.text('复制公钥'), findsOneWidget);
 
-      await tester.tap(find.text('公開鍵をコピー'));
+      await tester.tap(find.text('复制公钥'));
       await tester.pumpAndSettle();
 
       // 剪贴板里是刚生成的那把密钥的公钥。
@@ -95,7 +95,7 @@ void main() {
         clipboardText(),
         (stored.single as Map<String, dynamic>)['publicKey'],
       );
-      expect(find.text('公開鍵をクリップボードにコピーしました'), findsOneWidget);
+      expect(find.text('公钥已复制到剪贴板'), findsOneWidget);
     },
   );
 }

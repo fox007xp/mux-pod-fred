@@ -1,23 +1,23 @@
-/// ペイン内容読み取りの共通 domain。
+/// 窗格内容读取的统一领域接口。
 ///
-/// tmux（`TmuxPaneContentReader`）と herdr（`HerdrPaneContentReader`）の
-/// backend 差異（カーソル位置・モード・サイズの有無）を吸収し、
-/// 表示コア（`AnsiTextView` / ポーリングループ）が同じコードで
-/// 両 backend を扱えるようにする。
+/// 屏蔽 tmux（`TmuxPaneContentReader`）与 herdr（`HerdrPaneContentReader`）
+/// 在后端差异（光标位置、模式、尺寸是否存在）上的不同，使展示核心
+/// （`AnsiTextView` / 轮询循环）能用同一套代码处理两种后端。
+/// 在两种后端上都能复用。
 library;
 
 import 'pane_frame_reader.dart';
 import 'pane_read.dart';
 
-/// ペインの文字セル単位の幾何情報。
+/// 窗格按字符单元格计算的尺寸信息。
 ///
-/// 不明な場合は null（従来の `width=0` による「欠損値か実値か」の曖昧さを
-/// 型で排除する・バグ1 根本対応）。
+/// 未知时为 null（用类型消除原先 `width=0` 时「缺失值还是真实值」的歧义，
+/// 属针对 bug1 的根本修复）。
 class PaneGeometry {
-  /// 文字幅（文字セル数）。
+  /// 字符宽度（列数，按字符单元格计）。
   final int width;
 
-  /// 文字高さ（文字セル数）。
+  /// 字符高度（行数，按字符单元格计）。
   final int height;
 
   const PaneGeometry({required this.width, required this.height});
@@ -26,36 +26,36 @@ class PaneGeometry {
   String toString() => 'PaneGeometry(${width}x$height)';
 }
 
-/// ペイン内容読み取り結果の共通 domain スナップショット。
+/// 窗格内容读取结果的统一领域快照。
 ///
-/// herdr にはカーソル位置・モードが無いため、それらは 0 / 空文字のまま
-/// （フォールバック）で返す。サイズは不明なら [geometry] を null にする
-/// （表示側は既定 80x24 へフォールバックする）。
+/// herdr 不提供光标位置与模式，因此这两项以 0 / 空字符串作为默认值返回。
+/// 尺寸未知时 [geometry] 返回 null（显示侧回退为默认的 80x24）。
+/// （显示侧会回退到默认的 80x24 尺寸）。
 class MultiplexerPaneSnapshot {
-  /// 表示用の生テキスト（ANSI エスケープ付きの場合あり）。
+  /// 用于显示的原始文本（可能包含 ANSI 转义序列）。
   final String content;
 
-  /// ペインの文字セル単位のサイズ（不明なら null）。
+  /// 窗格的字符单元格尺寸（未知时为 null）。
   final PaneGeometry? geometry;
 
-  /// カーソル X（0-based。不明なら 0）。
+  /// 光标 X 坐标（从 0 开始，未知时为 0）。
   final int cursorX;
 
-  /// カーソル Y（0-based。不明なら 0）。
+  /// 光标 Y 坐标（从 0 开始，未知时为 0）。
   final int cursorY;
 
-  /// モード文字列（tmux copy-mode 等。無い backend は空文字）。
+  /// 模式字符串（如 tmux copy-mode；不支持的后端返回空字符串）。
   final String paneMode;
 
-  /// 内容が ANSI エスケープを含むかどうか。
+  /// 内容是否包含 ANSI 转义序列。
   final bool hasAnsi;
 
-  /// herdr カーソル情報（caret）。他 backend・未取得時は null
-  /// （従来の cursorX / cursorY 契約へフォールバックする）。
+  /// herdr 光标信息（caret）。其它后端或未获取时为 null
+  /// （回退使用原有的 cursorX / cursorY 契约）。
   final PaneCaret? caret;
 
-  /// herdr 通常表示のリンク情報。他 backend・未取得時・設定 OFF
-  /// では null（既存フィールドには影響しない）。
+  /// herdr 普通显示模式的超链接信息。其它后端、未获取到或功能关闭时
+  /// 为 null（不影响现有字段）。
   final PaneHyperlinks? hyperlinks;
 
   const MultiplexerPaneSnapshot({
@@ -69,12 +69,12 @@ class MultiplexerPaneSnapshot {
     this.hyperlinks,
   });
 
-  /// 後方互換: 文字幅（不明なら 0）。
+  /// 向后兼容：字符宽度（未知时为 0）。
   ///
-  /// 新コードは [geometry] を使う。不明を 0 で表す旧形式の互換用。
+  /// 新代码请使用 [geometry]；此项仅为兼容用 0 表示未知的旧形式保留。
   int get width => geometry?.width ?? 0;
 
-  /// 後方互換: 文字高さ（不明なら 0）。
+  /// 向后兼容：字符高度（未知时为 0）。
   int get height => geometry?.height ?? 0;
 
   @override
@@ -84,15 +84,15 @@ class MultiplexerPaneSnapshot {
       'ansi: $hasAnsi)';
 }
 
-/// ペイン内容の読み取り抽象。
+/// 窗格内容读取抽象接口。
 ///
-/// 表示コアはこの抽象だけに依存する。失敗時は例外
-/// （`TmuxCommandException` / `HerdrCommandException`）を投げる。
+/// 显示核心仅依赖本抽象。读取失败时抛出异常
+/// （`TmuxCommandException` / `HerdrCommandException`）。
 abstract interface class PaneContentReader {
-  /// [request] に基づいてペイン内容を読み取る。
+  /// 按 [request] 读取窗格内容。
   ///
-  /// [PaneReadRequest.purpose] でライブ / スクロールバックの目的を明示し、
-  /// [PaneReadRequest.maxLines] で取得上限を指定する。行数の符号・大小による
-  /// 暗黙の意味判定は行わない（バグ4 根本対応）。
+  /// 通过 [PaneReadRequest.purpose] 明确区分实时或回滚读取目的，
+  /// 通过 [PaneReadRequest.maxLines] 指定获取行数上限。不再按行数的正负或大小
+  /// 隐式判断含义（针对 bug4 的根本修复）。
   Future<MultiplexerPaneSnapshot> readPane(PaneReadRequest request);
 }

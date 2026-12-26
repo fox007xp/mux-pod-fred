@@ -5,10 +5,10 @@ import '../../../services/tmux/tmux_models.dart';
 
 import '../../../theme/design_colors.dart';
 
-/// [TmuxWindowFlag] → 見た目 の純入出力マッピング（表示ロジックの分離）。
+/// [TmuxWindowFlag] → 外观 的纯输入输出映射（把展示逻辑分离出去）。
 ///
-/// アラートカード（`alert_pane_card.dart`）から引数付きで呼ばれる。
-/// 状態を持たないトップレベル関数のため単体テストが容易。
+/// 由告警卡片（`alert_pane_card.dart`）带参数调用。
+/// 是不持有状态的顶层函数，便于单元测试。
 
 IconData alertFlagIcon(TmuxWindowFlag? flag) {
   return switch (flag) {

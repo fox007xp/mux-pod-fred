@@ -12,7 +12,7 @@ void main() {
   late Directory tmp;
   late String appDocs;
 
-  /// 単一（tmp→Save-As）フローで使う getTemporaryDirectory の戻り値。
+  /// 单文件（tmp→Save-As）流程使用的 getTemporaryDirectory 返回值。
   late String appTmp;
 
   setUp(() {
@@ -27,12 +27,12 @@ void main() {
     try {
       tmp.deleteSync(recursive: true);
     } on FileSystemException {
-      // 削除失敗は検証対象外。
+      // 删除失败不在验证范围内。
     }
   });
 
-  group('ファイルブラウザ 一括ダウンロード導線（OS フォルダピッカー）', () {
-    testWidgets('一括DL: FakePicker の保存先へ順次転送完了・ファイル 2 件生成', (tester) async {
+  group('文件浏览器 批量下载链路（OS 文件夹选择器）', () {
+    testWidgets('批量下载: 依次传输到 FakePicker 的保存位置并完成，生成 2 个文件', (tester) async {
       Directory('$appDocs/downloads').createSync(recursive: true);
       final content = Uint8List.fromList(List.generate(300, (i) => i % 256));
       final sshClient = FakeSshClient()
@@ -53,7 +53,7 @@ void main() {
         picker: picker,
       );
 
-      // 選択モード → 2 件選択 → 一括DL。
+      // 选择模式 → 选中 2 项 → 批量下载。
       await tester.longPress(find.text('a.pdf'));
       await tester.pump();
       await tester.tap(find.text('b.pdf'));
@@ -63,21 +63,21 @@ void main() {
       await tester.tap(find.byTooltip('Batch download'));
       await tester.pump();
       await settleTransfer(tester, container);
-      await tester.pumpAndSettle(); // 進捗シートの自動クローズ後を確定
+      await tester.pumpAndSettle(); // 确认进度弹窗自动关闭后的状态
 
       final state = container.read(downloadProvider);
       expect(state.phase, DownloadPhase.completed);
       expect(state.completedCount, 2);
       expect(state.failedCount, 0);
-      // ピッカーは 1 回だけ呼ばれ、選択した保存先へ書込まれる。
+      // 选择器只被调用 1 次，并写入所选保存位置。
       expect(picker.pickCalls, 1);
       expect(File('$appDocs/downloads/a.pdf').existsSync(), isTrue);
       expect(File('$appDocs/downloads/b.pdf').existsSync(), isTrue);
-      // SftpClient.close() は呼ばれない（チャネル枯渇防止・closeCalls==0）
+      // 不调用 SftpClient.close()（防止通道耗尽，closeCalls==0）
       expect(sshClient.sftpClient.closeCalls, 0);
     });
 
-    testWidgets('一括DL: 保存先ピッカーキャンセル（null）→ idle 維持・転送未開始', (tester) async {
+    testWidgets('批量下载: 取消保存位置选择器（null）→ 保持 idle、传输未开始', (tester) async {
       final sshClient = FakeSshClient()
         ..sftpClient = TestDownloadSftpClient(
           contentsByPath: {
@@ -85,7 +85,7 @@ void main() {
             '/home/user/b.pdf': Uint8List.fromList([4, 5, 6]),
           },
         );
-      final picker = FakeBatchDestinationPicker(result: null); // キャンセル。
+      final picker = FakeBatchDestinationPicker(result: null); // 取消。
       final container = await pumpDownloadScreen(
         tester,
         sshClient: sshClient,
@@ -102,14 +102,14 @@ void main() {
       await tester.tap(find.byTooltip('Batch download'));
       await tester.pumpAndSettle();
 
-      // 保存先キャンセルは idle 維持（転送は開始されない）。
+      // 取消保存位置时保持 idle（传输不开始）。
       expect(picker.pickCalls, 1);
       expect(container.read(downloadProvider).phase, DownloadPhase.idle);
       expect(sshClient.sftpClient.closeCalls, 0);
     });
 
-    testWidgets('一括DL: 衝突検出 → 基盤ダイアログ → Overwrite 決定で転送', (tester) async {
-      // 事前に衝突ファイルを配置（500B の旧内容）。
+    testWidgets('批量下载: 检测到冲突 → 基础对话框 → 选择 Overwrite 后传输', (tester) async {
+      // 事先放置冲突文件（旧内容 500B）。
       Directory('$appDocs/downloads').createSync(recursive: true);
       File('$appDocs/downloads/a.pdf').writeAsStringSync('old-content');
 
@@ -134,8 +134,8 @@ void main() {
       await tester.tap(find.byTooltip('Batch download'));
       await tester.pump();
 
-      // 事前スキャン（destination.exists）が実 IO のため runAsync で進め、
-      // awaitingOverwrite → 基盤ダイアログ表示まで待つ。
+      // 预扫描（destination.exists）是真实 IO，所以用 runAsync 推进，
+      // 直到 awaitingOverwrite → 显示基础对话框。
       await waitUntil(
         tester,
         container,
@@ -145,22 +145,22 @@ void main() {
       );
       await waitForText(tester, 'File already exists');
 
-      // Overwrite 決定（転送開始・進捗シートがアニメーションするため
-      // pumpAndSettle は使わず、pump + runAsync で完了まで進める）。
+      // 选择 Overwrite（开始传输；进度弹窗有动画，
+      // 所以不用 pumpAndSettle，而用 pump + runAsync 推进到完成）。
       await tester.tap(find.text('Overwrite'));
       await tester.pump();
 
       await settleTransfer(tester, container);
       expect(container.read(downloadProvider).phase, DownloadPhase.completed);
       expect(container.read(downloadProvider).completedCount, 1);
-      // 上書きされた（新内容 300B）。
+      // 已被覆盖（新内容 300B）。
       final saved = File('$appDocs/downloads/a.pdf');
       expect(saved.existsSync(), isTrue);
       expect(saved.lengthSync(), 300);
       expect(sshClient.sftpClient.closeCalls, 0);
     });
 
-    testWidgets('一括DL: applyToAll で残りの衝突にも同じ決定を適用（listen 導線）', (tester) async {
+    testWidgets('批量下载: 用 applyToAll 把同一决定应用到其余冲突（listen 链路）', (tester) async {
       // 2 件衝突（a.pdf / b.pdf）。
       Directory('$appDocs/downloads').createSync(recursive: true);
       File('$appDocs/downloads/a.pdf').writeAsStringSync('old-a');
@@ -181,16 +181,16 @@ void main() {
         appDocs: appDocs,
       );
 
-      // UI のメニューは単一エントリのため、listen 導線（_downloadFlowSub）を
-      // 検証する形で startDownloads（一括）を直接開始する。
+      // UI 菜单只有单个入口，所以改为验证 listen 链路（_downloadFlowSub），
+      // 直接启动 startDownloads（批量）。
       final started = container.read(downloadProvider.notifier);
       started.startDownloads([
         downloadEntry('a.pdf'),
         downloadEntry('b.pdf'),
       ], FileDestination('$appDocs/downloads'));
 
-      // 事前スキャン（destination.exists）が実 IO のため runAsync で進め、
-      // awaitingOverwrite → 基盤ダイアログ表示まで待つ。
+      // 预扫描（destination.exists）是真实 IO，所以用 runAsync 推进，
+      // 直到 awaitingOverwrite → 显示基础对话框。
       await waitUntil(
         tester,
         container,
@@ -200,7 +200,7 @@ void main() {
       );
       await waitForText(tester, 'File already exists');
 
-      // Overwrite + 全ファイルに適用
+      // Overwrite + 应用到所有文件
       await tester.tap(find.text('Apply to all'));
       await tester.pump();
       await tester.tap(find.text('Overwrite'));
@@ -214,7 +214,7 @@ void main() {
       expect(sshClient.sftpClient.closeCalls, 0);
     });
 
-    testWidgets('一括DL: 上書き確認の barrier dismiss（null）→ バッチ中断・転送開始しない', (
+    testWidgets('批量下载: 覆盖确认的 barrier dismiss（null）→ 批次中断、不开始传输', (
       tester,
     ) async {
       Directory('$appDocs/downloads').createSync(recursive: true);
@@ -253,12 +253,12 @@ void main() {
             DownloadPhase.awaitingOverwrite,
       );
 
-      // barrier（ダイアログ外）タップ = dismiss → 戻り値 null → バッチ中断。
+      // 点击 barrier（对话框外）= dismiss → 返回 null → 批次中断。
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
 
       expect(container.read(downloadProvider).phase, DownloadPhase.idle);
-      // 転送は開始されていない（既存ファイルが変更されていない）。
+      // 传输未开始（既有文件未被修改）。
       expect(existing.readAsStringSync(), 'old-content');
       expect(sshClient.sftpClient.closeCalls, 0);
     });

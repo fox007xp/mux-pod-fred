@@ -1,29 +1,25 @@
-/// SSH先への herdr-caret-helper `hyperlinks` サブコマンドの実行と、出力
-/// JSON の検証（型・寸法・範囲の境界・上限）を担う manager。
+/// 在远端 SSH 上执行 herdr-caret-helper `hyperlinks` 子命令并校验输出
+/// JSON（类型、尺寸、坐标范围与上限）的 manager。
 ///
-/// 処理フロー（herdr OSC 8 ハイパーリンク実験機能）:
-/// 1. HerdrStatus.serverProtocol が allow-list（[isHerdrHyperlinkProtocolSupported]。
-///    現在の対応 protocol は 17/20/22）に含まれなければ実行しない（unsupportedProtocol）。
-/// 2. HerdrStatus.socket を caret と同じ規則で `*-client.sock` へ導出
-///    （null なら unsupported）。
-/// 3. paneId / frame size の形式検証（不正は invalidOutput）。
-/// 4. installer に helper 配置を依頼（caret と共有する場合は呼び出し側が
-///    既存 installer を注入する）。
-/// 5. executor に `hyperlinks` サブコマンドで 1 回実行させ、stdout
-///    （最大 64KB で打ち切り）を得る。
-/// 6. stdout を手書きで型・寸法・範囲検証し、domain 型
-///    [PaneHyperlinks] へ変換する（[HerdrCaretSnapshot] のような herdr
-///    固有の中間型は作らない。[PaneHyperlinks] には paneId/protocolVersion
-///    が元々無く、中間型が持つ追加情報が無いため）。
+/// 处理流程（herdr OSC 8 超链接实验功能）：
+/// 1. 若 HerdrStatus.serverProtocol 不在 allow-list 内（[isHerdrHyperlinkProtocolSupported]，
+///    当前支持的 protocol 为 17/20/22）则不执行（unsupportedProtocol）。
+/// 2. 按与 caret 相同的规则把 HerdrStatus.socket 推导为 `*-client.sock`
+///    （为 null 则 unsupported）。
+/// 3. 校验 paneId / frame size 格式（非法则 invalidOutput）。
+/// 4. 通过 installer 确保 helper 已部署（与 caret 共享时由调用方注入既有 installer）。
+/// 5. 让 executor 用 `hyperlinks` 子命令执行一次，取得 stdout（最大 64KB 截断）。
+/// 6. 对 stdout 做严格的类型/尺寸/范围校验并转换为 domain 类型 [PaneHyperlinks]
+///    （不创建类似 [HerdrCaretSnapshot] 那样的 herdr 专属中间类型，因为 [PaneHyperlinks]
+///    本身就没有 paneId/protocolVersion，也不需要中间类型的附加信息）。
 ///
-/// caret の manager/snapshot 層と異なり、本 manager は「helper 管理」と
-/// 「JSON 検証」を1つの公開契約にまとめる。[run] は失敗を必ず [HerdrCaretHelperException]
-/// 1種類で throw する（内部の JSON 検証で出る [FormatException] は
-/// [invalidOutput] へ変換して再 throw し、外へ漏らさない）。呼び出し側
-/// （reader）はこの1種類だけを catch すればよい。
+/// 与 caret 的 manager/snapshot 分层不同，本 manager 把「helper 管理」与「JSON 校验」
+/// 合并为同一个公开契约。[run] 失败时统一抛出 [HerdrCaretHelperException] 一种异常
+/// （内部 JSON 校验抛出的 [FormatException] 会转换为 [invalidOutput] 后重新抛出，不外泄）。
+/// 调用方（reader）只需捕获这一种异常。
 ///
-/// セキュリティ規則: socket path・pane 本文・helper 出力の未検証内容を
-/// 例外メッセージ・ログへ残さない。失敗分類だけを伝える。
+/// 安全规则：不把 socket path、pane 正文、未校验的 helper 输出内容写进异常消息或日志，
+/// 只传递失败分类。
 library;
 
 import 'dart:convert';
@@ -43,14 +39,12 @@ import '../caret/herdr_caret_shell_args.dart';
 import '../caret/herdr_caret_ssh.dart';
 import 'herdr_hyperlink_json.dart';
 
-/// helper `hyperlinks` 実行の抽象（reader が注入・fake する対象。
-/// [HerdrCaretHelperRunner] と同型）。
+/// helper `hyperlinks` 执行抽象（由 reader 注入，也是 fake 替换的目标，
+/// 类型与 [HerdrCaretHelperRunner] 相同）。
 abstract interface class HerdrHyperlinkHelperRunner {
-  /// [status] の protocol / socket に基づき、[paneId] の viewport リンクを
-  /// helper 1 回実行で取得する。
+  /// 根据 [status] 的 protocol / socket，通过一次 helper 执行获取 [paneId] 的视口链接。
   ///
-  /// 失敗は [HerdrCaretHelperException] を投げる（[FormatException] は
-  /// 外に漏れない）。
+  /// 失败时抛出 [HerdrCaretHelperException]（[FormatException] 不会外泄）。
   Future<PaneHyperlinks> run({
     required HerdrStatus status,
     required String paneId,
@@ -60,20 +54,20 @@ abstract interface class HerdrHyperlinkHelperRunner {
   });
 }
 
-/// SSH/SFTP 経由で `hyperlinks` を配置・実行・検証する manager。
+/// 通过 SSH/SFTP 部署、执行并校验 `hyperlinks` 的 manager。
 class HerdrHyperlinkHelperManager implements HerdrHyperlinkHelperRunner {
-  /// 既定の helper 実行タイムアウト（通常表示。caret と同じ値）。
+  /// 默认 helper 执行超时（普通显示模式，与 caret 相同）。
   static const Duration defaultRunTimeout = Duration(milliseconds: 1000);
 
-  /// 既定の `--max-output-bytes`。
+  /// 默认的 `--max-output-bytes`。
   static const int defaultMaxOutputBytes = 60000;
 
   late final HerdrCaretSshRunner _sshRunner;
   late final HerdrCaretInstaller _installer;
   late final HerdrCaretHelperExecutor _executor;
 
-  /// [installer] が非 null ならそれを使う（caret と共有し、配置確認の SSH
-  /// 実行を機能ごとに重複させない）。null（既定）なら内部生成。
+  /// [installer] 非 null 时直接使用它（与 caret 共享，避免重复执行 SSH 部署确认）；
+  /// 为 null（默认）时在内部创建。
   HerdrHyperlinkHelperManager({
     required SshClient ssh,
     required HerdrCaretHelperManifest manifest,
@@ -97,8 +91,8 @@ class HerdrHyperlinkHelperManager implements HerdrHyperlinkHelperRunner {
     );
   }
 
-  /// 構築済み installer（外部注入時はそのまま、未指定時は内部生成した
-  /// もの）。他の manager（caret・scrollback-links）と共有するために公開する。
+  /// 已构建的 installer（外部注入则原样返回，未指定则返回内部创建的实例）。
+  /// 公开出来供其它 manager（caret、scrollback-links）共享。
   HerdrCaretInstaller get installer => _installer;
 
   @override
@@ -111,7 +105,7 @@ class HerdrHyperlinkHelperManager implements HerdrHyperlinkHelperRunner {
   }) async {
     final execTimeout = timeout ?? defaultRunTimeout;
 
-    // protocol は helper 実行前に判定（allow-list 外は配置・実行しない）。
+    // protocol 在 helper 执行前判定（不在 allow-list 内则不部署也不执行）。
     if (!isHerdrHyperlinkProtocolSupported(status.serverProtocol)) {
       _fail(
         HerdrCaretHelperFailure.unsupportedProtocol,
@@ -139,9 +133,8 @@ class HerdrHyperlinkHelperManager implements HerdrHyperlinkHelperRunner {
     final stdout = await _executor.runHelper(
       installation,
       subcommand: HerdrCaretHelperSubcommand.hyperlinks,
-      // --api-socket を渡すと helper が実 pty サイズでレンダリングし、
-      // 読めない場合は --cols/--rows へフォールバックする。
-      // apiSocket は上の null/空チェック済みで常に非null。
+      // // --api-socket 传入时 helper 按真实 pty 尺寸渲染，读不到则回退 --cols/--rows。
+      //       // apiSocket 上方已做空值检查，此处恒非 null。
       apiSocket: apiSocket,
       clientSocket: clientSocket,
       paneId: paneId,
@@ -165,15 +158,15 @@ class HerdrHyperlinkHelperManager implements HerdrHyperlinkHelperRunner {
     }
   }
 
-  /// helper の単一 JSON 行を手書きで検証し、[PaneHyperlinks] へ変換する。
+  /// 手工校验 helper 返回的单行 JSON 并转换为 [PaneHyperlinks]。
   ///
-  /// 検証失敗（破損 JSON・範囲外座標・不正 protocol・pane 不一致・
-  /// フィンガープリント書式不正）は [FormatException] を投げる（clamp
-  /// しない。[run] がこれを捕捉し [HerdrCaretHelperException] へ変換する）。
+  /// 校验失败（JSON 损坏、坐标越界、protocol 非法、pane 不匹配、
+  /// fingerprint 格式错误）抛出 [FormatException]（不做 clamp；
+  /// 由 [run] 捕获并转换为 [HerdrCaretHelperException]）。
   ///
-  /// [expectedProtocol] は要求した `status.serverProtocol`。応答の
-  /// `protocolVersion` は allow-list 内であることに加え、これと一致すること
-  /// も確認する（stale な応答・別 herdr からの応答の拒否）。
+  /// [expectedProtocol] 是请求时的 `status.serverProtocol`。除响应的
+  /// `protocolVersion` 必须在 allow-list 内外，还确认它与该值一致
+  /// （拒绝过期响应或来自其它 herdr 实例的响应）。
   PaneHyperlinks _parseHyperlinksJson(
     String json, {
     required String expectedPaneId,
@@ -183,8 +176,8 @@ class HerdrHyperlinkHelperManager implements HerdrHyperlinkHelperRunner {
     try {
       decoded = jsonDecode(json);
     } on FormatException {
-      // jsonDecode の FormatException.message は入力の断片（stdout 本文）を
-      // 含み得るため、そのまま伝播させない。
+      // // jsonDecode 的 FormatException.message 可能包含输入片段（stdout 原文），
+      //       // 因此不原样向外传递。
       throw const FormatException('Helper output is not valid JSON');
     }
     if (decoded is! Map<String, dynamic>) {
@@ -199,16 +192,15 @@ class HerdrHyperlinkHelperManager implements HerdrHyperlinkHelperRunner {
       throw const FormatException('Pane id mismatch in helper output');
     }
 
-    // [expectedProtocol]（= 要求した status.serverProtocol）は run() の
-    // 冒頭で allow-list 済みのため、一致確認だけで「allow-list 内かつ要求と
-    // 一致」の両方を満たす。
+    // // [expectedProtocol]（即请求的 status.serverProtocol）在 run() 开头已确认
+    //     // 在 allow-list 内，因此只要比对一致即可同时满足「在 allow-list 内且与请求一致」。
     final protocolVersion = decoded['protocolVersion'];
     if (protocolVersion is! int || protocolVersion != expectedProtocol) {
       throw const FormatException('protocolVersion mismatch in helper output');
     }
 
-    // frameWidth/frameHeight/truncated/links/rowHashes の検証は
-    // hyperlinks/scrollback-links 共通（herdr_hyperlink_json.dart）。
+    // // frameWidth/frameHeight/truncated/links/rowHashes 的校验与
+    //     // hyperlinks/scrollback-links 共用（herdr_hyperlink_json.dart）。
     return parseHyperlinkFields(decoded);
   }
 

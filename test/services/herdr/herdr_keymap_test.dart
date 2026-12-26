@@ -3,7 +3,7 @@ import 'package:flutter_muxpod/services/herdr/herdr_keymap.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('PaneKeyMap: ① send-keys 受理キー（T0 実測 1-a: 21 種）', () {
+  group('PaneKeyMap：① send-keys 原生支持键（T0 实测 1-a：21 种）', () {
     test('function keys F1-F12 route to send-keys', () {
       for (final key in [
         'F1',
@@ -63,7 +63,7 @@ void main() {
     });
   });
 
-  group('PaneKeyMap: ② send-keys 拒否キー → send-text エスケープ（T0 実測②）', () {
+  group('PaneKeyMap：② 非原生键 → send-text 转义序列（T0 实测②）', () {
     test('unmodified reject keys use the measured escape sequences', () {
       for (final entry in {
         'Home': '\x1b[H',
@@ -100,7 +100,7 @@ void main() {
       }
     });
 
-    test('modified arrow keys use xterm modifier encoding (T0 実測②)', () {
+    test('modified arrow keys use xterm modifier encoding (T0 实测②)', () {
       for (final entry in {
         'S-Up': '\x1b[1;2A',
         'C-Up': '\x1b[1;5A',
@@ -186,7 +186,7 @@ void main() {
         'C-Enter': '\x1b[27;5;13~',
         'M-Enter': '\x1b[27;3;13~',
         'C-Tab': '\x1b[27;5;9~',
-        'C-Space': null, // C-Space は制御文字 0x00（下記 group で検証）
+        'C-Space': null, // C-Space 是控制字符 0x00（在下方分组中验证）
         'C-Backspace': '\x1b[27;5;8~',
         'M-Backspace': '\x1b[27;3;8~',
       }.entries) {
@@ -218,7 +218,7 @@ void main() {
     });
   });
 
-  group('PaneKeyMap: ③ 制御文字 → send-text 制御バイト（T0 実測③）', () {
+  group('PaneKeyMap：③ 控制字符 → send-text 控制字节（T0 实测③）', () {
     test('C-<letter> except C-c maps to its control byte', () {
       for (final entry in {
         'C-a': 0x01,
@@ -274,10 +274,10 @@ void main() {
     });
   });
 
-  group('PaneKeyMap: 全キーで送信経路が返る（Q-07）', () {
+  group('PaneKeyMap：所有按键都有对应发送路径（Q-07）', () {
     test('the complete app key vocabulary always returns a route', () {
       final keys = <String>[
-        // 受理キー（21 種）
+        // 原生支持的按键（共 21 种）
         ...[
           'F1',
           'F2',
@@ -295,10 +295,10 @@ void main() {
         'Enter', 'Tab', 'Space', 'Backspace', 'BS', 'BSpace', 'Escape',
         'Up', 'Down', 'Left', 'Right',
         'C-c', 'c-c',
-        // 拒否キー
+        // 不原生支持的按键
         'Home', 'End', 'PPage', 'NPage', 'DC', 'Insert', 'BTab',
         'PageUp', 'PageDown', 'PgUp', 'PgDn', 'Delete', 'Del', 'Ins',
-        // 修飾キー（S / C / M × 全ベース）
+        // 修饰键（S / C / M 与全部基础键组合）
         for (final mod in ['S', 'C', 'M'])
           for (final base in [
             'Up',
@@ -343,7 +343,7 @@ void main() {
       ];
 
       for (final key in keys) {
-        // 必ず何らかの送信経路が返る（throw しない）。
+        // 必定返回某种发送路径（不抛异常）。
         final route = PaneKeyMap.mapSpecialKey(key);
         expect(route, isA<HerdrKeyRoute>(), reason: key);
       }

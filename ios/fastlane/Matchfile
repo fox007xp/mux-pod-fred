@@ -1,5 +1,5 @@
-# 証明書・プロビジョニングプロファイルの保管先。
-# 中身は MATCH_PASSWORD で AES 暗号化された上でコミットされる。
+# 证书与描述文件的存放位置。
+# 内容会用 MATCH_PASSWORD 做 AES 加密后提交。
 git_url("git@github.com:moezakura/muxpod-certificates.git")
 storage_mode("git")
 

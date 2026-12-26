@@ -1,20 +1,20 @@
-// Repro: バグ2 描画遅延が異常に遅い（同一LAN内で100〜4000ms）
+// Repro：Bug 2 渲染延迟异常偏高（同一局域网内 100~4000ms）
 //
-// 静的解析による原因（設計上の再現）:
-// - herdr の全コマンドは BackendAdapter.execWithExitCode 経由で実行される
+// 静态代码分析定位的原因（设计上复现依据）：
+// - herdr 的所有命令都通过 BackendAdapter.execWithExitCode 执行
 //   （ssh_client.dart:925-985）
-// - execWithExitCode は毎回 `_client!.execute(command)` で SSH チャネルを開き
-//   （L943）、finally で `session?.close()` して閉じる（L970-971）
-// - さらに `_withExecLock`（L935）で全コマンドが直列化される（L616-628）
-// - 一方 tmux は execPersistent（持続的シェル再利用・L891-917）を使うため、
-//   チャネル開閉が不要で 1 RTT で済む
-// - ライブポーリングも逐次実行（terminal_screen.dart:1436-1437: 前回完了後に
-//   次をスケジュール）のため、1 ポーリング = 1 チャネル開閉 + 直列待ち
+// - execWithExitCode 每次都通过 `_client!.execute(command)` 打开 SSH 通道并
+//   （L943），在 finally 中 `session?.close()` 关闭（L970-971）
+// - 此外 `_withExecLock`（L935）将所有命令串行化（L616-628）
+// - 而 tmux 使用 execPersistent（复用持久 shell·L891-917），因此
+//   无需开关通道，只需 1 个 RTT
+// - 实时轮询也串行执行（terminal_screen.dart:1436-1437：上次完成后再
+//   再调度下一次），因此 1 次轮询 = 1 次开关通道 + 串行等待
 //
-// このテストは「execWithExitCode が毎回チャネルを開閉する」「並行要求が
-// 直列化される」という設計を再現する。実レイテンシ（100-4000ms）は
-// ネットワーク RTT × チャネル開閉オーバーヘッドに依存するため、
-// 実機での測定が必要（手順書参照）。
+// 本测试固定「execWithExitCode 每次开关通道」「并发请求
+// 会被串行化」的设计缺陷。真实网络延迟（100~4000ms）
+// 取决于网络 RTT 和开关通道开销，
+// 需要在真机上实测（参见操作步骤文档）。
 @Tags(['repro'])
 library;
 
@@ -57,11 +57,11 @@ class _FakeSocket implements SSHSocket {
   Future<void> flush() async {}
 }
 
-/// execWithExitCode が listen した時点で stdout/stderr を閉じる fake セッション。
+/// 在 execWithExitCode 监听时即关闭 stdout/stderr 的 fake 会话。
 ///
-/// 実際の dartssh2 ではチャネルクローズで stdout/stderr 両方が done になる。
-/// onListen でデータ送出 + close することで、listen 前に close() しても
-/// データが配信される（single-subscription StreamController の仕様回避）。
+/// 真实 dartssh2 在通道关闭时 stdout 和 stderr 会同时收到 done。
+/// 通过在 onListen 中发送数据并 close，使 listen 前调用 close() 也
+/// 才开始推送数据（规避 single-subscription StreamController 的限制）。
 class _FakeInteractiveSession implements SSHSession {
   late final StreamController<Uint8List> _stdout;
   late final StreamController<Uint8List> _stderr;
@@ -102,7 +102,7 @@ class _FakeInteractiveSession implements SSHSession {
   @override
   void write(Uint8List data) => writes.add(data);
 
-  /// ephemeral exec が stdin 経由で渡したコマンド（末尾改行を除く）。
+  /// ephemeral exec 经 stdin 传入的命令（不含末尾换行）。
   String get script =>
       utf8.decode(writes.expand((w) => w).toList()).trimRight();
 
@@ -122,22 +122,22 @@ class _FakeInteractiveSession implements SSHSession {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
-/// execute（= チャネル開設）回数と close（= チャネル閉鎖）回数を記録する fake。
+/// 记录 execute（= 建立通道）次数与 close（= 关闭通道）次数的 fake。
 class _CountingRawSshClient implements SSHClient {
   final Completer<void> authentication = Completer<void>();
   final List<String> launchedCommands = [];
   final List<_FakeInteractiveSession> execSessions = [];
 
-  /// stdin 経由で実行された ephemeral コマンド本体。
+  /// 通过 stdin 传入执行的 ephemeral 命令本体。
   List<String> get executedCommands =>
       execSessions.map((s) => s.script).toList();
   final List<_FakeInteractiveSession> openedSessions = [];
   bool closed = false;
 
-  /// execute 内で1回あたりに待つ時間（直列化の検証用）。
+  /// 每次 execute 内等待一次的时长（用于验证串行化）。
   Duration executeDelay = Duration.zero;
 
-  /// 現在実行中の execute 数（同時実行検出用）。
+  /// 当前正在并发执行的 execute 数量（用于检测是否串行）。
   int concurrentExecutes = 0;
   int maxConcurrentExecutes = 0;
 
@@ -180,7 +180,7 @@ class _CountingRawSshClient implements SSHClient {
   @override
   void close() => closed = true;
 
-  /// 転送層の close はテストから起こさない（完了しない Future を返す）。
+  /// 底层传输的 close 在测试中挂起不执行（返回永不完成的 Future）。
   @override
   Future<void> get done => Completer<void>().future;
 
@@ -205,7 +205,7 @@ class _NoopPersistentShell extends PersistentShell {
 }
 
 void main() {
-  group('Repro BUG-2: execWithExitCode は毎回チャネル開閉 + 直列化', () {
+  group('Repro BUG-2：execWithExitCode 每次都开关通道且串行执行', () {
     late _CountingRawSshClient rawClient;
     late SshClient client;
 
@@ -224,14 +224,14 @@ void main() {
         port: 22,
         username: 'user',
         options: SshConnectOptions(password: 'pw'),
-        lightweight: true, // keep-alive / persistent shell をスキップ
+        lightweight: true, // 跳过 keep-alive 和持久 shell
       );
     });
 
     tearDown(() => client.disconnect());
 
-    test('execute(ephemeralOnly) を2回呼ぶと execute（チャネル開設）が2回発生し、'
-        '各セッションが close される（= 毎回チャネル開閉）', () async {
+    test('调用 2 次 execute(ephemeralOnly) 会发生 2 次 execute（建立通道），'
+        '每个会话都会 close（即每次开关通道）', () async {
       await client.execute(
         const CommandRequest(
           command: 'herdr status --json',
@@ -251,23 +251,23 @@ void main() {
         'herdr status --json',
         'herdr api snapshot',
       ]);
-      // ログインシェル（fish 等）に依存せず bash で実行する。
+      // 不依赖用户默认登录 shell（如 fish），统一用 bash 执行。
       expect(rawClient.launchedCommands, ['bash -s', 'bash -s']);
-      // 毎回 execute() = SSH チャネルを開いている（tmux の persistent は
-      // チャネルを再利用するため execute を呼ばない）。
+      // 每次都调用 execute() 建立 SSH 通道（而 tmux 的 persistent
+      // 因为复用通道所以不调用 execute）。
       expect(rawClient.launchedCommands.length, 2);
-      // 各セッションが close されている（= チャネルを毎回閉じている）。
+      // 每个会话都执行了 close（即每次都会关闭通道）。
       expect(
         rawClient.openedSessions.every((s) => s.closed),
         isTrue,
         reason:
-            'バグ: ephemeralOnly が毎回チャネルを開いて閉じるため、'
-            'チャネル開閉の RTT オーバーヘッドが毎ポーリング発生する',
+            'Bug：ephemeralOnly 每次打开并关闭通道，'
+            '每次轮询都会产生通道开关的 RTT 开销',
       );
     });
 
-    test('execute(ephemeralOnly) は直列化される（並行要求でも execute の同時実行は1つ）', () async {
-      // 各 execute に 50ms かかる状態で3連続呼び出し
+    test('execute(ephemeralOnly) 串行执行（并发请求同时执行的 execute 也只有 1 个）', () async {
+      // 在每次 execute 耗时 50ms 的情况下连续调用 3 次
       rawClient.executeDelay = const Duration(milliseconds: 50);
 
       final futures = [
@@ -300,17 +300,17 @@ void main() {
         rawClient.maxConcurrentExecutes,
         1,
         reason:
-            'バグ: _withExecLock により全コマンドが直列化されるため、'
-            '同時に3つのコマンドを発行しても逐次実行になり、'
-            '合計レイテンシ = 3 × (チャネル開閉 + RTT + 実行時間) になる',
+            'Bug：由于 _withExecLock 将所有命令串行化，'
+            '同时发出 3 条命令也会依次串行执行，'
+            '总延迟 = 3 × (开关通道 + RTT + 执行时间)',
       );
     });
 
-    test('lightweight 接続（herdr 相当）では persistent もチャネルを開く'
-        '（持続的シェルが無いため ephemeral にフォールバック）', () async {
-      // herdr は connectWithoutShell（lightweight: true）で接続されるため、
-      // persistentShell が存在せず、persistentPreferred も ephemeral に
-      // フォールバックする（チャネル開設）。
+    test('lightweight 连接（相当于 herdr）下 persistent 也会打开通道'
+        '（因为没有持久 shell 而回退到 ephemeral）', () async {
+      // herdr 通过 connectWithoutShell（lightweight: true）连接，因此
+      // persistentShell 不存在，persistentPreferred 也会回退到 ephemeral
+      // 回退处理（打开新通道）。
       await client.execute(
         const CommandRequest(
           command: 'herdr pane read w1:p1 --source recent',
@@ -323,9 +323,9 @@ void main() {
         rawClient.launchedCommands,
         isNotEmpty,
         reason:
-            'バグ: lightweight 接続では持続的シェルが無いため、'
-            'persistentPreferred でさえ毎回チャネル開閉が発生する。'
-            'tmux はフル接続（persistentShell あり）でチャネルを再利用する',
+            'Bug：lightweight 连接没有持久 shell，'
+            '连 persistentPreferred 也每次开关通道。'
+            'tmux 在全量连接（有 persistentShell）下复用通道',
       );
       expect(
         rawClient.executedCommands,

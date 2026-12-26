@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../services/terminal/terminal_font_styles.dart';
 import '../../l10n/l10n_ext.dart';
 
-/// フォントファミリー選択ダイアログ
+/// 字体族选择对话框
 class FontFamilyDialog extends StatefulWidget {
   final String currentFamily;
 

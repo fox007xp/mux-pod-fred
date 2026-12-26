@@ -4,30 +4,30 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../theme/design_colors.dart';
 import '../../l10n/l10n_ext.dart';
 
-/// herdr の pane / tab ラベル入力ダイアログ（Q-02/Q-05: rename 解禁）。
+/// herdr 的 pane / tab 标签输入对话框（Q-02/Q-05：开放 rename）。
 ///
-/// tmux の RenameWindowDialog と違い、herdr のラベルは自由文字列
-/// （`[a-zA-Z0-9_-]` 制約・重複チェックを持たない）ため、汎用のテキスト入力
-/// ダイアログとして pane（`herdr pane rename`）と tab（`herdr tab rename`）の
-/// 両方で共用する。空入力（trim 後）は無効。
+/// 与 tmux 的 RenameWindowDialog 不同，herdr 的标签是自由字符串
+/// （没有 `[a-zA-Z0-9_-]` 约束与重复检查），因此做成通用文本输入
+/// 对话框，pane（`herdr pane rename`）与 tab（`herdr tab rename`）
+/// 共用。空输入（trim 后）无效。
 class HerdrLabelInputDialog extends StatefulWidget {
-  /// ダイアログタイトル（'Rename Pane' / 'Rename Tab'）。
+  /// 对话框标题（'Rename Pane' / 'Rename Tab'）。
   final String title;
 
-  /// 入力欄のラベル（'Pane Label' / 'Tab Label'）。
+  /// 输入框的标签（'Pane Label' / 'Tab Label'）。
   final String labelText;
 
-  /// 入力欄のヒント（任意）。
+  /// 输入框的提示（可选）。
   final String? hintText;
 
-  /// 初期値（tab は現在ラベル。pane は domain にラベルが無いため空）。
+  /// 初始值（tab 为当前标签；pane 在 domain 中没有标签，故为空）。
   final String initialValue;
 
-  /// 確定ボタンの文言（'Rename'）。
+  /// 确认按钮文案（'Rename'）。
   final String confirmLabel;
 
-  /// 空入力（trim 後）を許容するか（既定 false = rename の空不可挙動を維持。
-  /// create のみ true で「空欄 = デフォルト名」を許容し、100 文字制限のみ課す）。
+  /// 是否允许空输入（trim 后）（默认 false = 保持 rename 不允许空值的行为。
+  /// 仅 create 为 true，允许「空 = 默认名」，只施加 100 字符限制）。
   final bool allowEmpty;
 
   const HerdrLabelInputDialog({

@@ -6,13 +6,13 @@ import '../../../theme/app_theme.dart';
 import '../../../theme/design_colors.dart';
 import '../../../theme/markdown_highlighter.dart';
 
-/// Markdown の `code` 要素に対するカスタムビルダ（C-2）。
+/// 针对 Markdown `code` 元素的自定义构建器（C-2）。
 ///
-/// `md.Element.attributes['class']`（`language-xxx`）から言語を抽出し、
-/// **言語指定のあるフェンスドコードブロックのみ**ハイライト表示する。
-/// class 属性が無い要素（インラインコード・言語なしフェンスドブロック）は
-/// null を返して既定描画へフォールバックする（D-2・markdown 7.3.1 は言語
-/// 指定時のみ class を付与する・実測確認済み）。
+/// 从 `md.Element.attributes['class']`（`language-xxx`）中提取语言，
+/// **仅对指定了语言的围栏代码块**做语法高亮显示。
+/// 不带 class 属性的元素（行内代码、未指定语言的围栏块）
+/// 返回 null 回退到默认渲染（D-2 · 已实测确认 markdown 7.3.1 仅在
+/// 指定语言时才添加 class）。
 class MarkdownCodeElementBuilder extends MarkdownElementBuilder {
   MarkdownCodeElementBuilder({required this.isDark});
 
@@ -28,7 +28,7 @@ class MarkdownCodeElementBuilder extends MarkdownElementBuilder {
     final language = MarkdownHighlighter.languageFromClassAttribute(
       element.attributes['class'],
     );
-    if (language == null) return null; // 既定描画へフォールバック
+    if (language == null) return null; // 回退到默认渲染
     return MarkdownCodeBlock(
       code: element.textContent,
       language: language,
@@ -37,10 +37,10 @@ class MarkdownCodeElementBuilder extends MarkdownElementBuilder {
   }
 }
 
-/// フェンスドコードブロックのハイライト表示（言語指定時）。
+/// 围栏代码块的高亮渲染（指定语言时）。
 ///
-/// [MarkdownHighlighter] で TextSpan を生成し、横スクロール付きで表示する。
-/// 長さ上限（kMaxHighlightChars）超過はハイライトせずプレーン表示（M-3）。
+/// 用 [MarkdownHighlighter] 生成 TextSpan，并支持横向滚动显示。
+/// 超过长度上限（kMaxHighlightChars）时不高亮，按纯文本显示（M-3）。
 class MarkdownCodeBlock extends StatelessWidget {
   const MarkdownCodeBlock({
     super.key,

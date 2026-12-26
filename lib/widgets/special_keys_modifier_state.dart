@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 
-/// ソフトウェア修飾子（CTRL/ALT/SHIFT）押下状態の唯一の所有者。
+/// 软修饰键（CTRL/ALT/SHIFT）按下状态的唯一持有者。
 ///
-/// ChangeNotifier として状態変化を通知する。消費（1個ずつ通知）と
-/// 一括リセット（1回通知）の意味論を持つ:
-/// - [toggle*]: ボタンタップでの押下/解除。
-/// - [consumeAll]: 送信時の消費（S→C→M の順で読み取り、全部クリア）。
-/// - [clearAll]: 一括リセット（押下中の場合のみ1回通知）。
+/// 作为 ChangeNotifier 通知状态变化。具有消费（逐个通知）和
+/// 批量重置（一次通知）两种语义：
+/// - [toggle*]：点按钮时按下/解除。
+/// - [consumeAll]：发送时消费（按 S→C→M 顺序读取，全部清除）。
+/// - [clearAll]：批量重置（仅在有按下时通知一次）。
 class SpecialKeysModifierState extends ChangeNotifier {
   bool _shiftPressed = false;
   bool _ctrlPressed = false;
@@ -16,7 +16,7 @@ class SpecialKeysModifierState extends ChangeNotifier {
   bool get ctrl => _ctrlPressed;
   bool get alt => _altPressed;
 
-  /// いずれかの修飾子が押下中か。
+  /// 是否有修饰键处于按下状态。
   bool get any => _shiftPressed || _ctrlPressed || _altPressed;
 
   void toggleShift() {
@@ -34,10 +34,10 @@ class SpecialKeysModifierState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 押下中の修飾子を消費順 S→C→M で読み取り、すべてクリアする。
+  /// 按消费顺序 S→C→M 读取按下的修饰键，并全部清除。
   ///
-  /// 返り値は消費した修飾子のシンボル列（例: `['S', 'C']`）。
-  /// 押下中でなければ空リストを返し、通知しない（現行の条件付き setState と同一）。
+  /// 返回值是已消费修饰键的符号列表（例如 `['S', 'C']`）。
+  /// 没有按下时返回空列表且不通知（与现有的条件式 setState 相同）。
   List<String> consumeAll() {
     final consumed = <String>[];
     if (_shiftPressed) {
@@ -56,7 +56,7 @@ class SpecialKeysModifierState extends ChangeNotifier {
     return consumed;
   }
 
-  /// 一括リセット（押下中の場合のみ1回通知）。
+  /// 批量重置（仅在有按下时通知一次）。
   void clearAll() {
     if (!any) return;
     _shiftPressed = false;
@@ -65,8 +65,8 @@ class SpecialKeysModifierState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// CTRL のみ消費する（Samsung workaround: 送信対象の文字に合わせて
-  /// CTRL/ALT を個別に消費する経路）。押下中だった場合のみ通知し true を返す。
+  /// 只消费 CTRL（Samsung workaround：按要发送的字符分别
+  /// 消费 CTRL/ALT 的路径）。只有原本处于按下时才通知并返回 true。
   bool consumeCtrl() {
     if (!_ctrlPressed) return false;
     _ctrlPressed = false;
@@ -74,8 +74,8 @@ class SpecialKeysModifierState extends ChangeNotifier {
     return true;
   }
 
-  /// ALT のみ消費する（Samsung workaround 経路）。押下中だった場合のみ
-  /// 通知し true を返す。
+  /// 只消费 ALT（Samsung workaround 路径）。只有原本处于按下时
+  /// 才通知并返回 true。
   bool consumeAlt() {
     if (!_altPressed) return false;
     _altPressed = false;

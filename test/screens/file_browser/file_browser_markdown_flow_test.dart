@@ -16,9 +16,9 @@ import '../../helpers/fake_ssh_client.dart';
 import '../../helpers/fake_ssh_notifier.dart';
 import '../../helpers/fake_tmux_notifier.dart';
 
-/// open の呼び出しパスを記録する FakeSftpClient。
+/// 记录 open 调用路径的 FakeSftpClient。
 ///
-/// H-3（サイズ超過時は load を呼ばない = SFTP 読込が発生しない）の検証用。
+/// 用于验证 H-3（大小超限时不调用 load = 不发生 SFTP 读取）。
 class _RecordingSftpClient extends FakeSftpClient {
   final List<String> openedPaths = [];
 
@@ -50,8 +50,8 @@ SftpName _dir(String name) => SftpName(
   attr: SftpFileAttrs(mode: SftpFileMode.value(0x41ED)),
 );
 
-/// 適正サイズ（20MB 以下）の .md/.markdown と対象外ファイル・ディレクトリを
-/// 含む一覧 fixture。big.md は [size] 引数で 20MB 超に差し替え可能。
+/// 包含大小合适（20MB 以下）的 .md/.markdown 以及非目标文件与目录的
+/// 列表 fixture。big.md 可通过 [size] 参数替换为超过 20MB。
 _RecordingSftpClient _defaultSftp() {
   return _RecordingSftpClient(
     homeDirectory: '/home/user',
@@ -74,10 +74,10 @@ _RecordingSftpClient _defaultSftp() {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  /// ファイルブラウザ画面を起動する（SFTP fixture は [sftpClient]）。
+  /// 启动文件浏览器界面（SFTP fixture 为 [sftpClient]）。
   ///
-  /// paneId '%0' は tmuxState に存在しないため SFTP home へフォールバックし、
-  /// ['/home/user'] の一覧が表示される（file_browser_provider_test と同型）。
+  /// paneId '%0' 不存在于 tmuxState 中，因此回退到 SFTP home，
+  /// 显示 ['/home/user'] 的列表（与 file_browser_provider_test 同型）。
   Future<_RecordingSftpClient> pumpScreen(
     WidgetTester tester, {
     required _RecordingSftpClient sftpClient,
@@ -106,7 +106,7 @@ void main() {
     return sftpClient;
   }
 
-  /// SnackBar の自動 dismiss タイマーを消化してクリーンアップする。
+  /// 消化 SnackBar 的自动 dismiss 定时器并清理。
   Future<void> drainSnackBar(WidgetTester tester) async {
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
@@ -123,29 +123,29 @@ void main() {
     matching: find.byIcon(Icons.more_vert),
   );
 
-  group('FileBrowserScreen - .md/.markdown タップ分岐（合意#2/#3）', () {
-    testWidgets('適正サイズの .md タップでプレビュー画面へ遷移する', (tester) async {
+  group('FileBrowserScreen - .md/.markdown 点击分支（约定#2/#3）', () {
+    testWidgets('点击大小合适的 .md 跳转到预览界面', (tester) async {
       final sftp = await pumpScreen(tester, sftpClient: _defaultSftp());
 
       await tester.tap(find.text('readme.md'));
       await tester.pumpAndSettle();
 
-      // プレビュー画面へ push される
+      // push 到预览界面
       expect(find.byType(MarkdownPreviewScreen), findsOneWidget);
-      // プレビュー画面が実読込を開始する（H-3: 画面側 load・SFTP open 発生）
+      // 预览界面开始实际读取（H-3: 界面侧 load、发生 SFTP open）
       expect(sftp.openedPaths, contains('/home/user/readme.md'));
-      // 本文がレンダリングされる
+      // 正文被渲染
       expect(find.text('Hello'), findsOneWidget);
     });
 
-    testWidgets('20MB 超の .md タップで警告のみ表示・遷移せず・SFTP 読込なし', (tester) async {
+    testWidgets('点击超过 20MB 的 .md 只显示警告、不跳转、无 SFTP 读取', (tester) async {
       final sftp = await pumpScreen(tester, sftpClient: _defaultSftp());
       final l10n = l10nOf(tester);
 
       await tester.tap(find.text('big.md'));
       await tester.pump();
 
-      // 警告 SnackBar のみ（mdFileTooLargeTitle + 実サイズ MB・ceil）
+      // 只有警告 SnackBar（mdFileTooLargeTitle + 实际大小 MB、ceil）
       final mb = (entrySizeMb(maxPreviewBytes + 1));
       expect(
         find.text(
@@ -153,37 +153,37 @@ void main() {
         ),
         findsOneWidget,
       );
-      // プレビュー画面へ遷移しない
+      // 不跳转到预览界面
       expect(find.byType(MarkdownPreviewScreen), findsNothing);
-      // H-3: load は呼ばない（SFTP open が発生しない）
+      // H-3: 不调用 load（不发生 SFTP open）
       expect(sftp.openedPaths, isEmpty);
 
       await drainSnackBar(tester);
     });
 
-    testWidgets('非 .md ファイルのタップは従来どおりメニュー表示（遷移しない）', (tester) async {
+    testWidgets('点击非 .md 文件仍按原样显示菜单（不跳转）', (tester) async {
       await pumpScreen(tester, sftpClient: _defaultSftp());
 
       await tester.tap(find.text('data.bin'));
       await tester.pumpAndSettle();
 
-      // アクションメニュー（BottomSheet）が開く。プレビュー遷移はしない
+      // 打开操作菜单（BottomSheet）。不跳转预览
       expect(find.byType(MarkdownPreviewScreen), findsNothing);
       expect(find.byIcon(Icons.edit), findsOneWidget); // rename
       expect(find.byIcon(Icons.delete_outline), findsOneWidget); // delete
     });
 
-    testWidgets('非 .md ファイルのメニューに open は表示されない（ディレクトリ専用化）', (tester) async {
+    testWidgets('非 .md 文件的菜单中不显示 open（仅目录专用）', (tester) async {
       await pumpScreen(tester, sftpClient: _defaultSftp());
 
       await tester.tap(menuButtonFor('data.bin'));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.folder_open), findsNothing); // open 非表示
-      expect(find.byIcon(Icons.edit), findsOneWidget); // rename は従来どおり
+      expect(find.byIcon(Icons.folder_open), findsNothing); // 不显示 open
+      expect(find.byIcon(Icons.edit), findsOneWidget); // rename 保持原样
     });
 
-    testWidgets('ディレクトリのメニューには従来どおり open が表示される', (tester) async {
+    testWidgets('目录的菜单中仍按原样显示 open', (tester) async {
       await pumpScreen(tester, sftpClient: _defaultSftp());
 
       await tester.tap(menuButtonFor('docs'));
@@ -192,13 +192,13 @@ void main() {
       expect(find.byIcon(Icons.folder_open), findsOneWidget);
     });
 
-    testWidgets('.md の more メニューの open でプレビュー画面へ遷移する（合意#2）', (tester) async {
+    testWidgets('通过 .md 的 more 菜单中的 open 跳转到预览界面（约定#2）', (tester) async {
       final sftp = await pumpScreen(tester, sftpClient: _defaultSftp());
 
       await tester.tap(menuButtonFor('readme.md'));
       await tester.pumpAndSettle();
 
-      // .md のメニューには open が表示される（タップと同義の入口）
+      // .md 的菜单中显示 open（与点击等价的入口）
       expect(find.byIcon(Icons.folder_open), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.folder_open));
@@ -208,7 +208,7 @@ void main() {
       expect(sftp.openedPaths, contains('/home/user/readme.md'));
     });
 
-    testWidgets('.md 長押しはメニューではなく複数選択を開始する', (tester) async {
+    testWidgets('长按 .md 不显示菜单而是开始多选', (tester) async {
       await pumpScreen(tester, sftpClient: _defaultSftp());
 
       await tester.longPress(find.text('readme.md'));
@@ -220,18 +220,18 @@ void main() {
       expect(find.byIcon(Icons.folder_open), findsNothing);
     });
 
-    testWidgets('.markdown 拡張子のタップでもプレビュー画面へ遷移する（合意#3）', (tester) async {
+    testWidgets('点击 .markdown 扩展名同样跳转到预览界面（约定#3）', (tester) async {
       final sftp = await pumpScreen(tester, sftpClient: _defaultSftp());
 
       await tester.tap(find.text('notes.markdown'));
       await tester.pumpAndSettle();
 
       expect(find.byType(MarkdownPreviewScreen), findsOneWidget);
-      // notes.markdown の内容が未提供のため SFTP 読込は空になるが遷移は成立する
+      // 因未提供 notes.markdown 的内容，SFTP 读取为空但跳转成立
       expect(sftp.openedPaths, contains('/home/user/notes.markdown'));
     });
   });
 }
 
-/// バイト数を実サイズの MB に切り上げる（mdFileTooLargeMessage の size と同式）。
+/// 将字节数向上取整为实际大小的 MB（与 mdFileTooLargeMessage 的 size 同式）。
 int entrySizeMb(int bytes) => (bytes / (1024 * 1024)).ceil();

@@ -1,32 +1,32 @@
 // inventory: HERDR-CACHE-000
-/// herdr snapshot のキャッシュ（決定層・純 Dart・エポック内在化）。
+/// herdr 快照缓存（决策层，纯 Dart 实现，内部管理 epoch）。
 ///
-/// snapshot 読み取りの**唯一の chokepoint** が `get()` であることを構造的に
-/// 保証する（A5 / A3 改 / L0-b-05）。TTL 5s + single-flight + forceFresh に加え、
-/// adapter 差し替え（再接続・SSH client 再生成）を `identical` で検出し
-/// 自動再取得＋エポック++ する。
+/// 从结构上保证 `get()` 是读取快照的**唯一收口点**（chokepoint）
+/// （A5 / A3改 / L0-b-05）。除 TTL 5 秒 + single-flight + forceFresh 外，
+/// 还通过 `identical` 检测适配器替换（重连、重建 SSH client），自动重新拉取并令 epoch++。
+/// （接上句）。
 ///
-/// - **エポック増分（自動・cache 内在）**:
-///   1. `get()` で `identical(_adapterProvider(), _snapshotAdapter)` が
-///      false（adapter 差し替え）→ 自動再取得＋エポック++
-///   2. `get(force: true)`（A2 エスカレーション経路）→ 強制再取得＋エポック++
-///   ※ TTL 切れの通常再取得はエポックを増やさない（ターゲットは不変）。
-/// - 画面側ヘルパー（世代カウンタ）は作らない（呼び忘れ・バンプ漏れを
-///   構造的に排除）。
-/// - 画面側（A3改・エポック照合）は公開された [epoch] と表示対象 pane ID
-///   （`_TargetSource.currentPaneId`）を照合に使う。バンプは cache 内在のため
-///   画面側はバンプしない。
+/// - **epoch 递增（自动、由缓存内部维护）**：
+/// 1. `get()` 中 `identical(_adapterProvider(), _snapshotAdapter)` 返回 false
+/// （适配器被替换）→ 自动重取并 epoch++
+/// 2. `get(force: true)`（A2 升级重取路径）→ 强制重取并 epoch++
+/// ※ TTL 过期触发的普通重取不递增 epoch（目标未改变）。
+/// - 不在界面层另设世代计数器辅助类（从结构上杜绝漏调用、漏递增）。
+/// （同上）。
+/// - 界面层（A3改、epoch 比对）使用公开的 [epoch] 与当前显示窗格 ID
+/// （`_TargetSource.currentPaneId`）做一致性比对。递增只发生在缓存内部，界面层不自行递增。
+/// （接上句）。
 library;
 
 import 'herdr_adapter.dart';
 import 'herdr_models.dart';
 
 // inventory: HERDR-CACHE-001
-/// herdr snapshot キャッシュ。
+/// herdr 快照缓存。
 ///
-/// [adapterProvider] は「現在の adapter を返す関数」。再接続で
-/// [HerdrAdapter] インスタンスが作り直されたとき、`identical` 比較が
-/// false になり自動再取得が走る。TTL と時刻源は注入可能（テスト用）。
+/// [adapterProvider] 是「返回当前适配器的函数」。重连导致
+/// [HerdrAdapter] 实例被重建时，`identical` 比较结果为 false，触发自动重取。
+/// TTL 与时钟源支持注入（便于测试）。
 class HerdrSnapshotCache {
   final HerdrAdapter Function() _adapterProvider;
   final Duration _ttl;
@@ -38,9 +38,9 @@ class HerdrSnapshotCache {
   int _epoch = 0;
   Future<HerdrSnapshot>? _inFlight;
 
-  /// [adapterProvider]: 現在の [HerdrAdapter] を返す関数。
-  /// [ttl]: キャッシュ有効期間（既定 5 秒）。
-  /// [clock]: 時刻源（既定 [DateTime.now]。テストで注入可能）。
+  /// [adapterProvider]：返回当前 [HerdrAdapter] 的函数。
+  /// [ttl]：缓存有效期（默认 5 秒）。
+  /// [clock]：时钟源（默认 [DateTime.now]，测试中可注入）。
   HerdrSnapshotCache(
     this._adapterProvider, {
     Duration ttl = const Duration(seconds: 5),
@@ -48,46 +48,46 @@ class HerdrSnapshotCache {
   }) : _ttl = ttl,
        _clock = clock ?? DateTime.now;
 
-  /// snapshot の世代（adapter 差し替え / force 再取得で増える）。
+  /// 快照的世代号（适配器替换或强制重取时递增）。
   ///
-  /// バンプは [get] 内部（force / adapter 差し替え）でのみ行われ、画面側から
-  /// は変更できない（A3改・エポック照合の照合キーとして使う）。
+  /// 递增只在 [get] 内部（强制重取或适配器替换）发生，界面层无法修改，
+  /// 用于 epoch 比对时作为比对的键。
   int get epoch => _epoch;
 
-  /// snapshot を保持しているかどうか。
+  /// 当前是否持有缓存快照。
   bool get hasSnapshot => _snapshot != null;
 
-  /// 現在キャッシュしている snapshot（無ければ null）。
+  /// 当前缓存的快照（无则返回 null）。
   ///
-  /// read chokepoint は [get] のみ。この getter は TTL/epoch に関与しない
-  /// 診断用の参照であり、表示ロジックからは使わないこと。
+  /// 读取收口点仅为 [get]；本 getter 不参与 TTL/epoch，仅供诊断查看，
+  /// 请勿在展示逻辑中使用。
   HerdrSnapshot? get cachedSnapshot => _snapshot;
 
-  /// 現在キャッシュしている snapshot を取得した adapter。
+  /// 产出当前缓存快照的适配器实例。
   ///
-  /// 診断用（adapter 差し替え検出の `identical` 比較は [get] 内部で行う）。
+  /// 仅供诊断使用（适配器替换的 `identical` 检测在 [get] 内部完成）。
   HerdrAdapter? get cachedAdapter => _snapshotAdapter;
 
-  /// snapshot を取得する（唯一の read chokepoint）。
+  /// 获取快照（唯一的读取收口点）。
   ///
-  /// - TTL 内かつ force でなければキャッシュを返す（エポック不変）。
-  /// - [force] が true なら強制再取得しエポック++ する（A2 再解決経路）。
-  /// - adapter が差し替わっていれば自動再取得しエポック++ する。
-  /// - TTL 切れの通常再取得はエポックを増やさない（表示対象は不変）。
-  /// - 同時に呼ばれた場合は single-flight で 1 回の CLI 実行にまとめる。
-  ///   [joinInflight] が false のときは進行中の fetch に**合流せず**、その完了を
-  ///   待ってから必ず新規 fetch する（Codex B2: window-change 送信後に開始された
-  ///   snapshot を保証するための同期契約。hidden TUI resize の収束判定用）。
+  /// - 在 TTL 有效期内且未指定 force 时返回缓存（epoch 不变）。
+  /// - [force] 为 true 时强制重取并令 epoch++（A2 重解析路径）。
+  /// - 适配器若已被替换则自动重取并令 epoch++。
+  /// - TTL 过期的普通重取不递增 epoch（显示目标未变）。
+  /// - 并发调用通过 single-flight 合并为一次 CLI 执行。
+  /// 但当 [joinInflight] 为 false 时，**不并入**正在进行的拉取，而是等它完成后
+  /// 必定发起一次全新的拉取（Codex B2 的同步契约：确保拿到在发送 window-change
+  /// 之后开始的快照数据，用于隐藏 TUI resize 的收敛判定）。
   ///
-  /// 失敗時は throw（[HerdrAdapter.snapshot] の例外をそのまま伝播）。
+  /// 失败时抛异常（原样向上传递 [HerdrAdapter.snapshot] 的异常）。
   Future<HerdrSnapshot> get({
     bool force = false,
     bool joinInflight = true,
   }) async {
     final adapter = _adapterProvider();
 
-    // adapter 差し替え検出（再接続・SSH client 再生成）→ キャッシュ無効化。
-    // エポック++ は fetch 側で force / adapter 差し替えのときのみ行う。
+    // 适配器替换检测（重连、重建 SSH client）→ 使缓存失效。
+    // epoch 递增仅在 fetch 路径因 force 或适配器替换触发时执行。
     final adapterChanged =
         _snapshot != null && !identical(adapter, _snapshotAdapter);
     if (adapterChanged) {
@@ -96,21 +96,21 @@ class HerdrSnapshotCache {
       _snapshotAt = null;
     }
 
-    // TTL 内ならキャッシュ返却（force は TTL を無視して再取得）。
+    // TTL 内直接返回缓存（force 忽略 TTL 强制重取）。
     if (!force && _snapshot != null && _snapshotAt != null) {
       final age = _clock().difference(_snapshotAt!);
       if (age < _ttl) return _snapshot!;
     }
 
-    // single-flight: 進行中の fetch があれば共有（joinInflight: false では合流しない）。
+    // single-flight：已有进行中的拉取则共享（joinInflight: false 时不并入）。
     final inFlight = _inFlight;
     if (inFlight != null && joinInflight) return inFlight;
     if (inFlight != null) {
-      // 進行中の fetch の完了を待ってから新規 fetch する（古い取得結果を返さない）。
+      // 等待正在进行的拉取完成后再发起新拉取（不返回过期结果）。
       try {
         await inFlight;
       } catch (_) {
-        // 前回 fetch の失敗は無視して新規 fetch する。
+        // 忽略上一次拉取失败的结果，直接发起新拉取。
       }
     }
 
@@ -124,11 +124,11 @@ class HerdrSnapshotCache {
     }
   }
 
-  /// キャッシュを失効させる（server-down 時など。A2）。
+  /// 使缓存失效（如发生 server-down 时，A2）。
   ///
-  /// 次の [get] で再取得される。エポックは増やさない（失効は表示対象の
-  /// 切替ではないため）。接続・切替経路は [get] 側の force / adapter 検出で
-  /// エポック++ される。
+  /// 下次调用 [get] 时会重新拉取。不递增 epoch（失效不属于显示目标切换）；
+  /// 连接与切换路径会通过 [get] 侧的 force 或适配器检测机制递增 epoch。
+  /// （接上句）。
   void invalidate() {
     _snapshot = null;
     _snapshotAdapter = null;

@@ -17,7 +17,7 @@ void main() {
       );
 
   group('DownloadCollisionResolver.firstAvailableName', () {
-    test('保存先に存在しない場合は name_1 から採番される', () async {
+    test('若保存目标不存在则从 name_1 开始编号', () async {
       var calls = <String>[];
       Future<bool> exists(String n) async {
         calls.add(n);
@@ -33,7 +33,7 @@ void main() {
       expect(calls, ['data_1.bin']);
     });
 
-    test('repo にある名前はスキップして次の番号を採番する', () async {
+    test('跳过 repo 中已有的名字并分配下一个编号', () async {
       final exists = <String>{'data_1.bin'};
 
       final result = await resolver.firstAvailableName(
@@ -45,7 +45,7 @@ void main() {
       expect(result, 'data_2.bin');
     });
 
-    test('destination に存在する名前はスキップして次の番号を採番する', () async {
+    test('跳过 destination 中已有的名字并分配下一个编号', () async {
       final exists = <String>{'data_1.bin', 'data_2.bin'};
 
       final result = await resolver.firstAvailableName(
@@ -56,7 +56,7 @@ void main() {
       expect(result, 'data_3.bin');
     });
 
-    test('拡張子なしの名前は `_1` を末尾に付ける', () async {
+    test('无扩展名的名字在末尾加 `_1`', () async {
       final result = await resolver.firstAvailableName(
         'README',
         existsIn: (_) async => false,
@@ -67,13 +67,13 @@ void main() {
   });
 
   group('DownloadCollisionResolver.firstAvailablePath', () {
-    test('常に _1 から採番する（実ファイルが存在しなくても name_1 を返す）', () {
+    test('始终从 _1 开始编号（即使真实文件不存在也返回 name_1）', () {
       final result = resolver.firstAvailablePath('/tmp/sftp_download/a.txt');
 
       expect(result, '/tmp/sftp_download/a_1.txt');
     });
 
-    test('実ファイルが存在する場合は次の番号を採番する', () {
+    test('真实文件存在时分配下一个编号', () {
       final dir = Directory.systemTemp.createTempSync('collision_test_');
       addTearDown(() => dir.deleteSync(recursive: true));
       File('${dir.path}/a_1.txt').writeAsStringSync('x');
@@ -84,7 +84,7 @@ void main() {
       expect(result, '${dir.path}/a_3.txt');
     });
 
-    test('reserved に含まれる名前はスキップする', () {
+    test('跳过包含在 reserved 中的名字', () {
       final result = resolver.firstAvailablePath(
         '/tmp/a.txt',
         reserved: {'/tmp/a_1.txt'},
@@ -95,7 +95,7 @@ void main() {
   });
 
   group('DownloadCollisionResolver.preScan', () {
-    test('保存先に存在する名前のアイテムのみ衝突として返す', () async {
+    test('只返回保存目标中已存在名字的条目作为冲突项', () async {
       final exists = <String>{'b.txt'};
       final items = [item('a.txt'), item('b.txt'), item('c.txt')];
 
@@ -109,7 +109,7 @@ void main() {
   });
 
   group('DownloadCollisionResolver.resolveDecisions', () {
-    test('決定なし（null）はそのまま維持する', () async {
+    test('无决策（null）时原样保留', () async {
       final items = [item('a.txt')];
 
       final result = await resolver.resolveDecisions(
@@ -124,7 +124,7 @@ void main() {
       expect(result.items.single.isSkipped, isFalse);
     });
 
-    test('overwrite 決定は overwrite=true にする', () async {
+    test('overwrite 决策将 overwrite 设为 true', () async {
       final items = [item('a.txt')];
 
       final result = await resolver.resolveDecisions(
@@ -138,7 +138,7 @@ void main() {
       expect(result.items.single.name, 'a.txt');
     });
 
-    test('rename 決定は _1 採番 + overwrite=true にする', () async {
+    test('rename 决策分配 _1 序号并设 overwrite=true', () async {
       final items = [item('a.txt')];
 
       final result = await resolver.resolveDecisions(
@@ -154,7 +154,7 @@ void main() {
       expect(renamed.overwrite, isTrue);
     });
 
-    test('skip 決定は isSkipped=true にする', () async {
+    test('skip 决策将 isSkipped 设为 true', () async {
       final items = [item('a.txt')];
 
       final result = await resolver.resolveDecisions(
@@ -167,7 +167,7 @@ void main() {
       expect(result.items.single.isSkipped, isTrue);
     });
 
-    test('cancel 決定は cancelled=true で items 空を返す', () async {
+    test('cancel 决策返回 cancelled=true 且 items 为空', () async {
       final items = [item('a.txt'), item('b.txt')];
 
       final result = await resolver.resolveDecisions(
@@ -181,8 +181,8 @@ void main() {
       expect(result.items, isEmpty);
     });
 
-    test('rename はバッチ内の他アイテム宛先（reserved）を避けて採番する', () async {
-      // バッチ内に a.txt と a_1.txt が存在（LOW#3: 他アイテム宛先も予約済み）。
+    test('rename 分配序号时避开批次内其它条目的目标名（reserved）', () async {
+      // // 批次内同时有 a.txt 和 a_1.txt（LOW#3：其它条目的目标名也已预留）。
       final items = [item('a.txt'), item('a_1.txt')];
 
       final result = await resolver.resolveDecisions(

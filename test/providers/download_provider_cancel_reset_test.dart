@@ -1,4 +1,4 @@
-// P5: downloadProvider テスト（分割・責務: キャンセル・リセット・転送再開始の冪等性と abort 安全性）。
+// P5: downloadProvider 测试（拆分、职责: 取消、重置、传输重新开始的幂等性与 abort 安全性）。
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -21,7 +21,7 @@ void main() {
   tearDown(scope.tearDown);
 
   group('downloadProvider', () {
-    test('cancel: 冪等・後続キュー未実行・部分削除・sftp.close 不呼', () async {
+    test('cancel: 幂等、后续队列未执行、部分删除、不调用 sftp.close', () async {
       final gate = Completer<void>();
       final sftp = TestSftpClient(
         contentsByPath: {
@@ -32,7 +32,7 @@ void main() {
         },
         emitChunkSize: 100,
         beforeEmit: (i) async {
-          // a.bin の 2 チャンク目 emit 前で待機（キャンセルまで）。
+          // 在 a.bin 的第 2 个分块 emit 之前等待（直到取消）。
           if (i == 1) await gate.future;
         },
       );
@@ -42,7 +42,7 @@ void main() {
       final notifier = container.read(downloadProvider.notifier);
       final dest = FakeDownloadDestination(tmp.path);
 
-      // 1 チャンク目（100B）が state 反映されるのを検知。
+      // 检测到第 1 个分块（100B）已反映到 state。
       final reached100 = Completer<void>();
       final sub = container.listen<DownloadState>(downloadProvider, (
         prev,
@@ -63,22 +63,22 @@ void main() {
 
       notifier.cancel();
       expect(container.read(downloadProvider).phase, DownloadPhase.cancelled);
-      notifier.cancel(); // 冪等（2 重 no-op・phase 不変）
+      notifier.cancel(); // 幂等（重复调用 no-op、phase 不变）
       expect(container.read(downloadProvider).phase, DownloadPhase.cancelled);
       gate.complete();
       await downloadFuture;
 
       final state = container.read(downloadProvider);
       expect(state.phase, DownloadPhase.cancelled);
-      // 後続キュー（b.bin）は未実行: ファイル未作成。
+      // 后续队列（b.bin）未执行: 文件未创建。
       expect(File('${tmp.path}/b.bin').existsSync(), isFalse);
-      // 在途 a.bin の部分ファイルはサービス側で削除済み。
+      // 传输中的 a.bin 部分文件已由服务侧删除。
       expect(File('${tmp.path}/a.bin').existsSync(), isFalse);
       expect(sftp.closeCalls, 0);
       sub.close();
     });
 
-    test('キャンセル後の再開始: 新トークンで正常完了（トークン再入バグなし）', () async {
+    test('取消后重新开始: 用新令牌正常完成（无令牌重入 bug）', () async {
       var holdGate = true;
       final gate = Completer<void>();
       final sftp = TestSftpClient(
@@ -109,7 +109,7 @@ void main() {
         }
       });
 
-      // 1 回目: 途中キャンセル。
+      // 第 1 次: 中途取消。
       final first = notifier.startDownloads([
         entry('/remote/a.bin'),
       ], FakeDownloadDestination(tmp.path));
@@ -119,7 +119,7 @@ void main() {
       await first;
       expect(container.read(downloadProvider).phase, DownloadPhase.cancelled);
 
-      // 2 回目: ゲート解放（新トークンで再開始）→ 正常完了。
+      // 第 2 次: 释放闸门（用新令牌重新开始）→ 正常完成。
       holdGate = false;
       await notifier.startDownloads([
         entry('/remote/a.bin'),
@@ -134,7 +134,7 @@ void main() {
       sub.close();
     });
 
-    test('reset: completed → idle・items クリア・再開始可能', () async {
+    test('reset: completed → idle、清空 items、可重新开始', () async {
       final sftp = TestSftpClient(
         contentsByPath: {
           '/remote/a.bin': Uint8List.fromList([1, 2, 3]),
@@ -156,8 +156,8 @@ void main() {
       expect(idle.speedLabel, '');
       expect(idle.errorMessage, isNull);
 
-      // reset 後に再開始できる（新トークン・新バッチ・別保存先）。
-      // 1 回目で書込済みの a.bin が事前スキャン衝突になるのを避けるため別 dir を使用。
+      // reset 之后可以重新开始（新令牌、新批次、另一个保存位置）。
+      // 为避免第 1 次已写入的 a.bin 与预扫描冲突，使用另一个目录。
       final againDir = '${tmp.path}/again';
       Directory(againDir).createSync();
       await notifier.startDownloads([
@@ -168,7 +168,7 @@ void main() {
       expect(sftp.closeCalls, 0);
     });
 
-    test('reset: cancel 直後も idle へ復帰（キャンセル→リセットの妥当フロー）', () async {
+    test('reset: cancel 之后也回到 idle（取消→重置的合理流程）', () async {
       final gate = Completer<void>();
       final sftp = TestSftpClient(
         contentsByPath: {
@@ -204,18 +204,18 @@ void main() {
 
       notifier.cancel();
       expect(container.read(downloadProvider).phase, DownloadPhase.cancelled);
-      notifier.reset(); // cancel 直後の reset（UI の妥当フロー）。
+      notifier.reset(); // cancel 之后的 reset（UI 的合理流程）。
       expect(container.read(downloadProvider).phase, DownloadPhase.idle);
       expect(container.read(downloadProvider).items, isEmpty);
 
       gate.complete();
-      await downloadFuture; // 例外なしで安全に完了する。
+      await downloadFuture; // 无异常地安全完成。
       expect(container.read(downloadProvider).phase, DownloadPhase.idle);
       expect(sftp.closeCalls, 0);
       sub.close();
     });
 
-    test('転送中の reset: クラッシュせずキューが安全に abort（HIGH#1 回帰）', () async {
+    test('传输中 reset: 不崩溃且队列安全 abort（HIGH#1 回归）', () async {
       final gate = Completer<void>();
       final sftp = TestSftpClient(
         contentsByPath: {
@@ -249,18 +249,18 @@ void main() {
       ], FakeDownloadDestination(tmp.path));
       await reached100.future;
 
-      // 転送中に reset（バッチ無効化）→ キューは safe abort。
+      // 传输中 reset（批次失效）→ 队列安全 abort。
       notifier.reset();
       expect(container.read(downloadProvider).phase, DownloadPhase.idle);
       expect(container.read(downloadProvider).items, isEmpty);
 
       gate.complete();
-      // 例外（RangeError/TypeError）を投げずに完了する（HIGH#1 回帰）。
+      // 不抛异常（RangeError/TypeError）地完成（HIGH#1 回归）。
       await downloadFuture;
       final state = container.read(downloadProvider);
       expect(state.phase, DownloadPhase.idle);
       expect(state.items, isEmpty);
-      // reset がトークン cancel 済みのため在途分は部分削除される。
+      // 因为 reset 已取消令牌，传输中的部分会被部分删除。
       expect(File('${tmp.path}/a.bin').existsSync(), isFalse);
       expect(sftp.closeCalls, 0);
       sub.close();

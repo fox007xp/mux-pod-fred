@@ -40,16 +40,16 @@ fn bare_cup_defaults_to_row1_col1() {
 fn non_ascii_print_then_unpositioned_print_is_rejected() {
     // CUP -> non-ASCII (position becomes indeterminate) -> ASCII print
     // with no intervening CUP: must reject (PrintWithoutPosition).
-    let bytes = format!("{}あX", cup(1, 1));
+    let bytes = format!("{}中X", cup(1, 1));
     let err = track_frame(bytes.as_bytes(), 80, 24).unwrap_err();
     assert_eq!(err, TrackError::PrintWithoutPosition);
 }
 
 #[test]
 fn cup_after_non_ascii_restores_position() {
-    let bytes = format!("{}あ{}X", cup(1, 1), cup(1, 3));
+    let bytes = format!("{}中{}X", cup(1, 1), cup(1, 3));
     let frame = track_frame(bytes.as_bytes(), 80, 24).expect("must parse");
-    assert_eq!(frame.rows[0], "あX");
+    assert_eq!(frame.rows[0], "中X");
 }
 
 #[test]
@@ -373,10 +373,10 @@ fn non_ascii_print_then_sgr_then_unpositioned_print_is_still_rejected() {
     // Confirms the grapheme-cluster handling does not over-widen: a *token* (SGR)
     // between two prints is not "no separator" -- position stays
     // Indeterminate across it (skip tokens never restore position),
-    // so "あ" SGR "X" must still reject, exactly like the pre-existing
+    // so "中" SGR "X" must still reject, exactly like the pre-existing
     // `non_ascii_print_then_unpositioned_print_is_rejected` case with
     // no token at all.
-    let bytes = format!("{}あ\x1b[1mX", cup(1, 1));
+    let bytes = format!("{}中\x1b[1mX", cup(1, 1));
     let err = track_frame(bytes.as_bytes(), 80, 24).unwrap_err();
     assert_eq!(err, TrackError::PrintWithoutPosition);
 }
@@ -390,7 +390,7 @@ fn link_closing_immediately_after_a_non_ascii_cell_at_frame_end_is_not_rejected(
     // last cell written under an open link is non-ASCII, this close
     // observes `Indeterminate` position. It must close at the frame's
     // own last column, not reject the whole frame. width=3/height=1 so
-    // "あ" (starting at col 2) really is the frame's own bottom-right
+    // "中" (starting at col 2) really is the frame's own bottom-right
     // cell -- the only shape this close token is ever legitimately
     // reached in (a non-final row/column here rejects via
     // `IndeterminateCloseNotAtFrameEnd`).
@@ -473,9 +473,9 @@ fn ascii_cell_immediately_followed_by_a_distinct_non_ascii_cell_is_not_merged() 
     // The over-widening this fix must *not* introduce (regression
     // guard): "B" is a genuine standalone ASCII, width-1 cell, so
     // herdr's own `next_inline_col` *is* set after it -- a distinct,
-    // unrelated non-ASCII cell (CJK "あ", not a combining mark) can
+    // unrelated non-ASCII cell (CJK "中", not a combining mark) can
     // legitimately follow with no CUP in between. This must still
-    // parse as two separate cells, not be folded into one "Bあ" cell
+    // parse as two separate cells, not be folded into one "B中" cell
     // the way a real combining mark would be.
     let bytes = format!("{}AB\u{3042}", cup(1, 1));
     let frame = track_frame(bytes.as_bytes(), 80, 24).expect("must parse");
@@ -486,10 +486,10 @@ fn ascii_cell_immediately_followed_by_a_distinct_non_ascii_cell_is_not_merged() 
 fn fullwidth_cjk_link_is_tracked_like_any_other_link() {
     // CJK full-width link: every character of the link text
     // itself is non-ASCII. Unlike the grapheme-cluster tests above,
-    // "あ", "い", "う" are three distinct cells (not combining marks
+    // "中", "文", "字" are three distinct cells (not combining marks
     // continuing one cluster), so each gets its own CUP in real herdr
     // output -- `next_inline_col` is never set after a non-ASCII cell.
-    // width=3/height=1 so "う" (the last cell) really is the frame's
+    // width=3/height=1 so "字" (the last cell) really is the frame's
     // own bottom-right cell, matching the frame-final close's
     // invariant.
     let bytes = format!(
@@ -518,10 +518,10 @@ fn fullwidth_cjk_link_is_tracked_like_any_other_link() {
 
 #[test]
 fn ascii_then_fullwidth_cjk_link_closes_at_the_frames_final_two_columns() {
-    // "ab" (cols 0-1) + "あ" (starting col 2, one cell): in a
-    // width=4/height=1 frame, "あ" is the frame's own bottom-right
+    // "ab" (cols 0-1) + "中" (starting col 2, one cell): in a
+    // width=4/height=1 frame, "中" is the frame's own bottom-right
     // cell, so the frame-final close must cover through the frame's
-    // last column (3) -- both of "あ"'s own on-screen columns, not just
+    // last column (3) -- both of "中"'s own on-screen columns, not just
     // its start_col (2).
     let bytes = format!(
         "{}{}ab\u{3042}{}",

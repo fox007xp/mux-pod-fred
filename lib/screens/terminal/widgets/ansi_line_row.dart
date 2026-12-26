@@ -14,25 +14,25 @@ import 'ansi_link_probe.dart';
 import 'ansi_terminal_model.dart';
 import 'ansi_text_selection.dart';
 
-/// ターミナルの 1 行レンダリング（P3-2）。
+/// 终端的单行渲染（P3-2）。
 ///
-/// キャレット行のみ [ValueListenableBuilder] で再構築し、キャレットを
-/// RichText 内のインライン WidgetSpan として挿入する（合成・Positioned 不使用）。
-/// 行背景レイヤー（C-001）は IgnorePointer で包み、タップ・選択を奪わない。
+/// 只有光标行用 [ValueListenableBuilder] 重建，并把光标
+/// 作为 RichText 内的内联 WidgetSpan 插入（不用合成、不用 Positioned）。
+/// 行背景层（C-001）用 IgnorePointer 包起来，不抢点击和选择。
 ///
-/// OSC 8 リンク（Issue #61・Phase 5 #14）: リンク行では recognizer 付き
-/// TextSpan を構築する。recognizer のライフサイクル契約:
+/// OSC 8 链接（Issue #61、Phase 5 #14）：链接行构建带 recognizer 的
+/// TextSpan。recognizer 的生命周期约定：
 ///
-/// - **生成者** = [_AnsiLineRowState]（選択モード以外でリンク行のときのみ。
-///   生成時に `tryParseExternalHttpUri` で scheme フィルタし、非 https/http は
-///   「装飾付き・タップ不可」（D8 仕様））。
-/// - **破棄者** = 同 State（`dispose` + `didUpdateWidget` で行 / モード変化時に
-///   全 dispose）。
-/// - **キャッシュ相互作用** = なし（resolver 付き span はスパンキャッシュを
-///   読みも書きもしない＝レンダラ契約）。点滅中は `identical(line)` 判定で
-///   recognizer を使い回すため蓄積しない。
-/// - **同一 URL の recognizer 共有契約（M4）**: 行内に同一 URL が複数出現して
-///   も URL をキーに 1 インスタンスを共有する。
+/// - **创建者** = [_AnsiLineRowState]（仅非选择模式且为链接行时。
+///   创建时用 `tryParseExternalHttpUri` 过滤 scheme，非 https/http
+///   视为「只带装饰、不可点击」（D8 规范）。
+/// - **销毁者** = 同一个 State（`dispose` + `didUpdateWidget` 在行/模式变化时
+///   全部 dispose）。
+/// - **与缓存的交互** = 无（带 resolver 的 span 既不读也不写
+///   span 缓存，即渲染器约定）。闪烁期间用 `identical(line)` 判断
+///   复用 recognizer，因此不会累积。
+/// - **同一 URL 的 recognizer 共享约定（M4）**：行内出现多个相同 URL 时
+///   也以 URL 为键共享同一个实例。
 class AnsiLineRow extends StatefulWidget {
   const AnsiLineRow({
     super.key,
@@ -57,68 +57,68 @@ class AnsiLineRow extends StatefulWidget {
     this.selectionRange,
   });
 
-  /// 描画する行。
+  /// 要渲染的行。
   final ParsedLine line;
 
-  /// この行のインデックス（キャレット行判定に使用）。
+  /// 本行的索引（用于判断是否为光标行）。
   final int index;
 
-  /// 表示モデル（parser・キャレットスパン生成）。
+  /// 显示模型（parser、光标 span 生成）。
   final AnsiDisplayModel content;
 
-  /// パース済み行数（キャレット行の計算に使用）。
+  /// 已解析的行数（用于计算光标行）。
   final int parsedLineCount;
 
-  /// ペインの文字高さ。
+  /// pane 的字符高度。
   final int paneHeight;
 
-  /// 操作モード。
+  /// 操作模式。
   final TerminalMode mode;
 
-  /// カーソル表示の有無（設定）。
+  /// 是否显示光标（设置）。
   final bool showTerminalCursor;
 
-  /// 解決済みカーソル位置（draw ゲートを含む）。
+  /// 解析出的光标位置（含 draw 开关）。
   final ({int x, int y, bool draw}) resolvedCaret;
 
-  /// キャレット点滅リスナー。
+  /// 光标闪烁监听器。
   final ValueListenable<bool> caretVisible;
 
-  /// 行に依存しない基本スタイル。
+  /// 与具体行无关的基础样式。
   final TextStyle baseTextStyle;
 
-  /// 実効フォントサイズ。
+  /// 实际字体大小。
   final double fontSize;
 
-  /// フォントファミリー。
+  /// 字体族。
   final String fontFamily;
 
-  /// ターミナル幅（背景レイヤー・水平スクロール用）。
+  /// 终端宽度（背景层、水平滚动用）。
   final double terminalWidth;
 
-  /// 行の高さ。
+  /// 行高。
   final double lineHeight;
 
-  /// 水平スクロールが必要か（固定幅コンテナ適用判定）。
+  /// 是否需要水平滚动（判断是否套用固定宽度容器）。
   final bool needsHorizontalScroll;
 
-  /// OSC 8 リンクタップのコールバック受け口（Issue #61）。
+  /// OSC 8 链接点击回调的接入口（Issue #61）。
   ///
-  /// 起動コーディネータ（terminal_view_shell）への伝搬先。null 既定で、
-  /// 未接続のときは recognizer は生成されるがタップしても何も起こらない。
+  /// 向启动协调器（terminal_view_shell）传递的去向。默认 null，
+  /// 未连接时 recognizer 仍会创建，但点击不会有任何反应。
   final void Function(String url)? onLinkTap;
 
-  /// 選択モードのリンクタップ解決レジストリ（Phase 5 #15）。
+  /// 选择模式下的链接点击解析注册表（Phase 5 #15）。
   ///
-  /// 非 null のとき本行の State を登録し、選択モードのタッププローブ
-  /// （[AnsiSelectModeTapProbe]）からの global 位置解決に応じる。
-  /// null は登録なし（従来挙動）。
+  /// 非 null 时注册本行的 State，响应选择模式的点击探测
+  /// （[AnsiSelectModeTapProbe]）的 global 位置解析。
+  /// null 表示不注册（原有行为）。
   final AnsiLinkProbeRegistry? probeRegistry;
 
   /// 文本选择命中测试注册表（长按选字用）。
   ///
-  /// 非 null 的とき本行の State を登録し、global 位置 →（行, 文字オフセット）
-  /// の解決に応じる。null は登録なし。
+  /// 非 null 时注册本行的 State，响应 global 位置 →（行, 字符偏移）
+  /// 的解析。null 表示不注册。
   final AnsiTextProbeRegistry? textProbeRegistry;
 
   /// 本行被选中的字符区间（null = 本行无选区）。
@@ -130,11 +130,11 @@ class AnsiLineRow extends StatefulWidget {
 
 class _AnsiLineRowState extends State<AnsiLineRow>
     implements AnsiLinkProbeTarget, AnsiTextProbeTarget {
-  /// URL → タップ認識子（生成者・破棄者とも本 State）。
+  /// URL → 点击识别器（创建者和销毁者都是本 State）。
   final Map<String, TapGestureRecognizer> _recognizers =
       <String, TapGestureRecognizer>{};
 
-  /// recognizer を生成した行（identical 判定による使い回しガード）。
+  /// 创建 recognizer 时的行（用 identical 判断来复用）。
   ParsedLine? _builtForLine;
 
   @override
@@ -147,14 +147,14 @@ class _AnsiLineRowState extends State<AnsiLineRow>
   @override
   void didUpdateWidget(AnsiLineRow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // 行 or モード変化で recognizer を作り直す（旧インスタンスは確実に
-    // dispose。次の build で _ensureRecognizers が再生成する）。
+    // 行或模式变化时重建 recognizer（旧实例确保
+    // dispose。下一次 build 时由 _ensureRecognizers 重新创建）。
     if (!identical(oldWidget.line, widget.line) ||
         oldWidget.mode != widget.mode) {
       _disposeRecognizers();
       _builtForLine = null;
     }
-    // プローブ登録先の付け替え。
+    // 更换探测注册的目标。
     if (!identical(oldWidget.probeRegistry, widget.probeRegistry)) {
       oldWidget.probeRegistry?.unregister(this);
       widget.probeRegistry?.register(this);
@@ -175,7 +175,7 @@ class _AnsiLineRowState extends State<AnsiLineRow>
     super.dispose();
   }
 
-  /// 保有する recognizer をすべて破棄する（破棄者 = 本 State）。
+  /// 销毁持有的全部 recognizer（销毁者 = 本 State）。
   void _disposeRecognizers() {
     for (final recognizer in _recognizers.values) {
       recognizer.dispose();
@@ -183,11 +183,11 @@ class _AnsiLineRowState extends State<AnsiLineRow>
     _recognizers.clear();
   }
 
-  /// 行内の distinct URL に対して recognizer を用意する。
+  /// 为行内去重后的 URL 准备 recognizer。
   ///
-  /// `identical(_builtForLine, widget.line)` の間は再生成しないため、
-  /// 500ms 点滅で span が再構築されても recognizer は使い回される
-  /// （蓄積しない・critic R1 回答）。
+  /// 在 `identical(_builtForLine, widget.line)` 成立期间不重新创建，
+  /// 所以即使 500ms 闪烁导致 span 重建，recognizer 仍被复用
+  /// （不会累积，回应 critic R1）。
   void _ensureRecognizers() {
     if (identical(_builtForLine, widget.line)) {
       return;
@@ -198,8 +198,8 @@ class _AnsiLineRowState extends State<AnsiLineRow>
             .map((segment) => segment.url)
             .whereType<String>()
             .toSet()) {
-      // scheme フィルタ: 非 https/http は装飾のみ・タップ不可（D8 仕様）。
-      // タップ時のガードは起動コーディネータ側で二重防御となる。
+      // scheme 过滤：非 https/http 只带装饰、不可点击（D8 规范）。
+      // 点击时的守卫在启动协调器侧形成第二道防线。
       final uri = tryParseExternalHttpUri(url);
       if (uri == null) {
         continue;
@@ -210,23 +210,23 @@ class _AnsiLineRowState extends State<AnsiLineRow>
     _builtForLine = widget.line;
   }
 
-  /// レンダラへ渡す resolver（URL → 生成済み recognizer。非識別 URL は
-  /// recognizer 無しの装飾のみ）。
+  /// 传给渲染器的 resolver（URL → 已创建的 recognizer。未识别的 URL
+  /// 只有装饰、没有 recognizer）。
   LinkTapResolver get _linkTapResolver =>
       (url) => _recognizers[url];
 
-  /// リンク recognizer を生成してよいモードか。
+  /// 当前模式是否允许创建链接 recognizer。
   ///
-  /// 選択モードは SelectionArea がタップを吸うため recognizer を生成せず、
-  /// タップはプローブ経路（#15）で発火する。通常 / scrollSend は
-  /// recognizer 直結（scrollSend は onTap 非配置の既存設計により
-  /// 縦ドラッグ送信と arena で両立する）。
+  /// 选择模式下 SelectionArea 会吃掉点击，因此不创建 recognizer，
+  /// 点击走探测路径（#15）触发。normal / scrollSend 则
+  /// 直接接 recognizer（scrollSend 沿用不布置 onTap 的既有设计，
+  /// 与纵向拖拽发送在 arena 中并存）。
   bool get _linkTappable => widget.mode != TerminalMode.select;
 
   bool get _hasLinks =>
       widget.line.segments.any((segment) => segment.url != null);
 
-  // === AnsiLinkProbeTarget 実装（選択モードタッププローブ・#15） ===
+  // === AnsiLinkProbeTarget 实现（选择模式点击探测、#15） ===
 
   @override
   bool get isProbeValid => mounted;
@@ -248,10 +248,10 @@ class _AnsiLineRowState extends State<AnsiLineRow>
     return _urlAtTextOffset(position.offset);
   }
 
-  /// 本行の RichText（RenderParagraph）を探す。
+  /// 查找本行的 RichText（RenderParagraph）。
   ///
-  /// 行は Stack / SizedBox 等で包まれ得るため、レンダーツリーを下降して
-  /// 最初の RenderParagraph を返す（1 行にはテキスト RichText が 1 つ）。
+  /// 行可能被 Stack / SizedBox 等包裹，所以向下遍历渲染树，
+  /// 返回第一个 RenderParagraph（一行里只有一个文本 RichText）。
   RenderParagraph? _findRenderParagraph() {
     final renderObject = context.findRenderObject();
     if (renderObject == null) {
@@ -276,12 +276,12 @@ class _AnsiLineRowState extends State<AnsiLineRow>
     return found;
   }
 
-  /// セグメント累積文字数から [offset] を含むセグメントの URL を返す。
+  /// 根据各段累计字符数，返回包含 [offset] 的那一段的 URL。
   ///
-  /// span テキストはセグメントテキストの連結と文字位置 1:1 で対応する
-  /// （inverse 時の NBSP 置換は文字数不変）。選択モードではキャレット行の
-  /// WidgetSpan 挿入が行われない（キャレット分岐は normal モード限定）ため
-  /// この対応が成立する。行末（パディング領域等）は null。
+  /// span 文本与各段文本拼接后的字符位置 1:1 对应
+  /// （inverse 时替换成 NBSP 不改变字符数）。选择模式下不会对光标行
+  /// 插入 WidgetSpan（光标分支只在 normal 模式生效），
+  /// 因此这个对应关系成立。行尾（填充区域等）返回 null。
   String? _urlAtTextOffset(int offset) {
     var start = 0;
     for (final segment in widget.line.segments) {
@@ -294,7 +294,7 @@ class _AnsiLineRowState extends State<AnsiLineRow>
     return null;
   }
 
-  // === AnsiTextProbeTarget 実装（长按选字的命中测试） ===
+  // === AnsiTextProbeTarget 实现（长按选字的命中测试） ===
 
   /// 本行纯文本的字符数（不含光标占位与行尾补齐列）。
   int get _plainLength =>
@@ -342,16 +342,16 @@ class _AnsiLineRowState extends State<AnsiLineRow>
 
   @override
   Widget build(BuildContext context) {
-    // カーソルの描画処理
-    // カーソル位置の行インデックスを計算
-    // parsedLinesには履歴+可視領域が含まれる。
-    // 末尾のpaneHeight分が可視領域となる。
+    // 光标的绘制处理
+    // 计算光标位置所在的行索引
+    // parsedLines 包含历史 + 可见区域。
+    // 末尾的 paneHeight 行是可见区域。
     final int cursorLineIndex;
     if (widget.parsedLineCount >= widget.paneHeight) {
       cursorLineIndex =
           widget.parsedLineCount - widget.paneHeight + widget.resolvedCaret.y;
     } else {
-      // 行数がpaneHeight未満の場合は、単純にcursorYを使用（初期状態など）
+      // 行数少于 paneHeight 时直接用 cursorY（初始状态等）
       cursorLineIndex = widget.resolvedCaret.y;
     }
     final isCaretRow =
@@ -360,16 +360,16 @@ class _AnsiLineRowState extends State<AnsiLineRow>
         widget.showTerminalCursor &&
         widget.resolvedCaret.draw;
 
-    // リンク行かつタップ可能モードのときのみ recognizer を用意する
-    // （identical ガード内で 1 回だけ生成・点滅中は使い回し）。
+    // 只有链接行且处于可点击模式时才准备 recognizer
+    // （在 identical 守卫内只创建一次，闪烁期间复用）。
     final wantsLinkSpan = _hasLinks && _linkTappable;
     if (wantsLinkSpan) {
       _ensureRecognizers();
     }
 
-    // リンク×キャレット行（M3）: 外側構築は resolver なし（キャッシュ経路）
-    // に留め、resolver 渡しは blink builder 内の lineToTextSpanWithCaret
-    // に限定する（二重構築回避・ツリー形状不変）。
+    // 链接 × 光标行（M3）：外层构建不带 resolver（走缓存路径），
+    // 只在 blink builder 内的 lineToTextSpanWithCaret 上传 resolver
+    // （避免重复构建、保持树形不变）。
     final LinkTapResolver? outerResolver = wantsLinkSpan && !isCaretRow
         ? _linkTapResolver
         : null;
@@ -381,7 +381,7 @@ class _AnsiLineRowState extends State<AnsiLineRow>
       linkTapResolver: outerResolver,
     );
 
-    // 各行のテキストウィジェット
+    // 每行的文本 widget
     Widget lineWidget = Text.rich(
       textSpan,
       style: widget.baseTextStyle,
@@ -391,24 +391,24 @@ class _AnsiLineRowState extends State<AnsiLineRow>
       overflow: TextOverflow.visible,
     );
 
-    // カーソル行: キャレットをStack+Positionedで「合成」せず、
-    // テキストレイアウト内の正確な位置に直接挿入する（Issue #70 根本対応）。
-    // キャレットはゼロ幅インライン要素として文字境界に置かれ、
-    // テキストエンジンが決定する描画位置にそのまま乗る。
-    // Phase 4: caret（herdr）が非表示・位置不明・範囲外のときは
-    // MuxPod 側カーソルを描画しない（draw ゲート）。
+    // 光标行：不用 Stack+Positioned 去「合成」光标，
+    // 而是直接插到文本布局中的准确位置（Issue #70 的根本处理）。
+    // 光标作为零宽内联元素放在字符边界上，
+    // 直接落在文本引擎决定的绘制位置上。
+    // Phase 4：caret（herdr）不可见、位置未知或超出范围时，
+    // 不绘制 MuxPod 侧的光标（draw 开关）。
     if (isCaretRow) {
-      // 行のプレーンテキストを取得
+      // 取该行的纯文本
       final lineText = widget.line.segments.map((s) => s.text).join();
 
-      // 全角文字を考慮してカラム位置を文字オフセットに変換
+      // 考虑全角字符，把列位置换算成字符偏移
       final lineDisplayWidth = FontCalculator.getTextDisplayWidth(lineText);
       final charOffset = FontCalculator.columnToCharOffset(
         lineText,
         widget.resolvedCaret.x,
       );
 
-      // キャレットが行テキスト終端より先にある場合（空行や行末以降）の埋めセル数
+      // 光标超出该行文本末尾时（空行或行尾之后）需要补的单元格数
       final padColumns = widget.resolvedCaret.x > lineDisplayWidth
           ? widget.resolvedCaret.x - lineDisplayWidth
           : 0;
@@ -426,8 +426,8 @@ class _AnsiLineRowState extends State<AnsiLineRow>
               caret: visible
                   ? AnsiDisplayModel.caretSpan(widget.fontSize)
                   : null,
-              // H2: blink off 相（caret == null → lineToTextSpan 委譲）でも
-              // resolver が透過される（レンダラ実装）。on/off 両相で発火する。
+              // H2：blink off 相位（caret == null → 委托 lineToTextSpan）时也
+              // 会透传 resolver（渲染器实现）。on/off 两个相位都会触发。
               linkTapResolver: wantsLinkSpan ? _linkTapResolver : null,
             ),
             style: widget.baseTextStyle,
@@ -441,8 +441,8 @@ class _AnsiLineRowState extends State<AnsiLineRow>
     }
 
     // 选区高亮: 行的实际排版（RenderParagraph）上取选中字符的矩形，
-    // 文字上层に半透明で描く（各 span が不透明背景色を持つため下层では
-    // 見えない）。选中范围延伸到下一行时画到行尾之外（表示换行被选中）。
+    // 画在文字上层、半透明（各 span 都有不透明背景色，画在下层看不到）。
+    // 选中范围延伸到下一行时画到行尾之外（显示换行被选中）。
     final selectionRange = widget.selectionRange;
     if (selectionRange != null &&
         (selectionRange.start < selectionRange.end ||
@@ -461,16 +461,16 @@ class _AnsiLineRowState extends State<AnsiLineRow>
       );
     }
 
-    // 行背景レイヤー（C-001）: 背景色付き行は行末まで、空行は行全体を
-    // 塗る。テキストは実データのまま、背景を下層レイヤーで描画する。
-    // 背景 Container は IgnorePointer で包み、タップ・選択を奪わない。
+    // 行背景层（C-001）：带背景色的行涂到行尾，空行涂满整行。
+    // 文本保持真实数据，背景画在下层。
+    // 背景 Container 用 IgnorePointer 包起来，不抢点击和选择。
     final Color? lineBackground = widget.content.parser
         .effectiveLineBackgroundColor(widget.line);
     if (lineBackground != null) {
       lineWidget = Stack(
         children: [
-          // 幅 terminalWidth の背景（非 positioned 子として Stack を
-          // pane 幅に固定し、テキスト幅より右側も塗る）。
+          // 宽度为 terminalWidth 的背景（把 Stack 作为非 positioned 子节点
+          // 固定为 pane 宽度，文本宽度右侧也涂上）。
           IgnorePointer(
             child: SizedBox(
               width: widget.terminalWidth,
@@ -483,7 +483,7 @@ class _AnsiLineRowState extends State<AnsiLineRow>
       );
     }
 
-    // 固定幅コンテナ（水平スクロール用）
+    // 固定宽度容器（水平滚动用）
     if (widget.needsHorizontalScroll) {
       lineWidget = SizedBox(width: widget.terminalWidth, child: lineWidget);
     }

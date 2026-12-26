@@ -13,26 +13,26 @@ import '../../services/tmux/ssh_tmux_command_executor.dart';
 import '../../services/tmux/tmux_facade.dart' show tmuxFacade;
 import '../../services/tmux/tmux_models.dart' show TmuxSession;
 
-/// 接続カードのセッション/ワークスペース操作を担う協調オブジェクト。
+/// 承担连接卡片 session/workspace 操作的协作对象。
 ///
-/// SSH 接続・snapshot/listSessions の取得・kill/close/create の mutation を
-/// プロトコルレベルで実行する。**ref には依存しない**（戻り値で結果を返し、
-/// 呼出側の State 骨格が「mounted ガード → setState → updateSessionsFromDomain」
-/// を行う）。l10n は「host・username 等の表示」ではなく、SSH 認証エラーの
-/// 文言生成のために引数で受ける。
+/// 在协议层执行 SSH 连接、snapshot/listSessions 获取、kill/close/create 等 mutation。
+/// **不依赖 ref**（用返回值给出结果，由调用方 State 骨架完成
+/// 「mounted 守卫 → setState → updateSessionsFromDomain」）。
+/// l10n 不用于「host、username 等的显示」，而是为了生成 SSH 认证错误的
+/// 文案，通过参数传入。
 ///
-/// 各メソッドの戻り値は呼出側 State が保持する生データ（`List<TmuxSession>` /
-/// `HerdrSnapshot`）と同じ形状で返す。domain 変換（`toDomain` /
-/// `toDomainSessions`）と provider 同期は State 骨格が担う。
+/// 各方法的返回值与调用方 State 持有的原始数据（`List<TmuxSession>` /
+/// `HerdrSnapshot`）形状一致。domain 转换（`toDomain` /
+/// `toDomainSessions`）与 provider 同步由 State 骨架负责。
 class ConnectionSessionOperations {
-  /// 認証情報を取得して SSH 接続し、接続済みクライアントを返す。
+  /// 获取认证信息并建立 SSH 连接，返回已连接的客户端。
   ///
-  /// [factory] はテストからの注入用（提供されれば優先使用）。
-  /// ジャンプホストは [SshProxyOptionsResolver] で解決する（MR-8 契約・
-  /// 解決失敗は SshProxyConnectionError throw で呼出元へ伝播）。
-  /// keepalive は「接続個別 > 全体設定」で解決する（🤝3）。本クラスは
-  /// ref に依存しないため、全体設定値は呼出元が [globalKeepAliveTimeoutSeconds]
-  /// で注入する（未注入時は接続個別のみ・null は transport 自動式）。
+  /// [factory] 用于测试注入（提供时优先使用）。
+  /// 跳板机由 [SshProxyOptionsResolver] 解析（MR-8 契约，
+  /// 解析失败以 SshProxyConnectionError throw 传播给调用方）。
+  /// keepalive 按「单连接 > 全局设置」解析（🤝3）。本类
+  /// 不依赖 ref，全局设置值由调用方通过 [globalKeepAliveTimeoutSeconds]
+  /// 注入（未注入时只用单连接配置，null 表示 transport 自动方式）。
   Future<SshClient> connect({
     required Connection connection,
     Future<SshClient> Function(Connection connection)? factory,
@@ -85,20 +85,20 @@ class ConnectionSessionOperations {
     return sshClient;
   }
 
-  /// tmux: セッション一覧（`list-sessions`）を取得する。
+  /// tmux：获取 session 列表（`list-sessions`）。
   Future<List<TmuxSession>> fetchTmuxSessions(SshClient client) async {
     return tmuxFacade.listSessions(client.tmuxExecutor);
   }
 
-  /// herdr: 全階層スナップショットを取得する。
+  /// herdr：获取全层级快照。
   Future<HerdrSnapshot> fetchHerdrSnapshot(SshClient client) async {
     return HerdrAdapter(client).snapshot();
   }
 
-  /// tmux: `kill-session` を実行し、同一接続で一覧を再取得する。
+  /// tmux：执行 `kill-session`，并在同一连接上重新获取列表。
   ///
-  /// kill → reload の await 順序（同一接続性）は接続テストが固定している
-  /// ため、`unawaited` にせずこの順序で逐次 await する。
+  /// kill → reload 的 await 顺序（同一连接性）由连接测试固定，
+  /// 因此不使用 `unawaited`，按该顺序逐个 await。
   Future<List<TmuxSession>> killSessionAndReload(
     SshClient client,
     String sessionName,
@@ -107,10 +107,10 @@ class ConnectionSessionOperations {
     return fetchTmuxSessions(client);
   }
 
-  /// herdr: workspace を閉じ、閉鎖後の一覧をスナップショット再取得する。
+  /// herdr：关闭 workspace，并在关闭后重新获取列表快照。
   ///
-  /// workspace 内の全 tab / pane が連鎖終了するため、確認ダイアログは
-  /// 呼出側 State が表示する（このメソッドは close → snapshot の順序のみ）。
+  /// workspace 内的所有 tab / pane 会连锁结束，因此确认对话框
+  /// 由调用方 State 显示（本方法只负责 close → snapshot 的顺序）。
   Future<HerdrSnapshot> closeWorkspace(
     SshClient client,
     String workspaceId,
@@ -120,7 +120,7 @@ class ConnectionSessionOperations {
     return adapter.snapshot();
   }
 
-  /// herdr: workspace を作成し、作成後の一覧をスナップショット再取得する。
+  /// herdr：创建 workspace，并在创建后重新获取列表快照。
   Future<HerdrSnapshot> createWorkspace(SshClient client, String label) async {
     final adapter = HerdrAdapter(client);
     await adapter.workspaceCreate(label: label);

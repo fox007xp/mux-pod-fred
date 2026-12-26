@@ -6,24 +6,24 @@ import '../../l10n/l10n_ext.dart';
 import '../../services/backend/domain/multiplexer_backend.dart';
 
 // inventory: TERM-DIALOG-009
-/// レイテンシ表示
+/// 延迟显示
 class LatencyIndicator extends StatelessWidget {
   final int latency;
 
   const LatencyIndicator({super.key, required this.latency});
   @override
   Widget build(BuildContext context) {
-    // レイテンシに応じた色を決定
+    // 按延迟决定颜色
     // inventory: LEGACY-0076
     Color indicatorColor;
     if (latency < 100) {
-      indicatorColor = DesignColors.success; // 緑: 良好
+      indicatorColor = DesignColors.success; // 绿色：良好
     } else if (latency < 300) {
-      indicatorColor = DesignColors.primary; // シアン: 普通
+      indicatorColor = DesignColors.primary; // 青色：正常
     } else if (latency < 500) {
-      indicatorColor = DesignColors.warning; // オレンジ: やや遅い
+      indicatorColor = DesignColors.warning; // 橙色：略慢
     } else {
-      indicatorColor = DesignColors.error; // 赤: 遅い
+      indicatorColor = DesignColors.error; // 红色：较慢
     }
 
     Color textColor = indicatorColor.withValues(alpha: 0.8);
@@ -58,10 +58,10 @@ class LatencyIndicator extends StatelessWidget {
   }
 }
 
-/// 未接続バナー。
+/// 未连接横幅。
 ///
-/// 特殊キーバー（SpecialKeysBar）の代わりに表示し、未接続（書き込み不可）
-/// であることを示す。キー入力が無効なため、デザイン上の注意書きのみを担う。
+/// 替代特殊键栏（SpecialKeysBar）显示，此时未连接（不可写入）
+/// 状态。由于按键输入无效，只承担设计上的提示作用。
 class DisconnectedBanner extends StatelessWidget {
   final bool isDark;
 

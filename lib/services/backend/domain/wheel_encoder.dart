@@ -1,32 +1,32 @@
 // inventory: WHEEL-ENCODER-000
-/// スクロール送信の種別。
+/// 滚动发送的种类。
 ///
-/// [ScrollSendKind.wheel] は SGR 1006 マウスプロトコルのホイールイベント
-/// （`ESC[<64;X;YM` = 上 / `ESC[<65;X;YM` = 下）を送信し、
-/// [ScrollSendKind.key] は PgUp / PgDn キー（`ESC[5~` / `ESC[6~`）を送信する。
-/// 送信方式の切替（設定 `scrollSendInput`）で UI が選択する。
+/// [ScrollSendKind.wheel] 发送 SGR 1006 鼠标协议的滚轮事件
+/// （`ESC[<64;X;YM` = 上 / `ESC[<65;X;YM` = 下），
+/// [ScrollSendKind.key] 发送 PgUp / PgDn 键（`ESC[5~` / `ESC[6~`）。
+/// 由 UI 通过发送方式开关（设置项 `scrollSendInput`）选择。
 enum ScrollSendKind { wheel, key }
 
 // inventory: WHEEL-ENCODER-001
-/// SGR 1006 ホイール / PgUp・PgDn のエンコード純関数。
+/// SGR 1006 滚轮 / PgUp、PgDn 的编码纯函数。
 ///
-/// UI（`TerminalScreen` の合流送信）と backend（[PaneWriter.sendScroll]）の
-/// 両方から再利用できるよう、エンコード文字列の生成を 1 箇所に分離する
-/// （D10）。**純関数**（同期・副作用なし・throw しない）。
+/// 为了让 UI（`TerminalScreen` 的合并发送）与 backend（[PaneWriter.sendScroll]）
+/// 两边都能复用，把编码字符串的生成集中到一处
+/// （D10）。**纯函数**（同步、无副作用、不 throw）。
 ///
-/// エスケープ値の根拠:
-/// - SGR 1006 ホイール: ボタン番号 64 = 上 / 65 = 下（xterm マウスプロトコル）。
-///   座標は送信側で無意味のため最小値 `1;1` をデフォルトとする（D7）。
-/// - PgUp / PgDn: xterm の CSI シーケンス `ESC[5~` / `ESC[6~`
-///   （`herdr_keymap.dart` の PPage / NPage と同一値・G4 実測でバイナリ素通し）。
+/// 转义值的依据：
+/// - SGR 1006 滚轮：按钮号 64 = 上 / 65 = 下（xterm 鼠标协议）。
+///   坐标在发送侧没有意义，默认取最小值 `1;1`（D7）。
+/// - PgUp / PgDn：xterm 的 CSI 序列 `ESC[5~` / `ESC[6~`
+///   （与 `herdr_keymap.dart` 的 PPage / NPage 取值相同，G4 实测为二进制原样透传）。
 class WheelEncoder {
   const WheelEncoder._();
 
-  /// SGR 1006 ホイールイベントを [ticks] 個連結して返す。
+  /// 返回 [ticks] 个拼接起来的 SGR 1006 滚轮事件。
   ///
-  /// [up] が true なら上スクロール（ボタン 64）、false なら下スクロール
-  /// （ボタン 65）。[x] / [y] は SGR 座標（デフォルト `1;1`・D7）。
-  /// [ticks] が 1 以下の場合は空文字を返す（純関数・throw しない）。
+  /// [up] 为 true 时是向上滚动（按钮 64），false 时是向下滚动
+  /// （按钮 65）。[x] / [y] 是 SGR 坐标（默认 `1;1`，D7）。
+  /// [ticks] 小于等于 1 时返回空字符串（纯函数、不 throw）。
   static String encodeSgr({
     required bool up,
     required int ticks,
@@ -39,10 +39,10 @@ class WheelEncoder {
     return seq * ticks;
   }
 
-  /// PgUp（[up] true = `ESC[5~`）/ PgDn（[up] false = `ESC[6~`）を [ticks] 個
-  /// 連結して返す。
+  /// 返回 [ticks] 个拼接起来的 PgUp（[up] true = `ESC[5~`）/ PgDn（[up] false = `ESC[6~`）
+  /// 序列。
   ///
-  /// [ticks] が 1 以下の場合は空文字を返す（純関数・throw しない）。
+  /// [ticks] 小于等于 1 时返回空字符串（纯函数、不 throw）。
   static String encodePage({required bool up, required int ticks}) {
     if (ticks <= 0) return '';
     final seq = up ? '\x1b[5~' : '\x1b[6~';

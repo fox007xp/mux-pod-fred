@@ -27,9 +27,9 @@ import 'connection_list_states.dart'
 import 'connection_search_field.dart' show SearchField;
 import 'connection_sort_sheet.dart' show showSortDialog;
 
-/// 検索バーの表示状態を管理するNotifier
+/// 管理搜索栏显示状态的 Notifier
 ///
-/// 定義と使用がこのファイル内で完結するため private のまま維持。
+/// 定义与使用都在本文件内，因此保持 private。
 class _SearchVisibleNotifier extends Notifier<bool> {
   @override
   bool build() => false;
@@ -44,7 +44,7 @@ final _searchVisibleProvider = NotifierProvider<_SearchVisibleNotifier, bool>(
   },
 );
 
-/// 接続一覧画面
+/// 连接列表页面
 class ConnectionsScreen extends ConsumerWidget {
   final Future<SshClient> Function(Connection connection)? sshClientFactory;
 
@@ -143,7 +143,7 @@ class ConnectionsScreen extends ConsumerWidget {
             final wasVisible = isSearchVisible;
             ref.read(_searchVisibleProvider.notifier).toggle();
             if (wasVisible) {
-              // 検索を閉じる際にクエリをクリア
+              // 关闭搜索时清空搜索词
               ref.read(connectionSearchProvider.notifier).clear();
             }
           },
@@ -172,7 +172,7 @@ class ConnectionsScreen extends ConsumerWidget {
   }
 
   void _openSettings(BuildContext context, WidgetRef ref) {
-    // 設定タブに切り替え（中立モジュール経由・home シムには依存しない）
+    // 切换到设置标签页（经中立模块，不依赖 home 兼容 shim）
     ref.read(currentTabProvider.notifier).setTab(4);
   }
 
@@ -331,7 +331,7 @@ class ConnectionsScreen extends ConsumerWidget {
     if (confirmed == true) {
       final storage = SecureStorageService();
       await storage.deletePassword(connection.id);
-      // ジャンプホストの認証情報も全 hop 分削除する（MR-4・🤝2 orphan 対応）。
+      // 同时删除跳板机的全部凭据（所有 hop，MR-4、🤝2 孤儿凭据处理）。
       await storage.deleteProxyPassword(connection.id);
       await ref.read(connectionsProvider.notifier).remove(connection.id);
       // 删除后同步清理首页的会话卡片，避免点开时因连接不存在而报错。
@@ -357,7 +357,7 @@ class ConnectionsScreen extends ConsumerWidget {
     String? sessionId,
   }) {
     ref.read(connectionsProvider.notifier).updateLastConnected(connection.id);
-    // 既存セッションを開く場合は最終アクセス日時を更新
+    // 打开已有会话时更新最后访问时间
     if (sessionName != null) {
       ref
           .read(activeSessionsProvider.notifier)

@@ -1,31 +1,31 @@
-/// キーオーバーレイのカテゴリ
+/// 按键浮层的分类
 enum KeyOverlayCategory {
-  /// 修飾キー組み合わせ: Ctrl+x, Alt+x, Shift+x
+  /// 修饰键组合：Ctrl+x、Alt+x、Shift+x
   modifier,
 
-  /// 単独特殊キー: ESC, TAB, ENTER, S-Enter, BSpace, BTab
+  /// 独立特殊按键：ESC、TAB、ENTER、S-Enter、BSpace、BTab
   special,
 
-  /// 矢印キー: Up, Down, Left, Right
+  /// 方向键：Up、Down、Left、Right
   arrow,
 
-  /// ショートカットキー: /, -, 1, 2, 3, 4
+  /// 快捷键：/、-、1、2、3、4
   shortcut,
 }
 
-/// キーオーバーレイの表示位置
+/// 按键浮层的显示位置
 enum KeyOverlayPosition {
-  /// キーボード（SpecialKeysBar）の真上
+  /// 位于特殊键盘（SpecialKeysBar）正上方
   aboveKeyboard,
 
-  /// ターミナル領域の中央
+  /// 终端显示区域的正中央
   center,
 
-  /// ブレッドクラムヘッダーの直下
+  /// 位于面包屑导航标题栏正下方
   belowHeader,
 }
 
-/// tmux send-keys 形式のキー名を人間可読表示に変換するユーティリティ
+/// 将 tmux send-keys 格式的键名转换为人类可读文本的工具函数
 class TmuxKeyDisplay {
   static const _specialKeys = {
     'Escape',
@@ -55,9 +55,9 @@ class TmuxKeyDisplay {
 
   static final _modifierPattern = RegExp(r'^([CMS]-)+');
 
-  /// tmuxキー名からオーバーレイカテゴリを判定
+  /// 根据 tmux 键名判断浮层分类
   ///
-  /// 該当しない場合は null を返す
+  /// 没有符合条件的目标时返回 null
   static KeyOverlayCategory? categoryOf(String tmuxKey) {
     if (_specialKeys.contains(tmuxKey)) return KeyOverlayCategory.special;
     if (_arrowKeys.contains(tmuxKey)) return KeyOverlayCategory.arrow;
@@ -66,16 +66,16 @@ class TmuxKeyDisplay {
     return null;
   }
 
-  /// リテラルキーがショートカットキーに該当するか判定
+  /// 判断字面按键是否属于快捷键
   static bool isShortcutKey(String key) => _shortcutKeys.contains(key);
 
-  /// tmux形式のキー名を人間可読テキストに変換
+  /// 将 tmux 格式的键名转换为可读文本
   static String displayText(String tmuxKey) {
-    // 固定マッピング
+    // 固定按键映射表
     final mapped = _displayMap[tmuxKey];
     if (mapped != null) return mapped;
 
-    // 修飾キーパターン: C-c → Ctrl+C, M-x → Alt+X, S-a → Shift+A
+    // 修饰键格式：C-c → Ctrl+C，M-x → Alt+X，S-a → Shift+A
     final match = _modifierPattern.firstMatch(tmuxKey);
     if (match != null) {
       final prefix = match.group(0)!;
@@ -89,7 +89,7 @@ class TmuxKeyDisplay {
       return parts.join('+');
     }
 
-    // そのまま返す（/, -, 1-4 等のリテラルキー）
+    // 原样返回（如 /、-、1-4 等字面按键）
     return tmuxKey;
   }
 }

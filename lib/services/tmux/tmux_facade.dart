@@ -1,8 +1,8 @@
 // inventory: TMUX-FACADE-000
-/// tmux 完全契約の Tmux-only 実装
+/// tmux 完整契约的 Tmux-only 实现
 ///
-/// [TmuxCommandExecutor]（将来は Herdr 等の backend 実装も）を transport として使用する。
-/// 公開面（[TmuxContract] 40メソッド / [tmuxFacade] シングルトン）は不変。
+/// 以 [TmuxCommandExecutor]（未来也可接入 Herdr 等 backend 实现）作为 transport。
+/// 对外接口（[TmuxContract] 40 个方法 / [tmuxFacade] 单例）保持不变。
 library;
 
 import '../../l10n/app_localizations.dart';
@@ -28,8 +28,8 @@ final TmuxContract tmuxFacade = TmuxFacade();
 
 // inventory: TMUX-FACADE-002
 class TmuxFacade implements TmuxContract {
-  /// [l10n] は内部の [TmuxCommandRunner] にそのまま渡す。null の場合は
-  /// Runner 内で遅延解決（英語フォールバック・テスト互換）される。
+  /// [l10n] 原样传给内部 [TmuxCommandRunner]。若为 null，
+  /// 在 Runner 内部延迟解析（回退英文，兼容测试）。
   factory TmuxFacade({AppLocalizations? l10n}) {
     final runner = TmuxCommandRunner(l10n: l10n);
     return TmuxFacade._(
@@ -47,7 +47,7 @@ class TmuxFacade implements TmuxContract {
   final TmuxPaneOperations _panes;
   final TmuxContentOperations _contents;
 
-  // ===== パース委譲 =====
+  // 解析委派
 
   // inventory: TMUX-CONTRACT-PARSE-001
   @override
@@ -74,7 +74,7 @@ class TmuxFacade implements TmuxContract {
   @override
   String stripAnsiCodes(String text) => TmuxContentParser.stripAnsi(text);
 
-  // ===== セッション操作 =====
+  // 会话操作
 
   // inventory: TMUX-CONTRACT-VER-001
   @override
@@ -131,7 +131,7 @@ class TmuxFacade implements TmuxContract {
     String newName,
   ) => _sessions.renameSession(executor, oldName, newName);
 
-  // ===== ウィンドウ操作 =====
+  // 窗口操作
 
   // inventory: TMUX-CONTRACT-WIN-001
   @override
@@ -177,7 +177,7 @@ class TmuxFacade implements TmuxContract {
     String newName,
   ) => _windows.renameWindow(executor, sessionName, windowIndex, newName);
 
-  // ===== ペイン操作 =====
+  // 窗格操作
 
   // inventory: TMUX-CONTRACT-PANE-001
   @override
@@ -252,7 +252,7 @@ class TmuxFacade implements TmuxContract {
     String target,
   ) => _panes.cancelCopyModeNoWait(executor, target);
 
-  // ===== ペースト操作 =====
+  // 粘贴操作
 
   // inventory: TMUX-CONTRACT-PASTE-001
   @override
@@ -279,7 +279,7 @@ class TmuxFacade implements TmuxContract {
     bracketedPaste: bracketedPaste,
   );
 
-  // ===== コンテンツ操作 =====
+  // 内容操作
 
   // inventory: TMUX-CONTRACT-CONTENT-001
   @override
@@ -315,7 +315,7 @@ class TmuxFacade implements TmuxContract {
     required String target,
   }) => _contents.setHistoryLimit(executor, lines, target: target);
 
-  // ===== リサイズ・レイアウト =====
+  // 尺寸调整与布局
 
   // inventory: TMUX-CONTRACT-RESIZE-001
   @override
@@ -345,7 +345,7 @@ class TmuxFacade implements TmuxContract {
     TmuxLayout layout,
   ) => _windows.selectLayout(executor, target, layout);
 
-  // ===== ライフサイクル =====
+  // 生命周期
 
   // inventory: TMUX-CONTRACT-LIFE-001
   @override

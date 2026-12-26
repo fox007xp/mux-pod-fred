@@ -109,7 +109,7 @@ void main() {
       );
 
       test('UTF-8 multibyte payload round-trips correctly', () {
-        const text = 'あいうえお\nテスト';
+        const text = '你好世界呀\n测试';
         final cmd = TmuxInputCommands.paste('%0', text);
 
         final encoded = extractBase64(cmd);

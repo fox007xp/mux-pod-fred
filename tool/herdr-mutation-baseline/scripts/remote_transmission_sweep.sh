@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# herdr 0.7.5 send-text 伝送スイープ（リモートホストで実行）
+# herdr 0.7.5 send-text 传输扫描（在远程主机上执行）
 # Usage: bash remote_transmission_sweep.sh <PANE_ID>
-# 前提: 指定 pane でシェルが稼働していること。cat -v を自動起動する。
-# 出力: 各シーケンスの NAME と od -c による伝送エビデンス
+# 前提: 指定 pane 上有 shell 在运行。会自动启动 cat -v。
+# 输出: 各序列的 NAME 以及用 od -c 得到的传输证据
 set -u
 HDR=${HDR:-~/.local/bin/herdr}
 PANE=${1:-w5:p2}
 
-# pane を cat -v（icanon off）で再初期化
+# 用 cat -v（icanon off）重新初始化 pane
 "$HDR" pane send-keys "$PANE" C-c >/dev/null 2>&1
 sleep 0.3
 "$HDR" pane send-text "$PANE" $'stty -icanon min 1 time 0; cat -v\n' >/dev/null 2>&1
 sleep 0.5
 
-# 送信テスト: NAME|バイト列（printf %b で解釈）
+# 发送测试: NAME|字节序列（由 printf %b 解释）
 tests=(
   "HOME_ESC|\x1b[H"
   "END_ESC|\x1b[F"

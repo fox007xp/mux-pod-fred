@@ -7,18 +7,18 @@ import '../../l10n/app_localizations.dart';
 import 'ssh_models.dart';
 import 'ssh_proxy_connection_error.dart';
 
-/// hop 毎のソケットダイヤル（MR-6 注入点①・テスト用）。
+/// 每个 hop 的套接字拨号（MR-6 注入点①，供测试）。
 ///
-/// hop 0 の踏み台への TCP 接続のみに使用する（hop 1 以降は前 hop の
-/// `forwardLocal` 戻り値を socket として使う）。
+/// 仅用于到 hop 0 跳板机的 TCP 连接（hop 1 起经由前一 hop 的
+/// 将 `forwardLocal` 返回值用作 socket）。
 typedef SshProxySocketDialer =
     Future<SSHSocket> Function(String host, int port, {Duration? timeout});
 
-/// hop 毎の SSHClient 組立（MR-6 注入点②・テスト用）。
+/// 每个 hop 的 SSHClient 组装（MR-6 注入点②，供测试）。
 ///
-/// 本番実装は [buildHopClient]。テストは `authenticated` の完了制御と
-/// `forwardLocal` の振る舞い（FakeSocket 返却 / throw / 完了しない）を
-/// 持つ fake client を返せる。
+/// 正式实现见 [buildHopClient]。测试通过控制 `authenticated` 完成时机
+/// 控制 `forwardLocal` 的行为（返回 FakeSocket / 抛异常 / 不完成）
+/// 返回可预置特定假数据的 fake 客户端。
 typedef SshProxyHopClientFactory =
     Future<SSHClient> Function(
       SSHSocket socket,
@@ -29,16 +29,16 @@ typedef SshProxyHopClientFactory =
       onVerifyHostKey,
     });
 
-/// hop のホスト鍵検証（connector が hop 座標で配線する）。
+/// 各 hop 的主机密钥校验（由 connector 按 hop 坐标接线）。
 typedef SshProxyHopVerifier =
     Future<bool> Function(SshProxyHop hop, String type, Uint8List fingerprint);
 
-/// 本番の hop SSHClient 組立（MR-6 未注入時に使用）。
+/// 正式环境的 hop SSHClient 组装（MR-6 未注入自定义工厂时使用）。
 ///
-/// password 認証は [SshProxyHop.password]（解決済み平文）、鍵認証は
-/// [SshProxyHop.privateKey]（解決済み PEM）から組み、[handshakeTimeout]
-/// を dartssh2 に渡す（L4: ハンドシェイク沈黙点の防御）。ホスト鍵検証は
-/// 呼び出し側が hop 座標を配線したコールバックへ委譲する。
+/// 密码认证用 [SshProxyHop.password]（已解析的明文），密钥认证用
+/// 由 [SshProxyHop.privateKey]（已解析 PEM）组装，并传入 [handshakeTimeout]
+/// 传给 dartssh2（L4：防止握手静默无响应）。主机密钥校验由
+/// 委托给调用方注入了 hop 坐标的校验回调。
 Future<SSHClient> buildHopClient(
   SSHSocket socket,
   SshProxyHop hop, {
@@ -68,16 +68,16 @@ Future<SSHClient> buildHopClient(
   );
 }
 
-/// ジャンプ経路（トンネル）確立の単一所有者。
+/// 跳板链路（隧道）建立过程的唯一负责类。
 ///
-/// hop ダイヤル → hop ハンドシェイク（per-hop タイムアウト MR-1 +
-/// [SSHClient.handshakeTimeout] L4）→ `forwardLocal` チェーンを多段 loop で
-/// 構築する。target の SSHClient 組立と `await authenticated` は
-/// SshConnector の現行経路が担当する（tunneler は socket を渡すだけ）。
+/// hop 拨号 → hop 握手（per-hop 超时 MR-1 +
+/// [SSHClient.handshakeTimeout] L4）→ 用多层循环处理 `forwardLocal` 链
+/// 构建完成。目标机的 SSHClient 组装和 `await authenticated` 放在
+/// 由 SshConnector 现有路径负责（tunneler 只负责传入 socket）。
 ///
-/// 責務分離（MR-2）: **失敗経路の掃除は tunneler**（attach 前の窓を自前で
-/// 塞ぐ。facade の `disposeAll` は attach 済み資源しか閉じない）。失敗時は
-/// 構築済み hop を後ろから close してから rethrow する。**成功経路の登録は
+/// 职责分离（MR-2）：**失败路径的资源清理由 tunneler 自己负责**（自行清理 attach 前的窗口期
+/// 泄漏缺口。facade 的 `disposeAll` 只关闭已 attach 的资源）。失败时
+/// 将已建好的 hop 逆序关闭再重新抛出异常。**成功路径的资源注册
 /// facade**（`attachConnection` + `attachJumpClients`）。
 class SshProxyTunneler {
   SshProxyTunneler({
@@ -86,7 +86,7 @@ class SshProxyTunneler {
     this.hopClientFactory = buildHopClient,
   });
 
-  /// ローカライズ文字列プロバイダ（現在値を返すクロージャ）。
+  /// 本地化字符串提供者（返回当前值的闭包）。
   final AppLocalizations? Function() l10n;
 
   /// MR-6 注入点①。
@@ -95,15 +95,15 @@ class SshProxyTunneler {
   /// MR-6 注入点②。
   final SshProxyHopClientFactory hopClientFactory;
 
-  /// ジャンプチェーンを構築し、target への転送済み socket と
-  /// 構築済み hop clients（チェーン順）を返す。
+  /// 建立跳板链，并返回已转发到目标机的 socket 和
+  /// 返回已构建好的各 hop 客户端列表（按跳转链顺序）。
   ///
-  /// [onVerifyHostKey] には hop 座標付きの検証コールバックを渡す
-  /// （connector が storage 検証へ配線する・ホスト鍵キーは hop 座標基準）。
+  /// 向 [onVerifyHostKey] 传入带 hop 坐标的校验回调
+  /// （由 connector 接入存储校验，主机密钥键名按 hop 坐标区分）。
   ///
-  /// 失敗時は構築済み hop を後ろから close した上で
-  /// [SshProxyConnectionError]（hop 座標付き・メッセージは l10n 済み）を
-  /// throw する。
+  /// 失败时先把已建立的 hop 逆序 close 再
+  /// [SshProxyConnectionError]（带 hop 坐标，消息已本地化）
+  /// 抛出异常。
   Future<({SSHSocket socket, List<SSHClient> jumpClients})> tunnel({
     required SshProxyOptions proxy,
     required SshConnectOptions options,
@@ -121,7 +121,7 @@ class SshProxyTunneler {
         currentHopIndex = i;
         currentHop = hop;
 
-        // 1. hop ソケットの取得（hop 0 は直接ダイヤル・他は前 hop の転送先）
+        // 1. 获取 hop 套接字（hop 0 直接拨号，其余通过前一 hop 转发）
         final SSHSocket socket;
         if (i == 0) {
           try {
@@ -140,7 +140,7 @@ class SshProxyTunneler {
           socket = nextSocket!;
         }
 
-        // 2. hop ハンドシェイク用クライアントの組立
+        // 2. 组装 hop 握手用的客户端
         final SSHClient client;
         var hostKeyRejected = false;
         try {
@@ -156,20 +156,20 @@ class SshProxyTunneler {
             },
           );
         } catch (e) {
-          // socket は未登録（built 未追加）のためここで閉じる
+          // socket 尚未登记（未加入 built 列表）因此在这里关闭
           socket.close();
           rethrow;
         }
         built.add((socket: socket, client: client));
 
-        // 3. hop 認証完了を待機（MR-1: per-hop タイムアウト）
+        // 3. 等待 hop 认证完成（MR-1：per-hop 超时）
         try {
           await client.authenticated.timeout(timeout);
         } on TimeoutException catch (e) {
           throw _error(_timeoutMessage(hop), e, i, hop);
         } on SSHAuthAbortError catch (e) {
           if (hostKeyRejected) {
-            // H1: ホスト鍵拒否を hop 座標付きエラーへ変換する
+            // H1：将主机密钥拒绝转换为带 hop 坐标的错误
             throw _error(
               l10n()?.connProxyHostKeyRejected(hop.host, hop.port) ??
                   'Host key verification for jump host '
@@ -190,7 +190,7 @@ class SshProxyTunneler {
           );
         }
 
-        // 4. 転送チャネルの確立（MR-1: per-hop タイムアウト）
+        // 4. 建立传输通道（MR-1：per-hop 超时）
         final forwardTarget = i + 1 < hops.length
             ? (host: hops[i + 1].host, port: hops[i + 1].port)
             : (host: proxy.forwardHost, port: proxy.forwardPort);
@@ -207,7 +207,7 @@ class SshProxyTunneler {
             hop.port,
           );
         } catch (e) {
-          // AllowTcpForwarding 無効環境などはここに帰着する
+          // 例如 AllowTcpForwarding 被禁用的环境会归到此处
           throw SshProxyConnectionError(
             l10n()?.connProxyForwardFailed(
                   forwardTarget.host,
@@ -227,9 +227,9 @@ class SshProxyTunneler {
         jumpClients: built.map((entry) => entry.client).toList(),
       );
     } catch (e) {
-      // MR-2: 構築済み hop を後ろから close してから rethrow する。
-      // hop client の close は dartssh2 上で transport close → 全チャネル
-      // （間の forward channel 含む）も閉じる。
+      // MR-2：将已构建的 hop 从后往前 close 后再 rethrow。
+      // hop client 的 close 在 dartssh2 中会触发 transport close → 所有通道
+      // （包括中间的转发通道）也一并关闭。
       for (final entry in built.reversed) {
         entry.client.close();
         entry.socket.close();
@@ -253,7 +253,7 @@ class SshProxyTunneler {
     }
   }
 
-  /// hop 座標付きエラーを生成する。
+  /// 构造带 hop 坐标的错误。
   SshProxyConnectionError _error(
     String message,
     Object cause,

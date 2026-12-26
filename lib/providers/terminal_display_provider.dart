@@ -6,43 +6,43 @@ import '../services/tmux/tmux_models.dart';
 import 'settings_provider.dart';
 
 // inventory: PROV-DISP-001
-/// ターミナル表示状態
+/// 终端显示状态
 ///
-/// フォントサイズ、スクロール状態、ズーム状態を管理する。
+/// 管理字体大小、滚动状态、缩放状态。
 class TerminalDisplayState {
   // inventory: PROV-DISP-002
   // inventory: LEGACY-0184
-  /// ペインの横幅（文字数）
+  /// pane 的宽度（字符数）
   final int paneWidth;
 
   // inventory: PROV-DISP-003
   // inventory: LEGACY-0185
-  /// ペインの縦幅（行数）
+  /// pane 的高度（行数）
   final int paneHeight;
 
   // inventory: PROV-DISP-004
   // inventory: LEGACY-0186
-  /// 利用可能なスクリーン幅（ピクセル）
+  /// 可用屏幕宽度（像素）
   final double screenWidth;
 
   // inventory: PROV-DISP-005
   // inventory: LEGACY-0187
-  /// 利用可能なスクリーン高さ（ピクセル）
+  /// 可用屏幕高度（像素）
   final double screenHeight;
 
   // inventory: PROV-DISP-006
   // inventory: LEGACY-0188
-  /// 計算されたフォントサイズ
+  /// 计算出的字体大小
   final double calculatedFontSize;
 
   // inventory: PROV-DISP-007
   // inventory: LEGACY-0189
-  /// 水平スクロールが必要か
+  /// 是否需要水平滚动
   final bool needsHorizontalScroll;
 
   // inventory: PROV-DISP-008
   // inventory: LEGACY-0190
-  /// 水平スクロール位置
+  /// 水平滚动位置
   final double horizontalScrollOffset;
 
   const TerminalDisplayState({
@@ -107,7 +107,7 @@ class TerminalDisplayState {
 }
 
 // inventory: PROV-DISP-011
-/// ターミナル表示状態を管理するNotifier
+/// 管理终端显示状态的 Notifier
 class TerminalDisplayNotifier extends Notifier<TerminalDisplayState> {
   @override
   // inventory: PROV-DISP-012
@@ -116,15 +116,15 @@ class TerminalDisplayNotifier extends Notifier<TerminalDisplayState> {
 
   // inventory: PROV-DISP-013
   // inventory: LEGACY-0194
-  /// ペイン情報を更新
+  /// 更新 pane 信息
   ///
-  /// ペイン選択時に呼び出し、フォントサイズを再計算する。
+  /// 选中 pane 时调用，重新计算字体大小。
   void updatePane(TmuxPane pane) {
-    // スクロール位置をリセット
+    // 重置滚动位置
     state = state.copyWith(
       paneWidth: pane.width,
       paneHeight: pane.height,
-      horizontalScrollOffset: 0.0, // スクロール位置もリセット
+      horizontalScrollOffset: 0.0, // 同时重置滚动位置
     );
     // inventory: PROV-DISP-017
     _recalculateFontSize();
@@ -132,20 +132,20 @@ class TerminalDisplayNotifier extends Notifier<TerminalDisplayState> {
 
   // inventory: PROV-DISP-014
   // inventory: LEGACY-0195
-  /// スクリーン幅を更新
+  /// 更新屏幕宽度
   ///
-  /// LayoutBuilder から呼び出される。
+  /// 由 LayoutBuilder 调用。
   void updateScreenWidth(double width) {
-    if (state.screenWidth == width) return; // 変更なしなら何もしない
+    if (state.screenWidth == width) return; // 无变化时不做任何处理
     state = state.copyWith(screenWidth: width);
     _recalculateFontSize();
   }
 
   // inventory: PROV-DISP-015
   // inventory: LEGACY-0196
-  /// スクリーンサイズを更新
+  /// 更新屏幕尺寸
   ///
-  /// LayoutBuilder から幅と高さの両方を更新する。
+  /// 由 LayoutBuilder 同时更新宽度和高度。
   void updateScreenSize(double width, double height) {
     state = state.copyWith(screenWidth: width, screenHeight: height);
     _recalculateFontSize();
@@ -155,12 +155,12 @@ class TerminalDisplayNotifier extends Notifier<TerminalDisplayState> {
 
   // inventory: PROV-DISP-016
   // inventory: LEGACY-0197
-  /// 水平スクロール位置を更新
+  /// 更新水平滚动位置
   void updateHorizontalScrollOffset(double offset) {
     state = state.copyWith(horizontalScrollOffset: offset);
   }
 
-  /// フォントサイズを再計算
+  /// 重新计算字体大小
   void _recalculateFontSize() {
     final settings = ref.read(settingsProvider);
 
@@ -177,7 +177,7 @@ class TerminalDisplayNotifier extends Notifier<TerminalDisplayState> {
     );
   }
 
-  /// 水平スクロールの必要性を更新
+  /// 更新是否需要水平滚动
   void _updateScrollRequirement() {
     final settings = ref.read(settingsProvider);
     final terminalWidth = FontCalculator.calculateTerminalWidth(
@@ -193,14 +193,14 @@ class TerminalDisplayNotifier extends Notifier<TerminalDisplayState> {
 
   // inventory: PROV-DISP-019
   // inventory: LEGACY-0198
-  /// 設定変更時に再計算を強制
+  /// 设置变更时强制重新计算
   void onSettingsChanged() {
     _recalculateFontSize();
   }
 }
 
 // inventory: PROV-DISP-020
-/// ターミナル表示プロバイダー
+/// 终端显示 provider
 final terminalDisplayProvider =
     NotifierProvider<TerminalDisplayNotifier, TerminalDisplayState>(
       () => TerminalDisplayNotifier(),

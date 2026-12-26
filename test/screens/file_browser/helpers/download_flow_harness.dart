@@ -21,7 +21,7 @@ import '../../../helpers/fake_sftp_client.dart';
 import '../../../helpers/fake_ssh_client.dart';
 import '../../../helpers/fake_ssh_notifier.dart';
 
-// P5: file browser download flow テストの harness（main() なし）。
+// P5: file browser download flow 测试的 harness（无 main()）。
 
 class TestDownloadSftpClient extends FakeSftpClient {
   TestDownloadSftpClient({required super.contentsByPath});
@@ -92,8 +92,8 @@ Future<void> settleTransfer(
     );
     await tester.pump();
   }
-  // 中間 completed の後に走る export（単一）やシートの自動クローズを確定させる。
-  // export の継続は FakeAsync 外（runAsync 実ゾーン）で解決されるため複数回空回し。
+  // 确认中间 completed 之后运行的 export（单个文件）与弹窗自动关闭。
+  // export 的后续在 FakeAsync 之外（runAsync 真实区域）完成，所以多空转几次。
   for (var i = 0; i < 10; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 10)),
@@ -189,7 +189,7 @@ Future<void> waitForText(WidgetTester tester, String text) async {
   }
 }
 
-/// path_provider MethodChannel の mock 登録（旧 setUp 本文）。
+/// 注册 path_provider MethodChannel 的 mock（原 setUp 正文）。
 void registerPathProviderChannel(String appDocs, String appTmp) {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(pathProviderChannel, (call) async {
@@ -203,7 +203,7 @@ void registerPathProviderChannel(String appDocs, String appTmp) {
       });
 }
 
-/// path_provider MethodChannel の mock 解除（旧 tearDown 本文）。
+/// 解除 path_provider MethodChannel 的 mock（原 tearDown 正文）。
 void unregisterPathProviderChannel() {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(pathProviderChannel, null);

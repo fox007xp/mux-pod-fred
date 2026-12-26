@@ -1,4 +1,4 @@
-// P5: ConnectionProvider テスト（分割・責務: Connection モデルの JSON round trip・fromJson デフォルト/tmuxPath 相互運用・copyWith）。
+// P5: ConnectionProvider 测试（职责拆分：Connection 模型 JSON round trip、fromJson 默认值/tmuxPath 互操作、copyWith）。
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/providers/connection_provider.dart';
@@ -345,7 +345,7 @@ void main() {
         expect(restored.proxy!.forwardHost, '10.0.0.5');
         expect(restored.proxy!.forwardPort, 2222);
         expect(restored.keepAliveTimeoutSeconds, 20);
-        // schema 番号は v2 維持（OQ-1: 純追加への bump はしない）
+        // schema 编号保持 v2（OQ-1：纯新增不做版本 bump）
         expect(json['storageSchemaVersion'], 2);
       });
 
@@ -401,7 +401,7 @@ void main() {
         expect(a, isNot(reordered));
         expect(a, isNot(shorter));
         expect(a, isNot(differentHop));
-        // forward 先の差も検出する
+        // 前向字段差异也必须检测出来
         expect(a, isNot(a.copyWith(forwardHost: '10.0.0.5')));
       });
 
@@ -427,7 +427,7 @@ void main() {
         expect(keepaliveCleared.proxy, isNotNull);
         expect(keepaliveCleared.keepAliveTimeoutSeconds, isNull);
 
-        // 通常の copyWith は既存値を維持する
+        // 普通 copyWith 保留原有字段值
         final renamed = connection.copyWith(name: 'Renamed');
         expect(renamed.proxy, connection.proxy);
         expect(renamed.keepAliveTimeoutSeconds, 15);

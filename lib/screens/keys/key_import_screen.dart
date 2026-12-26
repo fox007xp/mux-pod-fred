@@ -6,7 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../l10n/l10n_ext.dart';
 import '../../providers/key_provider.dart';
 
-/// SSH鍵インポート画面
+/// SSH 密钥导入页面
 class KeyImportScreen extends ConsumerStatefulWidget {
   const KeyImportScreen({super.key});
 
@@ -153,7 +153,7 @@ class _KeyImportScreenState extends ConsumerState<KeyImportScreen> {
 
     final keyService = ref.read(sshKeyServiceProvider);
 
-    // PEM形式の基本的なバリデーション
+    // PEM 格式的基本校验
     if (!value.contains('-----BEGIN') || !value.contains('-----END')) {
       setState(() {
         _pemValidationError = context.l10n.keyMgmtInvalidPem;
@@ -163,7 +163,7 @@ class _KeyImportScreenState extends ConsumerState<KeyImportScreen> {
     }
 
     try {
-      // 暗号化されているかチェック
+      // 检查是否已加密
       final isEncrypted = keyService.isEncrypted(value);
       setState(() {
         _pemValidationError = null;
@@ -185,13 +185,13 @@ class _KeyImportScreenState extends ConsumerState<KeyImportScreen> {
       final file = await FilePicker.pickFile(type: FileType.any);
 
       if (file != null) {
-        // ファイル内容を読み取る
+        // 读取文件内容
         String content;
         try {
           final bytes = await file.readAsBytes();
           content = String.fromCharCodes(bytes);
         } catch (_) {
-          // 読み取りに失敗した
+          // 读取失败
           if (mounted) {
             setState(() {
               _pemValidationError = context.l10n.keyMgmtCouldNotReadFile;
@@ -205,7 +205,7 @@ class _KeyImportScreenState extends ConsumerState<KeyImportScreen> {
           _privateKeyController.text = content;
         });
 
-        // PEMの検証
+        // 校验 PEM
         _onPemChanged(content);
       }
     } catch (e) {
@@ -239,22 +239,22 @@ class _KeyImportScreenState extends ConsumerState<KeyImportScreen> {
       final name = _nameController.text.trim();
       final keyId = const Uuid().v4();
 
-      // PEMをパース
+      // 解析 PEM
       final keyPair = await keyService.parseFromPem(
         pemContent,
         passphrase: passphrase,
         l10n: context.l10n,
       );
 
-      // 秘密鍵をSecureStorageに保存
+      // 把私钥存入 SecureStorage
       await storage.savePrivateKey(keyId, pemContent);
 
-      // パスフレーズがあれば保存
+      // 有 passphrase 时一并保存
       if (passphrase != null) {
         await storage.savePassphrase(keyId, passphrase);
       }
 
-      // メタデータをKeysNotifierに保存
+      // 把元数据存入 KeysNotifier
       final meta = SshKeyMeta(
         id: keyId,
         name: name,
@@ -275,7 +275,7 @@ class _KeyImportScreenState extends ConsumerState<KeyImportScreen> {
         );
       }
     } on FormatException catch (e) {
-      // 無効なPEM形式またはパスフレーズエラー
+      // PEM 格式无效或 passphrase 错误
       if (mounted) {
         final message = e.message.contains('passphrase')
             ? context.l10n.keyMgmtWrongPassphrase

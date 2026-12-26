@@ -79,15 +79,15 @@ class HerdrEnv {
 
   final DateTime Function()? clock;
 
-  /// テスト注入 caret reader（`TerminalScreen.herdrCaretReader`）。
+  /// 测试注入的 caret reader（`TerminalScreen.herdrCaretReader`）。
   final HerdrCaretSnapshotReader? Function() injectedCaretReader;
 
-  /// テスト注入 hyperlink reader（`TerminalScreen.herdrHyperlinkReader`・
-  /// herdr OSC 8 ハイパーリンク実験機能）。[injectedCaretReader] と
-  /// 同じ経路（本番は null）。
+  /// 测试注入的 hyperlink reader（`TerminalScreen.herdrHyperlinkReader`，
+  /// herdr OSC 8 超链接实验功能）。与 [injectedCaretReader] 走同一路径
+  /// （生产环境为 null）。
   final HerdrHyperlinkReader? Function() injectedHyperlinkReader;
 
-  /// 診断用: 注入 paneContentReader があるか（HEAD の診断文字列と同一）。
+  /// 诊断用：是否注入了 paneContentReader（与 HEAD 诊断字符串一致）。
   final bool Function() hasInjectedPaneContentReader;
 
   final VoidCallback clearTmuxProvider;
@@ -126,47 +126,47 @@ class HerdrEnv {
 
   final void Function(bool value) setResizing;
 
-  /// 表示対象 pane ソースを session（[TargetSource]）へ伝播する。
-  /// poll は session 側の targetSource から現在 pane ID を読む。
+  /// 将当前显示的 pane 数据源传递给会话（[TargetSource]）。
+  /// 轮询从会话侧的 targetSource 读取当前 pane ID。
   final void Function(TargetSource) setTargetSource;
 
-  /// スクロールモードの現在の本文行（プレーンテキスト）。
+  /// 滚动模式下当前正文的行文本（纯文本）。
   ///
-  /// `TerminalViewportPort.bodyLineTexts()` への即時委譲元。
-  /// `HerdrScrollbackLinkReader.bodyLinesFor` へそのまま渡す。
+  /// 直接委托给 `TerminalViewportPort.bodyLineTexts()`。
+  /// 原样传给 `HerdrScrollbackLinkReader.bodyLinesFor`。
   final List<String> Function() bodyLinesFor;
 
-  /// バックグラウンド中でないか（`!runtime.isInBackground`）。
-  /// `HerdrScrollbackLinkReader.isActive` へそのまま渡す。
+  /// 是否不在后台（`!runtime.isInBackground`）。
+  /// 原样传给 `HerdrScrollbackLinkReader.isActive`。
   final bool Function() isActive;
 
-  /// 現在 select モードか（`input.modeController.mode ==
+  /// 当前是否处于 select 模式（`input.modeController.mode ==`
   /// TerminalMode.select`）。[HerdrCaretComposer.onScrollbackLinkReaderAssigned]
-  /// が、reader 未代入中に届いた viewport 確定を代入後に再送してよいかの
-  /// 判定に使う。
+  /// 用于判断在 reader 尚未赋值时到达的视口确认消息，能否在赋值后重新发送。
+  /// （判断条件的一部分）。
   final bool Function() isSelectModeActive;
 
-  /// スクロールモードのリンク取得結果が更新されたときの再描画通知
-  /// （`access.markNeedsBuild()` への即時委譲）。
-  /// `HerdrScrollbackLinkReader.onUpdated` へそのまま渡す。
+  /// 滚动模式链接获取结果更新时的重绘通知
+  /// （直接委托给 `access.markNeedsBuild()`）。
+  /// 原样传给 `HerdrScrollbackLinkReader.onUpdated`。
   final void Function() notifyScrollbackLinksUpdated;
 
-  /// テスト注入 scrollback-links helper runner（`TerminalScreen.
-  /// herdrScrollbackLinkHelperRunner`）。[injectedCaretReader] と同じ
-  /// 経路（本番は null）。SSH 境界だけを差し替え、reader 本体は本番と同じ
-  /// ものを動かす。
+  /// 测试注入的滚动链接 helper runner（`TerminalScreen.
+  /// herdrScrollbackLinkHelperRunner`）。与 [injectedCaretReader] 走同一路径
+  /// （生产环境为 null）。仅替换 SSH 边界，reader 本体仍运行生产实现。
+  /// 的生产版本实现。
   final HerdrScrollbackLinkHelperRunner? Function()
   injectedScrollbackLinkHelperRunner;
 
-  /// 現在のスクロールモードのスナップショット identity。
-  /// `TerminalScrollFollowController.currentSnapshotIdentity` への即時委譲。
-  /// `HerdrScrollbackLinkReader.currentSnapshotIdentity` へそのまま渡す。
+  /// 当前滚动模式的快照 identity。
+  /// 直接委托给 `TerminalScrollFollowController.currentSnapshotIdentity`。
+  /// 原样传给 `HerdrScrollbackLinkReader.currentSnapshotIdentity`。
   final ({Object? identity, int generation})? Function()
   currentSnapshotIdentity;
 }
 
-/// herdr state の単一所有（notifier×2・リングバッファ・cache・bridge）と、
-/// 切替・エポック照合・監視の窓口（合成ルート）。
+/// 统一管理 herdr 状态（2 个 notifier、环形缓冲、缓存、bridge）以及
+/// 切换、世代（epoch）比对与监控入口（组合根）。
 ///
-/// dispose は arbitration §4 に従い 3 メソッドに分割する:
-/// [disposeBridge]（P1・先頭単独）/ [disposeCaches]（P7）/ [disposeNotifiers]（P8）。
+/// dispose 按仲裁方案 §4 拆分为 3 个方法：
+/// [disposeBridge]（P1，最先单独执行）/ [disposeCaches]（P7）/ [disposeNotifiers]（P8）。

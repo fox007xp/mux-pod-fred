@@ -16,9 +16,9 @@ void main() {
     });
 
     test('unknown is the connection-pending initial value', () {
-      // 接続前の画面ローカル初期値としてのみ使う（A7 / L0-b-14）。
-      // 永続化はしない: JSON 化は ActiveSession.toJson の backend.name
-      // 経由だが、unknown が永続化される経路は存在しない。
+      // 仅作为连接前页面本地初始值使用（A7 / L0-b-14）。
+      // 不做持久化：虽然 JSON 序列化走 ActiveSession.toJson 的 backend.name，
+      // 但不存在把 unknown 持久化到磁盘的代码路径。
       expect(
         MultiplexerBackendKind.values.first,
         MultiplexerBackendKind.unknown,

@@ -8,8 +8,8 @@ import 'helpers/herdr_snapshot_fixtures.dart';
 import 'helpers/herdr_test_helpers.dart';
 
 void main() {
-  group('TerminalScreen herdr スクロールバック (bug4)', () {
-    testWidgets('深い履歴の要求行数はユーザー設定 scrollbackLines と整合する', (tester) async {
+  group('TerminalScreen herdr 滚动历史 (bug4)', () {
+    testWidgets('深层历史的请求行数与用户设置 scrollbackLines 一致', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
@@ -36,18 +36,16 @@ void main() {
               c.contains('--lines 2000'),
         ),
         isTrue,
-        reason: 'バグ4: herdr の深い履歴は scrollbackLines（2000）で要求されること',
+        reason: '缺陷4: herdr 的深层历史应以 scrollbackLines（2000）请求',
       );
     });
 
-    testWidgets('scrollbackLines が最小値未満でもクランプされ、最大値超過でもクランプされる', (
-      tester,
-    ) async {
+    testWidgets('scrollbackLines 低于最小值时被钳制，超过最大值时也被钳制', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
         sessionName: 'lab-ws1',
-        // 20000 超過（例: 99999）→ クランプして 20000 で要求される。
+        // 超过 20000（例: 99999）→ 钳制后以 20000 请求。
         settings: const AppSettings(
           keepScreenOn: false,
           scrollbackLines: 99999,
@@ -73,14 +71,14 @@ void main() {
               c.contains('--lines 20000'),
         ),
         isTrue,
-        reason: 'バグ4: scrollbackLines は [200, 20000] にクランプされること',
+        reason: '缺陷4: scrollbackLines 应被钳制到 [200, 20000]',
       );
     });
 
-    testWidgets('初回コンテンツ受信時は末尾アライン（scrollToBottom相当）で最下部に到達する', (tester) async {
-      // herdr は cursorX/cursorY=0 固定のため、scrollToCaret の中央寄せだと
-      // 最下部より手前で停止する。backendKind==herdr では末尾アラインに分岐し、
-      // 履歴がある状態でも maxScrollExtent（最下部）へ到達することを検証する。
+    testWidgets('首次收到内容时以末尾对齐（相当于 scrollToBottom）到达最底部', (tester) async {
+      // 因 herdr 的 cursorX/cursorY 固定为 0，scrollToCaret 的居中方式会
+      // 停在最底部之前。backendKind==herdr 时改用末尾对齐，
+      // 验证即使有历史也能到达 maxScrollExtent（最底部）。
       await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
@@ -92,15 +90,15 @@ void main() {
         ),
         execOutputs: {
           'herdr api snapshot': kHerdrSnapshotFixture,
-          // 履歴 + pane（24行）でビューポートを超えるだけの行数を返す
+          // 返回历史 + pane（24 行）共超过视口的行数
           'herdr pane read': List.generate(300, (i) => 'content-$i').join('\n'),
         },
         settle: false,
       );
 
-      // 初回コンテンツ受信（_applyUpdate → _scrollToCaret → 100ms遅延）
+      // 首次收到内容（_applyUpdate → _scrollToCaret → 100ms 延迟）
       await tester.pump(const Duration(milliseconds: 100));
-      // scrollToBottom の animateTo(300ms) を消化
+      // 消化 scrollToBottom 的 animateTo(300ms)
       await tester.pump(const Duration(milliseconds: 500));
 
       final scrollable = find.descendant(
@@ -112,15 +110,11 @@ void main() {
         ),
       );
       final position = tester.state<ScrollableState>(scrollable).position;
-      expect(
-        position.maxScrollExtent,
-        greaterThan(0),
-        reason: 'コンテンツがビューポートを超えスクロール可能な状態であること',
-      );
+      expect(position.maxScrollExtent, greaterThan(0), reason: '内容应超出视口且可滚动');
       expect(
         position.pixels,
         closeTo(position.maxScrollExtent, 1.0),
-        reason: 'herdr（cursorY=0固定）では末尾アラインで最下部に到達すること',
+        reason: 'herdr（cursorY 固定为 0）应以末尾对齐到达最底部',
       );
     });
   });

@@ -13,17 +13,17 @@ import 'package:flutter_muxpod/widgets/special_keys_bar.dart';
 
 import '../../helpers/terminal_test_scaffold.dart';
 
-// H4 等価性テスト（T4 基本版）:
-// `_can(capability)` が操作単位の能力判定になることを検証する。
-// - herdr（T13 フリップ後）: mutation の各能力は有効、copy-mode / absoluteResize
-//   は設計上 false。
-// - tmux: 全 capability true → mutation 有効。
+// H4 等价性测试（T4 基本版）:
+// 验证 `_can(capability)` 会按操作粒度判定能力。
+// - herdr（T13 翻转后）: mutation 的各项能力有效，copy-mode / absoluteResize
+//   在设计上为 false。
+// - tmux: 全 capability true → mutation 有效。
 //
-// UI の期待（SpecialKeysBar 表示・未接続バナー非表示）も併せて検証する。
-// ※ 未接続時のみ全能力 false。接続後はバックエンドの能力に応じて操作単位で
-//   有効化される。
+// 同时验证 UI 期望（显示 SpecialKeysBar、隐藏未连接横幅）。
+// ※ 仅未连接时全部能力为 false。连接后按后端能力以操作粒度
+//   启用。
 
-// G4 実測のスナップショット fixture（workspace label は lab-ws1 / pane は w1:p1）。
+// G4 实测的快照 fixture（workspace label 为 lab-ws1 / pane 为 w1:p1）。
 const kHerdrSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -52,7 +52,7 @@ Connection _herdrConnection() {
   );
 }
 
-/// 14 能力それぞれを要求する `PaneCapabilities` の一覧（T4 の全 capability 検証用）。
+/// 分别要求 14 项能力的 `PaneCapabilities` 列表（用于 T4 的全 capability 验证）。
 const List<PaneCapabilities> kAllCapabilityRequirements = [
   PaneCapabilities(sendText: true),
   PaneCapabilities(sendKeys: true),
@@ -74,7 +74,7 @@ dynamic _state(WidgetTester tester) =>
     tester.state(find.byType(TerminalScreen));
 
 void main() {
-  group('TerminalScreen _can framework (T4・H4 等価性 → Phase 2 フリップ T13)', () {
+  group('TerminalScreen _can framework (T4、H4 等价性 → Phase 2 翻转 T13)', () {
     testWidgets('herdr backend: mutation capabilities enabled (T13)', (
       tester,
     ) async {
@@ -90,7 +90,7 @@ void main() {
       );
 
       final state = _state(tester);
-      // 解禁された能力は true（Q-02・T13/T15 フリップ）。
+      // 已放开的能力为 true（Q-02、T13/T15 翻转）。
       for (final required in [
         PaneCapabilities(sendText: true),
         PaneCapabilities(sendKeys: true),
@@ -111,7 +111,7 @@ void main() {
           reason: 'capability ${required.toString()} must be true',
         );
       }
-      // 設計上 false の能力（copy-mode なし・相対 resize のみ・Q-04）。
+      // 设计上为 false 的能力（无 copy-mode、仅相对 resize、Q-04）。
       for (final required in [
         PaneCapabilities(copyMode: true),
         PaneCapabilities(absoluteResize: true),
@@ -127,22 +127,22 @@ void main() {
       expect(caps.imageTransfer, isTrue);
       expect(caps.absoluteResize, isFalse);
 
-      // UI: SpecialKeysBar 表示・未接続バナー非表示（mutation 解禁）。
+      // UI: 显示 SpecialKeysBar、隐藏未连接横幅（mutation 已放开）。
       expect(find.byType(SpecialKeysBar), findsOneWidget);
       expect(find.text('Not connected — viewing only'), findsNothing);
 
-      // `_scrollToCaret` の 100ms 遅延タイマーを消化してクリーンに終了
-      // （dispose でキャンセルされないためテスト終端で pending になる）。
+      // 消化 `_scrollToCaret` 的 100ms 延迟定时器后干净结束
+      // （它不会被 dispose 取消，所以会在测试末尾处于 pending）。
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('tmux backend: 全 capability true → mutation 有効', (
+    testWidgets('tmux backend: 全 capability true → mutation 有效', (
       tester,
     ) async {
       await TerminalTestScaffold.pumpTerminalScreen(tester);
 
       final state = _state(tester);
-      // tmux は全 capability true
+      // tmux 全部 capability 为 true
       for (final required in kAllCapabilityRequirements) {
         expect(
           state.canForTesting(required),
@@ -150,7 +150,7 @@ void main() {
           reason: 'capability ${required.toString()} must be true',
         );
       }
-      // 複数能力の同時要求も満たす（要求 ⊆ 現在能力）
+      // 同时要求多项能力也能满足（要求 ⊆ 当前能力）
       expect(
         state.canForTesting(
           const PaneCapabilities(sendText: true, focus: true, split: true),
@@ -158,24 +158,22 @@ void main() {
         isTrue,
       );
 
-      // UI: SpecialKeysBar 表示・未接続バナー非表示
+      // UI: 显示 SpecialKeysBar、隐藏未连接横幅
       expect(find.byType(SpecialKeysBar), findsOneWidget);
       expect(find.text('Not connected — viewing only'), findsNothing);
 
-      // `_scrollToCaret` の 100ms 遅延タイマーを消化してクリーンに終了。
+      // 消化 `_scrollToCaret` 的 100ms 延迟定时器后干净结束。
       await tester.pump(const Duration(milliseconds: 200));
     });
   });
 
-  group('T9: stale tmuxProvider 対策（clear()）', () {
-    testWidgets('herdr セッション確立時に stale tmuxProvider が clear() される', (
-      tester,
-    ) async {
+  group('T9: stale tmuxProvider 对策（clear()）', () {
+    testWidgets('herdr 会话建立时 stale 的 tmuxProvider 会被 clear()', (tester) async {
       await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: _herdrConnection(),
         sessionName: 'lab-ws1',
-        // 接続前に stale な tmux 状態（残骸）を注入しておく。
+        // 在连接前注入 stale 的 tmux 状态（残留）。
         tmuxInitialState: TmuxState(
           sessions: [
             TmuxSession(
@@ -206,35 +204,35 @@ void main() {
         tester.element(find.byType(TerminalScreen)),
       );
       final state = container.read(tmuxProvider);
-      // R3: 残骸（activePaneId / currentTarget 等）が herdr 操作へ混入しない。
+      // R3: 残留（activePaneId / currentTarget 等）不会混入 herdr 操作。
       expect(
         state.activeSessionName,
         isNull,
-        reason: 'stale tmuxProvider は herdr セッション確立時に clear() で破棄される',
+        reason: 'stale 的 tmuxProvider 会在 herdr 会话建立时被 clear() 销毁',
       );
       expect(state.activePaneId, isNull);
       expect(state.sessions, isEmpty);
 
-      // `_scrollToCaret` の 100ms 遅延タイマーを消化してクリーンに終了。
+      // 消化 `_scrollToCaret` 的 100ms 延迟定时器后干净结束。
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('_disconnect 時に tmuxProvider が clear() される（両 backend）', (
+    testWidgets('_disconnect 时 tmuxProvider 会被 clear()（两种 backend）', (
       tester,
     ) async {
       await TerminalTestScaffold.pumpTerminalScreen(tester);
       final container = ProviderScope.containerOf(
         tester.element(find.byType(TerminalScreen)),
       );
-      // tmux 接続後はアクティブ状態が入っている（scaffold の list-panes fixture）。
+      // tmux 连接后已有活动状态（scaffold 的 list-panes fixture）。
       expect(container.read(tmuxProvider).activeSessionName, isNotNull);
 
-      // 設定メニュー → Disconnect で切断（TERM-DIALOG-011 と同じ経路）。
+      // 通过设置菜单 → Disconnect 断开（与 TERM-DIALOG-011 相同路径）。
       await tester.tap(find.byIcon(Icons.settings));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Disconnect'));
       await tester.pumpAndSettle();
-      // 確認ダイアログの確定ボタン（Disconnect ダイアログの Close）を押す。
+      // 点击确认对话框的确定按钮（Disconnect 对话框的 Close）。
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
 

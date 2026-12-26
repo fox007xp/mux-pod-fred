@@ -12,12 +12,12 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  group('T18: mutation 後ツリー同期の単一化（H5/S4）', () {
-    testWidgets('syncAfterHerdrMutation 単一経路: force 再取得後にターゲットが変化すると'
-        '_switchHerdrTarget で表示切替される', (tester) async {
+  group('T18: mutation 后树同步的单一化（H5/S4）', () {
+    testWidgets('syncAfterHerdrMutation 单一路径: force 重新获取后 target 发生变化时'
+        '通过 _switchHerdrTarget 切换显示', (tester) async {
       final client = await pumpHerdrTerminal(
         tester,
-        // 接続時: w1:p1 / 単一経路の force 再取得: w1:p2 のみ（w1:p1 消滅）。
+        // 连接时: w1:p1 / 单一路径的 force 重新获取: 只有 w1:p2（w1:p1 消失）。
         execOutputQueues: {
           'herdr api snapshot': [
             kHerdrSnapshotFixture,
@@ -35,21 +35,21 @@ void main() {
       await future;
       await tester.pump();
 
-      // 単一経路: force 再取得（エポック++）→ 再解決 → ターゲット変化時のみ切替。
+      // 单一路径: force 重新获取（epoch++）→ 再解析 → 仅在 target 变化时切换。
       final events = herdrSwitchEvents(tester);
       expect(
         events.any((e) => e.contains('test mutation sync -> w1:p2')),
         isTrue,
-        reason: '再解決で別 pane に決まると同期イベントが記録されること',
+        reason: '再解析确定为其他 pane 时应记录同步事件',
       );
       expect(
         events.any((e) => e.contains('switch target -> w1:p2')),
         isTrue,
-        reason: 'ターゲット変化時は _switchHerdrTarget（切替コミット）が呼ばれること',
+        reason: 'target 变化时应调用 _switchHerdrTarget（切换提交）',
       );
-      // 表示も w1:p2 に更新される（ブレッドクラム 'Pane 2'）。
+      // 显示也更新为 w1:p2（面包屑 'Pane 2'）。
       expect(find.text('Pane 2'), findsOneWidget);
-      // force 再取得の実 CLI（接続時 1 回 + 単一経路 1 回）。
+      // force 重新获取的实际 CLI（连接时 1 次 + 单一路径 1 次）。
       expect(
         client.execCommands
             .where((c) => c.contains('herdr api snapshot'))
@@ -57,15 +57,13 @@ void main() {
         greaterThanOrEqualTo(2),
       );
 
-      // SnackBar タイマー / ポーリングを消化してクリーンに終了。
+      // 消化 SnackBar 定时器 / 轮询后干净结束。
       await tester.pump(const Duration(milliseconds: 200));
     });
-    testWidgets('syncAfterHerdrMutation 単一経路: ターゲットが同一なら切替コミットなし', (
-      tester,
-    ) async {
+    testWidgets('syncAfterHerdrMutation 单一路径: target 相同时不提交切换', (tester) async {
       await pumpHerdrTerminal(
         tester,
-        // force 再取得でも w1:p1 が残る → 表示継続（切替なし）。
+        // force 重新获取后 w1:p1 仍存在 → 继续显示（不切换）。
         execOutputQueues: {
           'herdr api snapshot': [kHerdrSnapshotFixture, kHerdrSnapshotFixture],
         },
@@ -84,19 +82,17 @@ void main() {
       expect(
         events.any((e) => e.contains('switch target')),
         isFalse,
-        reason: '同一 pane へは切替コミットを発行しない（チラつき防止）',
+        reason: '对同一 pane 不应发出切换提交（防止闪烁）',
       );
       expect(find.text('Pane 1'), findsOneWidget);
 
       await tester.pump(const Duration(milliseconds: 200));
     });
-    testWidgets('split 成功後は単一経路（force 再取得）で反映され、現在 pane が残れば表示継続', (
-      tester,
-    ) async {
+    testWidgets('split 成功后经单一路径（force 重新获取）反映，当前 pane 仍在则继续显示', (tester) async {
       final client = await pumpHerdrTerminal(
         tester,
-        // split 応答は layout なし（T0 実測 6-a）→ force 再取得で反映する。
-        // split 後も w1:p1 が残る snapshot → 表示継続（切替なし）。
+        // split 响应不含 layout（T0 实测 6-a）→ 通过 force 重新获取反映。
+        // split 后 snapshot 中仍有 w1:p1 → 继续显示（不切换）。
         execOutputQueues: {
           'herdr api snapshot': [
             kHerdrSnapshotFixture,
@@ -115,37 +111,35 @@ void main() {
       await future;
       await tester.pump();
 
-      // PaneWriter 経由の split コマンド。
+      // 经 PaneWriter 发出的 split 命令。
       expect(
         client.execCommands.any(
           (c) => c == 'herdr pane split w1:p1 --direction right',
         ),
         isTrue,
-        reason: 'split は PaneWriter.splitPane（herdr pane split）で実行されること',
+        reason: 'split 应通过 PaneWriter.splitPane（herdr pane split）执行',
       );
-      // 単一経路の force 再取得（接続時 1 回 + split 後 1 回）。
+      // 单一路径的 force 重新获取（连接时 1 次 + split 后 1 次）。
       expect(
         client.execCommands
             .where((c) => c.contains('herdr api snapshot'))
             .length,
         greaterThanOrEqualTo(2),
-        reason: 'split 成功後は _syncAfterHerdrMutation（force 再取得）が走ること',
+        reason: 'split 成功后应执行 _syncAfterHerdrMutation（force 重新获取）',
       );
-      // 現在 pane（w1:p1）が snapshot に残るため切替なし・表示継続。
+      // 当前 pane（w1:p1）仍在 snapshot 中，因此不切换、继续显示。
       final events = herdrSwitchEvents(tester);
       expect(events.any((e) => e.contains('switch target')), isFalse);
       expect(find.text('Pane 1'), findsOneWidget);
 
       await tester.pump(const Duration(milliseconds: 200));
     });
-    testWidgets('focus 成功後は単一経路（force 再取得）で同期され、フォーカス先の pane へ表示が切り替わる', (
-      tester,
-    ) async {
+    testWidgets('focus 成功后经单一路径（force 重新获取）同步，显示切换到获得焦点的 pane', (tester) async {
       final client = await pumpHerdrTerminal(
         tester,
-        // 接続時: w1:t1（w1:p1）/ focus 後の force 再取得: 旧 pane は残存しつつ
-        // フォーカスは w1:p2 へ移動（S0 実測形状）。スワイプ（方向フォーカス）は
-        // フォーカス移動を伴う操作のため followBackendFocus で追従すること。
+        // 连接时: w1:t1（w1:p1）/ focus 后的 force 重新获取: 旧 pane 仍存在，
+        // 焦点移到 w1:p2（S0 实测形态）。滑动（方向焦点）属于
+        // 伴随焦点移动的操作，因此要用 followBackendFocus 跟随。
         execOutputQueues: {
           'herdr api snapshot': [
             kHerdrSnapshotFixture,
@@ -168,33 +162,33 @@ void main() {
           (c) => c == 'herdr pane focus --direction right --pane w1:p1',
         ),
         isTrue,
-        reason: 'herdr の方向フォーカスは PaneWriter.focusPaneDirection で実行されること',
+        reason: 'herdr 的方向焦点应通过 PaneWriter.focusPaneDirection 执行',
       );
       expect(
         client.execCommands
             .where((c) => c.contains('herdr api snapshot'))
             .length,
         greaterThanOrEqualTo(2),
-        reason: 'focus 成功後も _syncAfterHerdrMutation 単一経路が走ること',
+        reason: 'focus 成功后也应走 _syncAfterHerdrMutation 单一路径',
       );
-      // スワイプはフォーカス移動を伴うため、旧 pane（w1:p1）が snapshot に
-      // 残存していても followBackendFocus でフォーカス先（w1:p2）へ表示切替。
+      // 滑动伴随焦点移动，因此即使旧 pane（w1:p1）仍在 snapshot 中，
+      // 也要用 followBackendFocus 把显示切换到焦点所在 pane（w1:p2）。
       final events = herdrSwitchEvents(tester);
       expect(
         events.any((e) => e.contains('focus sync -> w1:p2')),
         isTrue,
-        reason: 'focus 後は _syncAfterHerdrMutation（focus sync）が走ること',
+        reason: 'focus 之后应执行 _syncAfterHerdrMutation（focus sync）',
       );
       expect(
         events.any((e) => e.contains('switch target -> w1:p2')),
         isTrue,
-        reason: '方向フォーカスは snapshot の focused pane へ表示を追従すること',
+        reason: '方向焦点应把显示跟随到 snapshot 的 focused pane',
       );
       expect(find.text('Pane 2'), findsOneWidget);
 
       await tester.pump(const Duration(milliseconds: 200));
     });
-    testWidgets('rename pane 成功後は単一経路（force 再取得）で同期される（Q-02）', (tester) async {
+    testWidgets('rename pane 成功后经单一路径（force 重新获取）同步（Q-02）', (tester) async {
       final client = await pumpHerdrTerminal(
         tester,
         execOutputQueues: {
@@ -212,20 +206,19 @@ void main() {
       expect(
         client.execCommands.any((c) => c == "herdr pane rename w1:p1 'editor'"),
         isTrue,
-        reason:
-            'pane rename は PaneWriter.renamePane（herdr pane rename）で実行されること',
+        reason: 'pane rename 应通过 PaneWriter.renamePane（herdr pane rename）执行',
       );
       expect(
         client.execCommands
             .where((c) => c.contains('herdr api snapshot'))
             .length,
         greaterThanOrEqualTo(2),
-        reason: 'rename pane 成功後も _syncAfterHerdrMutation 単一経路が走ること',
+        reason: 'rename pane 成功后也应走 _syncAfterHerdrMutation 单一路径',
       );
 
       await tester.pump(const Duration(milliseconds: 200));
     });
-    testWidgets('zoom 成功後は単一経路（force 再取得）で同期される（Q-02）', (tester) async {
+    testWidgets('zoom 成功后经单一路径（force 重新获取）同步（Q-02）', (tester) async {
       final client = await pumpHerdrTerminal(
         tester,
         execOutputQueues: {
@@ -245,14 +238,14 @@ void main() {
           (c) => c == 'herdr pane zoom --pane w1:p1 --toggle',
         ),
         isTrue,
-        reason: 'zoom は PaneWriter.zoomPane（herdr pane zoom --toggle）で実行されること',
+        reason: 'zoom 应通过 PaneWriter.zoomPane（herdr pane zoom --toggle）执行',
       );
       expect(
         client.execCommands
             .where((c) => c.contains('herdr api snapshot'))
             .length,
         greaterThanOrEqualTo(2),
-        reason: 'zoom 成功後も _syncAfterHerdrMutation 単一経路が走ること',
+        reason: 'zoom 成功后也应走 _syncAfterHerdrMutation 单一路径',
       );
 
       await tester.pump(const Duration(milliseconds: 200));

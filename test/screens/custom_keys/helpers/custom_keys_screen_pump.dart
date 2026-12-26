@@ -5,7 +5,7 @@ import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/providers/custom_keys_provider.dart';
 import 'package:flutter_muxpod/screens/custom_keys/custom_keys_screen.dart';
 
-// P5: CustomKeysScreen テストの pump ヘルパー（main() なし）。
+// P5：CustomKeysScreen 测试的 pump 辅助函数（不含 main()）。
 
 /// [locale] 不传时用测试环境的默认语言（en）。
 Future<void> pumpScreen(

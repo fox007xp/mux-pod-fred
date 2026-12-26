@@ -2,25 +2,25 @@ import '../../../services/backend/domain/pane_frame_reader.dart'
     show PaneCaret, PaneHyperlinks;
 
 // inventory: TERM-ENUM-001
-/// スクロールモードのソース
+/// 滚动模式的来源
 enum ScrollModeSource {
-  /// 通常モード（スクロールモードではない）
+  /// 普通模式（不是滚动模式）
   none,
 
-  /// ユーザーが UI から手動で有効化
+  /// 用户从 UI 手动开启
   manual,
 
-  /// tmux copy-mode を自動検出
+  /// 自动检测到 tmux copy-mode
   tmux,
 }
 
-/// 選択モード中にバッファリングされた更新（C7）。
+/// 选择模式期间缓冲的更新（C7）。
 ///
-/// [content] と同一フレームから合成された [caret]・[hyperlinks]（herdr OSC 8
-/// ハイパーリンク実験機能）・表示対象同一性 [targetIdentity]（`Object?`
-/// の不透明トークン。herdr の表示対象判定のみが中身を知る）がセットで保持
-/// される。適用時に [TerminalTargetIdentityValidator] が照合し、不一致なら
-/// 破棄される。
+/// 与 [content] 同帧合成的 [caret]、[hyperlinks]（herdr OSC 8
+/// 超链接实验功能）、显示目标同一性 [targetIdentity]（`Object?`
+/// 不透明令牌，只有 herdr 的显示目标判定知道其内容）成套保存，
+/// 应用时由 [TerminalTargetIdentityValidator] 校验，不一致则
+/// 丢弃。
 class TerminalBufferedUpdate {
   const TerminalBufferedUpdate({
     required this.content,
@@ -29,15 +29,15 @@ class TerminalBufferedUpdate {
     this.targetIdentity,
   });
 
-  /// バッファリングされたペイン内容。
+  /// 缓冲的 pane 内容。
   final String content;
 
-  /// 同一フレームから合成された caret（表示への反映に使う）。
+  /// 同帧合成的 caret（用于反映到显示）。
   final PaneCaret? caret;
 
-  /// 同一フレームから合成されたハイパーリンク（表示への反映に使う）。
+  /// 同帧合成的超链接（用于反映到显示）。
   final PaneHyperlinks? hyperlinks;
 
-  /// バッファ時点の表示対象同一性（適用時の破棄判定に使う）。
+  /// 缓冲时刻的显示目标同一性（用于应用时的丢弃判定）。
   final Object? targetIdentity;
 }

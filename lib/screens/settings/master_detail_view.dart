@@ -10,13 +10,13 @@ import 'search/settings_search_provider.dart';
 import 'settings_category.dart';
 import 'widgets/settings_app_bar_title.dart';
 
-/// タブレット（>=600dp）のマスター / ディテール2ペイン。
+/// 平板（>=600dp）的列表 / 详情双栏。
 ///
-/// 左ペイン280: 検索フィールド（Column 上部に固定）+ カテゴリ一覧。
-/// クエリ非空のときは左ペイン内の一覧を検索結果に置換し、右ペインは
-/// 選択カテゴリの詳細のまま（§4.4）。タップで右ペインを切替
-/// （push は発生しない = 戻るボタン非表示）。右ペインは IndexedStack に
-/// よりカテゴリ別のスクロール位置を保持する。
+/// 左栏宽 280: 搜索框（固定在 Column 顶部）+ 分类列表。
+/// 查询非空时把左栏内的列表替换为搜索结果，右栏保持
+/// 所选分类的详情（§4.4）。点击切换右栏
+/// （不发生 push = 不显示返回按钮）。右栏通过 IndexedStack
+/// 保留各分类的滚动位置。
 class SettingsMasterDetailView extends ConsumerStatefulWidget {
   const SettingsMasterDetailView({super.key});
 
@@ -58,13 +58,13 @@ class _SettingsMasterDetailViewState
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SettingsSearchField(),
-                // 左ペインは固定高さ（Expanded）のため、検索結果が多ヒットでも
-                // overflow しないようスクロール可能にする（#T-1）。
+                // 左栏高度固定（Expanded），因此搜索结果命中很多时也要
+                // 可滚动，避免 overflow（#T-1）。
                 Expanded(
                   child: SingleChildScrollView(
                     child: SettingsSearchContentSwitcher(
                       onResultTap: (context, item) {
-                        // タブレット: カテゴリ選択 + クエリ clear（§4.4）
+                        // 平板: 选择分类 + clear 查询（§4.4）
                         _selectCategory(item.category, itemId: item.id);
                         ref.read(settingsSearchProvider.notifier).clear();
                       },

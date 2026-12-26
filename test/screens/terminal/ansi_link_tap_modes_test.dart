@@ -5,33 +5,33 @@ import 'package:flutter_muxpod/screens/terminal/widgets/ansi_text_view.dart';
 
 import 'helpers/ansi_link_tap_harness.dart';
 
-/// OSC 8 リンクのモード別タップ・アリーナ widget テスト
-/// （Issue #61・Phase 5 #16a・🤝#2/#3）。
+/// OSC 8 链接各模式点击与手势竞技场 widget 测试
+/// （Issue #61、Phase 5 #16a、🤝#2/#3 需求）。
 ///
-/// 検証対象フロー: タップ → recognizer/probe → onLinkTap → shell コーディネータ
-/// → 確認モーダル/外部起動（url_launcher MethodChannel モックで検証）。
-/// blink on/off 両相（H2）・同一 URL 2 か所共有（M4）・行跨ぎ後続行タップ（🤝#2）
-/// を含む。
+/// 被验证链路：点击 → recognizer/probe → onLinkTap → 链接协调器
+/// → 确认弹窗/外部启动（通过 url_launcher MethodChannel mock 验证）。
+/// blink 亮灭两相（H2）、同一 URL 两处共享（M4）、跨行链接次行点击（🤝#2）
+/// 包含在内。
 ///
-/// OS 側制約（AndroidManifest queries・ブラウザ有無）は検証対象外
-/// （MethodChannel モック・実機確認で補う）。
+/// 系统侧约束（AndroidManifest queries、浏览器有无）不在验证范围内
+/// （用 MethodChannel mock 测试，辅以真机验证）。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const linkText =
       '\x1b]8;;https://example.com/page\x07visit example\x1b]8;;\x07 plain tail';
 
-  group('通常モード（recognizer 直結）', () {
-    testWidgets('リンクタップ → 確認モーダル → 開く → 外部起動', (tester) async {
+  group('普通模式（直接接 recognizer）', () {
+    testWidgets('点击链接 → 确认弹窗 → 打开 → 外部启动', (tester) async {
       final harness = await pumpAnsiLinkTerminal(tester, text: linkText);
 
       await tapLinkText(tester, 'visit example');
       await tester.pumpAndSettle();
 
-      // アリーナ: リンク recognizer が勝利し、外側 GestureDetector の onTap は
-      // 発火しない（テキスト位置解決を持たないのは既存設計どおり）。
+      // 手势竞技场：链接 recognizer 胜出，外层 GestureDetector 的 onTap
+      // 不触发（不带文本位置解析能力是既有设计）。
       expect(harness.terminalTaps, 0);
-      // 既定（openLinksDirectly = false）は確認モーダルを表示する
+      // 默认配置（openLinksDirectly = false）下会弹出确认框
       expect(find.text('Open Link?'), findsOneWidget);
       expect(harness.canLaunches, isEmpty);
 
@@ -47,7 +47,7 @@ void main() {
       );
     });
 
-    testWidgets('リンク外テキストのタップは従来どおり（onTap 発火・起動しない）', (tester) async {
+    testWidgets('点击链接外文字保持原逻辑（触发 onTap、不启动外部）', (tester) async {
       final harness = await pumpAnsiLinkTerminal(tester, text: linkText);
 
       await tapLinkText(tester, 'plain tail');
@@ -58,29 +58,29 @@ void main() {
       expect(harness.terminalTaps, 1);
     });
 
-    testWidgets('ホールド+スワイプがリンク行でも発火する（アリーナ競合回帰）', (tester) async {
+    testWidgets('按住滑动在链接行也会触发（手势竞技场竞争回归）', (tester) async {
       final harness = await pumpAnsiLinkTerminal(tester, text: linkText);
 
       final position = linkSpanGlobalPosition(tester, 'visit example');
       final gesture = await tester.startGesture(position);
-      // long press 認識（500ms deadline）を確実に消化する
+      // 确保消耗完长按识别时间（500ms 截止时间）
       await tester.pump(kLongPressTimeout + const Duration(milliseconds: 150));
       await gesture.moveBy(const Offset(-60, 0));
       await tester.pump();
       await gesture.up();
-      // ホールド解除・スワイプ確定のタイマーを消化する（Timer pending 防止）
+      // 消耗松开长按、确认滑动的定时器（避免残留 pending Timer）
       await tester.pump(const Duration(seconds: 1));
       await tester.pump();
 
-      // ホールド+スワイプ（Left）が検出され、リンク recognizer は発火しない
+      // 识别为长按滑动（向左）且链接 recognizer 不触发
       expect(harness.arrowSwipes, contains('Left'));
       expect(harness.tappedUrls, isEmpty);
       expect(harness.launches, isEmpty);
     });
   });
 
-  group('scrollSend モード', () {
-    testWidgets('リンクタップ → 確認モーダル（キャンセルで起動しない）', (tester) async {
+  group('scrollSend 模式', () {
+    testWidgets('点击链接 → 确认弹窗（取消则不启动）', (tester) async {
       final harness = await pumpAnsiLinkTerminal(
         tester,
         text: linkText,
@@ -90,8 +90,8 @@ void main() {
       await tapLinkText(tester, 'visit example');
       await tester.pumpAndSettle();
 
-      // scrollSend は外側 onTap を配置しない既存設計。リンク上タップは
-      // TextSpan recognizer が arena で勝ってモーダルを開く。
+      // scrollSend 按既有设计在外层不放置 onTap。链接上的点击
+      // TextSpan recognizer 在手势竞技场胜出并打开弹窗。
       expect(harness.terminalTaps, 0);
       expect(find.text('Open Link?'), findsOneWidget);
 
@@ -101,9 +101,9 @@ void main() {
       expect(harness.launches, isEmpty);
     });
 
-    testWidgets('リンク上ドラッグ → 送信ティック（タップ不発火・両立実証）', (tester) async {
-      // コンテンツ不足（下端アライン padding 状態）では hit しない位置が
-      // 出るため、ビューポートを満たす複数行の先頭にリンク行を置く。
+    testWidgets('链接上拖动 → 发送滚动刻度（不触发点击·验证两者兼容）', (tester) async {
+      // 内容不足一屏（底部行内 padding 区域）时可能点不到位置，
+      // 防止意外触发，因此把链接行放在填满视口的多行文本首行。
       final text =
           '\x1b]8;;https://example.com/page\x07visit example\x1b]8;;\x07\n'
           '${List.generate(40, (i) => "filler-$i").join("\n")}';
@@ -113,7 +113,7 @@ void main() {
         mode: TerminalMode.scrollSend,
       );
 
-      // 1 ティック = 行高 × 1.5 = (14 × 1.2) × 1.5 = 25.2px
+      // 1 个刻度 = 行高 × 1.5 = (14 × 1.2) × 1.5 = 25.2px
       const tickPx = 14.0 * 1.2 * 1.5;
       final position = linkSpanGlobalPosition(tester, 'visit example');
       final gesture = await tester.startGesture(position);
@@ -124,17 +124,17 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
 
-      // ドラッグ開始は recognizer が棄却してドラッグが勝つ（B5 実測の既存設計）。
-      // recognizer 参加下では 1 move 目が DragStart に吸収されるため、
-      // 2 move 目の 1 ティックが送信される。
+      // 拖动开始时 tap recognizer 放弃竞争而由拖动胜出（B5 实测确认的既有设计）。
+      // 在 recognizer 参与竞争时第 1 次 move 会被 DragStart 吸收，因此
+      // 发送第 2 次 move 的 1 个刻度。
       expect(harness.ticks, [1]);
       expect(harness.tappedUrls, isEmpty);
       expect(harness.launches, isEmpty);
     });
   });
 
-  group('選択モード（Listener プローブ・🤝#3）', () {
-    testWidgets('リンクタップ（プローブ経路）→ 確認モーダル → 開く → 外部起動', (tester) async {
+  group('选择模式（Listener 探针·🤝#3）', () {
+    testWidgets('点击链接（探针路径）→ 确认弹窗 → 打开 → 外部启动', (tester) async {
       final harness = await pumpAnsiLinkTerminal(
         tester,
         text: linkText,
@@ -144,8 +144,8 @@ void main() {
       await tapLinkText(tester, 'visit example');
       await tester.pumpAndSettle();
 
-      // SelectionArea に吸われたタップをプローブが検出し、行登録の解決経由で
-      // コーディネータへ渡す（recognizer は選択モードで生成しない）
+      // 探针捕获被 SelectionArea 吸收的点击，并经行注册解析路径
+      // 交给 coordinator（选择模式下不创建链接 recognizer）
       expect(find.text('Open Link?'), findsOneWidget);
 
       await tester.tap(find.text('Open'));
@@ -157,7 +157,7 @@ void main() {
       );
     });
 
-    testWidgets('長押し（選択開始）はプローブ非発火＝従来どおりの選択操作', (tester) async {
+    testWidgets('长按（开始选择）不触发探针 = 与原来一致的选择操作', (tester) async {
       final harness = await pumpAnsiLinkTerminal(
         tester,
         text: linkText,
@@ -167,13 +167,13 @@ void main() {
       await tester.longPress(find.textContaining('visit example'));
       await tester.pumpAndSettle();
 
-      // プローブは kLongPressTimeout 未満の down→up のみタップと判定する
+      // 探针仅将短于 kLongPressTimeout 的按下到抬起判定为点击
       expect(find.text('Open Link?'), findsNothing);
       expect(harness.tappedUrls, isEmpty);
       expect(harness.launches, isEmpty);
     });
 
-    testWidgets('ドラッグ選択はプローブ非発火', (tester) async {
+    testWidgets('拖动选择不触发探针', (tester) async {
       final harness = await pumpAnsiLinkTerminal(
         tester,
         text: linkText,
@@ -192,13 +192,13 @@ void main() {
       expect(harness.launches, isEmpty);
     });
 
-    testWidgets('水平スクロール下（横オフセット > 0）のプローブタップでも正しく url 解決する', (tester) async {
-      // ハーネスは terminalWidth = 1120px > ビューポート 400px で
-      // needsHorizontalScroll 有効（SizedBox 固定幅 + 水平 SingleChildScrollView）。
-      // filler の後にリンクを置き、左へスクロールして行左端がビューポート外
-      // （横スクロールオフセット > 0）の状態でプローブタップする —
-      // paragraph.globalToLocal が水平オフセット下でも正しく解決することを
-      // 回帰で守る（Risk Mitigation の固定要求）。
+    testWidgets('水平滚动后（横向偏移 > 0）探针点击也能正确解析 url', (tester) async {
+      // 测试环境 terminalWidth = 1120px > 视口宽 400px，因此
+      // needsHorizontalScroll 启用（SizedBox 固定幅 + 水平 SingleChildScrollView）。
+      // 在填充文本后放置链接并向左滚动，使行左端移出视口外
+      // 在水平偏移大于 0 的状态下执行探针点击——
+      // 验证 paragraph.globalToLocal 在水平偏移下也能正确换算坐标
+      // 由回归测试保护（风险缓解的硬性要求）。
       const hscrollUrl = 'https://example.com/hscroll';
       final text =
           '${'x' * 24}\x1b]8;;$hscrollUrl\x07scrolled link\x1b]8;;\x07';
@@ -212,10 +212,10 @@ void main() {
         tester,
         find.textContaining('scrolled link'),
       );
-      // スクロール前は横オフセット 0（行左端 = ビューポート左端）
+      // 滚动前水平偏移为 0（行左端与视口左端重合）
       expect(rp.localToGlobal(Offset.zero).dx, moreOrLessEquals(0));
 
-      // 横に 80px スクロール → 行左端がビューポート外へ
+      // 向右滚动 80px → 行左端移出视口左侧
       await tester.drag(
         find.byType(SingleChildScrollView),
         const Offset(-80, 0),
@@ -225,11 +225,11 @@ void main() {
       expect(
         rp.localToGlobal(Offset.zero).dx,
         lessThan(0),
-        reason: '行左端がビューポート外 = 横スクロールオフセット > 0',
+        reason: '行左端在视口外 = 水平滚动偏移 > 0',
       );
 
-      // 横オフセット下でもプローブ（paragraph.globalToLocal → getPositionForOffset
-      // → セグメント解決）が正しい url を返し、確認モーダル→外部起動に至る
+      // 即使在水平偏移下，探针（paragraph.globalToLocal → getPositionForOffset
+      // → 分段解析）返回正确的 url，并进入确认弹窗 → 外部启动流程
       await tapLinkText(tester, 'scrolled link');
       expect(find.text('Open Link?'), findsOneWidget);
       await tester.tap(find.text('Open'));
@@ -238,17 +238,17 @@ void main() {
     });
   });
 
-  group('blink 両相のタップ（H2・マージゲート）', () {
-    testWidgets('キャレット行リンクは点滅 on 相・off 相の両方で発火する', (tester) async {
+  group('blink 两相的点击（H2·合并门禁）', () {
+    testWidgets('光标行链接在闪烁 on 相与 off 相都会触发', (tester) async {
       final harness = await pumpAnsiLinkTerminal(
         tester,
         text:
             'row0\n\x1b]8;;https://example.com/blink\x07link here\x1b]8;;\x07\nrow2',
         cursorX: 0,
-        cursorY: 1, // 行1（リンク行）をキャレット行にする
+        cursorY: 1, // 让第 1 行（含链接的那行）成为光标所在行
       );
 
-      // on 相（WithCaret 経路）で発火
+      // 在 on 相（WithCaret 路径）触发
       await ensureCaretPhase(tester, on: true);
       await tapLinkText(tester, 'link here');
       await tester.pumpAndSettle();
@@ -257,7 +257,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(harness.launches, isEmpty);
 
-      // off 相（早期 return → lineToTextSpan 委譲経路）でも発火
+      // 在 off 相（提前 return → 委托给 lineToTextSpan 的路径）也会触发
       await ensureCaretPhase(tester, on: false);
       await tapLinkText(tester, 'link here');
       await tester.pumpAndSettle();
@@ -265,15 +265,15 @@ void main() {
     });
   });
 
-  group('同一 URL の recognizer 共有（M4）', () {
-    testWidgets('同一 URL 2 か所は同一 recognizer インスタンスで両位置発火する', (tester) async {
+  group('同一 URL 的 recognizer 共享（M4）', () {
+    testWidgets('同一 URL 的两处位置共用同一 recognizer 实例并都能触发', (tester) async {
       const dupUrl = 'https://example.com/dup';
       final text =
           '\x1b]8;;$dupUrl\x07first link\x1b]8;;\x07 mid \x1b]8;;$dupUrl\x07second link\x1b]8;;\x07';
       final harness = await pumpAnsiLinkTerminal(
         tester,
         text: text,
-        openDirectly: true, // モーダルを挟まず 2 連続タップを検証する
+        openDirectly: true, // 不弹确认框直接验证连续两次点击
       );
 
       final rp = renderParagraphOfRow(
@@ -285,10 +285,10 @@ void main() {
           .whereType<TapGestureRecognizer>()
           .toList();
       expect(recognizers, hasLength(2));
-      // URL をキーに同一インスタンスを共有する（M4 契約）
+      // 以 URL 为键共享同一实例（M4 契约）
       expect(identical(recognizers[0], recognizers[1]), isTrue);
 
-      // 両位置のタップで両方発火する
+      // 两处位置点击时都能触发
       await tapLinkText(tester, 'first link');
       await tester.pumpAndSettle();
       await tapLinkText(tester, 'second link');
@@ -303,8 +303,8 @@ void main() {
     });
   });
 
-  group('行跨ぎリンク（🤝#2・行間 URL carry）', () {
-    testWidgets('後続行のリンク区間タップで起動する', (tester) async {
+  group('跨行链接（🤝#2·行间 URL 延续）', () {
+    testWidgets('点击后续行的链接区间可启动', (tester) async {
       const carryUrl = 'https://example.com/carry';
       final harness = await pumpAnsiLinkTerminal(
         tester,
@@ -312,8 +312,8 @@ void main() {
             '\x1b]8;;$carryUrl\x07first-line\nsecond-line-target\x1b]8;;\x07\nthird-line',
       );
 
-      // 開始行（未閉鎖）の carry により後続行も装飾付きリンク区間になる。
-      // 後続行のタップで起動する（🤝#2）。
+      // 由于起始行链接未闭合而延续，后续行也带上相同样式的链接区间。
+      // 点击跨行链接的后续行也能启动打开（🤝#2）。
       await tapLinkText(tester, 'second-line-target');
       await tester.pumpAndSettle();
 

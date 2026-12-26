@@ -1,5 +1,5 @@
 // inventory: TMUX-INPUT-CMD-000
-/// tmux ペインへの入力・ペースト・コピーモード操作のコマンド文字列生成
+/// 生成 tmux 窗格的输入、粘贴与 copy-mode 操作命令字符串
 library;
 
 import 'dart:convert';
@@ -7,17 +7,16 @@ import 'dart:math';
 
 import 'arg_quoting.dart';
 
-/// tmux ペインへの入力・ペースト・コピーモード操作のコマンド文字列生成。
+/// 生成 tmux 窗格输入、粘贴与 copy-mode 操作的命令字符串。
 ///
-/// base64 ペースト / ランダムID 生成はこのクラスに内包する。
+/// 内部封装了 base64 粘贴与随机 ID 生成。
 class TmuxInputCommands {
   // inventory: TMUX-CMD-027
-  /// キーを送信
+  /// 发送按键
   static String sendKeys(String paneId, String keys, {bool literal = false}) {
     final escapedKeys = ShellCommandComposer.quote(keys);
-    // `--` で tmux 側のオプション解析を打ち切る。これがないと、ダッシュで
-    // 始まる入力（例: `-X`）が send-keys のオプションとして解釈され、
-    // 文字入力ではなくコピーモード操作等に化ける。
+    // 用 `--` 终止 tmux 侧的选项解析。缺少它时，以短横线开头的输入
+    //（如 `-X`）会被当作 send-keys 的选项解析，导致字符输入变成 copy-mode 命令等误操作。
     if (literal) {
       return 'tmux send-keys -t ${ShellCommandComposer.quote(paneId)} -l -- $escapedKeys';
     }
@@ -25,7 +24,7 @@ class TmuxInputCommands {
   }
 
   // inventory: TMUX-CMD-028
-  /// Enterキーを送信
+  /// 发送 Enter 键
   static String sendEnter(String paneId) {
     return 'tmux send-keys -t ${ShellCommandComposer.quote(paneId)} Enter';
   }
@@ -78,25 +77,25 @@ class TmuxInputCommands {
   }
 
   // inventory: TMUX-CMD-031
-  /// Ctrl+Cを送信
+  /// 发送 Ctrl+C
   static String sendInterrupt(String paneId) {
     return 'tmux send-keys -t ${ShellCommandComposer.quote(paneId)} C-c';
   }
 
   // inventory: TMUX-CMD-032
-  /// エスケープキーを送信
+  /// 发送 Escape 键
   static String sendEscape(String paneId) {
     return 'tmux send-keys -t ${ShellCommandComposer.quote(paneId)} Escape';
   }
 
   // inventory: TMUX-CMD-035
-  /// copy-modeに入る
+  /// 进入 copy-mode
   static String enterCopyMode(String target) {
     return 'tmux copy-mode -t ${ShellCommandComposer.quote(target)}';
   }
 
   // inventory: TMUX-CMD-036
-  /// copy-modeを終了（copy-mode中のみ有効、非copy-mode時は無害）
+  /// 退出 copy-mode（仅在 copy-mode 中生效，非 copy-mode 时调用无害）
   static String cancelCopyMode(String target) {
     return 'tmux send-keys -t ${ShellCommandComposer.quote(target)} -X cancel';
   }

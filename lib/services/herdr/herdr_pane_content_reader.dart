@@ -1,17 +1,17 @@
 // inventory: HERDR-READ-000
-/// herdr のペイン内容読み取り実装。
+/// herdr 的 pane 内容读取实现。
 ///
-/// `herdr pane read <pane_id> --source <source> [--lines N] --raw` を
-/// [HerdrAdapter.paneRead] 経由で実行する。カーソル位置・モードは herdr には
-/// 無いため、スナップショットでは 0 / 空文字のまま返す（表示側のフォール
-/// バックに任せる）。ペインサイズも `pane read` からは得られないため
-/// [MultiplexerPaneSnapshot.geometry] は null（既定 80x24 へフォールバック）。
+/// 通过 [HerdrAdapter.paneRead] 执行
+/// `herdr pane read <pane_id> --source <source> [--lines N] --raw`。herdr 没有
+/// 光标位置和模式，所以快照里一律返回 0 / 空字符串（交给显示侧兜底）。
+/// pane 尺寸也拿不到，因此
+/// [MultiplexerPaneSnapshot.geometry] 为 null（回退到默认 80x24）。
 ///
-/// ライブ / スクロールバックの両方とも持続的シェル経由（`viaPersistent`）で
-/// 取得する。`pane read --lines N` は行数を指定する単一コマンドであり、
-/// tmux のような live/deep のコマンド経路差は無いため、行数閾値
-/// （`-120`/`-32768`）による暗黙のチャネル分離は行わない（バグ2 / バグ4
-/// 根本対応）。
+/// live / scrollback 都通过持久 shell（`viaPersistent`）获取。
+/// `pane read --lines N` 是指定行数的单条命令，
+/// 不存在 tmux 那样的 live/deep 命令路径差异，因此不做按行数阈值
+/// （`-120`/`-32768`）的隐式通道分离（bug2 / bug4 的
+/// 根治方案）。
 library;
 
 import '../backend/domain/pane_content_reader.dart';
@@ -25,8 +25,8 @@ class HerdrPaneContentReader implements PaneContentReader {
 
   @override
   Future<MultiplexerPaneSnapshot> readPane(PaneReadRequest request) async {
-    // AnsiTextView は ANSI 付き入力で色を描画するため、常に --raw で取得する
-    // （tmux 側は pollPane/capturePane が escapeSequences: true 相当）。
+    // AnsiTextView 用带 ANSI 的输入渲染颜色，所以始终用 --raw 获取
+    // （tmux 侧的 pollPane/capturePane 相当于 escapeSequences: true）。
     final content = await _adapter.paneRead(
       request.paneId,
       source: 'recent',

@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// フォントライセンスを登録するサービス
+/// 注册字体许可证的服务类
 class LicenseService {
   static bool _initialized = false;
 
-  /// ライセンスを登録する（一度だけ実行）
+  /// 注册字体许可证（只执行一次）
   static void registerLicenses() {
     if (_initialized) return;
     _initialized = true;
@@ -21,7 +21,7 @@ class LicenseService {
       );
       yield LicenseEntryWithLineBreaks(['UDEV Gothic NF'], udevLicense);
 
-      // バンドルしたGoogle Fonts（実行時のネットワーク取得を回避）のライセンス
+      // 内置打包的 Google Fonts 许可证（避免运行时网络下载字体）
       const googleFonts = <String, String>{
         'JetBrains Mono': 'JetBrainsMono',
         'Space Grotesk': 'SpaceGrotesk',

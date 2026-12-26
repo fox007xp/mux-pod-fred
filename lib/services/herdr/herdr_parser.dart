@@ -1,9 +1,9 @@
 // inventory: HERDR-PARSER-000
-/// herdr CLI の JSON 出力を DTO へパースする。
+/// 将 herdr CLI 的 JSON 输出解析为 DTO。
 ///
-/// 出力形式は G4 実測の証跡
-/// （`/tmp/herdr-lab/work/evidence/read/12_api_snapshot.json` 等）に基づく。
-/// 欠損フィールドは許容し、構造が不正な場合は [FormatException] を投げる。
+/// 输出格式基于 G4 实测留存的证据样本
+///（如 `/tmp/herdr-lab/work/evidence/read/12_api_snapshot.json`）。
+/// 容许字段缺失，但结构非法时抛 [FormatException]。
 library;
 
 import 'dart:convert';
@@ -11,11 +11,11 @@ import 'dart:convert';
 import 'herdr_models.dart';
 
 // inventory: HERDR-PARSER-STATUS-001
-/// `herdr status --json` のパーサ。
+/// `herdr status --json` 的解析器。
 class HerdrStatusParser {
   HerdrStatusParser._();
 
-  /// 出力形式:
+  /// 输出格式:
   /// `{"client":{"version":..,"protocol":17,..},"server":{"status":..,"protocol":17,..},"update":{..}}`
   static HerdrStatus parse(String json) {
     final decoded = _decodeObject(json);
@@ -35,11 +35,11 @@ class HerdrStatusParser {
 }
 
 // inventory: HERDR-PARSER-SNAPSHOT-001
-/// `herdr api snapshot` のパーサ。
+/// `herdr api snapshot` 的解析器。
 class HerdrSnapshotParser {
   HerdrSnapshotParser._();
 
-  /// 出力形式:
+  /// 输出格式:
   /// `{"id":"cli:api:snapshot","result":{"snapshot":{..},"type":"session_snapshot"}}`
   static HerdrSnapshot parse(String json) {
     final decoded = _decodeObject(json);
@@ -73,23 +73,23 @@ class HerdrSnapshotParser {
   }
 
   // inventory: HERDR-PARSER-LAYOUT-001
-  /// mutation 応答内の `layout` オブジェクトを単体でパースする。
+  /// 单独解析变更响应中的 `layout` 对象。
   ///
-  /// resize/zoom/focus/edges の応答 `result.<op>.layout`（T0 実測⑥）に使う。
+  /// 用于 resize/zoom/focus/edges 响应里的 `result.<op>.layout`（T0 实测⑥）。
   static HerdrLayout parseLayoutMap(Map<String, dynamic> map) =>
       _parseLayout(map);
 }
 
 // inventory: HERDR-PARSER-LAYOUT-002
-/// `layouts[]` をパースする（空・欠損許容）。
+/// 解析 `layouts[]` 数组（允许缺失或为空）。
 ///
-/// キー自体が無い / 空配列の場合は空リストを返す（欠損許容）。
+/// 键不存在或为空数组时返回空列表（允许缺失）。
 List<HerdrLayout> _parseLayouts(dynamic parent) {
   return _asListOrEmpty(parent, 'layouts').map(_parseLayout).toList();
 }
 
 // inventory: HERDR-PARSER-LAYOUT-003
-/// layout オブジェクトをパースする（フィールド欠損はデフォルト値で補完）。
+/// 解析 layout 对象（缺失字段用默认值补齐）。
 HerdrLayout _parseLayout(dynamic raw) {
   final map = _requireMap(raw, 'layout');
   final area = _asMapOrNull(map, 'area');
@@ -105,7 +105,7 @@ HerdrLayout _parseLayout(dynamic raw) {
 }
 
 // inventory: HERDR-PARSER-LAYOUT-004
-/// rect オブジェクトをパースする（欠損フィールドは 0）。
+/// 解析 rect 对象（缺失字段补 0）。
 HerdrRect _parseRect(Map<String, dynamic> map) {
   return HerdrRect(
     x: _asInt(map, 'x'),
@@ -137,20 +137,18 @@ HerdrLayoutSplit _parseLayoutSplit(dynamic raw) {
 }
 
 // inventory: HERDR-PARSER-PANE-CONTENT-001
-/// `herdr pane read` のパーサ。
+/// `herdr pane read` 输出的解析器。
 ///
-/// 出力はプレーンテキストまたは ANSI 付き（`--raw`）のいずれでもよく、
-/// 生文字列のまま保持して [HerdrPaneContent] を作る。末尾の改行は除去し、
-/// 行分割する。`--raw` で取得した場合は [ansi] を true にする。内容自体に
-/// ANSI エスケープが含まれる場合も検出して [HerdrPaneContent.hasAnsi] を
-/// 補完する（両対応）。
+/// 输出可以是纯文本或带 ANSI 转义（`--raw`），统一保留原始字符串构建
+/// [HerdrPaneContent]。去掉末尾换行后按行切分。通过 `--raw` 获取时 [ansi] 为 true；
+/// 即使内容本身含 ANSI 转义也一并检测并补全 [HerdrPaneContent.hasAnsi]（两者兼容）。
 class HerdrPaneContentParser {
   HerdrPaneContentParser._();
 
-  /// ANSI CSI（`ESC [`）で始まるエスケープシーケンスの簡易検出用。
+  /// 用于简易检测 ANSI CSI（`ESC [`）起始转义序列的正则。
   static final RegExp _ansiEscape = RegExp(r'\x1b\[[0-9;?]*[ -/]*[@-~]');
 
-  /// 出力を [HerdrPaneContent] に変換する。
+  /// 将输出转换为 [HerdrPaneContent]。
   static HerdrPaneContent parse(String output, {bool ansi = false}) {
     final processed = output.endsWith('\n')
         ? output.substring(0, output.length - 1)
@@ -205,9 +203,8 @@ HerdrPane _parsePane(dynamic raw) {
     foregroundCwd: _asString(map, 'foreground_cwd'),
     revision: _asInt(map, 'revision'),
     terminalId: _asString(map, 'terminal_id'),
-    // viewport_rows は fallback 専用のオプション値のため、`scroll` が
-    // 欠損・不正形でも pane 全体のパースを失敗させない（_asMapOrNullSafe /
-    // _asIntOrNullSafe は例外を投げない）。
+    // viewport_rows 只是用于回退的可选值，因此即使 `scroll` 缺失或格式不对
+    // 也不能让整个 pane 解析失败（_asMapOrNullSafe / _asIntOrNullSafe 不抛异常）。
     viewportRows: _asIntOrNullSafe(
       _asMapOrNullSafe(map, 'scroll'),
       'viewport_rows',
@@ -246,7 +243,7 @@ List<dynamic> _asList(dynamic parent, String key) {
   return value;
 }
 
-/// 欠損・null・空を許容する配列取得（layouts / layout.panes / layout.splits）。
+/// 允许缺失、null 或空的列表读取（用于 layouts / layout.panes / layout.splits）。
 List<dynamic> _asListOrEmpty(dynamic parent, String key) {
   final value = (parent is Map<String, dynamic>) ? parent[key] : null;
   if (value == null) return const [];
@@ -254,7 +251,7 @@ List<dynamic> _asListOrEmpty(dynamic parent, String key) {
   throw FormatException('Expected "$key" to be a JSON array');
 }
 
-/// 欠損・null を許容するオブジェクト取得（無ければ null）。
+/// 允许缺失或 null 的对象读取（没有则返回 null）。
 Map<String, dynamic>? _asMapOrNull(dynamic parent, String key) {
   final value = (parent is Map<String, dynamic>) ? parent[key] : null;
   if (value == null) return null;
@@ -269,27 +266,26 @@ String? _asString(dynamic parent, String key) {
   throw FormatException('Expected "$key" to be a string');
 }
 
-/// 欠損・型不正のいずれでも null を返す（例外を投げない）オブジェクト取得。
+/// 无论是缺失还是类型不符都返回 null（不抛异常）的对象读取。
 ///
-/// [_asMapOrNull] と異なり、キーの値が object 以外でも例外を投げない
-/// （herdr OSC 8 ハイパーリンク実験機能: `scroll` のような
-/// fallback 専用フィールドが壊れていても、呼び出し元の pane 全体の
-/// パースを失敗させないため）。
+/// 与 [_asMapOrNull] 不同，键对应的值不是对象时也不抛异常
+///（herdr OSC 8 超链接实验功能：像 `scroll` 这种仅供回退的字段
+/// 即便损坏，也不让它导致整个 pane 的解析失败）。
 Map<String, dynamic>? _asMapOrNullSafe(dynamic parent, String key) {
   if (parent is! Map<String, dynamic>) return null;
   final value = parent[key];
   return value is Map<String, dynamic> ? value : null;
 }
 
-/// 欠損・型不正のいずれでも null を返す（例外を投げない）整数取得。
+/// 无论是缺失还是类型不符都返回 null（不抛异常）的整数读取。
 ///
-/// [_asInt] と異なり、欠損時は 0 ではなく null（「欠損値か実値 0 か」を
-/// 型で区別する。herdr OSC 8 ハイパーリンク実験機能）。
+/// 与 [_asInt] 不同，缺失时返回 null 而不是 0（用类型区分「缺失」与「真实为 0」，
+/// herdr OSC 8 超链接实验功能）。
 ///
-/// `int` 以外（`double` を含む）はすべて null にする（`num.toInt()` は非有限 double（`1e400` 等。JSON 上は `1e400` の
-/// ような指数表記で届く）に対して例外（`UnsupportedError`）を投げるため、
-/// fallback 専用フィールドとしては危険。小数（`5.7` 等）を黙って切り捨てる
-/// のも「整数以外は null」という契約に反するため、`int` のみを受け入れる）。
+/// 非 `int`（包括 `double`）一律返回 null：因为 `num.toInt()` 对非有限 double
+///（如 `1e400` 等以指数形式出现在 JSON 里的值）会抛 `UnsupportedError`，
+/// 作为回退字段太危险；同时静默截断小数（如 `5.7`）也违背「只接受整数」的约定，
+/// 所以只接受 `int`。
 int? _asIntOrNullSafe(dynamic parent, String key) {
   if (parent is! Map<String, dynamic>) return null;
   final value = parent[key];

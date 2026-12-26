@@ -22,7 +22,7 @@ import '../../helpers/fake_ssh_client.dart';
 import '../../helpers/fake_ssh_notifier.dart';
 import '../../helpers/fake_tmux_notifier.dart';
 
-// G4 実測の証跡フィクスチャ（/tmp/herdr-lab/work/evidence/read/12_api_snapshot.json）
+// G4 实测证据 fixture（/tmp/herdr-lab/work/evidence/read/12_api_snapshot.json）
 const kHerdrSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -58,8 +58,8 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    // TerminalScreen の _getAuthOptions が platform channel に到達しないよう
-    // SecureStorage をテスト値モードにする（TerminalTestScaffold と同じ）。
+    // 避免 TerminalScreen 的 _getAuthOptions 访问 platform channel
+    // 将 SecureStorage 设为测试值模式（与 TerminalTestScaffold 相同）。
     SecureStorageService.setTestValues(const {});
     addTearDown(() => SecureStorageService.setTestValues(null));
   });
@@ -120,29 +120,29 @@ void main() {
       expect(find.text('lab-ws1'), findsOneWidget);
       expect(find.text('1 windows'), findsOneWidget);
 
-      // 接続状態表示: Attached バッジのみ表示され、追加のバッジは出ない。
+      // 连接状态展示：只显示 Attached 徽标，不再出现多余徽标。
       expect(find.text('Attached'), findsOneWidget);
 
-      // workspace 操作が有効化される（New Workspace / Kill workspace）。
+      // 启用 workspace 操作（New Workspace / Kill workspace）。
       expect(find.text('New Workspace'), findsOneWidget);
       expect(find.byTooltip('Kill workspace'), findsOneWidget);
 
-      // スナップショットコマンドが実行された
+      // 快照命令已执行
       expect(
         client.execCommands.any((c) => c.contains('herdr api snapshot')),
         isTrue,
       );
 
-      // タップすると TerminalScreen（mutation 可能）が開く
+      // 点击后打开 TerminalScreen（支持交互操作）
       await tester.tap(find.text('lab-ws1'));
-      // 遷移アニメーション + 接続 + 初回ポーリング分だけ進める
-      // （ライブポーリングが動き続けるため pumpAndSettle は使わない）
+      // 只推进路由动画、连接建立和首次轮询所需的时间
+      // （实时轮询持续运行，因此不能用 pumpAndSettle）
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.byType(TerminalScreen), findsOneWidget);
 
-      // 未接続バナーは表示されず、mutation UI（SpecialKeysBar）が表示される。
+      // 不显示未连接横幅，而是显示操作键栏（SpecialKeysBar）。
       expect(find.text('Not connected — viewing only'), findsNothing);
       expect(find.byType(SpecialKeysBar), findsOneWidget);
     },
@@ -161,7 +161,7 @@ void main() {
         createdAt: DateTime(2026),
       );
       final client = FakeSshClient();
-      // 作成後の snapshot には新しい workspace（w2 / api）が含まれる。
+      // 创建后的 snapshot 包含新的 workspace（w2 / api）。
       client.execOutputs['herdr api snapshot'] = kHerdrSnapshotFixture;
       client.execOutputs['herdr pane read'] = 'hello\n';
       client.execOutputQueues['herdr api snapshot'] = [
@@ -233,16 +233,16 @@ void main() {
       await tester.tap(find.text('Create'));
       await tester.pumpAndSettle();
 
-      // `herdr workspace create` が発行される。
+      // 应发出 `herdr workspace create` 命令。
       expect(
         client.execCommands.any(
           (c) => c.contains('herdr workspace create') && c.contains('api'),
         ),
         isTrue,
-        reason: 'herdr の New Workspace は workspace create を発行すること',
+        reason: 'herdr 的 New Workspace 应发出 workspace create',
       );
 
-      // 一覧が再取得され、新しい workspace（api）が表示される。
+      // 列表重新拉取并显示新建的 workspace（api）。
       expect(find.text('api'), findsOneWidget);
       expect(find.text('lab-ws1'), findsOneWidget);
     },
@@ -263,7 +263,7 @@ void main() {
       final client = FakeSshClient();
       client.execOutputs['herdr api snapshot'] = kHerdrSnapshotFixture;
       client.execOutputs['herdr pane read'] = 'hello\n';
-      // kill 後の snapshot は workspace が消える。
+      // kill 之后的 snapshot 中该 workspace 消失。
       client.execOutputQueues['herdr api snapshot'] = [
         kHerdrSnapshotFixture,
         '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
@@ -309,26 +309,26 @@ void main() {
       await tester.tap(find.text('Herdr Server'));
       await tester.pumpAndSettle();
 
-      // Kill workspace（連鎖 close の警告ダイアログ）。
+      // Kill workspace（连锁关闭警告对话框）。
       await tester.tap(find.byTooltip('Kill workspace'));
       await tester.pumpAndSettle();
       expect(find.text('Close Workspace?'), findsOneWidget);
       expect(
         find.textContaining('All tabs and panes in this workspace'),
         findsOneWidget,
-        reason: '連鎖 close の警告が表示されること（R2）',
+        reason: '显示连锁关闭警告（R2）',
       );
 
-      // Cancel では close されない。
+      // 取消时不会 close。
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(
         client.execCommands.any((c) => c.contains('herdr workspace close')),
         isFalse,
-        reason: 'キャンセル時は workspace close を発行しないこと',
+        reason: '取消时不发出 workspace close',
       );
 
-      // 再度 Kill → Close で workspace close が発行され、一覧から消える。
+      // 再次执行 Kill → Close 会发出 workspace close 并从列表消失。
       await tester.tap(find.byTooltip('Kill workspace'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Close'));
@@ -339,7 +339,7 @@ void main() {
           (c) => c.contains('herdr workspace close') && c.contains('w1'),
         ),
         isTrue,
-        reason: 'herdr の Kill Workspace は workspace close w1 を発行すること',
+        reason: 'herdr 的 Kill Workspace 应发出 workspace close w1',
       );
       expect(find.text('lab-ws1'), findsNothing);
     },
@@ -387,7 +387,7 @@ void main() {
     await tester.tap(find.text('Tmux Server'));
     await tester.pumpAndSettle();
 
-    // 既存の tmux 表示（New Session / Kill ボタン / Attached バッジ）が維持される
+    // 保持原有 tmux 界面元素（New Session / Kill 按钮 / Attached 徽标）不变
     expect(find.text('mysession'), findsOneWidget);
     expect(find.text('New Session'), findsOneWidget);
     expect(find.byTooltip('Kill session'), findsOneWidget);

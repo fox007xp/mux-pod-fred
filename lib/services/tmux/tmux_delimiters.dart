@@ -1,5 +1,5 @@
 // inventory: TMUX-DELIM-000
-/// tmux `-F` 出力の区切り文字ペア
+/// tmux `-F` 格式化输出使用的字段分隔符对
 library;
 
 import 'dart:math';

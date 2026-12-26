@@ -4,8 +4,8 @@ import 'package:flutter_muxpod/services/ssh/ssh_client.dart';
 
 import 'fake_ssh_client.dart';
 
-/// [SshNotifier] をオーバーライドし、ネットワーク監視や再接続を行わず
-/// [FakeSshClient] を返すようにするスタブ。
+/// 覆写 [SshNotifier]，不做网络监视和重连，
+/// 只返回 [FakeSshClient] 的桩实现。
 class FakeSshNotifier extends SshNotifier {
   @override
   SshClient? client;

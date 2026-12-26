@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_ext.dart';
 
-/// テーマ選択ダイアログ（'system' / 'dark' / 'light' を返す）
+/// 主题选择对话框（返回 'system' / 'dark' / 'light'）
 class ThemeDialog extends StatelessWidget {
   final String themeMode;
 

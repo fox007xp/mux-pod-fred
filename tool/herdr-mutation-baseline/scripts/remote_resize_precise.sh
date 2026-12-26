@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# herdr 0.7.5 resize amount 換算の精密実測
+# herdr 0.7.5 resize amount 换算的精确实测脚本
 # Usage: bash remote_resize_precise.sh <WORKSPACE_ID> <TARGET_PANE_ID>
 set -u
 HDR=${HDR:-~/.local/bin/herdr}
@@ -19,20 +19,20 @@ for l in d['result']['snapshot']['layouts']:
 "
 }
 
-# クリーンな 2-pane 状態にする: w5:p3 を閉じる（存在すれば）
+# 整理为干净的 2-pane 状态：关闭 w5:p3（若存在）
 "$HDR" pane close "$WS:p3" >/dev/null 2>&1
 "$HDR" pane close "$WS:p2" >/dev/null 2>&1
 sleep 0.3
 printf '=== clean state (single pane) ===\n'
 snapshot_rects
 
-# 0.5 で右分割
+# 以 0.5 比例向右拆分
 printf '\n=== split right ratio=0.5 ===\n'
 "$HDR" pane split "$PANE" --direction right --ratio 0.5 >/dev/null 2>&1
 sleep 0.3
 snapshot_rects
 
-printf '\n=== resize right: 0.05 を 3 回連続（加算/絶対の判別） ===\n'
+printf '\n=== resize right: 连续 3 次 0.05（区分增量还是绝对值） ===\n'
 for i in 1 2 3; do
   printf -- '--- step %s (amount=0.05) ---\n' "$i"
   "$HDR" pane resize --pane "$PANE" --direction right --amount 0.05 >/dev/null 2>&1
@@ -40,7 +40,7 @@ for i in 1 2 3; do
   snapshot_rects
 done
 
-printf '\n=== resize right: 0.1 / 0.2 / 0.5 を個別 ===\n'
+printf '\n=== resize right: 分别测试 0.1 / 0.2 / 0.5 ===\n'
 for amount in 0.1 0.2 0.5; do
   printf -- '--- amount=%s ---\n' "$amount"
   "$HDR" pane resize --pane "$PANE" --direction right --amount "$amount" >/dev/null 2>&1
@@ -48,7 +48,7 @@ for amount in 0.1 0.2 0.5; do
   snapshot_rects
 done
 
-printf '\n=== resize right: 負値 -0.1 ===\n'
+printf '\n=== resize right: 负值 -0.1 ===\n'
 "$HDR" pane resize --pane "$PANE" --direction right --amount -0.1 >/dev/null 2>&1
 sleep 0.3
 snapshot_rects

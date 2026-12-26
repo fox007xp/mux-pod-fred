@@ -10,7 +10,7 @@ import 'helpers/scroll_send_test_helpers.dart';
 
 void main() {
   group('scrollSend P2: 異常系（R6/M4/H4②）', () {
-    testWidgets('TERM-SCROLL-025 切断時は合流ティックを破棄し送信しない（R6）', (tester) async {
+    testWidgets('TERM-SCROLL-025 断开时丢弃合并的 tick 且不发送（R6）', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         settings: kKeySendSettings,
@@ -20,7 +20,7 @@ void main() {
       client.setConnected(SshConnectionState.disconnected);
       client.sendKeysCommands.clear();
       await dragUpTicks(tester, 3);
-      // 100ms flush を複数回回しても送信されない（破棄・キューなし）。
+      // 即使推进多次 100ms flush 也不会发送（已丢弃、不入队）。
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -28,12 +28,12 @@ void main() {
       expect(
         client.sendKeysCommands,
         isEmpty,
-        reason: '切断時は保留ティックを破棄し送信しない（R6）',
+        reason: '断开时丢弃待发送 tick 且不发送（R6）',
       );
     });
 
     testWidgets(
-      'TERM-SCROLL-026 copy-mode 検出で select へ遷移し、遷移前の合流ティックは送信しない（D2）',
+      'TERM-SCROLL-026 检测到 copy-mode 切换到 select，且切换前合并的 tick 不发送（D2）',
       (tester) async {
         final client = await TerminalTestScaffold.pumpTerminalScreen(
           tester,
@@ -41,15 +41,15 @@ void main() {
         );
         await enterMode(tester, 'Scroll Send Mode');
 
-        // ポーリング間隔を最小（50ms）にブーストしてから、copy-mode を永続出力。
+        // 先把轮询间隔提升到最小（50ms），再持续输出 copy-mode。
         await tester.sendKeyEvent(LogicalKeyboardKey.pageUp); // _boostPolling
         await tester.pump();
         client.sendKeysCommands.clear();
         client.execOutputs['capture-pane'] =
             'copy body\n11,12,100,40\ncopy-mode';
 
-        // 検出ポーリング（≤50ms 後）が flush（100ms 後）より先に走るよう、
-        // 検出を確認できるまで小刻みに pump する。
+        // 为确保检测轮询（≤50ms 后）比 flush（100ms 后）先执行，
+        // 小步 pump 直到能确认已检测到 copy-mode。
         await dragUpTicks(tester, 2);
         for (var i = 0; i < 6 && mode(tester) != TerminalMode.select; i++) {
           await tester.pump(const Duration(milliseconds: 25));
@@ -57,32 +57,30 @@ void main() {
         expect(
           mode(tester),
           TerminalMode.select,
-          reason: 'scrollSend 中の copy-mode 検出で select(tmux) へ自動遷移（L0-a #7）',
+          reason: 'scrollSend 中检测到 copy-mode 自动切换到 select（tmux，L0-a #7）',
         );
 
-        // 遷移後に flush を回しても、遷移前に積んだティックは送信されない。
+        // 切换后再推进 flush，切换前积累的 tick 也不会发送。
         await tester.pump(const Duration(milliseconds: 100));
         await tester.pump();
         expect(
           client.sendKeysCommands.any((c) => c.contains(r'\x1b[5~')),
           isFalse,
-          reason: 'copy-mode 検出で合流バッファがクリアされ送信されない（D2）',
+          reason: '检测到 copy-mode 后合并缓冲区被清空，不发送（D2）',
         );
-        // 最小監視（A8）: copy-mode 自動遷移が記録されている。
+        // 最小审计（A8）：记录了 copy-mode 自动切换事件。
         final dynamic state = stateOf(tester);
         final events = (state.herdrSwitchEventsForTesting() as List)
             .cast<String>();
         expect(
           events.any((e) => e.contains('copy-mode auto transition')),
           isTrue,
-          reason: 'C12: copy-mode 自動遷移がリングバッファへ記録される',
+          reason: 'C12：copy-mode 自动切换已写入环形日志缓冲区',
         );
       },
     );
 
-    testWidgets('TERM-SCROLL-027 モード切替で合流タイマー cancel・保留ティック破棄（M4）', (
-      tester,
-    ) async {
+    testWidgets('TERM-SCROLL-027 切换模式时取消合并定时器并丢弃保留 tick（M4）', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         settings: kKeySendSettings,
@@ -90,59 +88,55 @@ void main() {
       await enterMode(tester, 'Scroll Send Mode');
 
       client.sendKeysCommands.clear();
-      await dragUpTicks(tester, 3); // 累積（100ms タイマー起動）
+      await dragUpTicks(tester, 3); // 累积（启动 100ms 定时器）
 
-      // 100ms の flush が発火する前に indicator の閉じるボタンで Normal へ
-      // 戻す（C11: `_exitToNormalMode` → `_discardPendingScrollTicks`・M4）。
-      // タップはテスト時間を進めないため、flush より確実に先行する
-      // （pumpAndSettle は内部で 100ms 進めるため使わない）。
+      // 在 100ms 的 flush 触发前，通过 indicator 的关闭按钮切回 Normal
+      // （C11：`_exitToNormalMode` → `_discardPendingScrollTicks`，M4）。
+      // 点击不会推进测试时间，因此保证先于 flush 执行
+      // （pumpAndSettle 内部会推进 100ms，因此不使用）。
       await tester.tap(find.byIcon(Icons.close));
       await tester.pump();
       expect(mode(tester), TerminalMode.normal);
 
-      // タイマーが cancel され保留ティックが破棄されていることを、flush 周期を
-      // 十分に回しても送信されないことで検証する。
+      // 验证定时器已取消且保留 tick 已丢弃：即使充分推进 flush 周期，
+      // 也不会有任何发送。
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump();
-      expect(
-        client.sendKeysCommands,
-        isEmpty,
-        reason: 'モード切替で保留ティックが破棄される（M4）',
-      );
+      expect(client.sendKeysCommands, isEmpty, reason: '切换模式时保留的 tick 被丢弃（M4）');
     });
 
     // inventory: TEST-SCROLL-FIT-ZOOM-001
-    testWidgets('scrollSend 自動フィットズーム: 突入で縮小・終了で復元', (tester) async {
+    testWidgets('scrollSend 自适应缩放：进入时缩小，退出时恢复', (tester) async {
       await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         settings: kFitZoomSettings,
       );
       expect(currentZoom(tester), kMaxZoomFactor);
 
-      // scrollSend 突入 → ターミナル全体が画面に収まるズームへ縮小される。
+      // 进入 scrollSend → 缩小到终端整体可放入屏幕的缩放比例。
       await enterMode(tester, 'Scroll Send Mode');
       final fitZoom = currentZoom(tester);
       expect(
         fitZoom,
         lessThan(kMaxZoomFactor),
-        reason: 'ズーム 5.0 ではターミナルがはみ出すため縮小されること',
+        reason: '缩放为 5.0 时终端超出屏幕，因此应缩小',
       );
       expect(mode(tester), TerminalMode.scrollSend);
 
-      // normal へ戻す → 元のズーム倍率へ復元される。
+      // 切回 normal → 恢复原来的缩放倍率。
       await enterMode(tester, 'Normal Mode');
       expect(mode(tester), TerminalMode.normal);
       expect(
         currentZoom(tester),
         kMaxZoomFactor,
-        reason: 'scrollSend 終了で適用前のズームへ復元されること',
+        reason: '退出 scrollSend 后恢复为应用前的缩放',
       );
     });
 
     // inventory: TEST-SCROLL-FIT-ZOOM-002
-    testWidgets('autoFitZoomOnScrollSend OFF ではズームを変更しない', (tester) async {
+    testWidgets('autoFitZoomOnScrollSend 关闭时不改变缩放', (tester) async {
       const offSettings = AppSettings(
         keepScreenOn: false,
         adjustMode: 'none',
@@ -161,7 +155,7 @@ void main() {
       expect(
         currentZoom(tester),
         kMaxZoomFactor,
-        reason: '設定 OFF では zoomFactor を変更しないこと',
+        reason: '设置关闭时不改变 zoomFactor',
       );
     });
   });

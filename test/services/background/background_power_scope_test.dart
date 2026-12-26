@@ -49,8 +49,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          //  grace 失効とネットワーク切替を検証するため、既定値ではなく
-          //  Wi-Fi=均衡（1 分宽限）/ 移动=省电 を明示的に指定する。
+          // 为验证宽限期失效与网络切换，显式指定而非使用默认值：
+          // Wi-Fi=均衡（1 分钟宽限）/ 移动网络=省电。
           settingsProvider.overrideWith(
             () => FakeSettingsNotifier(
               settings: const AppSettings(

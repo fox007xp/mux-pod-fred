@@ -38,7 +38,7 @@ class HerdrController implements HerdrHost {
 
   final HerdrEnv env;
 
-  /// caret composer 用ホスト（コールバックで本コントローラの state を接続）。
+  /// caret composer 的宿主接口（通过回调连接本控制器的状态）。
   late final HerdrCaretHost _caretHost = HerdrCaretHostImpl(
     ref: env.ref,
     isMounted: env.isMounted,
@@ -106,10 +106,10 @@ class HerdrController implements HerdrHost {
   HerdrStatus? caretStatus;
   HerdrHyperlinkReader? hyperlinkReader;
 
-  /// スクロールモードのリンクキャッシュ。
+  /// 滚动模式的链接缓存。
   ScrollbackLinkCache? scrollbackLinkCache;
 
-  /// スクロールモードのリンク読取。
+  /// 滚动模式的链接读取器。
   HerdrScrollbackLinkReader? scrollbackLinkReader;
   @override
   HerdrResizeBridge? resizeBridge;
@@ -118,7 +118,7 @@ class HerdrController implements HerdrHost {
   final List<String> _switchEvents = <String>[];
 
   // =====================================================================
-  // HerdrHost 実装（flows への提供）
+  // HerdrHost 接口实现（提供给各 flow 使用）
   // =====================================================================
 
   @override
@@ -189,7 +189,7 @@ class HerdrController implements HerdrHost {
         _targetSource?.currentPaneId == identity.paneId;
   }
 
-  // HerdrHost.displayNotifier / indicatorNotifier は同名 public フィールドで満たす。
+  // HerdrHost 的 displayNotifier / indicatorNotifier 由同名 public 字段实现。
 
   @override
   HerdrSheetHost? get sheetHost => env.sheetHost;
@@ -310,7 +310,7 @@ class HerdrController implements HerdrHost {
       _rebuildHerdrEngine(client);
 
   // =====================================================================
-  // root / session への公開 API（設計 §4.3）
+  // 面向 root / session 的公开 API（设计 §4.3）
   // =====================================================================
 
   Future<void> setupSession(SshClient client) => _setup.setupSession(client);
@@ -380,7 +380,7 @@ class HerdrController implements HerdrHost {
   }
 
   // =====================================================================
-  // テストフック（root State がフォワード）
+  // 测试钩子（由 root State 转发调用）
   // =====================================================================
   @visibleForTesting
   void switchTargetForTesting(String paneId) => _switchTarget(paneId);
@@ -418,7 +418,7 @@ class HerdrController implements HerdrHost {
   List<String> switchEventsForTesting() => List.unmodifiable(_switchEvents);
 
   // =====================================================================
-  // 内部実装
+  // 内部实现
   // =====================================================================
 
   void _switchTarget(
@@ -464,44 +464,44 @@ class HerdrController implements HerdrHost {
     final adapter = HerdrAdapter(client);
     _snapshotCache = HerdrSnapshotCache(() => adapter, clock: env.clock);
     frameAdapter = adapter;
-    // 新しい client（再接続含む）に紐づく status を新規に取り直す（herdr
-    // OSC 8 ハイパーリンク実験機能）。前 client の caretStatus を持ち越さない。
+    // 针对新 client（含重连后的新客户端）重新获取 status（herdr
+    // OSC 8 超链接实验功能），不沿用上一个 client 的 caretStatus。
     caretStatus = null;
-    // 前 client の hyperlinkReader も持ち越さない。
+    // 也不沿用上次的 hyperlinkReader。
     hyperlinkReader = caret.resolveInjectedHyperlink();
     caretReader = caret.resolveInjected();
     final frameReader = caret.buildFrameReader();
     if (env.injectedCaretReader() == null) {
       unawaited(caret.setupProduction(client));
     }
-    // hyperlinks 実験フラグ ON なら status を取得する（herdr OSC 8
-    // ハイパーリンク実験機能: caret とリンクのどちらかが ON なら status を
-    // 取得する）。caret 側（setupProduction）も同じ [HerdrCaretComposer.
-    // ensureStatus] の single-flight を通るため、
-    // 両方 ON でも `herdr status` の SSH 実行は 1 回にまとまる。
-    // caret 側の gate 条件をここで複製する必要はない。
-    // hyperlink reader が注入されている場合は（テスト用）、caret の
-    // injectedReader 経路と対称に、status 取得含め production 側の SSH
-    // 呼び出しを一切行わない。
+    // hyperlinks 实验开关开启时获取 status（herdr OSC 8
+    // 超链接实验功能：caret 和链接任一开启时都需要
+    // 获取 status）。caret 侧（setupProduction）也走同一个 [HerdrCaretComposer.
+    // ensureStatus] single-flight 通道，
+    // 因此两者同时开启也只会合并执行一次 `herdr status` SSH 调用。
+    // 无需在此重复 caret 侧的门控条件。
+    // 当 hyperlink reader 已被注入时（测试场景），与 caret 的
+    // injectedReader 路径对称处理：包括获取 status 在内的所有生产环境 SSH
+    // 调用都一律不发起。
     if (env.ref.read(settingsProvider).experimentalHerdrHyperlinksEnabled &&
         env.injectedHyperlinkReader() == null) {
       unawaited(caret.ensureStatus(client));
-      // 通常表示のハイパーリンク reader を構築する。installer は
-      // setupProduction と共有する（HerdrCaretComposer.ensureInstaller）。
+      // 构建普通显示下的超链接 reader，installer 与
+      // setupProduction 共用（HerdrCaretComposer.ensureInstaller）。
       unawaited(caret.setupHyperlinkProduction(client));
     }
-    // 前 client の scrollbackLinkReader も持ち越さない。dispose で
-    // 古いタイマー（debounce/interval/busy再試行）を止め、null 化してから
-    // cache を作り直す（dispose/null 化を
-    // 先に行わないと、setupScrollbackLinkReader が非同期で完了するまでの
-    // 間、古い reader が新しい cache とは別の古い cache に書き込み続け、
-    // overlay 側は新しい cache しか読まないためリンクが二度と表示されない
-    // 事故になる）。cache 自体は設定 OFF でも無害（未使用のまま）なので
-    // 常に作り直す。
+    // 不沿用旧 client 的 scrollbackLinkReader。先 dispose 停止
+    // 旧定时器（debounce / interval / busy 重试）并置为 null，然后
+    // 重建 cache（若不做 dispose/置空，
+    // 在 setupScrollbackLinkReader 异步完成之前，
+    // 旧 reader 会持续写入另一个旧 cache，
+    // 而 overlay 只读新 cache，会导致链接再也不显示。
+    // 因此每次都重建 cache。cache 本身即使设置关闭也无害（闲置不用），
+    // 所以始终重建。
     scrollbackLinkReader?.dispose();
     scrollbackLinkReader = null;
-    // 古い engine の viewport 確定引数を新しい reader へ送らない
-    // （dispose/null 化と同じタイミングでクリアする）。
+    // 不把旧 engine 的视口参数传给新 reader
+    // （与 dispose/置空在同一时机清空）。
     caret.clearPendingViewportSettle();
     scrollbackLinkCache = ScrollbackLinkCache();
     if (env.ref.read(settingsProvider).experimentalHerdrHyperlinksEnabled) {
@@ -511,8 +511,8 @@ class HerdrController implements HerdrHost {
         scrollbackLinkReader = caret.buildScrollbackLinkReader(
           injectedScrollbackLinkRunner,
         );
-        // 注入 runner 経路は同期代入のため通常は保留なしだが、
-        // setupProduction 側と対称にしておく（無害・no-op が大半）。
+        // 注入 runner 的路径是同步赋值，通常没有挂起任务，
+        // 这里与 setupProduction 侧保持对称处理（无副作用，多为 no-op）。
         caret.onScrollbackLinkReaderAssigned();
       } else {
         unawaited(caret.setupScrollbackLinkReader(client));
@@ -527,7 +527,7 @@ class HerdrController implements HerdrHost {
     return frameReader;
   }
 
-  /// テスト注入 content reader 経路の cache 生成（caret/bridge なし）。
+  /// 测试注入 content reader 路径下的 cache 创建（不含 caret/bridge）。
   void createCacheForInjectedReader(SshClient client) {
     final adapter = HerdrAdapter(client);
     _snapshotCache = HerdrSnapshotCache(() => adapter, clock: env.clock);
@@ -536,23 +536,23 @@ class HerdrController implements HerdrHost {
     caretStatus = null;
   }
 
-  /// herdr 表示対象 pane を確定したときにソースを差し替える（setup 用）。
+  /// 确定 herdr 展示目标窗格时替换数据源（供 setup 使用）。
   void installTargetSource(HerdrTargetSource source) {
     _targetSource = source;
     env.setTargetSource(source);
   }
 
   // =====================================================================
-  // dispose（arbitration §4: P1 / P7 / P8 の 3 分割）
+  // dispose（按仲裁 §4 分为 P1 / P7 / P8 三阶段）
   // =====================================================================
 
-  /// P1: bridge reset（先頭・単独フェーズ）。
+  /// P1：重置 bridge（最先执行的独立阶段）。
   void disposeBridge() {
     unawaited(resizeBridge?.reset());
     resizeBridge = null;
   }
 
-  /// P7: cache / reader / リングバッファの null 化。
+  /// P7：将 cache / reader / 环形缓冲区置为 null。
   void disposeCaches() {
     _snapshotCache = null;
     frameAdapter = null;
@@ -565,11 +565,11 @@ class HerdrController implements HerdrHost {
     _switchEvents.clear();
   }
 
-  /// P8: notifier 群の dispose（display → indicator の順・root が統括）。
+  /// P8：销毁各 notifier（按 display → indicator 顺序，由 root 统一调度）。
   void disposeNotifiers() {
     displayNotifier.dispose();
     indicatorNotifier.dispose();
   }
 }
 
-/// caret composer 用ホスト。コントローラ生成順の都合上 late 適用する。
+/// caret composer 的宿主对象，因控制器初始化顺序以 late 方式赋值。

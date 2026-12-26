@@ -1,46 +1,35 @@
-/// スクロールモードのリンク読取サービス。
+/// 滚动模式的链接读取服务。
 ///
-/// [TerminalScrollFollowController.onViewportSettled] から呼ばれ、
-/// - 停止待ち 400ms（[stopDebounce]）: 呼び出しが連続する間は待ち直す
-/// - 開始間隔 2 秒（[minInterval]）: 前回の往復開始から 2 秒経っていなければ、
-///   2 秒経過後に最新の範囲だけを取得する（trailing-edge・まとめて1回）
-/// - single-flight: 往復が進行中（`busy` 再試行の待機中を含む）は新しい
-///   往復を開始しない。その間に届いた通知は [_pending] に積み、進行中の
-///   往復が終わった直後に trailing-edge で 1 回だけ取得する
-/// - 窓の計算: a = (本文行数 − 1 − 表示範囲の下端) + k_est。
-///   R は「直近の helper 結果の実測 frame 行数
-///   （[ScrollbackLinkCache.lastFrameRows]） >
+/// 由 [TerminalScrollFollowController.onViewportSettled] 调用：
+/// - 停止等待 400ms（[stopDebounce]）：连续调用期间不断重置等待
+/// - 开始间隔 2 秒（[minInterval]）：若距上次往返开始不足 2 秒，等到满 2 秒后
+///   只取最新范围（trailing-edge，合并为 1 次）
+/// - single-flight：往返进行中（包括等待 `busy` 重试）不发起新往返；其间收到的
+///   通知记入 [_pending]，在当前往返刚结束后以 trailing-edge 合并取一次
+/// - 窗口计算：a =（正文行数 − 1 − 可见范围下端）+ k_est。R 按优先级
+///   「最近一次 helper 结果实测 frame 行数（[ScrollbackLinkCache.lastFrameRows]）>
 ///   [HerdrScrollbackLinkCurrentPane.viewportRows] >
-///   [HerdrScrollbackLinkCurrentPane.rows]」の優先順位で解決する（
-///   helper が実 pty サイズを Dart から渡した値より優先して使う
-///   ようになったため、R は pane の viewport 行数の見積りではなく、実際に
-///   helper が使った行数に追従させる）。表示範囲の行数が R 以下なら1窓、
-///   R 超 2R 以下なら2窓、2R 超なら3窓（`ceil(表示範囲の行数 / R)` を
-///   [HerdrScrollbackLinkHelperManager.maxWindowCount] で頭打ち）。窓は
-///   a, a+R, a+2R … と隙間なく並べる。[ScrollbackLinkCache.lastK] を
-///   k_est の見積りに使う。取得済みの窓は除外する
-/// - `HerdrScrollbackLinkHelperRunner.run` を1回実行し、結果を
-///   [ScrollbackLinkCache] へ多数決による整列
-///   （[resolveHerdrHyperlinkAlignedLinks]）を通して反映する
-/// - null identity precondition: `snapshotIdentity.identity` が `null`
-///   なら往復しない（`HerdrController.isCurrentIdentity(null)` が `true`
-///   を返す既知の落とし穴に頼らず、reader 自身が防御する）
-/// - reconnect / pane 切替の破棄: await 後に pane identity・snapshot
-///   generation・snapshot identity（[currentSnapshotIdentity]。再接続で
-///   generation を跨がずに identity だけ変わる場合の検出。
-///   `TerminalScrollFollowController.currentSnapshotIdentity` と同じ形）を
-///   再照合し、不一致なら結果を捨てる（onUpdated を呼ばない）
-/// - session token: [cancelPending] / [endSession] は内部トークンを
-///   進め、進行中の往復（`busy` 再試行の待機を含む）が完了・再開しても
-///   結果を適用しない（キャンセル後に届いた結果は捨てる）
-/// - `busy` は 2 秒後に 1 回だけ再試行する
-/// - キャンセル（[cancelPending]）: スクロールモードを抜けた・pane 切替・
-///   接続断・バックグラウンド移行のいずれかで待機中の取得を捨てる。実行中の
-///   往復は最後まで進めさせ、結果は session token・identity 照合で捨てる
-///   （helper 側が最後まで進めて位置を戻すため）
-/// - バックグラウンド中（[isActive] が `false`）は往復 0 回
+///   [HerdrScrollbackLinkCurrentPane.rows]」解析（因为 helper 现在优先使用 Dart 侧
+///   传入的真实 pty 尺寸，所以 R 跟随 helper 实际使用的行数，而不是 pane 视口行数估计值）。
+///   可见行数 <= R 取 1 个窗口，R < 行数 <= 2R 取 2 个，> 2R 取 3 个（`ceil(可见行数 / R)`
+///   封顶于 [HerdrScrollbackLinkHelperManager.maxWindowCount]）。窗口按 a, a+R, a+2R …
+///   无缝排列，以 [ScrollbackLinkCache.lastK] 作为 k_est 估计值，排除已获取过的窗口
+/// - 执行一次 `HerdrScrollbackLinkHelperRunner.run`，将结果经多数决对齐
+///   （[resolveHerdrHyperlinkAlignedLinks]）写入 [ScrollbackLinkCache]
+/// - null identity 前置条件：`snapshotIdentity.identity` 为 `null` 时不发起往返
+///   （不依赖 `HerdrController.isCurrentIdentity(null)` 返回 `true` 这一已知陷阱，reader 自行防御）
+/// - 重连 / 切换 pane 丢弃：await 后重新核对 pane identity、snapshot generation 与
+///   snapshot identity（[currentSnapshotIdentity]，用于检测重连时未跨 generation
+///   但 identity 变化的情况，形状与 `TerminalScrollFollowController.currentSnapshotIdentity` 相同），
+///   不一致则丢弃结果（不调用 onUpdated）
+/// - session token：[cancelPending] / [endSession] 推进内部 token，进行中的往返
+///   （含 `busy` 重试等待）即使完成或恢复也不应用结果（取消后到达的结果直接丢弃）
+/// - `busy` 在 2 秒后只重试一次
+/// - 取消（[cancelPending]）：退出滚动模式、切换 pane、断连、切后台任一发生时丢弃等待中的获取。
+///   已执行中的往返让它跑完，结果通过 session token 与 identity 核对丢弃（因为 helper 端需要跑完以恢复位置）
+/// - 后台期间（[isActive] 为 `false`）往返次数为 0
 ///
-/// 取得失敗は例外を投げず、その回のリンクを諦める（best-effort）。
+/// 获取失败不抛异常，放弃本次链接（best-effort）。
 library;
 
 import 'dart:async';
@@ -54,26 +43,21 @@ import 'herdr_hyperlink_alignment.dart';
 import 'herdr_scrollback_link_helper_manager.dart';
 import 'scrollback_link_cache.dart';
 
-/// スクロールモードで現在対象にしている pane（id・幅・viewport 行数）。
+/// 滚动模式下当前目标 pane（id、宽度、viewport 行数）。
 ///
-/// 呼び出しごとに最新値を返す想定（reader は保持しない）。取得不能なら
-/// `null`（この回は往復しない）。
+/// 每次调用返回最新值（reader 不自行保存）。无法获取时为 `null`（本次不往返）。
 ///
-/// フィールド名は既存の `HerdrCaretSnapshotReader.read({paneId, cols, rows})`
-/// （`herdr_caret_snapshot_reader.dart`）に合わせる。
+/// 字段名与既有 `HerdrCaretSnapshotReader.read({paneId, cols, rows})`
+/// （`herdr_caret_snapshot_reader.dart`）保持一致。
 ///
-/// [rows] は窓計算の R の最終フォールバック（helper フレームの行数。pane
-/// の viewport 行数の見積り）。helper 側は `pane.get` の
-/// `scroll.viewport_rows` から実際の行数を決めるが、MuxPod 側の
-/// 窓計算は事前に R を見積もる必要があるため、pane の現在の viewport 行数を
-/// そのまま渡す。
+/// [rows] 是窗口计算中 R 的最终回退值（helper frame 行数，即 pane viewport 行数的估计值）。
+/// helper 端从 `pane.get` 的 `scroll.viewport_rows` 决定实际行数，而 MuxPod 侧计算窗口需要
+/// 预先估计 R，因此先原样传入 pane 当前 viewport 行数。
 ///
-/// [viewportRows] は `scroll.viewport_rows`（herdr status）から
-/// 別経路で渡す、より正確な見積り（helper が実 pty サイズを
-/// 優先するようになったことに伴う追加）。`_computeOffsets` の R は
-/// 優先順位「直近の helper 結果の実測 frame 行数
-/// （[ScrollbackLinkCache.lastFrameRows]） > [viewportRows] > [rows]」で
-/// 解決する。取得できない・0 以下なら `null`（次の候補へフォールバック）。
+/// [viewportRows] 是从 `scroll.viewport_rows`（herdr status）经另一条路径传入的更准确估计值
+/// （配合 helper 现在优先使用真实 pty 尺寸而新增）。`_computeOffsets` 的 R 按优先级
+/// 「最近一次 helper 结果实测 frame 行数（[ScrollbackLinkCache.lastFrameRows]）> [viewportRows] > [rows]」解析。
+/// 获取不到或 <= 0 时为 `null`（回退到下一候选值）。
 typedef HerdrScrollbackLinkCurrentPane = ({
   String paneId,
   int cols,
@@ -82,17 +66,17 @@ typedef HerdrScrollbackLinkCurrentPane = ({
 });
 
 class HerdrScrollbackLinkReader {
-  /// 停止待ち（スクロールが400ms止まったとき）。
+  /// 停止等待（滚动停止 400ms 时）。
   static const Duration defaultStopDebounce = Duration(milliseconds: 400);
 
-  /// 開始間隔（前回の開始から最低2秒）。
+  /// 开始间隔（距上次开始至少 2 秒）。
   static const Duration defaultMinInterval = Duration(seconds: 2);
 
-  /// `busy` 時の再試行待ち（busy は2秒後に1回だけ再試行）。
+  /// `busy` 时的重试等待（busy 在 2 秒后只重试一次）。
   static const Duration defaultBusyRetryDelay = Duration(seconds: 2);
 
-  /// helper 実行のタイムアウト
-  /// （[HerdrScrollbackLinkHelperManager.defaultRunTimeout] と同じ既定値）。
+  /// helper 执行超时
+  /// （与 [HerdrScrollbackLinkHelperManager.defaultRunTimeout] 相同的默认值）。
   static const Duration defaultTimeout = Duration(milliseconds: 3200);
 
   final HerdrScrollbackLinkHelperRunner _runner;
@@ -116,47 +100,36 @@ class HerdrScrollbackLinkReader {
   DateTime? _lastStartedAt;
   _PendingSettle? _pending;
 
-  /// `busy` 再試行の待機中（[_busyRetryTimer] が発火するまで）、[_attempt]
-  /// が `await` している Completer。
-  /// [_busyRetryTimer] のコールバックでしか完了しないため、待機中
-  /// に [cancelPending] / [endSession] が Timer だけを cancel すると、
-  /// この Completer が永久に完了せず `_runFetch` の `await` が戻らない
-  /// （`_fetchInFlight` が true のまま残り、以後往復できなくなる）。
-  /// [cancelPending] で Timer と一緒に complete する。
+  /// 等待 `busy` 重试期间（直到 [_busyRetryTimer] 触发），[_attempt] 正在
+  /// `await` 的 Completer。由于它只会由 [_busyRetryTimer] 回调完成，若
+  /// [cancelPending] / [endSession] 在等待期间只 cancel Timer，这个 Completer 将永不完成、
+  /// `_runFetch` 的 `await` 不会返回（`_fetchInFlight` 一直为 true，之后无法再发起往返）。
+  /// 因此在 [cancelPending] 中随 Timer 一起 complete 它。
   ///
-  /// 保持するのは Timer 待機中だけ。
-  /// [_busyRetryTimer] が発火した瞬間（＝再試行の helper 呼び出しが実行中
-  /// になる瞬間）に `null` へ戻す。それ以降は「実行中の往復（[_attempt]
-  /// の `await` 中）」として通常どおり [cancelPending] の対象外になり、
-  /// 最後まで走らせる（`実行中の往復（[_runFetch] の await 中）は
-  /// キャンセルしない` という既存方針と一致させる）。ここを広く保持すると
-  /// single-flight が破れ、`Future already completed` にもなる。
+  /// 只在 Timer 等待期间持有。在 [_busyRetryTimer] 触发的那一刻（即重试的 helper 调用
+  /// 开始执行的时刻）立刻重置为 `null`。之后它恢复为普通的「执行中的往返（[_attempt]
+  /// 正在 `await`）」，不再受 [cancelPending] 影响而让它跑完（与既有方针「执行中的往返
+  /// （[_runFetch] 的 await 中）不取消」保持一致）。若这里一直保留引用，single-flight
+  /// 就会被破坏，还会触发 `Future already completed`。
   Completer<void>? _busyRetryDone;
 
-  /// 進行中の往復があるかどうか（`busy` 再試行の待機中も含む）。
-  /// `true` の間は新しい往復を開始しない（trailing-edge は [_pending] で
-  /// 保持し、往復が終わった直後に拾う）。
+  /// 是否有进行中的往返（包括 `busy` 重试等待中）。
+  /// 为 `true` 时不发起新往返（trailing-edge 保存在 [_pending]，往返刚结束就拾取）。
   bool _fetchInFlight = false;
 
-  /// [cancelPending] / [endSession] のたびに進む世代トークン。
-  /// 進行中の往復（`busy` 再試行の待機を含む）が、開始時点のトークンと
-  /// 現在のトークンを比較し、不一致なら再試行の予約・結果適用のどちらも
-  /// 行わない。
+  /// 每次 [cancelPending] / [endSession] 递增的世代 token。
+  /// 进行中的往返（含 `busy` 重试等待）比较开始时的 token 与当前 token，不一致则不预约重试也不应用结果。
   int _sessionToken = 0;
 
-  /// [runner]・[cache] は必須。以下は構築と配線を分離するため
-  /// screen 層（`terminal_root_bindings.dart`）が注入する:
-  /// - [status]: 現在の `HerdrStatus`（非対応・未接続なら `null`）
-  /// - [currentPane]: 現在対象の pane id・幅・viewport 行数（取得不能なら
-  ///   `null`）
-  /// - [bodyLinesFor]: 現在のスクロールモード表示本文（行の配列。
-  ///   整列に使うフィンガープリント元）
-  /// - [onUpdated]: キャッシュ更新後の再描画要求
-  /// - [isActive]: バックグラウンドでないか（`false` の間は往復しない。
-  ///   `() => !runtime.isInBackground` を渡す想定。新規 port は追加しない）
-  /// - [currentSnapshotIdentity]: 現在のスナップショット identity（
-  ///   `TerminalScrollFollowController.currentSnapshotIdentity` と同じ形。
-  ///   await 後の再照合に使う）
+  /// [runner]、[cache] 必填。以下参数为分离构建与接线，由 screen 层
+  /// （`terminal_root_bindings.dart`）注入：
+  /// - [status]：当前 `HerdrStatus`（不支持或未连接时为 `null`）
+  /// - [currentPane]：当前目标 pane id、宽度、viewport 行数（无法获取时为 `null`）
+  /// - [bodyLinesFor]：当前滚动模式显示的文本行（用于对齐 fingerprint 的原始行数组）
+  /// - [onUpdated]：缓存更新后的重绘请求
+  /// - [isActive]：是否不在后台（为 `false` 时不发起往返，预期传入 `() => !runtime.isInBackground`，不新增 port）
+  /// - [currentSnapshotIdentity]：当前快照 identity（与
+  ///   `TerminalScrollFollowController.currentSnapshotIdentity` 同形，用于 await 后重新核对）
   HerdrScrollbackLinkReader({
     required HerdrScrollbackLinkHelperRunner runner,
     required ScrollbackLinkCache cache,
@@ -186,10 +159,10 @@ class HerdrScrollbackLinkReader {
        _timeout = timeout,
        _clock = clock ?? DateTime.now;
 
-  /// [TerminalScrollFollowController.onViewportSettled] から呼ぶ
-  /// （4引数目の `visibleRange` まで含めてそのまま渡す）。
+  /// 由 [TerminalScrollFollowController.onViewportSettled] 调用
+  /// （第 4 个参数 `visibleRange` 原样传入）。
   ///
-  /// throw しない・sync で受け付ける（取得は内部で async に行う）。
+  /// 不抛异常、同步受理（实际获取在内部异步执行）。
   void onViewportSettled(
     ({Object? identity, int generation}) snapshotIdentity,
     int lineCount,
@@ -212,15 +185,13 @@ class HerdrScrollbackLinkReader {
     _debounceTimer = Timer(_stopDebounce, _onDebounceElapsed);
   }
 
-  /// 待機中の取得を捨てる（スクロールモードを抜けた・pane 切替・接続断・
-  /// バックグラウンド移行のいずれか）。実行中の往復（[_runFetch] の
-  /// `await` 中）はキャンセルしない（helper 側が最後まで進めて位置を戻す）。
-  /// session token を進め、結果適用・再試行の予約のどちらも行わせない。
+  /// 丢弃等待中的获取（退出滚动模式、切换 pane、断连、切后台任一情况）。
+  /// 不取消已执行中的往返（[_runFetch] 的 `await` 中，让 helper 跑完并恢复位置）。
+  /// 推进 session token，使其既不应用结果也不预约重试。
   ///
-  /// `busy` 再試行の待機中（[_busyRetryTimer] 発火前）なら、Timer を
-  /// cancel するだけでなく [_busyRetryDone] も complete する。そうしないと [_attempt] の
-  /// `await` が戻らず、[_runFetch] の `finally`（`_fetchInFlight` を
-  /// false に戻す処理）が永久に実行されない。
+  /// 若正处于 `busy` 重试等待中（[_busyRetryTimer] 触发前），不仅 cancel Timer，
+  /// 还要 complete [_busyRetryDone]。否则 [_attempt] 的 `await` 不会返回，
+  /// [_runFetch] 的 `finally`（将 `_fetchInFlight` 复位为 false 的逻辑）将永远不执行。
   void cancelPending() {
     _sessionToken++;
     _debounceTimer?.cancel();
@@ -237,15 +208,14 @@ class HerdrScrollbackLinkReader {
     _pending = null;
   }
 
-  /// スクロールモード終了。待機中の取得を捨て、キャッシュを破棄する
-  /// （キャッシュはスナップショット差し替えとスクロールモード終了で
-  /// 破棄される）。
+  /// 退出滚动模式。丢弃等待中的获取并清空缓存
+  /// （缓存在快照替换和退出滚动模式时都会被清空）。
   void endSession() {
     cancelPending();
     _cache.clear();
   }
 
-  /// 破棄（画面破棄時）。[endSession] と同じ後始末を行う。
+  /// 销毁（页面销毁时），执行与 [endSession] 相同的清理。
   void dispose() {
     endSession();
   }
@@ -261,9 +231,9 @@ class HerdrScrollbackLinkReader {
       return;
     }
     if (_fetchInFlight) {
-      // 進行中の往復がある間は新しく開始しない。_pending は
-      // onViewportSettled が常に最新へ更新済みなので、往復完了後の
-      // trailing-edge（_runFetch の finally）が拾う。
+      // // 有进行中的往返时不发起新往返。_pending 已被
+      //       // onViewportSettled 更新为最新值，往返结束后的
+      //       // trailing-edge（_runFetch 的 finally）会拾取它。
       return;
     }
     final pending = _pending;
@@ -275,8 +245,8 @@ class HerdrScrollbackLinkReader {
         ? Duration.zero
         : _minInterval - now.difference(last);
     if (remaining > Duration.zero) {
-      // trailing-edge: 既にタイマーが動いていれば新しく張り直さない
-      // （_pending は onViewportSettled が常に最新へ更新済み）。
+      // // trailing-edge：若定时器已在运行则不重新创建
+      //       // （_pending 已被 onViewportSettled 更新为最新值）。
       _intervalTimer ??= Timer(remaining, () {
         _intervalTimer = null;
         _scheduleOrRunFetch();
@@ -295,9 +265,9 @@ class HerdrScrollbackLinkReader {
     }
     final identity = pending.snapshotIdentity.identity;
     if (identity == null) {
-      // captureTargetIdentity() が null（未接続・キャッシュ未確立）。
-      // isCurrent(null) が true を返す既知の落とし穴があるため、ここで
-      // reader 自身が防御する。
+      // // captureTargetIdentity() 为 null（未连接或缓存未建立）。
+      //       // isCurrent(null) 有返回 true 的已知陷阱，因此在这里
+      //       // 由 reader 自行防御。
       _log('no-identity');
       return;
     }
@@ -318,9 +288,9 @@ class HerdrScrollbackLinkReader {
       visibleRange: pending.visibleRange,
       paneRows: _resolveWindowRowSpan(pane),
     ).where((offset) => !_cache.hasFetched(offset)).toList();
-    if (offsets.isEmpty) return; // 取得済みの範囲のみ
+    if (offsets.isEmpty) return; // 仅排除已获取的范围
 
-    // ここから往復が終わるまで（busy 再試行を含む）単一実行に絞る。
+    // // 从这里到往返结束（含 busy 重试）限定为单次执行。
     _fetchInFlight = true;
     final token = _sessionToken;
     try {
@@ -335,20 +305,17 @@ class HerdrScrollbackLinkReader {
       );
     } finally {
       _fetchInFlight = false;
-      // 待機中の trailing-edge を拾う。
-      // token の一致は問わない: cancelPending/endSession は _pending も
-      // 消すため、ここで _pending が残っているなら、それは古い往復が
-      // 終わった後に届いた「新しいセッションの」通知であり、拾うべき。
-      // _scheduleOrRunFetch は isActive/_pending==null を自分で判定する
-      // ので、endSession 直後（_pending == null）やバックグラウンド中は
-      // 何も起きない。
+      // // 拾取等待中的 trailing-edge。
+      //       // 不要求 token 一致：cancelPending/endSession 也会清空 _pending，
+      //       // 所以如果这里 _pending 仍有值，说明是旧往返结束后到达的「新会话」通知，应当拾取。
+      //       // _scheduleOrRunFetch 会自行判断 isActive 与 _pending==null，
+      //       // 因此在 endSession 刚结束（_pending == null）或后台时不会执行任何操作。
       _scheduleOrRunFetch();
     }
   }
 
-  /// 1 回分の往復（`busy` 再試行を含む）。[token] が [cancelPending] /
-  /// [endSession] で進んでいれば、再試行の予約・結果適用のどちらも
-  /// 行わない。
+  /// 单次往返（含 `busy` 重试）。[token] 若已因 [cancelPending] /
+  /// [endSession] 而推进，则既不预约重试也不应用结果。
   Future<void> _attempt({
     required HerdrScrollbackLinkCurrentPane pane,
     required HerdrStatus status,
@@ -376,25 +343,20 @@ class HerdrScrollbackLinkReader {
       if (!isBusyRetry && e.helperErrorKind == HerdrHelperErrorKind.busy) {
         _log('busy-retry');
         final retryDone = Completer<void>();
-        // [cancelPending] /
-        // [endSession] が待機中に呼ばれても解放できるよう、フィールドに
-        // 保持する（Timer の cancel だけでは Completer は完了しない）。
+        // // 为了让 [cancelPending] / [endSession] 在等待期间也能释放它，
+        //         // 将其保存在字段中（只 cancel Timer 不会让 Completer 完成）。
         _busyRetryDone = retryDone;
         _busyRetryTimer?.cancel();
         _busyRetryTimer = Timer(_busyRetryDelay, () {
           _busyRetryTimer = null;
-          // [_busyRetryDone] を
-          // 「cancelPending が完了させてよい」状態のまま保つのは、
-          // Timer がまだ発火していない待機中だけにする。Timer が発火した
-          // 時点（＝再試行の helper 呼び出しがこれから実行中になる時点）
-          // で直ちに null に戻す。ここで clear しないと、再試行の helper
-          // が実際に実行中（await 中）の間に cancelPending が呼ばれた
-          // ときにも retryDone を早期 complete してしまい、
-          // (1) single-flight が破れる（この往復と、キャンセル後に
-          // 新規に始まる往復が並行する）、
-          // (2) 後続の `.whenComplete()` が同じ Completer をもう一度
-          // complete しようとして `Bad state: Future already completed`
-          // になる。
+          // // 只在 Timer 尚未触发的等待期间，保持 [_busyRetryDone]
+          //           // 处于「允许被 cancelPending 完成」的状态。Timer 一旦触发
+          //           // （重试的 helper 调用即将开始执行的时刻）立即重置为 null。
+          //           // 如果这里不清除，在重试的 helper 正在执行（await 中）时若调用
+          //           // cancelPending，retryDone 会被提前 complete，导致：
+          //           // (1) single-flight 失效（当前往返与取消后新发起的往返并发执行），
+          //           // (2) 后续 `.whenComplete()` 再次 complete 同一个 Completer 而抛
+          //           //     `Bad state: Future already completed`。
           _busyRetryDone = null;
           if (token != _sessionToken) {
             _log('discarded-cancelled');
@@ -415,8 +377,7 @@ class HerdrScrollbackLinkReader {
             }),
           );
         });
-        // busy 再試行が解決するまで、この往復を「進行中」のまま保つ
-        // （single-flight）。
+        // // 在 busy 重试完成前保持该往返「进行中」（single-flight）。
         return retryDone.future;
       }
       _log(e.failure.name);
@@ -430,7 +391,7 @@ class HerdrScrollbackLinkReader {
       _log('discarded-cancelled');
       return;
     }
-    // reconnect / pane 切替の破棄: await 完了後に再照合する。
+    // // 重连 / 切换 pane 丢弃：await 完成后重新核对。
     if (!_isActive()) {
       _log('background-discard');
       return;
@@ -444,7 +405,7 @@ class HerdrScrollbackLinkReader {
       _log('discarded-generation-mismatch');
       return;
     }
-    // generation を跨がずに identity だけ変わる再接続を検出する。
+    // // 检测未跨 generation 但 identity 变化的重连。
     final identityAfter = _currentSnapshotIdentity();
     if (identityAfter == null || identityAfter.identity != identity) {
       _log('discarded-identity-mismatch');
@@ -473,9 +434,8 @@ class HerdrScrollbackLinkReader {
         offsetFromBottom: requestedOffset,
         linksByBodyLine: aligned?.linksByBodyLine ?? const {},
         k: aligned?.k,
-        // 整列の成否に関わらず、helper が実際に使った
-        // frame 行数は次回の窓タイリングの見積りとして採用する（正の値の
-        // ときだけ ScrollbackLinkCache が取り込む）。
+        // // 无论对齐是否成功，helper 实际使用的 frame 行数都会作为下次
+        //         // 窗口计算的参考（为正数时 ScrollbackLinkCache 才接收）。
         frameRows: actualFrameRows,
         truncated: window.hyperlinks.truncated,
       );
@@ -484,9 +444,9 @@ class HerdrScrollbackLinkReader {
     if (updated) _onUpdated();
   }
 
-  /// [PaneHyperlinks]（窓1つ分）を整列の入力形へ変換して呼ぶ
-  /// （`herdr_hyperlink_reconciler.dart` の通常表示側の変換と同じ組み替え。
-  /// 窓ごとに `windowOffset` が異なる点だけが違う）。
+  /// 将 [PaneHyperlinks]（单个窗口）转换为对齐所需的输入形式后调用
+  /// （与 `herdr_hyperlink_reconciler.dart` 普通显示侧的转换一致，
+  /// 只是各窗口的 `windowOffset` 不同）。
   HerdrHyperlinkAlignedLinks? _alignWindow({
     required PaneHyperlinks hyperlinks,
     required List<String?> bodyFingerprints,
@@ -522,13 +482,10 @@ class HerdrScrollbackLinkReader {
     );
   }
 
-  /// [_computeOffsets] の R を解決する（優先順位: 直近の
-  /// helper 結果の実測 frame 行数（[ScrollbackLinkCache.lastFrameRows]） >
-  /// [HerdrScrollbackLinkCurrentPane.viewportRows] >
-  /// [HerdrScrollbackLinkCurrentPane.rows]）。0 以下の値は「分からなかった」
-  /// として次の候補へ読み進める（[viewportRows] が 0 以下・`null` を素通し
-  /// してくる可能性があるため。[rows] は常に正の値である前提・呼び出し元が
-  /// 既に保証している）。
+  /// 解析 [_computeOffsets] 的 R（优先级：最近一次 helper 结果实测 frame
+  /// 行数（[ScrollbackLinkCache.lastFrameRows]）> [HerdrScrollbackLinkCurrentPane.viewportRows]
+  /// > [HerdrScrollbackLinkCurrentPane.rows]）。<= 0 的值视为「未知」跳过，继续看下一个候选
+  /// （因为 [viewportRows] 可能传来 <= 0 或 `null`；[rows] 约定恒为正数，由调用方保证）。
   int _resolveWindowRowSpan(HerdrScrollbackLinkCurrentPane pane) {
     final lastFrameRows = _cache.lastFrameRows;
     if (lastFrameRows != null && lastFrameRows > 0) return lastFrameRows;
@@ -537,23 +494,17 @@ class HerdrScrollbackLinkReader {
     return pane.rows;
   }
 
-  /// 表示中の行の範囲から `offsetFromBottom` を最大
-  /// [HerdrScrollbackLinkHelperManager.maxWindowCount] 個算出する
+  /// 根据当前可见行范围计算最多 [HerdrScrollbackLinkHelperManager.maxWindowCount] 个 `offsetFromBottom`。
   ///
-  /// a = (`lineCount` − 1 − `visibleRange.bottom`) + k_est
-  /// （直近に採用した k。[ScrollbackLinkCache.lastK]。無ければ 0）。
-  /// R は呼び出し元（[_runFetch]）が [_resolveWindowRowSpan] で解決した値
-  /// （直近の helper 実測 frame 行数 >
-  /// [HerdrScrollbackLinkCurrentPane.viewportRows] >
-  /// [HerdrScrollbackLinkCurrentPane.rows] の優先順位。以前は pane の
-  /// viewport 行数がそのまま helper フレームの行数と同じという想定だった
-  /// が、helper が実 pty サイズを優先するようになったため、実測値に
-  /// 追従させる）。表示範囲の行数（`visibleRange` の高さ）が R 以下なら
-  /// 1窓、R を超え 2R 以下なら2窓、2R を超えるなら3窓（上限。3R を超えても
-  /// 3窓のまま増やさない）。窓は a, a+R, a+2R … と隙間なく並べる
-  /// （`ceil(visibleRows / R)` を [HerdrScrollbackLinkHelperManager.maxWindowCount]
-  /// で頭打ちにする）。`lineCount` を超える窓（スナップショットに存在
-  /// しない範囲）は含めない。
+  /// a =（`lineCount` − 1 − `visibleRange.bottom`）+ k_est
+  /// （取最近采用的 k，即 [ScrollbackLinkCache.lastK]，没有则为 0）。
+  /// R 是调用方（[_runFetch]）通过 [_resolveWindowRowSpan] 解析出的值
+  /// （优先级：最近一次 helper 实测 frame 行数 > [HerdrScrollbackLinkCurrentPane.viewportRows]
+  /// > [HerdrScrollbackLinkCurrentPane.rows]。之前假设 pane 的 viewport 行数直接等于 helper
+  /// frame 行数，但现在 helper 优先使用真实 pty 尺寸，因此 R 跟随实测值）。可见行数（`visibleRange`
+  /// 的高度）<= R 时 1 窗、R < 行数 <= 2R 时 2 窗、> 2R 时最多 3 窗（3R 以上也不再加窗）。窗口按 a, a+R, a+2R …
+  /// 无缝排列（`ceil(visibleRows / R)` 以 [HerdrScrollbackLinkHelperManager.maxWindowCount] 封顶）。
+  /// 不包含超出 `lineCount` 的窗口（快照中不存在的范围）。
   List<int> _computeOffsets({
     required int lineCount,
     required ({int top, int bottom}) visibleRange,
@@ -580,7 +531,7 @@ class HerdrScrollbackLinkReader {
     return offsets;
   }
 
-  /// 状態分類のみを debug log へ出す（socket path・pane 本文は出さない）。
+  /// 仅输出状态分类到 debug log（不输出 socket path、pane 正文）。
   void _log(String state) {
     if (kDebugMode) {
       debugPrint('[herdr-scrollback-link] $state');

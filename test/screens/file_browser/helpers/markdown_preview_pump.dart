@@ -15,14 +15,14 @@ import '../../../helpers/fake_sftp_client.dart';
 import '../../../helpers/fake_ssh_client.dart';
 import '../../../helpers/fake_ssh_notifier.dart';
 
-// P5: MarkdownPreviewScreen テストの pump ヘルパーと fake（main() なし）。
+// P5：MarkdownPreviewScreen 测试的 pump 辅助函数与 fake（不含 main()）。
 
-/// 1x1 透明 PNG（Image.memory のデコード検証用・構造検証のための実バイト）。
+/// 1x1 透明 PNG（供 Image.memory 解码验证的真实最小字节）。
 final Uint8List kTinyPng = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
 );
 
-/// open の呼び出しパスを記録する FakeSftpClient（SFTP 読込の範囲検証用）。
+/// 记录 open 调用路径的 FakeSftpClient（用于校验 SFTP 读取范围）。
 class RecordingSftpClient extends FakeSftpClient {
   final List<String> openedPaths = [];
 
@@ -38,7 +38,7 @@ class RecordingSftpClient extends FakeSftpClient {
   }
 }
 
-/// open 失敗→成功を切替できる FakeSftpClient（再試行テスト用）。
+/// 支持从 open 失败切换为成功的 FakeSftpClient（供重试测试使用）。
 
 class FlakySftpClient extends FakeSftpClient {
   bool failOpen = true;
@@ -55,7 +55,7 @@ class FlakySftpClient extends FakeSftpClient {
   }
 }
 
-/// 画面側 load 呼び出しを検証するためのスタブ Notifier（H-3 用）。
+/// 用于验证界面层 load 调用次数的桩 Notifier（供 H-3 测试）。
 class FakeMarkdownPreviewNotifier extends MarkdownPreviewNotifier {
   FakeMarkdownPreviewNotifier(this._initial);
 
@@ -90,7 +90,7 @@ FileEntry mdEntry({int? size, String path = '/home/user/docs/readme.md'}) {
 
 Uint8List bytes(String text) => utf8.encode(text);
 
-/// 実 Provider 経由で画面を起動する（SFTP fixture は [sftpClient]）。
+/// 通过真实 Provider 挂载界面（SFTP 数据由 [sftpClient] 提供）。
 Future<FakeSshClient> pumpScreen(
   WidgetTester tester, {
   FakeSftpClient? sftpClient,
@@ -123,7 +123,7 @@ Future<FakeSshClient> pumpScreen(
   return client;
 }
 
-/// スタブ Notifier（markdownPreviewProvider override）で画面を起動する。
+/// 用桩 Notifier（override markdownPreviewProvider）挂载界面。
 Future<void> pumpScreenWithState(
   WidgetTester tester,
   MarkdownPreviewState state,

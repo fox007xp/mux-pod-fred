@@ -22,17 +22,16 @@ void main() {
           settle: false,
         );
 
-        // workspace ラベル + tab セグメント + pane セグメント（T11）。
-        // tabId はスナップショット解決済みの実値（w1:t1）を保持するため、
-        // 2 セグメント pane ID（w1:p1）でも tab セグメント "1"（実ラベル）が
-        // 表示される（L-1 / M-4）。
+        // 工作区标签 + tab 段 + pane 段（T11）。
+        // tabId 保留快照解析出的真实值（w1:t1），因此即使是两段式 pane ID（w1:p1），
+        // 也会显示 tab 段 "1"（真实标签）（L-1 / M-4）。
         expect(find.text('lab-ws1'), findsOneWidget);
-        expect(find.text('1'), findsOneWidget); // tab セグメント（実ラベル '1'）
+        expect(find.text('1'), findsOneWidget); // tab 段（真实标签 '1'）
         expect(find.byIcon(Icons.tab), findsOneWidget);
         expect(find.text('Pane 1'), findsOneWidget);
 
-        // T4: セッション（workspace）セグメントのタップで共通シートの
-        // workspace 一覧（第 1 段）が開く
+        // T4：点击会话（workspace）段 → 打开通用底部弹窗的
+        // workspace 列表（第 1 层）
         await tester.tap(find.text('lab-ws1'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
@@ -53,13 +52,13 @@ void main() {
           settle: false,
         );
 
-        // tab セグメント（snapshot 解決済みラベル '1'）タップ → 現在 workspace の
-        // tab 一覧（第 2 段）が開く
+        // 点击 tab 段（快照解析出的标签 '1'）→ 打开当前 workspace 的
+        // tab 列表（第 2 层）
         await tester.tap(find.text('1'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.text('Select Window'), findsOneWidget);
-        // 現在 workspace（lab-ws1）の tab が表示される（index: name）
+        // 显示当前 workspace（lab-ws1）的标签页（index: name）
         expect(find.text('1: 1'), findsOneWidget);
       },
     );
@@ -77,12 +76,12 @@ void main() {
           settle: false,
         );
 
-        // pane セグメント（'Pane 1'）タップ → 現在 tab の pane 一覧（第 3 段）
+        // 点击 pane 段（'Pane 1'）→ 打开当前 tab 的窗格列表（第 3 层）
         await tester.tap(find.text('Pane 1'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.text('Select Pane'), findsOneWidget);
-        // A10: pane 表示名は cwd（/tmp）優先
+        // A10：窗格显示名优先用 cwd（/tmp）
         expect(find.text('/tmp'), findsOneWidget);
       },
     );
@@ -100,7 +99,7 @@ void main() {
           settle: false,
         );
 
-        // 旧実装（数字抽出）なら '1' になるが、M-4 では実ラベル 'editor' を表示する
+        // 旧实现（提取数字）会显示 '1'，而 M-4 显示真实标签 'editor'
         expect(find.text('editor'), findsOneWidget);
         expect(find.text('1'), findsNothing);
       },

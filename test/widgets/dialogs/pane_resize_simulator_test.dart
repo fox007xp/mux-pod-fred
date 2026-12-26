@@ -2,16 +2,16 @@ import 'package:flutter_muxpod/services/backend/domain/multiplexer_pane.dart';
 import 'package:flutter_muxpod/widgets/dialogs/resize/pane_resize_simulator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// simulatePaneResizeAbsolute（tmux resize-pane 簡易シミュレーション・純関数）の
-// 単体テスト。アルゴリズムは resize_dialog.dart の旧 _simulatePaneResizeAbsolute
-// から 1:1 移設（変更禁止）のため、期待値は仕様（Step1-4・identity 3 条件・
-// clamp 境界）から直接計算したもの。
+// simulatePaneResizeAbsolute（tmux resize-pane 简易模拟、纯函数）的
+// 单元测试。算法是从 resize_dialog.dart 的旧 _simulatePaneResizeAbsolute
+// 1:1 迁移而来（禁止改动），因此期望值是按规格（Step1-4、identity 3 条件、
+// clamp 边界）直接计算得出。
 
 MultiplexerPane paneOf(List<MultiplexerPane> panes, String id) =>
     panes.firstWhere((p) => p.id == id);
 
 void main() {
-  // 横並び 2 pane fixture（0 起点・コンテナ 160x24）。
+  // 横向并排 2 pane fixture（0 起点、容器 160x24）。
   const p1 = MultiplexerPane(
     index: 1,
     id: 'p1',
@@ -30,8 +30,8 @@ void main() {
   );
 
   group('simulatePaneResizeAbsolute', () {
-    test('横並び 2 pane: target 幅変更・左隣幅が winW-hSep-colWidth に縮む', () {
-      // 隙間 4 の横並び（hSep=4 になる前提・左隣判定は隙間 >= 1 が必要）。
+    test('横向并排 2 pane: 修改 target 宽度，左邻宽度缩为 winW-hSep-colWidth', () {
+      // 间隙 4 的横向并排（前提是 hSep=4、左邻判定要求间隙 >= 1）。
       const gapP1 = MultiplexerPane(
         index: 1,
         id: 'gapP1',
@@ -58,7 +58,7 @@ void main() {
 
       expect(result.length, 2);
       // hSep = 84 - (0 + 80) = 4。winW = 160。
-      // 左隣（gapP1）: 幅のみ変更（winW - hSep - colWidth = 160 - 4 - 100 = 56）。
+      // 左邻（gapP1）: 只改宽度（winW - hSep - colWidth = 160 - 4 - 100 = 56）。
       expect(paneOf(result, 'gapP1').left, 0);
       expect(paneOf(result, 'gapP1').top, 0);
       expect(paneOf(result, 'gapP1').width, 56);
@@ -71,7 +71,7 @@ void main() {
       expect(paneOf(result, 'gapP2').height, 24);
     });
 
-    test('縦並び 2 pane: 高さ配分・残りは最後の他ペインが吸収', () {
+    test('纵向并排 2 pane: 分配高度，余量由最后一个其他窗格吸收', () {
       const v1 = MultiplexerPane(
         index: 1,
         id: 'v1',
@@ -97,14 +97,14 @@ void main() {
       );
 
       // vSep = 12 - 12 = 0。availableH = 24、maxTargetH = 23 → targetH = 20。
-      // remainingH = 4 → v1（最後の他ペイン）が全て吸収。
+      // remainingH = 4 → 全部由 v1（最后一个其他窗格）吸收。
       expect(paneOf(result, 'v1').top, 0);
       expect(paneOf(result, 'v1').height, 4);
       expect(paneOf(result, 'v2').top, 4);
       expect(paneOf(result, 'v2').height, 20);
     });
 
-    test('縦並び 3 pane: 比率配分 + 端数は最後の他ペインが吸収', () {
+    test('纵向并排 3 pane: 按比例分配 + 余数由最后一个其他窗格吸收', () {
       const a = MultiplexerPane(
         index: 1,
         id: 'a',
@@ -139,8 +139,8 @@ void main() {
 
       // availableH = 24、otherCount = 2、maxTargetH = 22 → targetH = 13。
       // remainingH = 11、otherSum = 16:
-      //   a = round(11 * 8 / 16) = round(5.5) = 6（比率配分）
-      //   b = 11 - 6 = 5（最後が残りを吸収）
+      //   a = round(11 * 8 / 16) = round(5.5) = 6（按比例分配）
+      //   b = 11 - 6 = 5（最后一个吸收余量）
       // tops: a→0、b→6、c→11。
       expect(paneOf(result, 'a').top, 0);
       expect(paneOf(result, 'a').height, 6);
@@ -150,7 +150,7 @@ void main() {
       expect(paneOf(result, 'c').height, 13);
     });
 
-    test('左隣なし（target が左端）: 位置は元のまま・右隣は不変', () {
+    test('无左邻（target 在最左）: 位置不变、右邻不变', () {
       final result = simulatePaneResizeAbsolute(
         panes: const [p1, p2],
         targetId: 'p1',
@@ -158,18 +158,18 @@ void main() {
         newRows: 24,
       );
 
-      // colWidth = 100.clamp(1, 160) = 100。左隣なし → newColLeft = 0。
+      // colWidth = 100.clamp(1, 160) = 100。无左邻 → newColLeft = 0。
       expect(paneOf(result, 'p1').left, 0);
       expect(paneOf(result, 'p1').top, 0);
       expect(paneOf(result, 'p1').width, 100);
       expect(paneOf(result, 'p1').height, 24);
-      // カラム外（右隣）は変化なし。
+      // 列外（右邻）无变化。
       expect(paneOf(result, 'p2').left, 80);
       expect(paneOf(result, 'p2').width, 80);
       expect(paneOf(result, 'p2').height, 24);
     });
 
-    test('identity: panes 空は入力リストをそのまま返す', () {
+    test('identity: panes 为空时原样返回输入列表', () {
       const input = <MultiplexerPane>[];
       final result = simulatePaneResizeAbsolute(
         panes: input,
@@ -182,7 +182,7 @@ void main() {
       expect(result, isEmpty);
     });
 
-    test('identity: 対象 ID 不在は入力リストをそのまま返す', () {
+    test('identity: 目标 ID 不存在时原样返回输入列表', () {
       const input = [p1, p2];
       final result = simulatePaneResizeAbsolute(
         panes: input,
@@ -194,8 +194,8 @@ void main() {
       expect(identical(result, input), isTrue);
     });
 
-    test('identity: winW == 0 は入力リストをそのまま返す', () {
-      // target は存在するが全 pane の width が 0 → winW == 0。
+    test('identity: winW == 0 时原样返回输入列表', () {
+      // target 存在但所有 pane 的 width 为 0 → winW == 0。
       const z = MultiplexerPane(index: 1, id: 'z', left: 0, top: 0);
       const input = [z];
       final result = simulatePaneResizeAbsolute(
@@ -208,8 +208,8 @@ void main() {
       expect(identical(result, input), isTrue);
     });
 
-    test('clamp: newCols/newRows = 0 は最小 1 にクランプされる', () {
-      // 隙間 4 の横並び（左隣あり・hSep = 4）。
+    test('clamp: newCols/newRows = 0 时被钳制到最小 1', () {
+      // 间隙 4 的横向并排（有左邻、hSep = 4）。
       const gapP1 = MultiplexerPane(
         index: 1,
         id: 'gapP1',
@@ -244,8 +244,8 @@ void main() {
       expect(paneOf(result, 'gapP2').height, 1);
     });
 
-    test('clamp: newCols/newRows が上限超過時は winW/availableH にクランプ', () {
-      // 隙間 4 の横並び（左隣あり・hSep = 4）。
+    test('clamp: newCols/newRows 超过上限时被钳制到 winW/availableH', () {
+      // 间隙 4 的横向并排（有左邻、hSep = 4）。
       const gapP1 = MultiplexerPane(
         index: 1,
         id: 'gapP1',

@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_ssh_client.dart';
 
-// G4 実測のスナップショット fixture（pane 解決用）。
+// G4 实测的快照 fixture（用于窗格解析）。
 const kHerdrSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -37,7 +37,7 @@ void main() {
       expect(snapshot.paneMode, '');
       expect(snapshot.hasAnsi, isFalse);
       expect(snapshot.caret, isNull);
-      // hyperlinks は既定 null（tmux 等・未取得時は既存の挙動に影響なし）。
+      // hyperlinks 默认为 null（tmux 等或尚未拉取时，不影响原有行为）。
       expect(snapshot.hyperlinks, isNull);
     });
 
@@ -65,8 +65,8 @@ void main() {
   group('TmuxPaneContentReader', () {
     test('poll path maps cursor, size, and mode into the snapshot', () async {
       final client = FakeSshClient();
-      // capture-pane + カーソル + モードの複合出力（pollPane 形式）。
-      // 末尾は display-message の改行1つ分（scaffold と同じ形式）。
+      // capture-pane + 光标 + 模式的复合输出（pollPane 格式）。
+      // 末尾是 display-message 的一个换行（与 scaffold 格式一致）。
       client.execOutputs['capture-pane'] = 'hello\n7,8,90,30\n';
 
       final reader = TmuxPaneContentReader(client);
@@ -101,7 +101,7 @@ void main() {
         ),
         isTrue,
       );
-      // スクロールバックは exec チャネル（poll の persistent ではない）で実行される。
+      // 滚动历史回拉走 exec 通道（不是轮询用的持久通道）。
       expect(
         client.execPersistentCommands.any((c) => c.contains('capture-pane')),
         isFalse,
@@ -141,7 +141,7 @@ void main() {
         );
         expect(snapshot.content, '\x1b[32mok\x1b[0m\nnext');
         expect(snapshot.hasAnsi, isTrue);
-        // herdr には無い情報はフォールバック値のまま。
+        // herdr 中不存在的信息保持回退默认值。
         expect(snapshot.cursorX, 0);
         expect(snapshot.cursorY, 0);
         expect(snapshot.paneMode, '');
@@ -164,7 +164,7 @@ void main() {
           client.execCommands,
           contains('herdr pane read w1:p1 --source recent --lines 10000 --raw'),
         );
-        // herdr の read は persistent チャネルで統一される（live/deep 分離なし）。
+        // herdr 的读取统一走持久通道（不区分 live/deep）。
         expect(
           client.execPersistentCommands.any(
             (c) => c.contains('herdr pane read w1:p1 --source recent'),

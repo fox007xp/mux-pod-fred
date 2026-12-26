@@ -1,8 +1,8 @@
 // inventory: HERDR-CARET-MANIFEST-000
-/// herdr-caret-helper の配布 manifest（assets 同梱）の読み取りと
-/// platform 選択・バイナリ検証用モデル。
+/// 读取 herdr-caret-helper 发布清单（随 assets 打包）以及
+/// 用于平台选择与二进制校验的数据模型。
 ///
-/// manifest 構造（Phase 2b が CI で生成・assets へ同梱する固定契約）:
+/// manifest 结构（Phase 2b 由 CI 生成并打包进 assets 的固定契约）：
 /// ```json
 /// {
 ///   "version": 1,
@@ -21,9 +21,9 @@
 /// }
 /// ```
 ///
-/// Phase 3 の対象は Linux x86_64 / aarch64 のみ。非 Linux・未知 arch は
-/// [selectFor] が null を返し、呼び出し側（helper manager）が unsupported と
-/// 分類する。文字列パース・platform 選択は純 Dart（テスト可能）。
+/// Phase 3 仅支持 Linux x86_64 / aarch64。非 Linux 或未知架构时
+/// [selectFor] 返回 null，由调用方（helper manager）将其归类为 unsupported。
+/// 字符串解析与平台选择均为纯 Dart 实现，便于单元测试。
 library;
 
 import 'dart:convert';
@@ -31,37 +31,37 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 
-/// manifest の想定 version（将来変更時はここで固定契約を更新する）。
+/// 预期的 manifest 版本号（未来变更时在此更新固定契约）。
 const int kHerdrCaretHelperManifestVersion = 1;
 
-/// manifest のアセットパス（pubspec.yaml の assets 登録と一致させる）。
+/// manifest 的 asset 路径（须与 pubspec.yaml 中的 assets 注册一致）。
 const String kHerdrCaretHelperManifestAsset =
     'assets/herdr-caret-helper/manifest.json';
 
-/// サポートする host OS の正規化名（uname -s の "Linux" 由来）。
+/// 受支持宿主 OS 的规范化名称（来源于 uname -s 的 "Linux"）。
 const String kHerdrCaretHelperOsLinux = 'linux';
 
-/// [raw] をハッシュ比較用のバイト列から hex 文字列にする（sha256）。
+/// 将 [raw] 的字节数组转换为用于哈希比对的 hex 字符串（sha256）。
 ///
-/// ローカル bundle・リモート配置物の両方の検証に使う。
+/// 同时用于校验本地打包文件与远端已部署的文件。
 String hexSha256(List<int> bytes) =>
     sha256.convert(bytes).toString().toLowerCase();
 
-/// manifest 内の 1 platform エントリ。
+/// manifest 中的单个平台条目。
 class HerdrCaretHelperPlatform {
   /// platform ID（例: "linux-x86_64"）。
   final String id;
 
-  /// OS の正規化名（例: "linux"）。
+  /// 规范化 OS 名称（如 "linux"）。
   final String os;
 
-  /// arch の正規化名（例: "x86_64" / "aarch64"）。
+  /// 规范化架构名称（如 "x86_64" / "aarch64"）。
   final String arch;
 
-  /// bundle 上の helper バイナリへの asset パス。
+  /// 打包内 helper 二进制文件的 asset 路径。
   final String asset;
 
-  /// 期待バイト数。
+  /// 预期文件字节数。
   final int size;
 
   /// 期待 sha256（小文字 hex）。
@@ -76,9 +76,9 @@ class HerdrCaretHelperPlatform {
     required this.sha256,
   });
 
-  /// [bytes] が manifest の size / sha256 と一致するか。
+  /// [bytes] 是否与 manifest 中记录的 size 与 sha256 一致。
   ///
-  /// size 不一致または sha256 不一致なら false（一致時のみ true）。
+  /// size 或 sha256 任一不匹配返回 false（全部匹配才返回 true）。
   bool matchesBytes(Uint8List bytes) =>
       bytes.length == size && hexSha256(bytes) == sha256.toLowerCase();
 
@@ -93,10 +93,10 @@ class HerdrCaretHelperManifest {
   /// manifest 形式 version。
   final int version;
 
-  /// helper のファイル名（配置先の最終ファイル名）。
+  /// helper 文件名（部署到目标位置后的最终文件名）。
   final String helperName;
 
-  /// platform エントリ一覧。
+  /// 平台条目列表。
   final List<HerdrCaretHelperPlatform> platforms;
 
   const HerdrCaretHelperManifest({
@@ -105,7 +105,7 @@ class HerdrCaretHelperManifest {
     required this.platforms,
   });
 
-  /// JSON 文字列からパースする（構造不正・version 不一致は
+  /// 从 JSON 字符串解析（结构非法或 version 不匹配时抛异常，见实现）。
   /// [FormatException]）。
   static HerdrCaretHelperManifest fromJson(String json) {
     final Object? decoded;
@@ -163,11 +163,11 @@ class HerdrCaretHelperManifest {
     );
   }
 
-  /// assets から manifest を読み込む。
+  /// 从 assets 中读取 manifest。
   ///
-  /// [bundle] 省略時は [rootBundle]。テストでは差し替え可能な loader を
-  /// [loadString] として注入するか、[HerdrCaretHelperManifest.fromJson] を
-  /// 直接使う。
+  /// [bundle] 省略时使用 [rootBundle]。测试中可注入可替换的 loader
+  /// 作为 [loadString]，或直接调用 [HerdrCaretHelperManifest.fromJson]
+  /// 进行构造。
   static Future<HerdrCaretHelperManifest> load({
     AssetBundle? bundle,
     String path = kHerdrCaretHelperManifestAsset,
@@ -176,11 +176,11 @@ class HerdrCaretHelperManifest {
     return fromJson(text);
   }
 
-  /// [os]（uname -s）と [arch]（uname -m）から対応 platform を選ぶ。
+  /// 根据 [os]（uname -s）和 [arch]（uname -m）选择匹配的平台条目。
   ///
-  /// - OS は小文字正規化（"Linux" → "linux"）。
-  /// - arch は別名を正規化（"amd64" → "x86_64"、"arm64" → "aarch64"）。
-  /// - 非 Linux / 未知 arch / manifest に無い組合せは null（= unsupported）。
+  /// - OS 转小写规范化（"Linux" → "linux"）。
+  /// - 架构别名做规范化（"amd64" → "x86_64"，"arm64" → "aarch64"）。
+  /// - 非 Linux、未知架构或 manifest 中不存在的组合返回 null（表示不支持）。
   HerdrCaretHelperPlatform? selectFor(String os, String arch) {
     final normalizedOs = normalizeOs(os);
     final normalizedArch = normalizeArch(arch);
@@ -194,10 +194,10 @@ class HerdrCaretHelperManifest {
     return null;
   }
 
-  /// OS 名を正規化する（uname 出力と manifest 値を両方正規化して比較）。
+  /// 规范化 OS 名称（uname 输出与 manifest 值两边都规范化后再比较）。
   static String normalizeOs(String raw) => raw.trim().toLowerCase();
 
-  /// arch 名を正規化する（別名を統一。未知 arch はそのまま小文字化）。
+  /// 规范化架构名称（统一别名，未知架构直接转小写保留）。
   static String normalizeArch(String raw) {
     final normalized = raw.trim().toLowerCase();
     return switch (normalized) {

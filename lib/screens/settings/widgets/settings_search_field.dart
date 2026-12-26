@@ -6,14 +6,14 @@ import '../../../navigation/current_tab_provider.dart';
 import '../../../theme/design_colors.dart';
 import '../search/settings_search_provider.dart';
 
-/// 設定検索フィールド。
+/// 设置搜索输入框。
 ///
-/// - autofocus: **無効**（画面表示時にキーボードを自動表示しない）
-/// - クエリは [settingsSearchProvider] が正として controller と同期
-///   （`ref.listen` で同期 — 検索結果タイルや空状態のクリアなど
-///   Provider が更新される経路すべてを controller へ反映する）
-/// - タブ離脱（currentTabProvider が Settings=4 以外へ）で unfocus し、
-///   キーボードを自動で閉じる（L2-5 イベント表）
+/// - autofocus：**关闭**（进入界面时不自动弹出键盘）
+/// - 查询词以 [settingsSearchProvider] 为准，与 controller 双向同步
+///   （通过 `ref.listen` 同步：搜索条目点击或空状态清除等所有
+///   更新 Provider 的路径都会同步到 controller）
+/// - 离开设置页（currentTabProvider 切到非 Settings=4）时取消焦点，
+///   自动收起软键盘（L2-5 事件表）
 class SettingsSearchField extends ConsumerStatefulWidget {
   const SettingsSearchField({super.key});
 
@@ -26,15 +26,15 @@ class _SettingsSearchFieldState extends ConsumerState<SettingsSearchField> {
   late final TextEditingController _controller;
   final FocusNode _focusNode = FocusNode();
 
-  /// HomeScreen のタブ順序: 0=Servers, 1=Keys, 2=Dashboard, 3=Notify, 4=Settings。
-  /// home_screen.dart は担当外（読み取り専用）のため定数はこちらに持つ。
+  /// HomeScreen 的 tab 顺序：0=Servers，1=Keys，2=Dashboard，3=Notify，4=Settings。
+  /// home_screen.dart 不在本模块维护范围（只读），因此常量定义在此处。
   static const int _settingsTabIndex = 4;
 
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(text: ref.read(settingsSearchProvider));
-    // suffix クリアボタン（controller.text 依存）をタイプ入力と同期する。
+    // 让 suffix 清除按钮（依赖 controller.text）随键盘输入同步刷新。
     _controller.addListener(_onControllerChanged);
   }
 
@@ -56,16 +56,16 @@ class _SettingsSearchFieldState extends ConsumerState<SettingsSearchField> {
     final colorScheme = Theme.of(context).colorScheme;
     final l10n = context.l10n;
 
-    // Provider が正: 外部（検索結果タイル・空状態のクリア等）からの変更を
-    // controller へ反映。タイプ入力と同値の更新はスキップされるため、
-    // 入力中のカーソル位置は動かない。
+    // 以 Provider 为准：外部（搜索结果条目、空状态清除等）引起的
+    // 变更同步到 controller。与当前输入同值的更新会被跳过，
+    // 所以打字过程中光标位置不会跳动。
     ref.listen(settingsSearchProvider, (prev, query) {
       if (query != _controller.text) {
         _controller.text = query;
       }
     });
 
-    // タブ離脱（Settings タブ以外へ切替）でフォーカスを外す。
+    // 离开当前 tab（切到非 Settings tab）时移除输入框焦点。
     ref.listen(currentTabProvider, (prev, next) {
       if (prev == _settingsTabIndex && next != _settingsTabIndex) {
         _focusNode.unfocus();

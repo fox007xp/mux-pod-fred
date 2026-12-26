@@ -1,20 +1,20 @@
 // inventory: HERDR-CARET-READER-000
-/// herdr カーソル位置スナップショットの読み取りサービス。
+/// herdr 光标位置快照读取服务。
 ///
-/// [HerdrCaretHelperRunner]（配置・実行 manager）を注入し、
-/// - TTL 500ms（既定）: 同一 pane では一定間隔でしか helper を実行しない
+/// 通过注入 [HerdrCaretHelperRunner]（部署与执行管理器）提供以下能力：
+/// - 默认 TTL 500ms：同一窗格只在间隔到期后才重新执行 helper
 /// - timeout 1000ms（既定）
-/// - single-flight（pane 単位。同時要求は 1 回の実行にまとめる）
-/// - epoch / adapter identity 照合（await 前後で [HerdrSnapshotCache] を
-///   比較し、pane 切替・再接続・adapter 差し替えの stale 結果を破棄する）
-/// を提供する。
+/// - 单飞合并（按窗格粒度，并发请求合并为同一次执行）
+/// - epoch 与 adapter 实例一致性校验（在 await 前后对比 [HerdrSnapshotCache]，
+///   丢弃因窗格切换、重连或 adapter 替换而过期的旧结果）
+/// 等机制。
 ///
-/// 取得失敗・非対応環境・stale は例外を投げず null を返す
-/// （best-effort。通常の pane 表示・入力を止めない）。
+/// 获取失败、环境不支持或结果过期时不抛异常，统一返回 null
+/// （尽力获取，绝不阻塞正常的窗格显示与输入）。
 ///
-/// 本文（PaneFrame）との合成・設定 OFF ゲートは Phase 4 の呼び出し側が
-/// 担うが、[enabled] を注入し、OFF 時に helper 実行が一切発生しないことを
-/// reader 内でも構造的に保証する（呼び忘れ防止）。
+/// 与正文（PaneFrame）的合成、设置开关判断由 Phase 4 调用方负责，
+/// 但通过注入 [enabled]，reader 内部也在结构上保证关闭时绝不触发
+/// 任何 helper 执行（防止调用方漏判开关）。
 library;
 
 import 'dart:async';
@@ -27,15 +27,15 @@ import '../herdr_version.dart';
 import 'herdr_caret_helper_manager.dart';
 import 'herdr_caret_snapshot.dart';
 
-/// カーソル位置スナップショット読み取りの抽象。
+/// 光标位置快照读取抽象接口。
 ///
-/// [HerdrCaretSnapshotReader.read] は取得できない環境・失敗時に null を返す。
-/// 成功時のみ nullable な [HerdrCaretSnapshot] を返す。
+/// [HerdrCaretSnapshotReader.read] 在不支持或获取失败时返回 null。
+/// 仅在成功时返回非空的 [HerdrCaretSnapshot]。
 abstract interface class HerdrCaretSnapshotReader {
-  /// [paneId] のカーソル snapshot を取得する（best-effort）。
+  /// 获取 [paneId] 的光标快照（尽力获取）。
   ///
-  /// - 設定 OFF / 非対応環境 / 失敗 / stale は null。
-  /// - 成功時は TTL 内の再呼び出しでキャッシュを返す。
+  /// - 开关关闭、环境不支持、失败或结果过期时返回 null。
+  /// - 成功后在 TTL 有效期内重复调用直接返回缓存。
   Future<HerdrCaretSnapshot?> read({
     required String paneId,
     required int cols,
@@ -43,18 +43,18 @@ abstract interface class HerdrCaretSnapshotReader {
   });
 }
 
-/// [HerdrCaretHelperRunner] を注入した実装。
+/// 注入 [HerdrCaretHelperRunner] 的具体实现。
 class HerdrCaretHelperSnapshotReader implements HerdrCaretSnapshotReader {
-  /// 通常更新の TTL（同じ pane で helper を実行する最小間隔）。
+  /// 常规刷新的 TTL（同一窗格执行 helper 的最小间隔）。
   static const Duration defaultTtl = Duration(milliseconds: 500);
 
-  /// helper 実行のタイムアウト。
+  /// helper 单次执行的超时时间。
   static const Duration defaultTimeout = Duration(milliseconds: 1000);
 
   final HerdrCaretHelperRunner _runner;
   final HerdrStatus Function() _statusProvider;
 
-  /// 現在の cache。画面破棄後（`snapshotCache = null`）は null を返す。
+  /// 当前缓存引用；界面销毁后（`snapshotCache = null`）返回 null。
   final HerdrSnapshotCache? Function() _cacheProvider;
   final bool Function() _enabled;
   final Duration _ttl;
@@ -64,7 +64,7 @@ class HerdrCaretHelperSnapshotReader implements HerdrCaretSnapshotReader {
   HerdrCaretSnapshot? _cached;
   DateTime? _cachedAt;
 
-  /// pane+epoch 単位の in-flight（single-flight）。
+  /// 按「窗格 + 世代」维度合并的进行中请求（单飞）。
   final Map<String, Future<HerdrCaretSnapshot?>> _inFlight = {};
 
   HerdrCaretHelperSnapshotReader({
@@ -83,9 +83,9 @@ class HerdrCaretHelperSnapshotReader implements HerdrCaretSnapshotReader {
        _timeout = timeout,
        _clock = clock ?? DateTime.now;
 
-  /// キャッシュ済み snapshot（TTL 内のみ有効。無ければ null）。
+  /// 已缓存的快照（仅在 TTL 内有效，无有效缓存返回 null）。
   ///
-  /// 診断用。表示ロジックは [read] を唯一の入口にすること。
+  /// 仅供诊断使用，展示逻辑必须以 [read] 作为唯一入口。
   HerdrCaretSnapshot? get cachedSnapshot => _cached;
 
   @override
@@ -94,7 +94,7 @@ class HerdrCaretHelperSnapshotReader implements HerdrCaretSnapshotReader {
     required int cols,
     required int rows,
   }) async {
-    // 設定 OFF・非対応 protocol/socket・不正 frame は実行しない。
+    // 开关关闭、协议/socket 不支持或帧数据非法时直接跳过不执行。
     if (!_enabled() || cols < 0 || rows < 0) {
       _logState('disabled', paneId);
       return null;
@@ -119,8 +119,8 @@ class HerdrCaretHelperSnapshotReader implements HerdrCaretSnapshotReader {
 
     final now = _clock();
 
-    // TTL 内の同一 pane はキャッシュを返す（進行中 fetch がある場合は
-    // 待たずに合流する）。
+    // TTL 内同一窗格优先返回缓存（若已有进行中的拉取请求，
+    // 则不等待直接合并到该请求）。
     final cached = _cached;
     if (cached != null &&
         cached.paneId == paneId &&
@@ -130,16 +130,16 @@ class HerdrCaretHelperSnapshotReader implements HerdrCaretSnapshotReader {
       return cached;
     }
 
-    // epoch / adapter identity を実行前に記録する。
+    // 执行前先记录当前的 epoch 与 adapter 实例标识。
     final cacheBefore = _cacheProvider();
     if (cacheBefore == null) {
-      // 破棄済み（画面破棄で cache が null 化済み）。実行しない。
+      // 已销毁（界面销毁已把 cache 置为 null），不再执行。
       _logState('disposed', paneId);
       return null;
     }
     final epochBefore = cacheBefore.epoch;
 
-    // single-flight（pane + epoch が同一なら合流）。
+    // 单飞合并（窗格与 epoch 均相同时合并到同一请求）。
     final key = '$paneId|$epochBefore';
     final inFlight = _inFlight[key];
     if (inFlight != null) return inFlight;
@@ -181,17 +181,17 @@ class HerdrCaretHelperSnapshotReader implements HerdrCaretSnapshotReader {
         timeout: _timeout,
       );
 
-      // stale 検出: await 中に pane 切替（epoch++）・再接続（adapter
-      // 差し替え = cache 再生成）が無いかを照合する。
+      // 过期检测：检查 await 期间是否发生了窗格切换（epoch 自增）或重连
+      // （adapter 被替换、cache 重新生成）。
       final cacheAfter = _cacheProvider();
       if (cacheAfter == null) {
-        // await 中に画面が破棄された。結果は破棄（例外にはしない）。
+        // await 期间界面已销毁，结果直接丢弃（不抛异常）。
         _logState('disposed', paneId);
         return null;
       }
       if (!identical(cacheAfter, cacheBefore) ||
           cacheAfter.epoch != epochBefore) {
-        _logState('stale', paneId); // 結果は破棄
+        _logState('stale', paneId); // 结果丢弃
         return null;
       }
 
@@ -204,7 +204,7 @@ class HerdrCaretHelperSnapshotReader implements HerdrCaretSnapshotReader {
       _cachedAt = parsed.capturedAt;
       return parsed;
     } on HerdrCaretHelperException catch (e) {
-      // 失敗はキャッシュを更新しない（次の read で再試行される）。
+      // 失败时不更新缓存（下次 read 会重新尝试拉取）。
       _logState(e.failure.name, paneId);
       return null;
     } on FormatException {
@@ -216,7 +216,7 @@ class HerdrCaretHelperSnapshotReader implements HerdrCaretSnapshotReader {
     }
   }
 
-  /// 状態分類のみを debug log へ出す（socket path・画面内容は出さない）。
+  /// 只在 debug 日志输出状态分类（绝不打印 socket 路径或终端画面内容）。
   void _logState(String state, String paneId) {
     if (kDebugMode) {
       debugPrint('[herdr-caret] $state (pane=$paneId)');

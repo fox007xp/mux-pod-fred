@@ -52,10 +52,10 @@ class CustomKeysState {
 class CustomKeysNotifier extends Notifier<CustomKeysState> {
   static const String buttonsKey = 'custom_key_buttons_v1';
 
-  /// 行レイアウト全体（`List<List<String>>` の JSON）。
+  /// 整份行布局（`List<List<String>>` 的 JSON）。
   static const String rowsKey = 'custom_key_rows_v1';
 
-  /// 旧形式（行が3本固定だった時代）のキー。移行時にのみ読み、移行後は削除する。
+  /// 旧格式（行数固定为 3 的时代）的键。只在迁移时读取，迁移后删除。
   static const String legacyRow0Key = 'custom_key_row0_v1';
   static const String legacyRow1Key = 'custom_key_row1_v1';
   static const String legacyRow2Key = 'custom_key_row2_v1';
@@ -146,7 +146,7 @@ class CustomKeysNotifier extends Notifier<CustomKeysState> {
     }
   }
 
-  /// 新形式の行レイアウトを読む。壊れていれば既定レイアウトに戻す。
+  /// 读取新格式的行布局。损坏时回退到默认布局。
   List<List<String>> _loadRows(SharedPreferences prefs) {
     final raw = prefs.getString(rowsKey);
     if (raw == null) return _copyRows(CustomKeyRows.defaultRows);
@@ -172,17 +172,17 @@ class CustomKeysNotifier extends Notifier<CustomKeysState> {
     }
   }
 
-  /// 行が3本固定だった旧レイアウトを新形式へ一度だけ移行する。
+  /// 把行数固定为 3 的旧布局一次性迁移到新格式。
   ///
-  /// 旧来の 2 つの移行（カスタムトークンの行0への集約、並べ替え済み行2への
-  /// num1..num4 追記）をここで適用したうえで `[row0, row1, row2]` を返し、
-  /// 旧キーは削除する。
+  /// 在这里套用原有的两次迁移（自定义 token 汇总到第 0 行、已重排的第 2 行
+  /// 追加 num1..num4），然后返回 `[row0, row1, row2]`，
+  /// 并删除旧键。
   Future<List<List<String>>> _migrateLegacyRows(SharedPreferences prefs) async {
     var row0 = _loadLegacyRow(prefs, legacyRow0Key, const <String>[]);
     var row1 = _loadLegacyRow(prefs, legacyRow1Key, CustomKeyRows.standardRow1);
     var row2 = _loadLegacyRow(prefs, legacyRow2Key, CustomKeyRows.standardRow2);
-    // 専用のカスタム行が導入される前のレイアウト: row1/row2 に混在していた
-    // カスタムトークンを row0 へ集約する。
+    // 引入专用自定义行之前的布局：row1/row2 里混放的
+    // 自定义 token 汇总到 row0。
     if (prefs.getString(legacyRow0Key) == null) {
       row0 = [
         ...row1.where(CustomKeyRows.isCustomToken),
@@ -191,11 +191,11 @@ class CustomKeysNotifier extends Notifier<CustomKeysState> {
       row1 = row1.where((t) => !CustomKeyRows.isCustomToken(t)).toList();
       row2 = row2.where((t) => !CustomKeyRows.isCustomToken(t)).toList();
     }
-    // row2 が既定と異なる（ユーザーが並べ替えた）うえに直接入力の数字キーを
-    // 持たない場合のみ、描画時の自動付与に代えて num1..num4 を明示的に追記
-    // する。既定の row2 は旧来の直接入力レイアウトで数字を描くため、ここで
-    // 触ると既定レイアウトが壊れる（キーの存在有無では判定できない: 旧版の
-    // 保存処理が毎回すべての行キーを書いていたため）。
+    // 只有 row2 与默认不同（用户重排过）且不带直接输入的数字键时，
+    // 才用显式追加 num1..num4 取代渲染时的自动补齐
+    // 。默认 row2 是原有的直接输入布局，本身会画数字，在这里
+    // 改动会破坏默认布局（不能靠键是否存在判断：旧版
+    // 的保存逻辑每次都会写入所有行键）。
     if (!(prefs.getBool(shelfMigrationKey) ?? false) &&
         !listEquals(row2, CustomKeyRows.standardRow2) &&
         !row2.any(CustomKeyRows.directInputExtras.contains)) {
@@ -294,7 +294,7 @@ class CustomKeysNotifier extends Notifier<CustomKeysState> {
     _persist();
   }
 
-  /// 空の行を最下段に追加する。[CustomKeyRows.maxRows] に達していれば何もしない。
+  /// 在最底部追加一个空行。已达到 [CustomKeyRows.maxRows] 时不做任何事。
   void addRow() {
     if (state.rows.length >= CustomKeyRows.maxRows) return;
     state = CustomKeysState(
@@ -304,7 +304,7 @@ class CustomKeysNotifier extends Notifier<CustomKeysState> {
     _persist();
   }
 
-  /// 行を削除する。載っていたトークンは未使用（Unused）へ戻るだけで失われない。
+  /// 删除一行。该行上的 token 只是回到未使用（Unused），不会丢失。
   void removeRow(int row) {
     if (row < 0 || row >= state.rows.length) return;
     final rows = _copyRows(state.rows)..removeAt(row);

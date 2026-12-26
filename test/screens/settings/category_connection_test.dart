@@ -30,7 +30,7 @@ void main() {
       await buildSettingsApp(tester);
       await openCategory(tester, 'Connection & Transfer');
 
-      // グループ見出し（toUpperCase 廃止後の新 l10n 文言）
+      // 分组标题（废弃 toUpperCase 后的新 l10n 文案）
       await scrollUntilFound(tester, find.text('Image Transfer'));
       expect(find.text('Image Transfer'), findsOneWidget);
 
@@ -66,7 +66,7 @@ void main() {
         await tester.tap(find.text('Clear SSH Host Keys'));
         await tester.pumpAndSettle();
 
-        // 確認ダイアログ
+        // 确认对话框
         expect(find.text('Clear SSH host keys?'), findsOneWidget);
 
         await tester.tap(find.text('Clear'));
@@ -77,7 +77,7 @@ void main() {
           await service.getHostKeyFingerprint('192.168.1.3', 22, 'ssh-ed25519'),
           isNull,
         );
-        // 認証情報は残る
+        // 认证信息保留
         expect(await service.getPassword('conn1'), 'secret');
         expect(find.text('SSH host keys cleared'), findsOneWidget);
       },

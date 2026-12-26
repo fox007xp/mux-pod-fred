@@ -5,15 +5,15 @@ import '../backend/multiplexer_config.dart';
 import '../keychain/secure_storage.dart';
 import 'connection_storage_schema.dart';
 
-/// 接続設定のマイグレーション結果。
+/// 连接设置的迁移结果。
 class ConnectionMigrationResult {
-  /// 最終的に読み込むべき JSON 文字列。
+  /// 最终应当读取的 JSON 字符串。
   final String? json;
 
-  /// ユーザー向け警告（非機密）。
+  /// 给用户的警告（不含敏感信息）。
   final String? warning;
 
-  /// ユーザー向けエラー（非機密）。
+  /// 给用户的错误（不含敏感信息）。
   final String? error;
 
   const ConnectionMigrationResult({this.json, this.warning, this.error});
@@ -24,34 +24,34 @@ class ConnectionMigrationResult {
   }
 }
 
-/// 接続設定の旧 `tmuxPath` から `multiplexer` 形式へのマイグレーション。
+/// 把连接设置从旧的 `tmuxPath` 迁移到 `multiplexer` 格式。
 ///
-/// `storageSchemaVersion == [ConnectionStorageSchema.current]` のレコードは
-/// 新形式（downgrade 互換の `tmuxPath` を保持）として migration をスキップ
-/// する。旧形式レコードのみを対象に、backup / rollback / recovery を持ち
-/// 原子性を保つ。
+/// `storageSchemaVersion == [ConnectionStorageSchema.current]` 的记录
+/// 视为新格式（保留兼容 downgrade 的 `tmuxPath`），跳过 migration。
+/// 只针对旧格式记录，具备 backup / rollback / recovery，
+/// 保证原子性。
 class ConnectionMigration {
   static const String _storageKey = 'connections';
   static const String _backupKey = 'connections_backup_v2';
 
   ConnectionMigration._();
 
-  /// [sourceJson] を `multiplexer` 形式にマイグレーションする。
+  /// 把 [sourceJson] 迁移到 `multiplexer` 格式。
   ///
-  /// [secure] を使って backup / primary の読み書きを行う。
-  /// [sourceJson] が null の場合は空の結果を返す。
+  /// 用 [secure] 读写 backup / primary。
+  /// [sourceJson] 为 null 时返回空结果。
   static Future<ConnectionMigrationResult> migrate({
     required SecureStorageService secure,
     required String? sourceJson,
     AppLocalizations? l10n,
   }) async {
     if (sourceJson == null) {
-      // 古い backup が残っている場合は削除しておく
+      // 若残留有旧的 backup 则先删除
       await _deleteStaleBackup(secure);
       return const ConnectionMigrationResult(json: null);
     }
 
-    // 1. read source（呼び出し側で読み込み済み）
+    // 1. read source（调用方已读取）
     // 2. validate source
     List<dynamic>? sourceList;
     try {
@@ -65,7 +65,7 @@ class ConnectionMigration {
       return _recoverFromBackup(secure, e, l10n: l10n);
     }
 
-    // マイグレーションが必要かチェック
+    // 检查是否需要迁移
     final needsMigration = _listNeedsMigration(sourceList);
     if (!needsMigration) {
       await _deleteStaleBackup(secure);
@@ -199,17 +199,17 @@ class ConnectionMigration {
     return false;
   }
 
-  /// [record] が現在スキーマ（`storageSchemaVersion == current`）かどうか。
+  /// [record] 是否为当前 schema（`storageSchemaVersion == current`）。
   ///
-  /// 現在スキーマのレコードは downgrade 互換の `tmuxPath` を含み得るため、
-  /// `tmuxPath` の有無だけでは migration 要否を判定できない（G6 合意#4）。
+  /// 当前 schema 的记录可能含有兼容 downgrade 的 `tmuxPath`，
+  /// 因此不能只靠是否存在 `tmuxPath` 来判断是否需要 migration（G6 共识#4）。
   static bool _isCurrentSchemaRecord(Map<String, dynamic> record) {
     return record.containsKey('storageSchemaVersion') &&
         record['storageSchemaVersion'] == ConnectionStorageSchema.current;
   }
 
   static Map<String, dynamic> _migrateRecord(Map<String, dynamic> record) {
-    // 現在スキーマのレコードは downgrade 互換の tmuxPath を保持するため変更しない。
+    // 当前 schema 的记录保留兼容 downgrade 的 tmuxPath，因此不做修改。
     if (_isCurrentSchemaRecord(record)) {
       return record;
     }
@@ -227,8 +227,8 @@ class ConnectionMigration {
     return newRecord;
   }
 
-  /// primary に [sourceJson] を書き戻す。失敗したら backup を読み込んで
-  /// primary を復旧する。それでも失敗したら非機密エラーメッセージを返す。
+  /// 把 [sourceJson] 写回 primary。失败则读取 backup
+  /// 恢复 primary。仍然失败则返回不含敏感信息的错误消息。
   static Future<String?> _rollback(
     SecureStorageService secure,
     String sourceJson, {
@@ -238,7 +238,7 @@ class ConnectionMigration {
       await secure.writeValue(_storageKey, sourceJson);
       return null;
     } catch (_) {
-      // primary への source 復元に失敗したら backup から復旧を試みる
+      // 向 primary 恢复 source 失败时，尝试从 backup 恢复
       final backupJson = await secure.readValue(_backupKey);
       if (backupJson != null) {
         try {

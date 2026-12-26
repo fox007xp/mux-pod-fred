@@ -5,7 +5,7 @@ import 'helpers/markdown_preview_pump.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  group('MarkdownPreviewScreen - 画像ガード（構造検証・L-3）', () {
+  group('MarkdownPreviewScreen - 图片加载守卫（结构验证、L-3）', () {
     const mdImages = '''
 # Images
 
@@ -19,9 +19,7 @@ void main() {
 ![ftp](ftp://example.com/x.png)
 ''';
 
-    testWidgets('相対は SFTP 解決・拒否群は placeholder・https のみネットワーク（許可時のみ取得）', (
-      tester,
-    ) async {
+    testWidgets('相对路径走 SFTP 解析，拒绝名单用占位图，仅 https 走网络（仅允许时拉取）', (tester) async {
       final sftpClient = RecordingSftpClient(
         contentsByPath: {
           '/home/user/docs/readme.md': bytes(mdImages),
@@ -30,13 +28,13 @@ void main() {
       );
       await pumpScreen(tester, sftpClient: sftpClient);
 
-      // --- SFTP 読込は md 本体 + 許可された相対パス 1 件のみ
-      //（denied 群は一切 open されない）---
+      // --- SFTP 读取仅限 md 本体 + 允许的相对路径 1 个
+      //（拒绝名单中的地址一律不 open）---
       expect(sftpClient.openedPaths, [
         '/home/user/docs/readme.md',
         '/home/user/docs/img.png',
-      ], reason: 'トラバーサル・ルート・絶対 URL は SFTP を一切呼ばない');
-      // 相対成功 → Image.memory（ImageProvider 構造で検証）
+      ], reason: '路径穿越、根路径、绝对 URL 均不调用 SFTP');
+      // 相对路径成功 → Image.memory（按 ImageProvider 结构验证）
       final memoryImages = tester
           .widgetList<Image>(
             find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage),
@@ -44,10 +42,10 @@ void main() {
           .toList();
       expect(memoryImages, hasLength(1));
 
-      // --- https のみネットワーク許可（localhost / private IP は拒否）---
-      // 構造検証: imageBuilder が Image.network（NetworkImage）を返したこと自体が
-      // 「許可時のみ GET」を表す（テスト環境では HTTP 失敗で errorBuilder が
-      // build されるが、Image ウィジェットは木に残るため NetworkImage で判定可）。
+      // --- 仅 https 允许走网络（localhost / 私有 IP 拒绝）---
+      // 结构验证：imageBuilder 返回 Image.network（NetworkImage）本身
+      // 即代表「仅允许时 GET」（测试环境中 HTTP 失败会构建 errorBuilder，
+      // 但 Image widget 仍留在树中，因此可按 NetworkImage 判定）。
       final networkImages = tester
           .widgetList<Image>(
             find.byWidgetPredicate(
@@ -55,7 +53,7 @@ void main() {
             ),
           )
           .toList();
-      expect(networkImages, hasLength(1), reason: 'https://example.com のみ許可');
+      expect(networkImages, hasLength(1), reason: '仅允许 https://example.com');
       expect(
         (networkImages.single.image as NetworkImage).url,
         'https://example.com/logo.png',
@@ -66,8 +64,8 @@ void main() {
     });
   });
 
-  group('SftpMarkdownImage.resolveImage（純関数・構造検証）', () {
-    test('相対パスは .md ディレクトリ基準で SFTP 解決する', () {
+  group('SftpMarkdownImage.resolveImage（纯函数、结构验证）', () {
+    test('相对路径以 .md 所在目录为基准经 SFTP 解析', () {
       final r = SftpMarkdownImage.resolveImage(
         uri: Uri.parse('./img.png'),
         mdBaseDirectory: '/home/user/docs',
@@ -76,7 +74,7 @@ void main() {
       expect(r.sftpPath, '/home/user/docs/img.png');
     });
 
-    test('サブディレクトリ相対はベース配下なら許可する', () {
+    test('子目录相对路径在基准目录内则允许', () {
       final r = SftpMarkdownImage.resolveImage(
         uri: Uri.parse('assets/img.png'),
         mdBaseDirectory: '/home/user/docs',
@@ -85,7 +83,7 @@ void main() {
       expect(r.sftpPath, '/home/user/docs/assets/img.png');
     });
 
-    test('`../` でベース外へ脱出する相対パスは拒否する（パストラバーサル）', () {
+    test('通过 `../` 逃出基准目录外的相对路径被拒绝（路径穿越）', () {
       final r = SftpMarkdownImage.resolveImage(
         uri: Uri.parse('../secret.png'),
         mdBaseDirectory: '/home/user/docs',
@@ -93,7 +91,7 @@ void main() {
       expect(r.kind, MarkdownImageResolvedKind.denied);
     });
 
-    test('ルート相対（先頭 /）はベース配下でないため拒否する（D-3）', () {
+    test('根相对路径（以 / 开头）不在基准目录内故被拒绝（D-3）', () {
       final r = SftpMarkdownImage.resolveImage(
         uri: Uri.parse('/etc/passwd.png'),
         mdBaseDirectory: '/home/user/docs',
@@ -101,15 +99,15 @@ void main() {
       expect(r.kind, MarkdownImageResolvedKind.denied);
     });
 
-    test('ベースがサーバールート（/）のとき相対画像はルート配下として許可する（MEDIUM-2）', () {
-      // .md がルート直下（/README.md）: ベースディレクトリ = '/'
+    test('基准为服务器根目录（/）时，相对图片按根目录下路径允许（MEDIUM-2）', () {
+      // .md 位于根目录直属（/README.md）：基准目录 = '/'
       final r = SftpMarkdownImage.resolveImage(
         uri: Uri.parse('img.png'),
         mdBaseDirectory: '/',
       );
       expect(r.kind, MarkdownImageResolvedKind.sftp);
       expect(r.sftpPath, '/img.png');
-      // サブディレクトリ参照もルート配下として許可される
+      // 子目录引用也按根目录下路径允许
       final sub = SftpMarkdownImage.resolveImage(
         uri: Uri.parse('assets/logo.png'),
         mdBaseDirectory: '/',
@@ -118,7 +116,7 @@ void main() {
       expect(sub.sftpPath, '/assets/logo.png');
     });
 
-    test('ベースディレクトリが不明な相対パスは拒否する', () {
+    test('基准目录未知的相对路径被拒绝', () {
       final r = SftpMarkdownImage.resolveImage(
         uri: Uri.parse('img.png'),
         mdBaseDirectory: null,
@@ -126,7 +124,7 @@ void main() {
       expect(r.kind, MarkdownImageResolvedKind.denied);
     });
 
-    test('https/http は許可（ホスト名・パブリック IP）', () {
+    test('https/http 允许（域名、公网 IP）', () {
       for (final src in [
         'https://example.com/logo.png',
         'http://example.com/x.png',
@@ -140,7 +138,7 @@ void main() {
       }
     });
 
-    test('https/http でも localhost / private IP は拒否する', () {
+    test('即使是 https/http，localhost / 私有 IP 也拒绝', () {
       for (final src in [
         'http://localhost/x.png',
         'http://127.0.0.1/x.png',
@@ -148,7 +146,7 @@ void main() {
         'http://172.16.0.1/x.png',
         'http://172.31.255.254/x.png',
         'http://192.168.0.1/x.png',
-        // IPv4-mapped IPv6 は IPv6 型として素通りするため明示拒否（MEDIUM-1）
+        // IPv4-mapped IPv6 会作为 IPv6 类型直接通过，因此需显式拒绝（MEDIUM-1）
         'http://[::ffff:10.0.0.1]/x.png',
         'http://[::ffff:127.0.0.1]:8080/x.png',
         'http://[::ffff:192.168.1.1]/x.png',
@@ -161,7 +159,7 @@ void main() {
       }
     });
 
-    test('data URI・その他スキームは拒否する（本フェーズ外）', () {
+    test('data URI 及其它 scheme 拒绝（本期范围外）', () {
       for (final src in [
         'data:image/png;base64,iVBORw0KGgo=',
         'ftp://example.com/x.png',
@@ -178,8 +176,8 @@ void main() {
     });
   });
 
-  group('SftpMarkdownImage.isBlockedHost（純関数）', () {
-    test('localhost・ループバック・プライベート IP・unspecified をブロックする', () {
+  group('SftpMarkdownImage.isBlockedHost（纯函数）', () {
+    test('拦截 localhost、回环地址、私有 IP、unspecified 地址', () {
       for (final host in [
         'localhost',
         'LOCALHOST',
@@ -193,8 +191,8 @@ void main() {
         '192.168.1.1',
         '::',
         'fc00::1',
-        // IPv4-mapped IPv6（IPv6 型で isLoopback/isLinkLocal が効かないため
-        // 明示再判定が必要・MEDIUM-1）
+        // IPv4-mapped IPv6（属于 IPv6 类型，isLoopback/isLinkLocal 不生效，
+        // 因此需要显式再判定、MEDIUM-1）
         '::ffff:127.0.0.1',
         '::ffff:10.0.0.1',
         '::ffff:172.16.0.1',
@@ -206,15 +204,15 @@ void main() {
       }
     });
 
-    test('パブリック IP・ホスト名は許可する', () {
+    test('公网 IP 与域名允许', () {
       for (final host in [
         '8.8.8.8',
         '1.1.1.1',
         'example.com',
         's3.amazonaws.com',
-        '172.15.0.1', // 172.16/12 の範囲外
+        '172.15.0.1', // 不在 172.16/12 范围内
         '172.32.0.1',
-        '::ffff:8.8.8.8', // IPv4-mapped でもパブリック IPv4 は許可
+        '::ffff:8.8.8.8', // 即使是 IPv4-mapped，公网 IPv4 仍允许
         '2001:db8::1',
       ]) {
         expect(SftpMarkdownImage.isBlockedHost(host), isFalse, reason: host);

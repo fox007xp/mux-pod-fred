@@ -12,7 +12,7 @@ import 'key_generate_screen.dart';
 import 'key_import_screen.dart';
 import 'widgets/key_tile.dart';
 
-/// SSH鍵一覧画面
+/// SSH 密钥列表画面
 class KeysScreen extends ConsumerStatefulWidget {
   const KeysScreen({super.key});
 
@@ -21,14 +21,14 @@ class KeysScreen extends ConsumerStatefulWidget {
 }
 
 class _KeysScreenState extends ConsumerState<KeysScreen> {
-  /// 破損鍵モーダルを表示済みか（同一セッション内で一度だけ表示する）
+  /// 是否已显示过损坏密钥弹窗（同一会话内只显示一次）
   bool _damagedKeysDialogShown = false;
 
   @override
   Widget build(BuildContext context) {
     final keysState = ref.watch(keysProvider);
 
-    // 破損鍵が検出された場合、起動時に一度だけモーダルを表示する
+    // 检测到损坏密钥时，启动时只显示一次弹窗
     ref.listen(keysProvider, (prev, next) {
       if (!_damagedKeysDialogShown && next.damagedKeys.isNotEmpty) {
         _damagedKeysDialogShown = true;
@@ -97,14 +97,14 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
   }
 
   Widget _buildBody(BuildContext context, WidgetRef ref, KeysState state) {
-    // ローディング中
+    // 加载中
     if (state.isLoading) {
       return const SliverFillRemaining(
         child: Center(child: CircularProgressIndicator()),
       );
     }
 
-    // エラー
+    // 出错
     if (state.error != null) {
       return SliverFillRemaining(
         child: Center(
@@ -131,7 +131,7 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
       );
     }
 
-    // 空状態
+    // 空状态
     if (state.keys.isEmpty) {
       final isDark = Theme.of(context).brightness == Brightness.dark;
       return SliverFillRemaining(
@@ -187,7 +187,7 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
       );
     }
 
-    // 鍵一覧
+    // 密钥列表
     return SliverList(
       delegate: SliverChildBuilderDelegate((context, index) {
         final keyMeta = state.keys[index];
@@ -280,15 +280,15 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
       final storage = ref.read(secureStorageProvider);
       final keysNotifier = ref.read(keysProvider.notifier);
 
-      // SecureStorageから秘密鍵を削除
+      // 从 SecureStorage 删除私钥
       await storage.deletePrivateKey(keyMeta.id);
 
-      // パスフレーズがあれば削除
+      // 若有 passphrase 则一并删除
       if (keyMeta.hasPassphrase) {
         await storage.deletePassphrase(keyMeta.id);
       }
 
-      // メタデータを削除
+      // 删除元数据
       await keysNotifier.remove(keyMeta.id);
 
       if (context.mounted) {
@@ -349,7 +349,7 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
     );
   }
 
-  /// 破損鍵検出モーダル（削除 or 保持を選択）
+  /// 损坏密钥检测弹窗（选择删除还是保留）
   Future<void> _showDamagedKeysDialog(List<SshKeyMeta> damagedKeys) async {
     if (!mounted) return;
     final l10n = context.l10n;
@@ -421,7 +421,7 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
     );
   }
 
-  /// 選択された破損鍵（メタデータ + 秘密鍵）を削除する
+  /// 删除选中的损坏密钥（元数据 + 私钥）
   Future<void> _deleteDamagedKeys(List<String> keyIds) async {
     final storage = ref.read(secureStorageProvider);
     final keysNotifier = ref.read(keysProvider.notifier);
@@ -443,7 +443,7 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
     }
   }
 
-  /// フィンガープリントの先頭を短縮表示する
+  /// 缩写显示指纹的开头部分
   String _shortFingerprint(String? fingerprint) {
     if (fingerprint == null) return '';
     return fingerprint.length > 12 ? fingerprint.substring(0, 12) : fingerprint;

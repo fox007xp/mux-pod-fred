@@ -1,17 +1,17 @@
 // inventory: TMUX-WINDOW-PARSER-000
-/// tmux ウィンドウ出力のパース
+/// tmux 窗口输出的解析
 library;
 
 import '../tmux_delimiters.dart';
 import '../tmux_models.dart';
 import 'output_validator.dart';
 
-/// tmux ウィンドウ出力のパース。
+/// tmux 窗口输出的解析。
 class TmuxWindowParser {
   // inventory: TMUX-PARSER-005
-  /// ウィンドウ一覧をパース
+  /// 解析窗口列表
   ///
-  /// 対応フォーマット: `#{window_index}\t#{window_id}\t#{window_name}\t#{window_active}\t#{window_panes}\t#{window_flags}`
+  /// 支持的格式：`#{window_index}\t#{window_id}\t#{window_name}\t#{window_active}\t#{window_panes}\t#{window_flags}`
   static List<TmuxWindow> parse(
     String output, {
     TmuxDelimiters delimiters = TmuxOutputValidator.defaultDelimiters,
@@ -33,7 +33,7 @@ class TmuxWindowParser {
   }
 
   // inventory: TMUX-PARSER-006
-  /// 単一のウィンドウ行をパース
+  /// 解析单行窗口
   static TmuxWindow? parseLine(
     String line, {
     String delimiter = TmuxDelimiters.legacyField,
@@ -55,9 +55,9 @@ class TmuxWindowParser {
   }
 
   // inventory: TMUX-PARSER-007
-  /// 簡易フォーマットでウィンドウをパース
+  /// 用简易格式解析窗口
   ///
-  /// フォーマット: `#{window_index}:#{window_name}:#{window_active}:#{window_panes}`
+  /// 格式：`#{window_index}:#{window_name}:#{window_active}:#{window_panes}`
   static List<TmuxWindow> parseSimple(String output) {
     final windows = <TmuxWindow>[];
 
@@ -82,7 +82,7 @@ class TmuxWindowParser {
   }
 
   // inventory: TMUX-PARSER-016
-  /// ウィンドウフラグをパース（ツリー構築からも再利用される）
+  /// 解析窗口标志（构建树时也会复用）
   static Set<TmuxWindowFlag> parseFlags(String flags) {
     final result = <TmuxWindowFlag>{};
     if (flags.contains('*')) result.add(TmuxWindowFlag.current);

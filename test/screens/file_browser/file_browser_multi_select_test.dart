@@ -23,8 +23,8 @@ import '../../helpers/fake_sftp_client.dart';
 import '../../helpers/fake_ssh_client.dart';
 import '../../helpers/fake_ssh_notifier.dart';
 
-/// FakeSftpClient を継承した download 系テスト用クライアント（wave2 の
-/// file_browser_download_flow_test と同型）。
+/// 继承 FakeSftpClient 的 download 系测试用客户端（与 wave2 的
+/// file_browser_download_flow_test 同型）。
 class _TestSftpClient extends FakeSftpClient {
   _TestSftpClient({required super.contentsByPath});
 
@@ -50,9 +50,9 @@ class _TestSftpClient extends FakeSftpClient {
   }
 }
 
-/// 一括ダウンロードの保存先ピッカー fake（ダウンロード導線の検証用）。
+/// 批量下载的保存位置选择器 fake（用于验证下载链路）。
 ///
-/// [result]（null は保存先キャンセル）をそのまま返し、pick 呼び出し回数を記録する。
+/// 原样返回 [result]（null 表示取消保存位置），并记录 pick 调用次数。
 class FakeBatchDestinationPicker implements BatchDestinationPicker {
   FakeBatchDestinationPicker({this.result});
 
@@ -86,9 +86,9 @@ FileEntry _symlink(String name) => FileEntry(
 
 const _pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
 
-/// ダウンロードの実 IO（端末書込・事前スキャンの exists）は FakeAsync ゾーンでは
-/// 完了しないため、`tester.runAsync` で実イベントループを回しながら完了まで進める。
-/// 選択開始（selecting・事前スキャン）〜転送（downloading）までを対象にする。
+/// 下载的真实 IO（写入设备、预扫描的 exists）在 FakeAsync 区域中
+/// 无法完成，因此用 `tester.runAsync` 转动真实事件循环推进到完成。
+/// 覆盖从开始选择（selecting、预扫描）到传输（downloading）的过程。
 Future<void> _settleTransfer(
   WidgetTester tester,
   ProviderContainer container,
@@ -156,7 +156,7 @@ Future<ProviderContainer> _pumpScreen(
   return container;
 }
 
-/// AppBar の一括DL IconButton を tooltip で取得する。
+/// 通过 tooltip 获取 AppBar 的批量下载 IconButton。
 IconButton _batchDownloadButton(WidgetTester tester) =>
     tester.widget<IconButton>(
       find.ancestor(
@@ -165,7 +165,7 @@ IconButton _batchDownloadButton(WidgetTester tester) =>
       ),
     );
 
-/// 選択モード中のチェックボックス値を一覧で返す（entries の表示順）。
+/// 按列表返回选择模式下的复选框值（按 entries 的显示顺序）。
 List<bool?> _checkboxValues(WidgetTester tester) => tester
     .widgetList<Checkbox>(find.byType(Checkbox))
     .map((c) => c.value)
@@ -188,12 +188,12 @@ void main() {
     try {
       tmp.deleteSync(recursive: true);
     } on FileSystemException {
-      // 削除失敗は検証対象外。
+      // 删除失败不在验证范围内。
     }
   });
 
-  group('複数選択モード（T15・受入⑧）', () {
-    testWidgets('通常モードは全エントリの右端に more_vert メニューを表示する', (tester) async {
+  group('多选模式（T15、验收⑧）', () {
+    testWidgets('普通模式在每个条目的右端显示 more_vert 菜单', (tester) async {
       final sshClient = FakeSshClient()
         ..sftpClient = _TestSftpClient(contentsByPath: {});
       await _pumpScreen(
@@ -211,7 +211,7 @@ void main() {
       expect(find.byTooltip(moreTooltip), findsNWidgets(3));
     });
 
-    testWidgets('ファイル長押しで選択モード突入・件数表示・チェックボックス表示', (tester) async {
+    testWidgets('长按文件进入选择模式、显示件数与复选框', (tester) async {
       final sshClient = FakeSshClient()
         ..sftpClient = _TestSftpClient(contentsByPath: {});
       await _pumpScreen(
@@ -224,13 +224,13 @@ void main() {
       await tester.longPress(find.text('a.txt'));
       await tester.pumpAndSettle();
 
-      // AppBar に選択件数（1 selected）とチェックボックス（選択可能な 2 ファイル）。
+      // AppBar 上显示选中件数（1 selected）与复选框（2 个可选文件）。
       expect(find.text('1 selected'), findsOneWidget);
       final values = _checkboxValues(tester);
       expect(values, [true, false]);
     });
 
-    testWidgets('タップでトグル・件数が更新される', (tester) async {
+    testWidgets('点击可切换选中状态并更新件数', (tester) async {
       final sshClient = FakeSshClient()
         ..sftpClient = _TestSftpClient(contentsByPath: {});
       await _pumpScreen(
@@ -252,9 +252,7 @@ void main() {
       expect(_checkboxValues(tester), [false, true]);
     });
 
-    testWidgets('選択モードはファイルのみ Checkbox、directory/symlink は右端操作なし', (
-      tester,
-    ) async {
+    testWidgets('选择模式只给文件显示 Checkbox，directory/symlink 右端无操作', (tester) async {
       final sshClient = FakeSshClient()
         ..sftpClient = _TestSftpClient(contentsByPath: {});
       await _pumpScreen(
@@ -276,7 +274,7 @@ void main() {
       expect(find.text('Rename'), findsNothing);
     });
 
-    testWidgets('選択 0 件では一括DL ボタンが無効', (tester) async {
+    testWidgets('选中 0 项时批量下载按钮禁用', (tester) async {
       final sshClient = FakeSshClient()
         ..sftpClient = _TestSftpClient(contentsByPath: {});
       await _pumpScreen(
@@ -288,7 +286,7 @@ void main() {
 
       await tester.longPress(find.text('a.txt'));
       await tester.pump();
-      // 選択を全て解除 → 0 件
+      // 取消全部选中 → 0 项
       await tester.tap(find.text('a.txt'));
       await tester.pump();
 
@@ -296,7 +294,7 @@ void main() {
       expect(_batchDownloadButton(tester).onPressed, isNull);
     });
 
-    testWidgets('解除ボタンで選択モード終了（選択クリア・通常 AppBar へ復帰）', (tester) async {
+    testWidgets('点解除按钮退出选择模式（清空选中、恢复普通 AppBar）', (tester) async {
       final sshClient = FakeSshClient()
         ..sftpClient = _TestSftpClient(contentsByPath: {});
       await _pumpScreen(
@@ -313,13 +311,11 @@ void main() {
 
       expect(find.byType(Checkbox), findsNothing);
       expect(find.text('1 selected'), findsNothing);
-      // 通常 AppBar の並び替えメニューが復帰
+      // 普通 AppBar 的排序菜单恢复
       expect(find.byTooltip('Sort'), findsOneWidget);
     });
 
-    testWidgets('ディレクトリ長押しは選択モードに入らず従来のアクションメニュー（download 非表示）', (
-      tester,
-    ) async {
+    testWidgets('长按目录不进入选择模式，仍是原有操作菜单（不显示 download）', (tester) async {
       final sshClient = FakeSshClient()
         ..sftpClient = _TestSftpClient(contentsByPath: {});
       await _pumpScreen(
@@ -332,12 +328,12 @@ void main() {
       await tester.longPress(find.text('docs'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(Checkbox), findsNothing); // 選択モードに入らない
-      expect(find.text('Open'), findsOneWidget); // ディレクトリメニュー
-      expect(find.text('Download'), findsNothing); // ファイルのみ
+      expect(find.byType(Checkbox), findsNothing); // 不进入选择模式
+      expect(find.text('Open'), findsOneWidget); // 目录菜单
+      expect(find.text('Download'), findsNothing); // 仅文件
     });
 
-    testWidgets('シンボリックリンク長押しは選択不可・アクションメニュー（download 非表示）', (tester) async {
+    testWidgets('长按符号链接不可选择、显示操作菜单（不显示 download）', (tester) async {
       final sshClient = FakeSshClient()
         ..sftpClient = _TestSftpClient(contentsByPath: {});
       await _pumpScreen(
@@ -351,12 +347,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(Checkbox), findsNothing);
-      expect(find.text('Download'), findsNothing); // シンボリックリンクは対象外
+      expect(find.text('Download'), findsNothing); // 符号链接不在范围内
       expect(find.text('Rename'), findsOneWidget);
     });
 
-    testWidgets('一括DL: 選択 2 件 → 保存先 1 回 → 順次転送完了・ファイル 2 件生成', (tester) async {
-      // ピッカーが返す保存先ディレクトリを事前生成（FileDestination 書込先）。
+    testWidgets('批量下载: 选中 2 项 → 选 1 次保存位置 → 依次传输完成、生成 2 个文件', (tester) async {
+      // 预先创建选择器返回的保存目录（FileDestination 写入位置）。
       Directory('$appDocs/downloads').createSync(recursive: true);
       final content = Uint8List.fromList(List.generate(300, (i) => i % 256));
       final sshClient = FakeSshClient()
@@ -384,25 +380,25 @@ void main() {
 
       await tester.tap(find.byTooltip('Batch download'));
       await tester.pump();
-      // OS フォルダピッカー（FakePicker）は 1 回だけ呼ばれ、転送は直後に開始される。
-      // 転送中の進捗シートは未開始アイテムの不定プログレスがアニメーションするため
-      // pumpAndSettle は使わず、pump + runAsync（実 IO）で完了まで進める。
+      // OS 文件夹选择器（FakePicker）只被调用 1 次，传输随即开始。
+      // 传输中的进度弹窗会对未开始项播放不定进度动画，
+      // 所以不用 pumpAndSettle，而用 pump + runAsync（真实 IO）推进到完成。
       await _settleTransfer(tester, container);
-      await tester.pumpAndSettle(); // 進捗シートの自動クローズ後を確定
+      await tester.pumpAndSettle(); // 确认进度弹窗自动关闭后的状态
 
       final state = container.read(downloadProvider);
       expect(state.phase, DownloadPhase.completed);
       expect(state.completedCount, 2);
       expect(state.failedCount, 0);
-      // 保存先ピッカーは 1 回だけ（選択 2 件を 1 ディレクトリへ順次書込）。
+      // 保存位置选择器只调用 1 次（把选中的 2 项依次写入同一目录）。
       expect(picker.pickCalls, 1);
       expect(File('$appDocs/downloads/a.txt').existsSync(), isTrue);
       expect(File('$appDocs/downloads/b.txt').existsSync(), isTrue);
-      // SftpClient.close() は呼ばれない（チャネル枯渇防止・closeCalls==0）
+      // 不调用 SftpClient.close()（防止通道耗尽，closeCalls==0）
       expect(sshClient.sftpClient.closeCalls, 0);
     });
 
-    testWidgets('選択モード中のディレクトリタップはナビゲート + 選択解除', (tester) async {
+    testWidgets('选择模式下点击目录会导航并解除选择', (tester) async {
       final sshClient = FakeSshClient()
         ..sftpClient = _TestSftpClient(contentsByPath: {});
       final container = await _pumpScreen(
@@ -421,7 +417,7 @@ void main() {
           container.read(fileBrowserProvider.notifier)
               as FakeFileBrowserNotifier;
       expect(notifier.navigatedPaths, ['/home/user/docs']);
-      expect(find.byType(Checkbox), findsNothing); // 選択解除
+      expect(find.byType(Checkbox), findsNothing); // 取消选择
     });
   });
 }

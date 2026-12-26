@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../theme/design_colors.dart';
 
-/// パスバー（Breadcrumb）
+/// 路径栏（面包屑导航）
 ///
-/// 現在のパスをセグメントとして表示し、各セグメントをタップして
-/// そのディレクトリにジャンプできる。長押しで直接パス入力モード。
+/// 将当前路径按目录段展示，点击任一段即可跳转到该目录；
+/// 长按进入直接输入路径模式。
 class PathBar extends StatefulWidget {
   final String currentPath;
   final ValueChanged<String> onPathSelected;

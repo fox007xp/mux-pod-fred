@@ -1,15 +1,15 @@
-/// 転送の進捗を表す共通データ型。
+/// 表示传输进度的通用数据结构。
 ///
-/// #40（ダウンロード）と #41（アップロード）が両方で使う転送進捗の正と
-/// するための共通部品。速度の算出は [TransferSpeedEma]、キャンセルは
-/// [TransferCancelToken] / [TransferCancelledException] で行う。
+/// #40（下载）与 #41（上传）共用的进度数据基准组件。速度计算由 [TransferSpeedEma] 负责，
+/// 取消通过 [TransferCancelToken] / [TransferCancelledException] 实现。
+/// （接上句）。
 library;
 
-/// 単一転送の進捗データ。
+/// 单次传输的进度数据。
 ///
-/// - [doneBytes]: 転送済みバイト数（累積）
-/// - [totalBytes]: 総バイト数。0 以下は「サイズ未知」（UI 側は速度のみ表示）
-/// - [bytesPerSec]: 直近の転送速度（B/s）。[TransferSpeedEma] が更新する
+/// - [doneBytes]：已传输字节数（累计）
+/// - [totalBytes]：总字节数；≤0 表示「大小未知」（UI 只显示速度）
+/// - [bytesPerSec]：最近一次传输速度（B/s），由 [TransferSpeedEma] 更新
 class TransferProgress {
   final int doneBytes;
   final int totalBytes;
@@ -21,13 +21,13 @@ class TransferProgress {
     this.bytesPerSec = 0,
   });
 
-  /// 0.0〜1.0 の進捗率。totalBytes が 0 以下（サイズ未知）なら null。
+  /// 0.0〜1.0 的进度比例；totalBytes ≤0（大小未知）时返回 null。
   ///
-  /// `LinearProgressIndicator(value:)` が 0-1 を要求するため、ここを正とする
-  /// （C-12）。[percent] は 0-100 の別 getter として提供する。
+  /// 因 `LinearProgressIndicator(value:)` 要求 0-1 区间，以本 getter 为准（C-12）；
+  /// [percent] 作为另一 getter 提供 0-100 区间值。
   double? get fraction => totalBytes > 0 ? doneBytes / totalBytes : null;
 
-  /// 0〜100 の進捗率。サイズ未知なら null。
+  /// 0〜100 的进度百分比；大小未知时返回 null。
   int? get percent => fraction == null ? null : (fraction! * 100).round();
 
   TransferProgress copyWith({
@@ -42,10 +42,10 @@ class TransferProgress {
     );
   }
 
-  /// 進捗管理の基本として、累積バイト数から生成する。
+  /// 作为进度管理的基本构造方式，由累计字节数创建实例。
   ///
-  /// [TransferSpeedEma] の速度計算は、このビルダ側の doneBytes を直渡しして
-  /// 行う（[fromFraction] は使わない）。
+  /// [TransferSpeedEma] 的速度计算直接传入此构建方式中的 doneBytes
+  /// （不使用 [fromFraction]）。
   factory TransferProgress.fromBytes(
     int doneBytes, {
     required int totalBytes,
@@ -58,11 +58,11 @@ class TransferProgress {
     );
   }
 
-  /// UI 表示専用: 進捗率（0.0〜1.0）から TransferProgress を生成する。
+  /// 仅限 UI 展示使用：从进度比例（0.0〜1.0）构造 TransferProgress。
   ///
-  /// totalBytes 不明の fraction から真の累積 doneBytes は復元できないため、
-  /// **EMA 速度計算には使わないこと**（Ch-4）。表示目的では 1000 分率の整数比
-  /// として [fraction] が概ね再現されるようにする。
+  /// 由于无法从 totalBytes 未知的 fraction 还原真实的累计 doneBytes，
+  /// **严禁用于 EMA 速度计算**（Ch-4）。仅保证在展示上大致按千分比整数比例复现 [fraction]。
+  /// （接上句）。
   factory TransferProgress.fromFraction(
     double fraction, {
     double bytesPerSec = 0,
@@ -80,15 +80,15 @@ class TransferProgress {
       'TransferProgress($doneBytes/$totalBytes bytes, ${bytesPerSec.toStringAsFixed(1)} B/s)';
 }
 
-/// 転送速度の指数移動平均（EMA）。
+/// 传输速度的指数移动平均（EMA）。
 ///
-/// α で過去の影響を調整（既定 α=0.3）。このクラスは「サンプル毎の純粋な計算」
-/// のみを行い、**100ms 間引きは転送タスク層（#40/#41 側）の責務**とする（R12）。
+/// 通过 α 调节历史数据权重（默认 α=0.3）。本类定位为「每次采样独立计算」
+/// 纯计算，**100ms 节流由传输任务层（#40/#41）负责**（R12）。
 class TransferSpeedEma {
-  /// 平滑化係数（0 < alpha < 1）。大きいほど直近を重視。
+  /// 平滑系数（0 < alpha < 1），数值越大越看重最近的速度。
   final double alpha;
 
-  /// テスト用の clock 注入。null なら [DateTime.now] を使う。
+  /// 测试用时钟注入；为 null 时使用 [DateTime.now]。
   final DateTime Function()? clock;
 
   int? _lastDoneBytes;
@@ -99,12 +99,12 @@ class TransferSpeedEma {
 
   DateTime _now() => clock?.call() ?? DateTime.now();
 
-  /// 累積バイト数 [doneBytes] で速度を更新し、現在の速度（B/s）を返す。
+  /// 按累计字节数 [doneBytes] 更新速度，并返回当前速度（B/s）。
   ///
   /// 契約（C-4）:
-  /// - 引数は**累積 doneBytes**（内部で前回値との差分を計算する）
-  /// - **100ms 間引き後のサンプル**で呼ぶ（間引き責務は転送タスク層）
-  /// - 初回は速度が無いため **0** を返す
+  /// - 参数必须是**累计 doneBytes**（内部自行计算与上次值的差值）
+  /// - 应在**经过 100ms 节流后的采样**时调用（节流由传输任务层负责）
+  /// - 首次调用尚无速度，返回 **0**
   double update(int doneBytes, {DateTime? now}) {
     final t = now ?? _now();
     if (_lastDoneBytes == null || _lastTime == null) {
@@ -118,17 +118,17 @@ class TransferSpeedEma {
     _lastDoneBytes = doneBytes;
     _lastTime = t;
     if (dtSeconds <= 0 || deltaBytes < 0) {
-      // 経過ゼロ・巻き戻りは速度 0 とみなす。
+      // 时间间隔为零或倒退时视为速度为 0。
       _speed = 0;
       return _speed;
     }
     final instant = deltaBytes / dtSeconds;
-    // 初回実サンプル（_speed==0）は instant をそのまま採用し、以降は EMA で平滑化。
+    // 首个真实采样（_speed==0）直接采用瞬时速率，之后用 EMA 平滑。
     _speed = _speed == 0 ? instant : (alpha * instant) + (1 - alpha) * _speed;
     return _speed;
   }
 
-  /// 速度算出状態をリセットする（次回 update は初回扱いになり 0 を返す）。
+  /// 重置速度计算状态（下一次 update 视为首次采样并返回 0）。
   void reset() {
     _lastDoneBytes = null;
     _lastTime = null;
@@ -136,7 +136,7 @@ class TransferSpeedEma {
   }
 }
 
-/// 転送がキャンセルされたことを表す共通例外。
+/// 表示传输已取消的通用异常类。
 class TransferCancelledException implements Exception {
   final String message;
 
@@ -146,10 +146,10 @@ class TransferCancelledException implements Exception {
   String toString() => 'TransferCancelledException: $message';
 }
 
-/// キャンセル要求を表す共通トークン。
+/// 表示取消请求的通用令牌。
 ///
-/// キャンセルの実行（部分ファイル削除等）は方向別（UL=`sftp.remove` /
-/// DL=ローカル削除）で各 Issue が行う。ここでは要求の伝達のみを共通化する（L-4）。
+/// 取消的具体执行（删除部分文件等）按方向（上传走 `sftp.remove`，下载删除本地文件）由各自 Issue 实现；
+/// 此处仅统一抽象取消请求的传递（L-4）。
 class TransferCancelToken {
   bool _isCancelled = false;
 

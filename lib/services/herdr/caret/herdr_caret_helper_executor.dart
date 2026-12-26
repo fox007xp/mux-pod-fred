@@ -1,12 +1,11 @@
 // inventory: HERDR-CARET-EXEC-000
-/// 配置済み herdr-caret-helper の 1 回実行（snapshot 取得）を担う。
+/// 负责单次执行已部署的 herdr-caret-helper（获取快照）。
 ///
-/// 処理フロー（Phase 3 契約・run 部分）:
-/// shellQuote 済み引数でコマンドを構築 → ephemeral SSH で実行 → 出力検証
-/// （JSON 単一行・64KB 打ち切り・exit code）。helper 実行は呼び出し毎に
-/// 行い、実行頻度の制御（TTL・pane 単位 single-flight・epoch 照合）は
-/// reader 側（[HerdrCaretHelperSnapshotReader]）が担うため、ここでは
-/// single-flight しない。
+/// 处理流程（Phase 3 契约，执行部分）：
+/// 用 shellQuote 后的参数拼装命令 → 通过临时 SSH 执行 → 校验输出
+///（单行 JSON、64KB 截断、退出码）。每次调用都实际执行一次 helper，
+/// 执行频率控制（TTL、按窗格 single-flight、epoch 比对）由上层
+/// reader（[HerdrCaretHelperSnapshotReader]）负责，因此这里不做 single-flight。
 library;
 
 import 'dart:convert';
@@ -18,33 +17,32 @@ import 'herdr_caret_helper_types.dart';
 import 'herdr_caret_shell_args.dart';
 import 'herdr_caret_ssh.dart';
 
-/// helper サブコマンドの allow-list（herdr OSC 8 ハイパーリンク実験機能）。
-/// caret（既存）はサブコマンド省略（[runHelper] の
-/// [HerdrCaretHelperExecutor.runHelper] で `subcommand: null`）のため、
-/// この enum には含めない。
+/// helper 子命令白名单（herdr OSC 8 超链接实验功能）。
+/// caret（原有功能）省略子命令（在 [HerdrCaretHelperExecutor.runHelper] 中
+/// 传 `subcommand: null`），因此不包含在此枚举中。
 enum HerdrCaretHelperSubcommand {
   hyperlinks,
   scrollbackLinks;
 
-  /// CLI 上のサブコマンド文字列。
+  /// CLI 上的子命令字符串。
   String get cliName => switch (this) {
     HerdrCaretHelperSubcommand.hyperlinks => 'hyperlinks',
     HerdrCaretHelperSubcommand.scrollbackLinks => 'scrollback-links',
   };
 }
 
-/// [HerdrCaretHelperExecutor.runHelper] の `preTimeoutArgs` /
-/// `postTimeoutArgs` に渡す1個の追加フラグ（フラグ名・生の値）。
-/// 値は executor が [HerdrCaretShellArgs.shellQuote] で quote する
-/// （呼び出し側で quote 済みの文字列を渡してはいけない）。
+/// 传给 [HerdrCaretHelperExecutor.runHelper] 的 `preTimeoutArgs` /
+/// `postTimeoutArgs` 的单个附加标志参数（标志名与原始值）。
+/// 值由执行器用 [HerdrCaretShellArgs.shellQuote] 加引号
+///（调用方不得传入已加引号的字符串）。
 typedef HerdrCaretHelperExtraArg = (String flag, String value);
 
-/// 配置済み helper の実行を担う executor。
+/// 负责执行已部署 helper 的执行器。
 class HerdrCaretHelperExecutor {
-  /// helper stdout の最大長（これを超えた分は打ち切り）。
+  /// helper stdout 的最大长度（超出部分截断）。
   static const int maxStdoutBytes = 64 * 1024;
 
-  /// 追加フラグ名の書式（`--` + 小文字英字始まり + 小文字英数字・ハイフン）。
+  /// 附加标志名的格式（`--` + 小写字母开头 + 小写字母数字或连字符）。
   static final RegExp _flagPattern = RegExp(r'^--[a-z][a-z0-9-]*$');
 
   final HerdrCaretSshRunner _sshRunner;
@@ -56,24 +54,22 @@ class HerdrCaretHelperExecutor {
   }) : _sshRunner = sshRunner,
        _manifest = manifest;
 
-  /// helper を 1 回実行する。
+  /// 执行一次 helper。
   ///
-  /// manager 側では実行を single-flight しない（呼び出し毎に実行する）。
-  /// 理由:
-  /// - single-flight の契約は「同一 connection / pane / epoch」であり、
-  ///   connection 単位で合流すると異なる pane の要求が混ざり、paneId 不一致の
-  ///   stdout が返る（reader 側で stale として破棄されるだけで無駄になる）。
-  /// - 実行頻度の制御（TTL・pane 単位 single-flight・epoch 照合・pane 切替時の
-  ///   stale 破棄）は [HerdrCaretHelperSnapshotReader] が担う層にあり、
-  ///   manager が connection 単位で合流すると reader の契約と重複・干渉する。
-  /// - manager の memoize は install のみを対象とする。
+  /// 本层不对执行做 single-flight（每次调用都实际执行）。原因：
+  /// - single-flight 的作用域是「同一 connection / pane / epoch」，若按 connection
+  ///   合并，不同 pane 的请求会混在一起，返回 paneId 不匹配的 stdout
+  ///  （最终只会在 reader 侧被判过期丢弃，白白浪费）。
+  /// - 频率控制（TTL、按 pane single-flight、epoch 比对、切 pane 时丢弃过期结果）
+  ///   属于 [HerdrCaretHelperSnapshotReader] 的职责层；若 manager 按 connection
+  ///   合并执行，会与 reader 的契约重复甚至互相干扰。
+  /// - manager 的 memoize 只针对安装（install）动作。
   ///
-  /// [subcommand] が null なら既存 caret 呼び出し（サブコマンド省略）と同じ
-  /// コマンド形になる（herdr OSC 8 ハイパーリンク実験機能の
-  /// 互換要件）。`hyperlinks`/`scrollback-links`は非 null を渡す。
-  /// 生文字列ではなく [HerdrCaretHelperSubcommand]（allow-list）で受け取る。
+  /// [subcommand] 为 null 时命令形态与原有 caret 调用（省略子命令）一致
+  ///（herdr OSC 8 超链接实验功能的兼容要求）；`hyperlinks`/`scrollback-links` 传入非 null 值。
+  /// 参数接收的是 [HerdrCaretHelperSubcommand] 白名单枚举而非裸字符串。
   ///
-  /// 引数は caret・hyperlinks・scrollback-links の3つのコマンド形に合わせて次の順で組み立てる:
+  /// 参数按 caret、hyperlinks、scrollback-links 三种命令形式以以下顺序拼装：
   /// ```
   /// remotePath [subcommand] [--api-socket apiSocket] --socket clientSocket
   ///   --pane paneId --protocol protocol --cols cols [--rows rows]
@@ -81,26 +77,20 @@ class HerdrCaretHelperExecutor {
   ///   [postTimeoutArgs...]
   /// ```
   ///
-  /// - [apiSocket] は null なら `--api-socket` を出さない（caret は常に null。
-  ///   hyperlinks/scrollback-links は常に非null を渡す）。
-  ///   `--api-socket` 指定時の helper の挙動は protocol/サブコマンドで
-  ///   異なる: hyperlinks（全 protocol）と
-  ///   scrollback-links の protocol 22 は fail-open（読めなければ
-  ///   `--cols`/`--rows` へ黙ってフォールバック）。scrollback-links の
-  ///   protocol 17/20 は fail-closed（読めなければ `winsize_unavailable`
-  ///   で中断し、フォールバックしない。[HerdrHelperErrorKind.winsizeUnavailable]
-  ///   参照）。
-  /// - [rows] は null なら `--rows` を出さない（scrollback-links は pane の
-  ///   幅だけを渡す）。
-  /// - [helperTimeout] は null なら [timeout]（SSH 実行の timeout）と同値に
-  ///   なる（既存 caret 呼び出しはこの経路で不変）。
-  /// - [preTimeoutArgs] / [postTimeoutArgs] は `(flag, value)` の組
-  ///   （[HerdrCaretHelperExtraArg]）のリスト（例: `('--window', '120')`）。
-  ///   呼び出し側は quote 済みの文字列を渡してはいけない。executor がフラグ名
-  ///   を allow-list（`^--[a-z][a-z0-9-]*$`）で検証し、値を
-  ///   [HerdrCaretShellArgs.shellQuote] で quote してから連結する
-  ///   （呼び出し側に quote を委ねない。同じフラグを複数回渡せる。
-  ///   例: `--window` を最大3回）。
+  /// - [apiSocket] 为 null 时不输出 `--api-socket`（caret 恒为 null，
+  ///   hyperlinks/scrollback-links 恒传非 null）。加 `--api-socket` 后 helper 的行为
+  ///   按协议/子命令不同：hyperlinks（全部协议）及 scrollback-links 在 protocol 22 下
+  ///   是 fail-open（读不到就静默回退到 `--cols`/`--rows`）；scrollback-links 在
+  ///   protocol 17/20 下是 fail-closed（读不到就以 `winsize_unavailable` 中止，
+  ///   不回退，见 [HerdrHelperErrorKind.winsizeUnavailable]）。
+  /// - [rows] 为 null 时不输出 `--rows`（scrollback-links 只传窗格宽度）。
+  /// - [helperTimeout] 为 null 时取 [timeout]（即 SSH 执行超时时间），
+  ///   与既有 caret 调用路径保持一致。
+  /// - [preTimeoutArgs] / [postTimeoutArgs] 是 `(flag, value)` 对
+  ///   （[HerdrCaretHelperExtraArg]）列表（如 `('--window', '120')`）。
+  ///   调用方不得传入已加引号的字符串；执行器会先按白名单正则（`^--[a-z][a-z0-9-]*$`）
+  ///   校验标志名，再用 [HerdrCaretShellArgs.shellQuote] 给值加引号后拼接
+  ///  （不把加引号交给调用方做。同一标志可传多次，例如 `--window` 最多传 3 次）。
   Future<String> runHelper(
     HerdrCaretInstallation installation, {
     HerdrCaretHelperSubcommand? subcommand,
@@ -195,11 +185,10 @@ class HerdrCaretHelperExecutor {
     return stdout;
   }
 
-  /// 追加フラグ（[preTimeoutArgs] / [postTimeoutArgs]）を1個分書き出す。
+  /// 输出一个附加参数（[preTimeoutArgs] / [postTimeoutArgs] 中的一项）。
   ///
-  /// フラグ名は allow-list（[_flagPattern]）で検証し、値は
-  /// [HerdrCaretShellArgs.shellQuote] で quote する（呼び出し側で quote
-  /// 済みの文字列を渡す旧契約は廃止）。
+  /// 标志名按白名单（[_flagPattern]）校验，值用 [HerdrCaretShellArgs.shellQuote]
+  /// 加引号（废除由调用方传入已加引号字符串的旧约定）。
   void _writeExtraArg(StringBuffer buffer, HerdrCaretHelperExtraArg arg) {
     final (flag, value) = arg;
     if (!_flagPattern.hasMatch(flag)) {
@@ -220,13 +209,12 @@ class HerdrCaretHelperExecutor {
     throw HerdrCaretHelperException(failure, message, cause, helperErrorKind);
   }
 
-  /// helper の stderr から [HerdrHelperErrorKind] を抽出する。
+  /// 从 helper 的 stderr 中提取 [HerdrHelperErrorKind]。
   ///
-  /// stderr の trim 後が 256 バイト以下、かつ `{"error":"<kind>"}` という
-  /// **他のキーを含まない** JSON オブジェクトで、`<kind>` が既知の allow-list
-  /// にある場合だけ非 null を返す。それ以外（非 JSON・長すぎる・未知の
-  /// kind・余分なキー）はすべて null（stderr 本文はここでも例外・ログへ
-  /// 渡さない。main.rs:11 の方針と同じ）。
+  /// 仅当 stderr trim 后不超过 256 字节，且是 `{"error":"<kind>"}` 这种
+  /// **不含其它键**的 JSON 对象，并且 `<kind>` 在已知白名单内时返回非 null。
+  /// 其余情况（非 JSON、过长、未知 kind、多余键）一律返回 null（stderr 原文
+  /// 在此也不传给异常或日志，与 main.rs:11 的策略一致）。
   HerdrHelperErrorKind? _extractHelperErrorKind(String stderr) {
     final trimmed = stderr.trim();
     if (trimmed.isEmpty || utf8.encode(trimmed).length > 256) return null;

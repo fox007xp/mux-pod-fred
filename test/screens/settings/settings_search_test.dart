@@ -1,13 +1,13 @@
-// 設定検索 UI（settings_search_field / settings_search_results_view）のテスト。
+// 设置搜索 UI（settings_search_field / settings_search_results_view）的测试。
 //
-// 計画 §L3 P2-C8 の検証項目:
-// - フィールド表示（hint）
-// - 入力→絞込（en）・ja locale + 'フォント'
-// - グループ見出し（カテゴリ名）
-// - 空結果 + クリア
-// - 結果タップ → push（スマホ・クエリ保持）
-// - タブレット（1280×800・dpr 1.0）→ カテゴリ選択 + クエリ clear
-// - `testTextInput.isVisible == false` キーボード非表示（autofocus 無効）
+// 计划 §L3 P2-C8 的验证项:
+// - 字段显示（hint）
+// - 输入→筛选（en）、zh locale + '字体'
+// - 分组标题（分类名）
+// - 空结果 + 清除
+// - 点击结果 → push（手机、保留查询）
+// - 平板（1280×800、dpr 1.0）→ 选择分类 + 清除查询
+// - `testTextInput.isVisible == false` 键盘不显示（autofocus 关闭）
 library;
 
 import 'package:flutter/material.dart';
@@ -24,7 +24,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// 検索フィールドの現在の入力値（Provider→controller 同期の検証用）。
+  /// 搜索字段当前的输入值（用于验证 Provider→controller 同步）。
   String searchFieldText(WidgetTester tester) {
     final field = tester.widget<TextField>(
       find.descendant(
@@ -40,7 +40,7 @@ void main() {
       await buildSettingsApp(tester);
 
       expect(find.text('Search settings…'), findsOneWidget);
-      // autofocus 無効: キーボード（テスト入力）が表示されない
+      // autofocus 关闭: 键盘（测试输入）不显示
       expect(tester.testTextInput.isVisible, isFalse);
     });
 
@@ -50,7 +50,7 @@ void main() {
       await buildSettingsApp(tester);
       await typeQuery(tester, 'font');
       expect(find.text('Font Size'), findsOneWidget);
-      // クリアボタン（suffix icon）で一覧へ復帰
+      // 通过清除按钮（suffix icon）回到列表
       await tester.tap(find.byIcon(Icons.clear));
       await tester.pumpAndSettle();
       expect(find.text('Display'), findsOneWidget);
@@ -64,10 +64,10 @@ void main() {
       await buildSettingsApp(tester);
       await typeQuery(tester, 'font');
 
-      // 検索結果: Font Size / Font Family / Minimum Font Size がヒット
+      // 搜索结果: 命中 Font Size / Font Family / Minimum Font Size
       expect(find.text('Font Size'), findsOneWidget);
       expect(find.text('Font Family'), findsOneWidget);
-      // カテゴリ一覧は隠れる
+      // 分类列表被隐藏
       expect(find.text('Behavior'), findsNothing);
     });
 
@@ -80,23 +80,23 @@ void main() {
       expect(find.text('Experimental: Herdr caret position'), findsOneWidget);
     });
 
-    testWidgets('matches ja labels from a ja locale (フォント)', (tester) async {
-      await buildSettingsApp(tester, locale: const Locale('ja'));
-      await typeQuery(tester, 'フォント');
+    testWidgets('matches Chinese labels from a Chinese locale', (tester) async {
+      await buildSettingsApp(tester, locale: const Locale('zh'));
+      await typeQuery(tester, '字体');
 
-      // ja ラベル照合: フォントサイズ（Font Size）
-      expect(find.text('フォントサイズ'), findsOneWidget);
-      // グループ見出し = カテゴリ名「表示」
-      expect(find.text('表示'), findsOneWidget);
-      // カテゴリ一覧の他カテゴリ（操作）は隠れる
-      expect(find.text('操作'), findsNothing);
+      // 中文标签匹配：字体大小
+      expect(find.text('字体大小'), findsOneWidget);
+      // 分组标题 = 分类名「显示」
+      expect(find.text('显示'), findsOneWidget);
+      // 其它分类（行为）隐藏
+      expect(find.text('行为'), findsNothing);
     });
 
     testWidgets('shows category group headings', (tester) async {
       await buildSettingsApp(tester);
       await typeQuery(tester, 'font');
 
-      // グループ見出し = 所属カテゴリ名（Display）
+      // 分组标题 = 所属分类名（Display）
       expect(find.text('Display'), findsOneWidget);
     });
 
@@ -109,7 +109,7 @@ void main() {
       expect(find.text('No matching settings'), findsOneWidget);
       expect(find.text('Try a different search term'), findsOneWidget);
 
-      // 空状態のクリアボタンで一覧へ復帰
+      // 通过空状态下的清除按钮回到列表
       await tester.tap(find.widgetWithText(OutlinedButton, 'Clear search'));
       await tester.pumpAndSettle();
       expect(find.text('Display'), findsOneWidget);
@@ -127,14 +127,14 @@ void main() {
       await tester.tap(find.text('Adjust Mode'));
       await tester.pumpAndSettle();
 
-      // カテゴリ詳細（Display）が開く
+      // 打开分类详情（Display）
       expect(find.text('Auto Fit'), findsOneWidget);
 
-      // 戻ると一覧へ復帰しクエリが保持されている（Provider 非 autoDispose）
+      // 返回后回到列表且查询被保留（Provider 非 autoDispose）
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('Adjust Mode'), findsOneWidget);
-      // フィールドにクエリが残っている（TextField の入力値で検証）
+      // 字段里还留着查询（用 TextField 的输入值验证）
       expect(searchFieldText(tester), 'adjust');
     });
 
@@ -143,30 +143,30 @@ void main() {
     ) async {
       await buildSettingsApp(tester, size: const Size(1280, 800));
 
-      // タブレット: 左ペイン検索
+      // 平板: 左栏搜索
       await typeQuery(tester, 'adjust');
-      // 右ペイン初期 Display 詳細にも 'Adjust Mode' があるため、
-      // 左ペインの検索結果タイル（ツリー順で先）をタップする。
+      // 右栏初始 Display 详情里也有 'Adjust Mode'，
+      // 所以点击左栏的搜索结果 tile（树序中靠前的那个）。
       await tester.tap(find.text('Adjust Mode').first);
       await tester.pumpAndSettle();
 
-      // 右ペインが Display 詳細へ切替＆クエリ clear
-      // （右ペイン詳細 1箇所に' Adjust Mode' が残る）
+      // 右栏切到 Display 详情并清除查询
+      // （右栏详情里只留 1 处 'Adjust Mode'）
       expect(find.text('Adjust Mode'), findsOneWidget);
       expect(find.text('Auto Fit'), findsOneWidget);
-      expect(find.text('Display'), findsWidgets); // 左ペイン一覧復帰
-      // Provider clear がフィールドへも反映される（ref.listen 同期）
+      expect(find.text('Display'), findsWidgets); // 左栏回到列表
+      // Provider 的 clear 也会同步到字段（ref.listen 同步）
       expect(searchFieldText(tester), '');
     });
   });
 
-  group('Settings search tablet overflow (T-1 回帰)', () {
+  group('Settings search tablet overflow (T-1 回归)', () {
     testWidgets('broad query does not overflow the tablet left pane', (
       tester,
     ) async {
       final overflowErrors = <FlutterErrorDetails>[];
       final originalOnError = FlutterError.onError;
-      // RenderFlex overflow を捕捉する方式（#T-1 回帰）
+      // 捕获 RenderFlex overflow 的方式（#T-1 回归）
       FlutterError.onError = (details) {
         if (details.toString().contains('A RenderFlex overflowed')) {
           overflowErrors.add(details);
@@ -177,11 +177,11 @@ void main() {
       addTearDown(() => FlutterError.onError = originalOnError);
 
       await buildSettingsApp(tester, size: const Size(1280, 800));
-      // 30 以上のヒットを生む広域 1 文字クエリ（'e' は title/desc 全体に頻出）
+      // 能命中 30 条以上的宽泛单字符查询（'e' 在 title/desc 中高频出现）
       await typeQuery(tester, 'e');
       await tester.pumpAndSettle();
 
-      // 左ペインがスクロール可能なため overflow していない
+      // 左栏可滚动，所以没有 overflow
       expect(overflowErrors, isEmpty);
     });
   });
@@ -194,7 +194,7 @@ void main() {
       await buildSettingsApp(tester);
       await typeQuery(tester, 'font');
 
-      // 検索結果のカテゴリグループ見出し（Display）がヘッダーとして公開される
+      // 搜索结果的分类分组标题（Display）作为 header 暴露
       final heading = find.descendant(
         of: find.byType(SettingsSectionHeader),
         matching: find.text('Display'),
@@ -208,7 +208,7 @@ void main() {
       await buildSettingsApp(tester);
       await openCategory(tester, 'Display');
 
-      // カテゴリ詳細の先頭カテゴリ名ヘッダ（Display）
+      // 分类详情开头的分类名标题（Display）
       final heading = find.descendant(
         of: find.byType(SettingsSectionHeader),
         matching: find.text('Display'),

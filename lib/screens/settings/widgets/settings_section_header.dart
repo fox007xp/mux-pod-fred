@@ -3,10 +3,10 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../theme/design_colors.dart';
 
-/// 設定画面のセクション（グループ）見出し。
+/// 设置页区块（分组）标题。
 ///
-/// toUpperCase 廃止 + Semantics(header: true)（F-2・D6）。
-/// 大文字化は ja では意味がなく、セマンティクス上も見出しとして公開する。
+/// 不再使用 toUpperCase，并启用 Semantics(header: true)（F-2、D6）。
+/// 转大写对日文等非拉丁文字无意义，语义上作为标题公开。
 class SettingsSectionHeader extends StatelessWidget {
   final String title;
 

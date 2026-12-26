@@ -4,7 +4,7 @@ import 'package:flutter_muxpod/services/herdr/herdr_parser.dart';
 import 'package:flutter_muxpod/services/herdr/herdr_to_domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// G4 実測の証跡フィクスチャ（/tmp/herdr-lab/work/evidence/read/12_api_snapshot.json）
+// G4 实测证据 fixture（/tmp/herdr-lab/work/evidence/read/12_api_snapshot.json）
 const kSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -47,13 +47,13 @@ void main() {
 
       // pane → pane
       final pane = window.panes.single;
-      expect(pane.index, 1); // pane_id "w1:p1" から数値抽出
+      expect(pane.index, 1); // 从 pane_id "w1:p1" 中提取数值
       expect(pane.id, 'w1:p1'); // pane_id
       expect(pane.active, isTrue); // focused
       expect(pane.currentPath, '/tmp'); // cwd
     });
 
-    test('workspace label が空なら id を session name にする', () {
+    test('workspace label 为空时使用 id 作为 session name', () {
       const snapshot = HerdrSnapshot(
         workspaces: [HerdrWorkspace(id: 'w9', label: '')],
       );
@@ -62,7 +62,7 @@ void main() {
       expect(sessions.single.id, 'w9');
     });
 
-    test('tab label が null なら id を window name にする', () {
+    test('tab label 为 null 时使用 id 作为 window name', () {
       const snapshot = HerdrSnapshot(
         workspaces: [HerdrWorkspace(id: 'w9', label: 'ws', tabCount: 1)],
         tabs: [HerdrTab(id: 'w9:t3', workspaceId: 'w9', number: 3)],
@@ -73,7 +73,7 @@ void main() {
       expect(window.index, 3);
     });
 
-    test('cwd が null なら foreground_cwd を使う', () {
+    test('cwd 为 null 时使用 foreground_cwd', () {
       const snapshot = HerdrSnapshot(
         workspaces: [HerdrWorkspace(id: 'w1', label: 'ws', tabCount: 1)],
         tabs: [HerdrTab(id: 'w1:t1', workspaceId: 'w1', number: 1)],
@@ -89,10 +89,10 @@ void main() {
       final sessions = snapshot.toDomainSessions();
       final pane = sessions.single.windows.single.panes.single;
       expect(pane.currentPath, '/fg');
-      expect(pane.index, 7); // "w1:t1:p7" の末尾数値
+      expect(pane.index, 7); // "w1:t1:p7" 末尾的数值
     });
 
-    test('pane_id から数値抽出できない場合はリスト順を使う', () {
+    test('无法从 pane_id 提取数值时回退为列表顺序', () {
       const snapshot = HerdrSnapshot(
         workspaces: [HerdrWorkspace(id: 'w1', label: 'ws', tabCount: 1)],
         tabs: [
@@ -110,7 +110,7 @@ void main() {
       expect(panes[1].index, 1);
     });
 
-    test('workspace ごとに tab/pane をグループ化する', () {
+    test('按 workspace 对 tab/pane 分组', () {
       const snapshot = HerdrSnapshot(
         workspaces: [
           HerdrWorkspace(id: 'w1', label: 'one', tabCount: 2),

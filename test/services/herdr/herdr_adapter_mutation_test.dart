@@ -30,12 +30,12 @@ void main() {
       client.execOutputs['herdr pane send-text'] = '';
 
       final adapter = HerdrAdapter(client);
-      await adapter.sendText('w1:p1', 'line1\nline2 \u3042');
+      await adapter.sendText('w1:p1', 'line1\nline2 \u4e2d');
 
-      // 改行（0x0A）は制御文字のため ANSI-C quoting（$'...'）で送る
+      // 换行（0x0A）是控制字符，所以用 ANSI-C quoting（$'...'）发送
       expect(
         client.execCommands,
-        contains(r"herdr pane send-text w1:p1 $'line1\x0aline2 あ'"),
+        contains(r"herdr pane send-text w1:p1 $'line1\x0aline2 中'"),
       );
     });
 
@@ -83,7 +83,7 @@ void main() {
       expect(result.isUnchanged, isTrue);
     });
 
-    test('resizePane parses the response layout (T0 実測 4-c)', () async {
+    test('resizePane parses the response layout (T0 实测 4-c)', () async {
       final client = FakeSshClient();
       client.execOutputs['herdr pane resize'] = kResizeOk;
 
@@ -105,7 +105,7 @@ void main() {
     });
 
     test(
-      'edges parses directional booleans alongside layout (T0 実測 5-a)',
+      'edges parses directional booleans alongside layout (T0 实测 5-a)',
       () async {
         final client = FakeSshClient();
         client.execOutputs['herdr pane edges'] = kEdgesOk;
@@ -119,7 +119,7 @@ void main() {
       },
     );
 
-    test('zoomPane reads zoom_changed as changed (T0 実測 6-a)', () async {
+    test('zoomPane reads zoom_changed as changed (T0 实测 6-a)', () async {
       final client = FakeSshClient();
       client.execOutputs['herdr pane zoom'] = kZoomOk;
 
@@ -179,7 +179,7 @@ void main() {
     );
 
     test('mutation throws SshConnectionError when the channel closes '
-        'without exit status or output (server-down 分類へ)', () async {
+        'without exit status or output（归类为 server-down）', () async {
       final client = FakeSshClientNullExit();
 
       final adapter = HerdrAdapter(client);

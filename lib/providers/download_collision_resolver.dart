@@ -3,27 +3,27 @@ import 'dart:io';
 import '../services/sftp/overwrite_choice.dart';
 import 'download_state.dart';
 
-/// 決定適用の結果（cancel はバッチ中断を意味する）。
+/// 应用决定后的结果（cancel 表示中断整批）。
 class CollisionResolveResult {
   const CollisionResolveResult({required this.items, required this.cancelled});
 
-  /// 決定適用後のアイテムリスト（cancel 時は空）。
+  /// 应用决定后的条目列表（cancel 时为空）。
   final List<DownloadItemState> items;
 
-  /// 上書き確認で「キャンセル」決定されたか（バッチ中断）。
+  /// 覆盖确认时是否选择了「取消」（中断整批）。
   final bool cancelled;
 }
 
-/// 同名衝突の事前スキャン・`_1` 採番・上書き/リネーム/スキップ決定の名前解決を行う。
+/// 负责同名冲突的预扫描、`_1` 编号、覆盖/重命名/跳过决定的名称解析。
 ///
-/// **予約名集合は状態として保持しない**（所有者は [DownloadBatchSession]）。呼び出し
-/// 側が [DownloadBatchSession.reservedNames] を引数で渡す。名前解決は純粋関数であり、
-/// state / 通知 / 保存先の解放には触れない（フロー制御は shell が行う）。
+/// **不把已占用名称集合作为状态保存**（所有者是 [DownloadBatchSession]）。调用方
+/// 通过参数传入 [DownloadBatchSession.reservedNames]。名称解析是纯函数，
+/// 不触碰 state / 通知 / 保存目标的释放（流程控制由 shell 负责）。
 class DownloadCollisionResolver {
   const DownloadCollisionResolver();
 
-  /// 保存先に同名ファイルが存在するアイテムを事前スキャンする（転送開始前に一括確認・
-  /// 転送中のダイアログ排除）。存在確認の失敗（iOS スコープ未開始等）は「非衝突」。
+  /// 预扫描保存目标中已存在同名文件的条目（传输开始前一次性确认、
+  /// 避免传输过程中弹对话框）。存在性检查失败（如 iOS scope 未启动）视为「无冲突」。
   Future<List<DownloadItemState>> preScan(
     List<DownloadItemState> items, {
     required Future<bool> Function(String name) existsIn,
@@ -35,8 +35,8 @@ class DownloadCollisionResolver {
     return colliding;
   }
 
-  /// `name.ext` → `name_1.ext` → `name_2.ext`…の順で保存先に存在せず、[reserved] にも
-  /// 含まれない空き名を採番する（`destination.exists` ベース・Sync API 禁止）。
+  /// 按 `name.ext` → `name_1.ext` → `name_2.ext`… 的顺序，取一个保存目标中不存在、
+  /// 且不在 [reserved] 中的空闲名（基于 `destination.exists`，禁止 Sync API）。
   Future<String> firstAvailableName(
     String name, {
     Set<String>? reserved,
@@ -56,13 +56,13 @@ class DownloadCollisionResolver {
     return candidate;
   }
 
-  /// `name.ext` → `name_1.ext` → `name_2.ext`…の順で空き名を採番する。
+  /// 按 `name.ext` → `name_1.ext` → `name_2.ext`… 的顺序取空闲名。
   ///
-  /// **最初の候補は常に `name_1.ext`** であり、`name.ext` そのものは存在検査しない
-  /// （実装は常に `_1` から採番する仕様・一括の [firstAvailableName] と同様）。例:
-  /// `data.bin` が未存在でも `data_1.bin` を返す（衝突回避は `_1` 採番で常に成立）。
-  /// ファイル実パスベース（単一 tmp ダウンロード用）。[reserved] は同一バッチ内で既に
-  /// 割当済みの宛先集合（バッチ内重複の自動リネームでも使用・LOW#3）。
+  /// **第一个候选固定是 `name_1.ext`**，不会对 `name.ext` 本身做存在性检查
+  /// （实现固定从 `_1` 开始编号，与批量用的 [firstAvailableName] 相同）。例如:
+  /// 即使 `data.bin` 不存在也返回 `data_1.bin`（用 `_1` 编号规避冲突始终成立）。
+  /// 基于文件实际路径（用于单文件 tmp 下载）。[reserved] 是同一批次内已经
+  /// 分配好的目标集合（批次内重名的自动重命名也会用到，LOW#3）。
   String firstAvailablePath(String localPath, {Set<String>? reserved}) {
     final dot = localPath.lastIndexOf('.');
     final base = dot > 0 ? localPath.substring(0, dot) : localPath;
@@ -78,14 +78,14 @@ class DownloadCollisionResolver {
     return candidate;
   }
 
-  /// 上書き確認の決定（`Map<name, OverwriteChoice>`・applyToAll 展開済み）を適用する。
+  /// 应用覆盖确认的决定（`Map<name, OverwriteChoice>`，applyToAll 已展开）。
   ///
-  /// - `overwrite`: [DownloadItemState.overwrite]=true で保存先の同名を切り詰めて再利用。
-  /// - `rename`: `_1` 接尾辞で空き名を採番（`destination.exists` + [reserved]・LOW#3）して
-  ///   overwrite=true（決定した名前を SAF 側の自動採番で壊さない）。
-  /// - `skip`: キューから除外（isSkipped=true）。
-  /// - `cancel`: [CollisionResolveResult.cancelled]=true でバッチ中断を報告する
-  ///   （#40 batch モードでは不使用の値。安全側にバッチ中断）。
+  /// - `overwrite`: 置 [DownloadItemState.overwrite]=true，截断并复用保存目标中的同名文件。
+  /// - `rename`: 用 `_1` 后缀取空闲名（`destination.exists` + [reserved]，LOW#3），
+  ///   并置 overwrite=true（避免决定好的名字被 SAF 侧的自动编号破坏）。
+  /// - `skip`: 从队列中排除（isSkipped=true）。
+  /// - `cancel`: 置 [CollisionResolveResult.cancelled]=true，报告中断整批
+  ///   （#40 batch 模式下不会出现的值，按安全侧处理为中断整批）。
   Future<CollisionResolveResult> resolveDecisions({
     required Map<String, OverwriteChoice> decisions,
     required List<DownloadItemState> items,
@@ -96,13 +96,13 @@ class DownloadCollisionResolver {
     for (final item in items) {
       switch (decisions[item.name]) {
         case null:
-          // 衝突なし（または決定なし）アイテムはそのまま（overwrite=false）。
+          // 无冲突（或没有决定）的条目保持原样（overwrite=false）。
           updated.add(item);
         case OverwriteChoice.overwrite:
-          // ユーザー明示の上書き: 保存先の同名を切り詰めて再利用する。
+          // 用户明确选择覆盖: 截断并复用保存目标中的同名文件。
           updated.add(item.copyWith(overwrite: true));
         case OverwriteChoice.rename:
-          // バッチ内の他アイテム宛先も予約済みとして採番し、重複上書きを防ぐ（LOW#3）。
+          // 把批次内其他条目的目标名也当作已占用来编号，防止重复覆盖（LOW#3）。
           final newName = await firstAvailableName(
             item.name,
             reserved: reserved,
@@ -114,7 +114,7 @@ class DownloadCollisionResolver {
         case OverwriteChoice.skip:
           updated.add(item.copyWith(isSkipped: true));
         case OverwriteChoice.cancel:
-          // #40 batch モードでは不使用の値。安全側にバッチ中断（idle・転送開始しない）。
+          // #40 batch 模式下不会出现的值，按安全侧中断整批（idle，不开始传输）。
           return const CollisionResolveResult(items: [], cancelled: true);
       }
     }

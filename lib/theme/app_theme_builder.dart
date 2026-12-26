@@ -4,22 +4,22 @@ import 'app_theme_palette.dart';
 import 'app_text_theme.dart';
 import 'design_colors.dart';
 
-/// パレットと Brightness から単一の ThemeData を構築する。
+/// 根据调色板与 Brightness 构建单一的 ThemeData。
 ///
-/// dark / light の差分はすべて [AppThemePalette] にデータ化されているため、
-/// ビルダー本体は 1 系統のみ（過去の 85% 重複を排除）。
-/// 分岐は「M3 の ColorScheme プリセット選択」（次の点で必須）と
-/// switchTheme の有無（構造差分 6）のみ:
-/// - [ColorScheme.dark] と [ColorScheme.light] は未指定フィールドの既定値が
-///   異なるため、明示引数が同一でもプリセット選択は分岐が必要。
+/// dark / light 的差异全部数据化在 [AppThemePalette] 中，
+/// 构建器本体只有一套（消除过去 85% 的重复）。
+/// 只有「M3 的 ColorScheme 预设选择」（因下述原因必须分支）和
+/// switchTheme 的有无（结构差异 6）两处分支:
+/// - [ColorScheme.dark] 与 [ColorScheme.light] 未指定字段的默认值
+///   不同，因此即使显式参数相同，预设选择也必须分支。
 class AppThemeBuilder {
   AppThemeBuilder._();
 
-  /// パレットと明暗から ThemeData を構築する。
+  /// 根据调色板与明暗构建 ThemeData。
   static ThemeData build(AppThemePalette palette, Brightness brightness) {
-    // 未設定だと SDK が secondary（＝primary）を代用し、M3 の track 色
-    // （secondaryContainer）と indicator（primary）が同色になって
-    // LinearProgressIndicator の進捗が視認できなくなるため明示設定する。
+    // 若不设置，SDK 会用 secondary（即 primary）顶替，导致 M3 的 track 色
+    // （secondaryContainer）与 indicator（primary）同色，
+    // LinearProgressIndicator 的进度无法辨认，因此显式设置。
     final colorScheme = brightness == Brightness.dark
         ? ColorScheme.dark(
             primary: DesignColors.primary,
@@ -242,8 +242,8 @@ class AppThemeBuilder {
         ),
       ),
     );
-    // 構造差分 6: switchTheme は light のみ（dark では ThemeData 既定の
-    // const SwitchThemeData() のまま）。
+    // 结构差异 6: switchTheme 只在 light 下设置（dark 下保持 ThemeData 默认的
+    // const SwitchThemeData()）。
     if (!palette.hasSwitchTheme) {
       return theme;
     }

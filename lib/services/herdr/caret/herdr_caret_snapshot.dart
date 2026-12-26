@@ -1,64 +1,64 @@
 // inventory: HERDR-CARET-SNAPSHOT-000
-/// herdr-caret-helper が stdout の単一 JSON 行で返すカーソルスナップショットの
-/// モデルと検証。
+/// herdr-caret-helper 以 stdout 的单行 JSON 返回的光标快照的
+/// 模型与校验。
 ///
-/// helper JSON 出力（Phase 3 契約）:
+/// helper JSON 输出（Phase 3 约定）:
 /// ```json
 /// {"cursor":{"x":<u16>,"y":<u16>,"visible":<bool>,"shape":<u8>}|null,
 ///  "frameWidth":<u16>,"frameHeight":<u16>,"protocolVersion":17|20,"paneId":"<str>"}
 /// ```
 ///
-/// - `cursor: null` は「非表示カーソル」の正当な観測として表現する
-///   （[visible] == false・位置不明のため [x]/[y] は null）。
-/// - 位置は 0-based の u16。正当な `(0, 0)` と「不明」を区別するため
-///   [x]/[y] は nullable にする（計画 L5: nullable snapshot）。
-/// - 範囲外座標・不正 protocol・破損 JSON・pane ID 不一致は clamp せず
-///   検証失敗（[FormatException]）にする。
+/// - `cursor: null` 表示「光标不可见」这一合法观测
+///   （[visible] == false，位置未知，因此 [x]/[y] 为 null）。
+/// - 位置是 0-based 的 u16。为了区分合法的 `(0, 0)` 与「未知」，
+///   [x]/[y] 设为 nullable（计划 L5: nullable snapshot）。
+/// - 越界坐标、非法 protocol、损坏的 JSON、pane ID 不一致都不做 clamp，
+///   直接判为校验失败（[FormatException]）。
 library;
 
 import 'dart:convert';
 
 import '../herdr_version.dart';
 
-/// u16 の上限（x / y / frameWidth / frameHeight 共通）。
+/// u16 的上限（x / y / frameWidth / frameHeight 共用）。
 const int kHerdrCaretU16Max = 0xFFFF;
 
-/// u8 の上限（shape / DECSCUSR 相当値）。
+/// u8 的上限（shape / DECSCUSR 对应值）。
 const int kHerdrCaretShapeMax = 0xFF;
 
-/// helper の stdout 最大長（manager 側で打ち切る。ここでは既定値の参照）。
+/// helper stdout 的最大长度（由 manager 侧截断，这里引用默认值）。
 const int kHerdrCaretMaxStdoutBytes = 64 * 1024;
 
-/// カーソル位置スナップショット。
+/// 光标位置快照。
 class HerdrCaretSnapshot {
-  /// カーソル X（0-based・文字セル単位）。不明なら null。
+  /// 光标 X（0-based，以字符单元格为单位）。未知时为 null。
   final int? x;
 
-  /// カーソル Y（0-based・文字セル単位）。不明なら null。
+  /// 光标 Y（0-based，以字符单元格为单位）。未知时为 null。
   final int? y;
 
-  /// カーソルが表示中かどうか。
+  /// 光标是否正在显示。
   ///
-  /// `cursor: null` や `visible: false` のとき false。この状態は描画層まで
-  /// 保持し、MuxPod 側のカーソルを描画しないために使う。
+  /// `cursor: null` 或 `visible: false` 时为 false。该状态会一直保留到
+  /// 绘制层，用于不绘制 MuxPod 侧的光标。
   final bool visible;
 
-  /// DECSCUSR 相当のカーソル形状（u8）。
+  /// DECSCUSR 对应的光标形状（u8）。
   final int shape;
 
-  /// 取得時点の frame 幅（文字セル数・検証用）。
+  /// 获取时刻的 frame 宽度（字符单元格数，用于校验）。
   final int frameWidth;
 
-  /// 取得時点の frame 高さ（文字セル数・検証用）。
+  /// 获取时刻的 frame 高度（字符单元格数，用于校验）。
   final int frameHeight;
 
-  /// helper が話した protocol 番号（17 または 20）。
+  /// helper 所说的 protocol 编号（17 或 20）。
   final int protocolVersion;
 
-  /// 対象 pane ID（実値 `wN:pN`。opaque に保持）。
+  /// 目标 pane ID（实际值 `wN:pN`，按 opaque 持有）。
   final String paneId;
 
-  /// 観測時刻。
+  /// 观测时刻。
   final DateTime capturedAt;
 
   const HerdrCaretSnapshot({
@@ -73,20 +73,20 @@ class HerdrCaretSnapshot {
     required this.capturedAt,
   });
 
-  /// カーソルが非表示かどうか（描画層でカーソルを描かない判定に使う）。
+  /// 光标是否不可见（绘制层用它判断是否不绘制光标）。
   bool get isHidden => !visible;
 
-  /// 位置が既知かどうか（`cursor: null` の観測では false）。
+  /// 位置是否已知（观测到 `cursor: null` 时为 false）。
   bool get hasPosition => x != null && y != null;
 
-  /// helper の単一 JSON 行からパース・検証する。
+  /// 从 helper 的单行 JSON 解析并校验。
   ///
-  /// [expectedPaneId]: 要求した pane ID。helper 応答と不一致なら
-  /// [FormatException]（stale / 誤応答の検出）。
-  /// [capturedAt]: 観測時刻（省略時は [DateTime.now]）。
+  /// [expectedPaneId]: 请求的 pane ID。与 helper 响应不一致时
+  /// 抛 [FormatException]（用于检测 stale / 错误响应）。
+  /// [capturedAt]: 观测时刻（省略时用 [DateTime.now]）。
   ///
-  /// 検証失敗（破損 JSON・範囲外座標・不正 protocol・pane 不一致）は
-  /// [FormatException] を投げる（clamp しない）。
+  /// 校验失败（损坏 JSON、越界坐标、非法 protocol、pane 不一致）时
+  /// 抛 [FormatException]（不做 clamp）。
   static HerdrCaretSnapshot fromHelperJson(
     String json, {
     required String expectedPaneId,
@@ -108,7 +108,7 @@ class HerdrCaretSnapshot {
     final int shape;
     final cursor = decoded['cursor'];
     if (cursor == null) {
-      // 「非表示カーソル」の正当な観測: 位置は不明として扱う。
+      // 「光标不可见」的合法观测: 位置按未知处理。
       x = null;
       y = null;
       visible = false;
@@ -152,7 +152,7 @@ class HerdrCaretSnapshot {
     );
   }
 
-  /// pane ID の書式検証（長さ 1..64・印字可能 ASCII・制御文字なし）。
+  /// pane ID 的格式校验（长度 1..64、可打印 ASCII、无控制字符）。
   static bool isValidPaneId(String paneId) {
     if (paneId.isEmpty || paneId.length > 64) return false;
     for (final unit in paneId.codeUnits) {

@@ -3,12 +3,12 @@ import 'dart:io' show Platform;
 import 'package:flutter/services.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
 
-/// 設定値（向き・リフレッシュレート）を OS / デバイスへ適用する。
+/// 把设置值（朝向、刷新率）应用到 OS / 设备。
 ///
-/// binding 未初期化の環境（テスト等）や、プラットフォームが対応していない場合は
-/// no-op（try/catch・Android ガード）で設定値自体は保持される。
+/// 在 binding 未初始化的环境（如测试）或平台不支持时
+/// 以 no-op 处理（try/catch、Android 守卫），设置值本身仍然保留。
 class SettingsPlatformApplier {
-  /// 画面の向き設定をプラットフォームへ適用
+  /// 把画面朝向设置应用到平台
   Future<void> applyOrientation(String value) async {
     const portrait = [DeviceOrientation.portraitUp];
     const landscape = [
@@ -18,25 +18,25 @@ class SettingsPlatformApplier {
     final List<DeviceOrientation> orientations;
     switch (value) {
       case 'portrait':
-        // portraitUp のみ: 上下逆さま表示を防ぐ（端末アプリでは逆さUIは望ましくない）。
-        // landscape は左右両方の握りを許可するのに対し、この非対称は意図的。
+        // 只允许 portraitUp: 防止上下颠倒显示（终端 App 不适合倒置 UI）。
+        // landscape 允许左右两种握持方向，这里的不对称是有意的。
         orientations = portrait;
       case 'landscape':
         orientations = landscape;
       default:
-        orientations = const <DeviceOrientation>[]; // すべて許可
+        orientations = const <DeviceOrientation>[]; // 全部允许
     }
-    // テスト等、binding が未初期化の環境では platform channel が利用できないため無視する。
+    // 测试等 binding 未初始化的环境下无法使用 platform channel，直接忽略。
     try {
       await SystemChrome.setPreferredOrientations(orientations);
     } catch (_) {
-      // no-op: 向き設定の適用に失敗しても設定値自体は保持される
+      // no-op: 朝向设置应用失败时，设置值本身仍然保留
     }
   }
 
-  /// リフレッシュレート上限をプラットフォームへ適用（Androidのみ）。
-  /// 'auto' は最高レート、数値指定は「その値以下で最高」のモードを選ぶ。
-  /// LTPO/ProMotion パネルや iOS では効果がないことがある（最終判断はシステム）。
+  /// 把刷新率上限应用到平台（仅 Android）。
+  /// 'auto' 选最高刷新率，指定数值时选「不超过该值的最高」模式。
+  /// 在 LTPO/ProMotion 面板或 iOS 上可能无效（最终由系统决定）。
   Future<void> applyRefreshRate(String value) async {
     if (!Platform.isAndroid) {
       return;
@@ -57,7 +57,7 @@ class SettingsPlatformApplier {
       }
       final active = await FlutterDisplayMode.active;
       bool ok(DisplayMode m) => m.refreshRate > 0 && m.refreshRate <= cap + 0.5;
-      // まず同一解像度で上限以下、無ければ全体から上限以下を選ぶ
+      // 先在同分辨率下找不超过上限的，没有再从全部模式里找
       var pool = modes
           .where(
             (m) =>
@@ -68,12 +68,12 @@ class SettingsPlatformApplier {
         pool = modes.where(ok).toList();
       }
       if (pool.isEmpty) {
-        return; // 上限以下のモードが無ければ現状維持
+        return; // 若无低于上限的模式则保持现状
       }
       pool.sort((a, b) => b.refreshRate.compareTo(a.refreshRate));
       await FlutterDisplayMode.setPreferredMode(pool.first);
     } catch (_) {
-      // ディスプレイモード制御が使えない端末では無視
+      // 在无法控制显示模式的设备上忽略
     }
   }
 }

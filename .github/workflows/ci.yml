@@ -18,8 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # .mise.toml の "3.44.9-stable" 表記は古い mise (asdf プラグイン) 向けのため、
-      # CI ではサフィックスなしのバージョンを指定する (testflight.yml と同じ理由)。
+      # .mise.toml 中的 "3.44.9-stable" 写法面向旧版 mise（asdf 插件），
+      # CI 中指定不带后缀的版本号（原因同 testflight.yml）。
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -27,7 +27,7 @@ jobs:
           channel: 'stable'
           cache: true
 
-      # dart format は依存関係の解決を行わないため pub get は不要
+      # dart format 不解析依赖，因此无需执行 pub get
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed .
 
@@ -91,7 +91,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # test/repro/ はローカル sshd 実接続前提のバグ再現テストのため除外
+      # test/repro/ 依赖本机 sshd 实连环境，属于 bug 复现测试，故排除
       - name: Run tests
         run: flutter test --exclude-tags=repro
 
@@ -137,7 +137,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # 署名不要の debug ビルドで Android 向けコンパイル検証
+      # 通过免签名的 debug 构建验证 Android 编译
       - name: Build debug APK
         run: |
           GIT_REF="${{ github.ref_name }}@$(echo '${{ github.sha }}' | cut -c1-7)"
@@ -177,7 +177,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # release-ios.yml と同じリトライ付き pod install（CDN の一時失敗対策）
+      # 与 release-ios.yml 相同的带重试 pod install（应对 CDN 临时失败）
       - name: Install CocoaPods dependencies
         run: |
           cd ios
@@ -196,7 +196,7 @@ jobs:
             sleep $SLEEP_TIME
           done
 
-      # 署名不要の debug ビルドで iOS 向けコンパイル検証
+      # 通过免签名的 debug 构建验证 iOS 编译
       - name: Build debug iOS
         run: |
           GIT_REF="${{ github.ref_name }}@$(echo '${{ github.sha }}' | cut -c1-7)"
@@ -210,8 +210,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # tools/herdr-caret-helper/rust-toolchain.toml で 1.94.1 と musl target を固定。
-      # 再現ビルドのため manifest の sha256 と一致する成果物のみを認める。
+      # 在 tools/herdr-caret-helper/rust-toolchain.toml 中固定 1.94.1 与 musl target。
+      # 为保证可复现构建，只接受与 manifest 中 sha256 一致的产物。
       - name: Setup Rust (pinned toolchain)
         uses: dtolnay/rust-toolchain@v1
         with:
@@ -222,7 +222,7 @@ jobs:
           rustup target add x86_64-unknown-linux-musl \
             aarch64-unknown-linux-musl
 
-      # aarch64 は cargo-zigbuild でクロスビルドする（zig 0.16.0 固定、docs と同手順）
+      # aarch64 使用 cargo-zigbuild 交叉编译（固定 zig 0.16.0，步骤同文档）
       - name: Install Zig 0.16.0
         run: |
           curl -fsSL \
@@ -235,17 +235,17 @@ jobs:
       - name: Install cargo-zigbuild (pinned)
         run: cargo install cargo-zigbuild --version 0.22.3 --locked
 
-      # 再現ビルドの検証：ツールチェーン固定で同一手順を再実行でき、静的リンク
-      # を維持することを確認する。絶対パス埋め込み等により環境が異なるとバイト
-      # 同一にはならないため、manifest の sha256 はコミット済み配布バイナリ
-      # （assets/herdr-caret-helper/<id>/herdr-caret-helper）との一致を検証する。
-      # cargo test を hyperlinks / scrollback-links / caret の 3 ステップ
-      # に分け、失敗をサブシステム単位で切り分けられるようにする（テストの
-      # 改名・再構成はせず、バイナリ選択と `cargo test`名前フィルタで分離）。
-      # 3 ステップの合計はクレート全体の `cargo test` と一致する（scroll 系の
-      # attach テスト 3 件だけが scrollback-links と caret の両方で重複実行
-      # される — scrollback-links の attach/AttachScroll 送信も、caret の
-      # attach 一般機能も、どちらも本物の契約なので意図的に許容している）。
+      # 验证可复现构建：固定工具链后可按相同步骤重跑，并保持静态链接
+      # 一致。由于绝对路径嵌入等环境差异会导致字节不
+      # 一致，manifest 中的 sha256 用于核对已提交的发布二进制
+      # （assets/herdr-caret-helper/<id>/herdr-caret-helper）是否匹配。
+      # 将 cargo test 拆成 hyperlinks / scrollback-links / caret 三步
+      # 执行，以便按子系统快速定位失败（不对测试做
+      # 改名或重构，只通过测试二进制选择和 cargo test 名称过滤拆分）。
+      # 三步的总和与整个 crate 的 cargo test 一致（仅 scroll 相关的
+      # 3 个 attach 测试会在 scrollback-links 和 caret 中重复执行，
+      # 因为 scrollback-links 的 attach/AttachScroll 发送和 caret 的
+      # 通用 attach 功能都是真实契约，属于有意保留的覆盖）。
       - name: "Run helper tests (hyperlinks: fixture regression + loopback)"
         working-directory: tools/herdr-caret-helper
         run: |
@@ -264,12 +264,12 @@ jobs:
           cargo test --test codec --test loopback --test attach --test api_client --test caret22_pure --test protocols
           cargo test --lib -- --skip hyperlinks:: --skip tracker:: --skip scrollback::
 
-      # 補足: 上の
-      # 3 ステップは列挙方式のため、新しい tests/*.rs や bin 単体テスト・
-      # doctest が追加されても、いずれの列挙にも入っていなければ CI から
-      # 黙って抜け落ちる。catch-all で `cargo test`（フィルタなし）を実行
-      # することで、bin テストと doctest を含め漏れなく拾う。数秒で終わる
-      # ため、3 ステップとの二重実行コストは問題にならない。
+      # 补充：上面的
+      # 三步采用显式枚举，如果新增了 tests/*.rs 或 bin 单元测试、
+      # doctest 而未列入上述枚举，就会被 CI 默默漏掉。
+      # 因此用兜底的 cargo test（不带过滤）补跑，
+      # 确保覆盖 bin 测试和 doctest 无遗漏。只需几秒，
+      # 与前三步重复执行的成本可以忽略。
       - name: "Run helper tests (catch-all: all targets)"
         working-directory: tools/herdr-caret-helper
         run: cargo test
@@ -289,7 +289,7 @@ jobs:
           file target/aarch64-unknown-linux-musl/release/herdr-caret-helper
           file target/*/release/herdr-caret-helper | grep -qE 'static-pie|statically linked'
 
-      # 配布物（コミット済み asset）と manifest 記載の size/sha256 の一致を検証
+      # 验证发布物（已提交的 asset）与 manifest 记录的 size/sha256 一致
       - name: Verify manifest matches committed assets
         run: |
           python3 - <<'EOF'

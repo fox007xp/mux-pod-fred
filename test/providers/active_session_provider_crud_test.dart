@@ -1,4 +1,4 @@
-// P5: ActiveSessionProvider テスト（分割・責務: セッション CRUD（追加/更新/touch/close/remove/current 選択））。
+// P5：ActiveSessionProvider 测试（拆分，职责：会话 CRUD（增/改/touch/close/remove/current 选择））。
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -92,7 +92,7 @@ void main() {
           .singleWhere((s) => s.sessionId == 'w4')
           .lastAccessedAt;
 
-      // touchSession は ID 指定のものだけを更新する（同名混線しない）
+      // touchSession 只更新指定 ID 的会话（不会串到同名项）
       notifier.touchSession('c1', 'tmp', sessionId: 'w3');
       state = container.read(activeSessionsProvider);
       final w3 = state.sessions.singleWhere((s) => s.sessionId == 'w3');
@@ -100,7 +100,7 @@ void main() {
       expect(w3.lastAccessedAt, isNotNull);
       expect(w4.lastAccessedAt, w4Before);
 
-      // closeSession は ID 指定のものだけを削除する
+      // closeSession 只删除指定 ID 的会话
       notifier.closeSession('c1', 'tmp', sessionId: 'w3');
       state = container.read(activeSessionsProvider);
       expect(state.sessions.map((s) => s.key), ['c1:w4']);

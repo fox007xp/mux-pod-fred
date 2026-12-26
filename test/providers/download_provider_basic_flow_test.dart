@@ -1,4 +1,4 @@
-// P5: downloadProvider テスト（分割・責務: 初期状態・衝突検出・overwrite/rename/skip・重複宛先の自動リネーム）。
+// P5: downloadProvider 测试（拆分与职责: 初始状态、冲突检测、overwrite/rename/skip、重复目标的自动重命名）。
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -21,7 +21,7 @@ void main() {
   tearDown(scope.tearDown);
 
   group('downloadProvider', () {
-    test('初期状態: idle・items 空・派生値は 0/null', () {
+    test('初始状态: idle、items 为空、派生值为 0/null', () {
       final container = makeDownloadProviderContainer(
         sshClient: FakeSshClient(),
       );
@@ -41,7 +41,7 @@ void main() {
     });
 
     test(
-      '衝突なし: downloading → completed・bytesReceived==size・sftp.close 不呼',
+      '无冲突: downloading → completed、bytesReceived==size、不调用 sftp.close',
       () async {
         final content = Uint8List.fromList(List.generate(300, (i) => i % 256));
         final sftp = TestSftpClient(
@@ -62,7 +62,7 @@ void main() {
         expect(state.phase, DownloadPhase.completed);
         expect(state.items, hasLength(1));
         expect(state.items[0].remotePath, '/remote/data.bin');
-        // 一括の localPath は表示用 name（実パスは destination が管理）。
+        // 批量的 localPath 是显示用 name（真实路径由 destination 管理）。
         expect(state.items[0].localPath, 'data.bin');
         expect(state.items[0].bytesReceived, 300);
         expect(state.items[0].isCompleted, isTrue);
@@ -71,20 +71,20 @@ void main() {
         expect(state.failedCount, 0);
         expect(state.totalBytes, 300);
         expect(state.receivedBytes, 300);
-        // 端末ファイルへ逐次書込済み。
+        // 已逐次写入设备文件。
         expect(File('${tmp.path}/data.bin').readAsBytesSync(), content);
-        // 事前スキャンが destination.exists を呼ぶ（衝突なし）。
+        // 预扫描调用 destination.exists（无冲突）。
         expect(dest.existsCalls, ['data.bin']);
-        // open は overwrite:false（新規作成）で 1 回だけ。
+        // open 以 overwrite:false（新建）只调用 1 次。
         expect(dest.openCalls, [('data.bin', false)]);
-        // キュー終了時に保存先は 1 回だけ dispose される。
+        // 队列结束时保存目标只被 dispose 1 次。
         expect(dest.disposeCalled, isTrue);
-        // sftp.close() 禁止契約。
+        // sftp.close() 禁止调用契约。
         expect(sftp.closeCalls, 0);
       },
     );
 
-    test('衝突検出: awaitingOverwrite + collidingItems 公開・転送未開始', () async {
+    test('冲突检测: 公开 awaitingOverwrite + collidingItems、未开始传输', () async {
       final sftp = TestSftpClient(
         contentsByPath: {
           '/remote/data.bin': Uint8List.fromList([1, 2, 3]),
@@ -93,7 +93,7 @@ void main() {
       final sshClient = FakeSshClient()..sftpClient = sftp;
       final container = makeDownloadProviderContainer(sshClient: sshClient);
       addTearDown(container.dispose);
-      // 同名ファイルを事前作成（事前スキャンで検出される）。
+      // 预先创建同名文件（会被预扫描检测到）。
       final dest = FakeDownloadDestination(tmp.path);
       File('${tmp.path}/data.bin').writeAsBytesSync([9, 9, 9, 9]);
 
@@ -105,15 +105,15 @@ void main() {
       expect(state.phase, DownloadPhase.awaitingOverwrite);
       expect(state.collidingItems, hasLength(1));
       expect(state.collidingItems[0].localPath, 'data.bin');
-      // 事前スキャンが destination.exists を呼ぶ（衝突あり・転送は開始されない）。
+      // 预扫描调用 destination.exists（有冲突、不开始传输）。
       expect(dest.existsCalls, ['data.bin']);
       expect(dest.openCalls, isEmpty);
-      // 転送は開始されない（既存ファイルは未変更）。
+      // 不开始传输（既有文件未变更）。
       expect(File('${tmp.path}/data.bin').readAsBytesSync(), [9, 9, 9, 9]);
       expect(sftp.closeCalls, 0);
     });
 
-    test('overwrite 決定: 既存ファイルを明示上書きして completed', () async {
+    test('overwrite 决定: 显式覆盖既有文件后 completed', () async {
       final content = Uint8List.fromList([1, 2, 3, 4, 5]);
       final sftp = TestSftpClient(
         contentsByPath: {'/remote/data.bin': content},
@@ -138,16 +138,16 @@ void main() {
       final state = container.read(downloadProvider);
       expect(state.phase, DownloadPhase.completed);
       expect(state.items[0].localPath, 'data.bin');
-      // overwrite 決定 → open へ overwrite:true が伝搬される（overwrite フラグ検証）。
+      // overwrite 决定 → overwrite:true 传递到 open（验证 overwrite 标志）。
       expect(state.items[0].overwrite, isTrue);
       expect(dest.openCalls, [('data.bin', true)]);
-      // ユーザー明示の上書きで内容が置き換わる。
+      // 用户显式覆盖后内容被替换。
       expect(File('${tmp.path}/data.bin').readAsBytesSync(), content);
       expect(state.completedCount, 1);
       expect(sftp.closeCalls, 0);
     });
 
-    test('rename 決定: _1 接尾辞で空き名を採番して completed', () async {
+    test('rename 决定: 用 _1 后缀取空闲文件名后 completed', () async {
       final content = Uint8List.fromList([1, 2, 3, 4, 5]);
       final sftp = TestSftpClient(
         contentsByPath: {'/remote/data.bin': content},
@@ -157,7 +157,7 @@ void main() {
       addTearDown(container.dispose);
       final dest = FakeDownloadDestination(tmp.path);
       File('${tmp.path}/data.bin').writeAsBytesSync([9, 9, 9, 9]);
-      // data_1.bin も既に存在 → data_2.bin に採番される。
+      // data_1.bin 也已存在 → 编号为 data_2.bin。
       File('${tmp.path}/data_1.bin').writeAsBytesSync([1]);
 
       final notifier = container.read(downloadProvider.notifier);
@@ -174,19 +174,19 @@ void main() {
       final state = container.read(downloadProvider);
       expect(state.phase, DownloadPhase.completed);
       expect(state.items[0].localPath, 'data_2.bin');
-      // rename 決定 → _firstAvailableName が destination.exists で空き名を探す
-      // （data.bin: 事前スキャン → data_1.bin: 存在 → data_2.bin: 空き）。
+      // rename 决定 → _firstAvailableName 用 destination.exists 查找空闲名
+      // （data.bin: 预扫描 → data_1.bin: 已存在 → data_2.bin: 空闲）。
       expect(dest.existsCalls, ['data.bin', 'data_1.bin', 'data_2.bin']);
-      // 決定した名前を確実に使うため overwrite:true で open される。
+      // 为确保使用决定的文件名，以 overwrite:true 调用 open。
       expect(state.items[0].overwrite, isTrue);
       expect(dest.openCalls, [('data_2.bin', true)]);
       expect(File('${tmp.path}/data_2.bin').readAsBytesSync(), content);
-      // 元ファイルは変更されない。
+      // 原文件不被修改。
       expect(File('${tmp.path}/data.bin').readAsBytesSync(), [9, 9, 9, 9]);
       expect(sftp.closeCalls, 0);
     });
 
-    test('skip 決定: isSkipped・skippedCount==1・キューから除外（ファイル未作成）', () async {
+    test('skip 决定: isSkipped、skippedCount==1、从队列中排除（不创建文件）', () async {
       final sftp = TestSftpClient(
         contentsByPath: {
           '/remote/data.bin': Uint8List.fromList([1, 2, 3]),
@@ -214,14 +214,14 @@ void main() {
       expect(state.items[0].isSkipped, isTrue);
       expect(state.skippedCount, 1);
       expect(state.completedCount, 0);
-      // スキップは open されない（キューから除外）。
+      // 被跳过的不调用 open（从队列中排除）。
       expect(dest.openCalls, isEmpty);
-      // 既存ファイルは未変更（ダウンロードは実行されない）。
+      // 既有文件未变更（不执行下载）。
       expect(File('${tmp.path}/data.bin').readAsBytesSync(), [9, 9, 9, 9]);
       expect(sftp.closeCalls, 0);
     });
 
-    test('同一バッチ内の重複宛先: 自動リネームで安全側（LOW#3）', () async {
+    test('同一批次内的重复目标: 自动重命名取安全侧（LOW#3）', () async {
       final sftp = TestSftpClient(
         contentsByPath: {
           '/dir1/x.bin': Uint8List.fromList([1, 2, 3]),
@@ -241,13 +241,13 @@ void main() {
 
       final state = container.read(downloadProvider);
       expect(state.phase, DownloadPhase.completed);
-      // 2 つ目は _1 接尾辞で自動リネーム（無言の last-writer-wins 防止）。
+      // 第 2 个用 _1 后缀自动重命名（防止静默的 last-writer-wins）。
       expect(state.items[0].localPath, 'x.bin');
       expect(state.items[1].localPath, 'x_1.bin');
       expect(File('${tmp.path}/x.bin').readAsBytesSync(), [1, 2, 3]);
       expect(File('${tmp.path}/x_1.bin').readAsBytesSync(), [4, 5, 6]);
       expect(state.completedCount, 2);
-      // open は x.bin / x_1.bin の順（どちらも新規作成 overwrite:false）。
+      // open 顺序为 x.bin / x_1.bin（两者都是新建 overwrite:false）。
       expect(dest.openCalls, [('x.bin', false), ('x_1.bin', false)]);
       expect(sftp.closeCalls, 0);
     });

@@ -1,16 +1,16 @@
-// session-runtime 領域が受ける外部依存の束（root State が生成・注入）。
+// session-runtime 领域接收的外部依赖束（由 root State 创建并注入）。
 //
-// 責務: 接続〜切断〜再接続・poll・表示データ・autoResize・転送の各 controller が
-// 必要とする「framework / provider / 他領域 API」を 1 箇所に集約する。
-// - ref: 各 provider への一方向アクセス
-// - host: root State のライフサイクル（mounted/_isDisposed/setState）と
-//   widget パラメータ（props）への窓口
-// - pendingStore: C9 の pending 表示対象の保管（root State 実装）
-// - herdr / input / viewport: 他領域（herdr / view-input）の公開 API への窓口。
+// 职责: 把连接〜断开〜重连、poll、显示数据、autoResize、传输各 controller
+// 所需的「framework / provider / 其他领域 API」集中到一处。
+// - ref: 对各 provider 的单向访问
+// - host: root State 的生命周期（mounted/_isDisposed/setState）与
+//   widget 参数（props）的入口
+// - pendingStore: C9 的 pending 显示目标存放处（root State 实现）
+// - herdr / input / viewport: 其他领域（herdr / view-input）公开 API 的入口。
 //
-// 依存方向: 本ファイルは session-runtime から他領域への一方向コールバック注入のみ。
-// 他領域の具象クラスを import しない（並行実装時の未完成依存を避ける）。
-// 各コールバックの実装は root State が生成時に結線する。
+// 依赖方向: 本文件只做 session-runtime 到其他领域的单向回调注入。
+// 不 import 其他领域的具体类（避免并行实现时依赖未完成代码）。
+// 各回调的实现由 root State 在创建时接线。
 library;
 
 import 'package:flutter/material.dart';
@@ -20,16 +20,16 @@ import '../../../services/backend/domain/pane_frame_reader.dart'
     show PaneHyperlinks;
 import '../../../services/tmux/tmux_facade.dart';
 
-/// root State のライフサイクル・widget パラメータへの窓口。
+/// root State 生命周期与 widget 参数的入口。
 abstract interface class SessionHost {
   bool get isMounted;
   bool get isDisposed;
   void markNeedsBuild();
   BuildContext get context;
 
-  // ---- #125 切断UX: root 所有の表示状態へのブリッジ ----
+  // ---- #125 断开 UX: 通往 root 持有的显示状态的桥 ----
 
-  /// 通信エラーパネルを表示する（切断検知・再接続失敗）。
+  /// 显示通信错误面板（检测到断开、重连失败）。
   ///
   /// [onEditServer] 仅在认证失败时传入（作为面板的"编辑服务器"动作）。
   void showCommErrorPanel({
@@ -40,20 +40,20 @@ abstract interface class SessionHost {
     VoidCallback? onEditServer,
   });
 
-  /// 通信エラーパネルを閉じる（× 押下・接続復帰時）。
+  /// 关闭通信错误面板（点击 ×、连接恢复时）。
   void closeCommErrorPanel();
 
-  /// 真の接続回復時のリセット（抑止フラグ解除 + パネルを閉じる）。
+  /// 真正恢复连接时重置（解除抑制标志 + 关闭面板）。
   void onConnectionRestored();
 
-  /// 再接続待機中カウントダウンの同期。
+  /// 同步重连等待中的倒计时。
   void syncReconnectCountdown({
     required bool isReconnecting,
     required bool isWaitingForNetwork,
     DateTime? nextRetryAt,
   });
 
-  // widget パラメータ（props）
+  // widget 参数（props）
   String get connectionId;
   String? get sessionName;
   String? get sessionId;
@@ -68,15 +68,15 @@ abstract interface class SessionHost {
   Object? get bottomFollowEpsilon;
 }
 
-/// pending 表示対象（`_pendingTargetIdentity` / `_pendingCaret` /
-/// `_pendingHyperlinks`）の保管。
+/// pending 显示目标（`_pendingTargetIdentity` / `_pendingCaret` /
+/// `_pendingHyperlinks`）的存放处。
 ///
-/// 値の生成・照合（エポック）は herdr API が行う。本領域（session poll）は
-/// この store へ書き込み、`_applyUpdate` で読み取る。
+/// 值的生成与校验（epoch）由 herdr API 负责。本领域（session poll）
+/// 写入这个 store，在 `_applyUpdate` 中读取。
 ///
-/// [pendingHyperlinks]（herdr OSC 8 ハイパーリンク実験機能）は
-/// [pendingCaret] と同型（null 許容・throw しない・sync・副作用は内部保持の
-/// み）。委譲実装は `terminal_screen_ports.dart` 側にある。
+/// [pendingHyperlinks]（herdr OSC 8 超链接实验功能）与
+/// [pendingCaret] 同型（允许 null、不 throw、sync、副作用只体现在内部持有
+/// 上）。委托实现在 `terminal_screen_ports.dart` 里。
 abstract interface class PendingViewStore {
   Object? get pendingTargetIdentity;
   set pendingTargetIdentity(Object? value);
@@ -86,16 +86,16 @@ abstract interface class PendingViewStore {
   set pendingHyperlinks(PaneHyperlinks? value);
 }
 
-/// G5/G6: 転送フローのリソース保持・破棄窓口。
+/// G5/G6: 传输流程的资源持有与释放入口。
 abstract interface class TransferHost {
   bool get isMounted;
   bool get isDisposed;
   BuildContext get context;
 }
 
-/// herdr 領域が提供する API の窓口（poll・再接続・mutation から使用）。
+/// herdr 领域提供的 API 入口（poll、重连、mutation 使用）。
 ///
-/// 実装は herdr controller（各メソッドを結線）または root State が注入する。
+/// 实现由 herdr controller（接线各方法）或 root State 注入。
 abstract interface class SessionHerdrPort {
   Object? captureTargetIdentity();
   bool isCurrentTargetIdentity(Object? identity);
@@ -109,20 +109,20 @@ abstract interface class SessionHerdrPort {
   dynamic get displayNotifier;
   dynamic get paneIndicatorNotifier;
 
-  /// reader/writer / cache の再生成（session_readers から呼ぶ）。
+  /// 重新生成 reader/writer / cache（由 session_readers 调用）。
   void rebuildReaders();
 
-  /// テスト注入 content reader 経路でも herdr スナップショット cache を生成する
-  /// （HEAD 相当: injected reader でもエポック照合・再解決を有効化する）。
+  /// 测试注入的 content reader 路径也会生成 herdr 快照 cache
+  /// （与 HEAD 一致: injected reader 下也启用 epoch 校验与重新解析）。
   void rebuildInjectedReaderCache(Object client);
 
-  /// herdr セッション確立（session_connection から呼ぶ）。
+  /// 建立 herdr 会话（由 session_connection 调用）。
   Future<void> setupSession(Object client);
 }
 
-/// view-input 領域が提供する API の窓口（poll・再接続・表示適用から使用）。
+/// view-input 领域提供的 API 入口（poll、重连、应用显示时使用）。
 ///
-/// 実装は root State が view-input の coordinator / port を結線する。
+/// 实现由 root State 接线 view-input 的 coordinator / port。
 abstract interface class SessionInputPort {
   void resetTerminalMode();
   Future<void> flushInputQueue();
@@ -140,34 +140,34 @@ abstract interface class SessionInputPort {
   void selectPaneReset();
   bool get shouldFollowBottom;
 
-  /// 手動選択モード中か（select バッファ適用の条件）。
+  /// 是否处于手动选择模式（应用 select 缓冲的条件）。
   bool get isSelectManualActive;
 
-  /// 最終観測 paneMode を記録（flush 時空確認・H4②）。
+  /// 记录最后观测到的 paneMode（flush 时做空确认，H4②）。
   void observePaneMode(String paneMode);
 
-  /// scrollSend/select の source が none か（copy-mode 自動遷移の条件・HEAD 同等）。
+  /// scrollSend/select 的 source 是否为 none（自动进入 copy-mode 的条件，与 HEAD 一致）。
   bool get isScrollModeSourceNone;
 
-  /// normal モードか（follow-to-bottom の条件・HEAD 同等）。
+  /// 是否为 normal 模式（follow-to-bottom 的条件，与 HEAD 一致）。
   bool get isNormalMode;
 
-  /// ユーザーのスクロールドラッグ中か（follow-to-bottom の条件・HEAD 同等）。
+  /// 用户是否正在拖动滚动（follow-to-bottom 的条件，与 HEAD 一致）。
   bool get isUserScrollDragging;
 
-  /// copy-mode 検出中（scrollSend 中 source==none 維持）か。
+  /// 是否检测到 copy-mode（scrollSend 中保持 source==none）。
   bool get isCopyModeActive;
 
-  /// scrollSend モード中か（poll 間隔上限 500ms の条件）。
+  /// 是否处于 scrollSend 模式（poll 间隔上限 500ms 的条件）。
   bool get isScrollSendActive;
 }
 
-/// AnsiTextView の GlobalKey 経由の viewport 操作窓口（C1）。
+/// 经 AnsiTextView 的 GlobalKey 操作 viewport 的入口（C1）。
 abstract interface class SessionViewportPort {
   void resetZoom();
 }
 
-/// session-runtime が受ける外部依存の束（root State が生成）。
+/// session-runtime 接收的外部依赖束（由 root State 创建）。
 class SessionEnv {
   SessionEnv({
     required this.ref,
@@ -190,8 +190,8 @@ class SessionEnv {
   final SessionViewportPort viewport;
   final TmuxFacade tmux;
 
-  /// G6: ダウンロード SnackBar 表示仕様（ui の純関数・session→ui 一方向）。
-  /// 純関数が null（表示なし）を返す場合はそのまま null を伝搬する（NG-1）。
+  /// G6: 下载 SnackBar 的显示规格（ui 的纯函数，session→ui 单向）。
+  /// 纯函数返回 null（不显示）时原样向上传 null（NG-1）。
   final DownloadDisplaySpec? Function(
     dynamic l10n,
     dynamic next,
@@ -199,34 +199,34 @@ class SessionEnv {
   )?
   downloadSnackBarDisplay;
 
-  /// `context.l10n` の簡略化（l10n extension を使わない側からも表示用に使う）。
+  /// `context.l10n` 的简化写法（不使用 l10n extension 的一侧也用它显示）。
   // ignore: unused_element
   dynamic get _unused => null;
 
-  // ---- root が結線するライフサイクルフック ----
+  // ---- 由 root 接线的生命周期钩子 ----
 
-  /// root がセット: 最初の接続開始（`_connectAndSetup` 起動）。
+  /// 由 root 设置: 首次开始连接（启动 `_connectAndSetup`）。
   void Function()? onInitialConnect;
 
-  /// root がセット: 再接続成功（`onReconnectSuccess`）。
+  /// 由 root 设置: 重连成功（`onReconnectSuccess`）。
   void Function()? onReconnectSuccess;
 
-  /// root がセット: リスナー設定後の後続処理（転送リスナー登録等）。
+  /// 由 root 设置: 监听器设置后的后续处理（注册传输监听器等）。
   void Function()? afterListenersSetup;
 
-  /// root がセット: フォアグラウンド復帰時（tree refresh 等）。
+  /// 由 root 设置: 回到前台时（tree refresh 等）。
   void Function()? onResumePolling;
 
-  /// root がセット: ポーリング一時停止時（herdr スクロールモードの
-  /// リンク読取の待機中取得キャンセル等）。
+  /// 由 root 设置: 暂停轮询时（取消 herdr 滚动模式
+  /// 链接读取的等待中获取等）。
   void Function()? onPausePolling;
 
-  /// root がセット: 切断時（herdr スクロールモードのリンク読取の
-  /// 待機中取得キャンセル等）。
+  /// 由 root 设置: 断开时（取消 herdr 滚动模式
+  /// 链接读取的等待中获取等）。
   void Function()? onDisconnect;
 }
 
-/// ダウンロード SnackBar の表示仕様（ui の純関数の戻り値）。
+/// 下载 SnackBar 的显示规格（ui 纯函数的返回值）。
 class DownloadDisplaySpec {
   const DownloadDisplaySpec({
     required this.message,

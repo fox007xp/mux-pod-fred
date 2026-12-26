@@ -12,7 +12,7 @@ void main() {
   late Directory tmp;
   late String appDocs;
 
-  /// 単一（tmp→Save-As）フローで使う getTemporaryDirectory の戻り値。
+  /// 单个（tmp→Save-As）流程中使用的 getTemporaryDirectory 返回值。
   late String appTmp;
 
   setUp(() {
@@ -27,12 +27,12 @@ void main() {
     try {
       tmp.deleteSync(recursive: true);
     } on FileSystemException {
-      // 削除失敗は検証対象外。
+      // 删除失败不在验证范围内。
     }
   });
 
-  group('ファイルブラウザ 単一ダウンロード導線（tmp→Save-As）', () {
-    testWidgets('単一DL: メニュー → 一時DL → Save-As 確定 → completed', (tester) async {
+  group('文件浏览器 单个下载链路（tmp→Save-As）', () {
+    testWidgets('单个下载: 菜单 → 临时下载 → Save-As 确认 → completed', (tester) async {
       final content = Uint8List.fromList(List.generate(300, (i) => i % 256));
       final sshClient = FakeSshClient()
         ..sftpClient = TestDownloadSftpClient(
@@ -48,7 +48,7 @@ void main() {
         exporter: exporter,
       );
 
-      // メニュー → Download（保存先選択は OS Save-As が担うためダイアログなし）。
+      // 菜单 → Download（保存位置选择由 OS Save-As 负责，因此无对话框）。
       await tester.tap(find.text('report.pdf'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Download'));
@@ -59,25 +59,23 @@ void main() {
       expect(state.phase, DownloadPhase.completed);
       expect(state.completedCount, 1);
       expect(state.failedCount, 0);
-      // Save-As の戻り値パスで localPath が更新される。
+      // 用 Save-As 返回的路径更新 localPath。
       expect(state.items[0].localPath, 'Download/report.pdf');
-      // export は tmp 実パス（`_1` 採番）で 1 回だけ呼ばれる。
+      // export 以 tmp 实际路径（`_1` 编号）只调用 1 次。
       expect(exporter.calls, ['$appTmp/sftp_download/report_1.pdf']);
-      // export 後は tmp ファイルが削除される。
+      // export 之后 tmp 文件被删除。
       expect(File('$appTmp/sftp_download/report_1.pdf').existsSync(), isFalse);
-      // SftpClient.close() は呼ばれない（チャネル枯渇防止・closeCalls==0）
+      // 不调用 SftpClient.close()（防止通道耗尽、closeCalls==0）
       expect(sshClient.sftpClient.closeCalls, 0);
     });
 
-    testWidgets('単一DL: Save-As キャンセル（null）→ cancelled + tmp 削除', (
-      tester,
-    ) async {
+    testWidgets('单个下载: Save-As 取消（null）→ cancelled + 删除 tmp', (tester) async {
       final content = Uint8List.fromList(List.generate(300, (i) => i % 256));
       final sshClient = FakeSshClient()
         ..sftpClient = TestDownloadSftpClient(
           contentsByPath: {'/home/user/report.pdf': content},
         );
-      final exporter = FakeSaveAsExporter(result: null); // Save-As キャンセル。
+      final exporter = FakeSaveAsExporter(result: null); // Save-As 取消。
       final container = await pumpDownloadScreen(
         tester,
         sshClient: sshClient,
@@ -95,7 +93,7 @@ void main() {
 
       final state = container.read(downloadProvider);
       expect(state.phase, DownloadPhase.cancelled);
-      // tmp 残骸は削除される。
+      // tmp 残留文件被删除。
       expect(File('$appTmp/sftp_download/report_1.pdf').existsSync(), isFalse);
       expect(sshClient.sftpClient.closeCalls, 0);
     });

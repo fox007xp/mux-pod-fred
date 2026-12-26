@@ -14,10 +14,10 @@ import '../helpers/fake_sftp_client.dart';
 import '../helpers/fake_ssh_client.dart';
 import '../helpers/fake_ssh_notifier.dart';
 
-/// [ImageTransferNotifier] を確認状態（phase=confirming）に直接遷移させるテスト用サブクラス。
+/// 将 [ImageTransferNotifier] 直接置于确认状态（phase=confirming）的测试子类。
 ///
-/// 実 SFTP 経路（SftpService.upload → FakeSftpClient）を通すため、
-/// terminal_test_scaffold の FakeImageTransferNotifier（実 SFTP をバイパス）は使わない。
+/// 为走真实 SFTP 路径（SftpService.upload → FakeSftpClient），
+/// 不使用 terminal_test_scaffold 中绕过真实 SFTP 的 FakeImageTransferNotifier。
 class _TestImageTransferNotifier extends ImageTransferNotifier {
   void setConfirming({
     required Uint8List bytes,
@@ -33,10 +33,10 @@ class _TestImageTransferNotifier extends ImageTransferNotifier {
   }
 }
 
-/// [FakeSftpClient] を拡張し、open() で生成した [FakeSftpFile] を記録するテスト用クライアント。
+/// 扩展 [FakeSftpClient]，记录 open() 创建的 [FakeSftpFile] 的测试客户端。
 ///
-/// 成功パスの「ファイルハンドル close は正常（closeCalls==1）」を検証するため、
-/// 最後に open した [FakeSftpFile] を公開する。
+/// 用于验证成功路径下「文件句柄正常 close（closeCalls==1）」，
+/// 因此公开最后一次 open 的 [FakeSftpFile]。
 class _RecordingSftpClient extends FakeSftpClient {
   FakeSftpFile? lastOpened;
 
@@ -53,7 +53,7 @@ class _RecordingSftpClient extends FakeSftpClient {
   }
 }
 
-/// open() を throw して upload を失敗させるテスト用クライアント。
+/// 通过让 open() 抛异常使 upload 失败的测试客户端。
 class _ThrowingSftpClient extends FakeSftpClient {
   _ThrowingSftpClient({super.contentsByPath, super.homeDirectory});
 
@@ -88,7 +88,7 @@ void main() {
   ProviderContainer makeContainer({required FakeSshClient sshClient}) {
     return ProviderContainer(
       overrides: [
-        // FakeSshClient を注入し、既存 file_browser_provider_test と同じ配線にする。
+        // 注入 FakeSshClient，接线与既有 file_browser_provider_test 一致。
         sshProvider.overrideWith(() => FakeSshNotifier(client: sshClient)),
         settingsProvider.overrideWith(FakeSettingsNotifier.new),
         imageTransferProvider.overrideWith(_TestImageTransferNotifier.new),
@@ -97,9 +97,9 @@ void main() {
   }
 
   group('image_transfer_provider', () {
-    test('upload 成功: クライアント closeCalls==0・ファイル closeCalls==1', () async {
+    test('上传成功：客户端 closeCalls==0、文件句柄 closeCalls==1', () async {
       final sshClient = FakeSshClient();
-      // アップロード先ディレクトリが stat 成功 / open で内容を返すように設定。
+      // 配置上传目录可 stat 成功、open 返回内容。
       final sftp = _RecordingSftpClient(
         homeDirectory: '/tmp/muxpod',
         contentsByPath: {'/tmp/muxpod/img.png': Uint8List(0)},
@@ -123,14 +123,14 @@ void main() {
 
       expect(result, '/tmp/muxpod/img.png');
       expect(notifier.state.phase, ImageTransferPhase.completed);
-      // クライアント close 禁止契約: sftp.close() は呼ばれない。
+      // 客户端禁止 close 契约：不调用 sftp.close()。
       expect(sftp.closeCalls, 0);
-      // ファイルハンドル close は正常（SftpService.upload の finally で 1 回）。
+      // 文件句柄正常 close（在 SftpService.upload 的 finally 中调用 1 次）。
       expect(sftp.lastOpened, isNotNull);
       expect(sftp.lastOpened!.closeCalls, 1);
     });
 
-    test('連続 upload でもクライアント closeCalls==0 維持', () async {
+    test('连续上传也保持客户端 closeCalls==0', () async {
       final sshClient = FakeSshClient();
       final sftp = _RecordingSftpClient(
         homeDirectory: '/tmp/muxpod',
@@ -151,7 +151,7 @@ void main() {
           remotePath: '/tmp/muxpod/a.png',
         );
         await notifier.confirmAndUpload(options: _originalOptions());
-        // completed に遷移し reset で次が可能
+        // 进入 completed 后可通过 reset 继续下一次
         expect(notifier.state.phase, ImageTransferPhase.completed);
         notifier.reset();
       }
@@ -159,7 +159,7 @@ void main() {
       expect(sftp.closeCalls, 0);
     });
 
-    test('upload 失敗: 部分削除（removeCalls 記録）・クライアント closeCalls==0', () async {
+    test('上传失败：部分文件清理（记录 removeCalls）且客户端 closeCalls==0', () async {
       final sshClient = FakeSshClient();
       final failingClient = _ThrowingSftpClient(
         homeDirectory: '/tmp/muxpod',
@@ -185,16 +185,16 @@ void main() {
       expect(result, isNull);
       expect(notifier.state.phase, ImageTransferPhase.error);
       expect(failingClient.closeCalls, 0);
-      // SftpService.upload の catch が部分削除として remove を呼ぶ。
+      // SftpService.upload 的 catch 调用 remove 清理部分文件。
       expect(failingClient.removeCalls, contains('/tmp/muxpod/img.png'));
     });
 
-    test('SSH 未接続: error 遷移・closeCalls==0', () async {
+    test('SSH 未连接：切换到 error 且 closeCalls==0', () async {
       final sshClient = FakeSshClient();
       final container = makeContainer(sshClient: sshClient);
       addTearDown(container.dispose);
 
-      // 未接続状態にする。
+      // 设为未连接状态。
       sshClient.setConnected(SshConnectionState.disconnected);
 
       final notifier =

@@ -1,4 +1,4 @@
-// 接続〜切断〜再接続のフロー（session-connection・移設元 L1200-1520 / L3107-3125 /
+// 连接~断开~重连流程（session-connection，迁出源 L1200-1520 / L3107-3125 /
 // L3126 / L3150 / L6867-7275）。
 import 'dart:async';
 
@@ -28,7 +28,7 @@ import 'session_confirm_dialogs.dart';
 import 'session_env.dart';
 import 'session_runtime.dart';
 
-/// 接続・切断・再接続の実行（SessionRuntimeController の collaboration）。
+/// 连接、断开、重连的执行（SessionRuntimeController 的协作部分）。
 class SessionConnectionFlow {
   SessionConnectionFlow(
     this.env,
@@ -43,7 +43,7 @@ class SessionConnectionFlow {
   final SecureStorageService _secureStorage = SecureStorageService();
 
   // ---------------------------------------------------------------------------
-  // 初回接続（`_connectAndSetup`・移設元 L1254-1520）
+  // 首次连接（`_connectAndSetup`，迁出源 L1254-1520）
   // ---------------------------------------------------------------------------
 
   Future<void> connectAndSetup() async {
@@ -55,7 +55,7 @@ class SessionConnectionFlow {
     runtime.connectionError = null;
 
     try {
-      // 1. 接続情報を取得
+      // 1. 获取连接信息
       final connection = env.ref
           .read(connectionsProvider.notifier)
           .getById(env.host.connectionId);
@@ -63,19 +63,19 @@ class SessionConnectionFlow {
         throw Exception('Connection not found');
       }
 
-      // 1.5. backend 種別を確定
+      // 1.5. 确定 backend 类型
       final isHerdr = connection.multiplexer.backend == BackendType.herdr;
       runtime.backendKind = isHerdr
           ? MultiplexerBackendKind.herdr
           : MultiplexerBackendKind.tmux;
 
-      // 2. 認証情報を取得
+      // 2. 获取认证信息
       final options = await _getAuthOptions(connection);
       if (!env.host.isMounted || env.host.isDisposed) {
         return;
       }
 
-      // 3. SSH接続（シェルは起動しない - execのみ使用）
+      // 3. SSH 连接（不启动 shell，只用 exec）
       final sshNotifier = env.ref.read(sshProvider.notifier);
       await sshNotifier.connectWithoutShell(connection, options);
       if (!env.host.isMounted || env.host.isDisposed) {
@@ -89,10 +89,10 @@ class SessionConnectionFlow {
         );
       }
 
-      // モードリセット
+      // 模式重置
       env.input.resetTerminalMode();
 
-      // 3.4. herdr: セッションを設定して終了
+      // 3.4. herdr：设置会话后结束
       if (isHerdr) {
         await unselectedHerdrSetup(client);
         if (!env.host.isMounted || env.host.isDisposed) return;
@@ -101,20 +101,20 @@ class SessionConnectionFlow {
         return;
       }
 
-      // 3.5. tmuxバージョン取得
+      // 3.5. 获取 tmux 版本
       try {
         runtime.tmuxVersion = await env.tmux.getVersion(client.tmuxExecutor);
       } catch (_) {
         runtime.tmuxVersion = null;
       }
 
-      // tmux のペイン内容読み取りを設定
+      // 配置 tmux 的 pane 内容读取
       runtime.recreatePaneReader?.call();
       if (runtime.paneReader == null) {
         throw Exception('Pane content reader is not available');
       }
 
-      // 4. セッションツリー全体を取得
+      // 4. 获取整棵会话树
       await runtime.refreshSessionTree?.call();
       if (!env.host.isMounted || env.host.isDisposed) {
         return;
@@ -123,7 +123,7 @@ class SessionConnectionFlow {
       final tmuxState = env.ref.read(tmuxProvider);
       final sessions = tmuxState.sessions;
 
-      // 5. セッションを選択または新規作成
+      // 5. 选择或新建会话
       String sessionName;
       if (env.host.sessionName != null) {
         final existingIndex = sessions.indexWhere(
@@ -189,7 +189,7 @@ class SessionConnectionFlow {
             tmuxSessions: env.ref.read(tmuxProvider).sessions,
           );
 
-      // このセッションの履歴保持行数を設定する（ベストエフォート）
+      // 设置该会话的历史保留行数（best-effort）
       try {
         final historyLimit = env.ref
             .read(settingsProvider)
@@ -206,13 +206,13 @@ class SessionConnectionFlow {
         }
       } catch (_) {}
 
-      // 6. アクティブセッション/ウィンドウ/ペインを設定
+      // 6. 设置活动 session/window/pane
       env.ref.read(tmuxProvider.notifier).setActiveSession(sessionName);
 
-      // 6.1 ディープリンクまたは保存されたウィンドウ/ペイン位置を復元
+      // 6.1 恢复深链接或保存的 window/pane 位置
       _restoreWindowPanePosition(sshNotifier);
 
-      // 7. TerminalDisplayProviderにペイン情報を通知
+      // 7. 把 pane 信息通知给 TerminalDisplayProvider
       final activePane = env.ref.read(tmuxProvider).activePane;
       if (activePane != null) {
         debugPrint(
@@ -230,12 +230,12 @@ class SessionConnectionFlow {
         }
       }
 
-      // 7.5. 表示対象ソースを確定
+      // 7.5. 确定显示目标来源
       runtime.targetSource = TmuxTargetSource(
         () => env.ref.read(tmuxProvider.notifier).currentTarget,
       );
 
-      // 8~9. ポーリングとツリー更新開始
+      // 8~9. 开始轮询与树更新
       runtime.startPolling();
       runtime.startTreeRefresh?.call();
 
@@ -243,7 +243,7 @@ class SessionConnectionFlow {
       env.host.markNeedsBuild();
       runtime.isConnecting = false;
 
-      // 10. 自動リサイズ
+      // 10. 自动 resize
       if (env.ref.read(settingsProvider).isAutoResize) {
         runtime.scheduleInitialAutoResize?.call();
       }
@@ -259,8 +259,8 @@ class SessionConnectionFlow {
         onEditServer: openEditServerForm,
       );
     } on SshProxyConnectionError catch (e) {
-      // resolver の fail-fast（認証情報欠落・鍵 unavailable）。
-      // hop 座標付き l10n 済みメッセージをそのまま表示する。
+      // resolver 的 fail-fast（缺少认证信息、密钥不可用）。
+      // 直接显示带 hop 坐标的已本地化消息。
       if (!env.host.isMounted) return;
       env.host.markNeedsBuild();
       runtime.isConnecting = false;
@@ -286,16 +286,16 @@ class SessionConnectionFlow {
     }
   }
 
-  /// herdr: セッション設定（移設元 `_setupHerdrSession` → herdr controller へ委譲）。
+  /// herdr：会话设置（迁出源 `_setupHerdrSession` → 委托给 herdr controller）。
   ///
-  /// 設計書 §3「herdr 固有は herdr へ」に従い、Env の herdr port へまとめて委譲
-  /// する（setupSession）。戻り値は herdr controller が処理。
+  /// 按设计文档 §3「herdr 特有的都放进 herdr」，统一委托给 Env 的 herdr port
+  /// （setupSession）。返回值由 herdr controller 处理。
   Future<void> unselectedHerdrSetup(SshClient client) async {
     await env.herdr.setupSession(client);
   }
 
   // ---------------------------------------------------------------------------
-  // 再接続成功（`_onReconnectSuccess`・移設元 L1200-1242・C2 委譲）
+  // 重连成功（`_onReconnectSuccess`，迁出源 L1200-1242，C2 委托）
   // ---------------------------------------------------------------------------
 
   Future<void> onReconnectSuccess() async {
@@ -316,14 +316,14 @@ class SessionConnectionFlow {
       runtime.startTreeRefresh?.call();
     }
 
-    // C2: キューされた入力を送信（view-input へ委譲）
+    // C2：发送排队的输入（委托给 view-input）
     await env.input.flushInputQueue();
 
     if (env.host.isMounted) env.host.markNeedsBuild();
   }
 
   // ---------------------------------------------------------------------------
-  // 自動再接続（`_attemptReconnect`・移設元 L3107-3125）
+  // 自动重连（`_attemptReconnect`，迁出源 L3107-3125）
   // ---------------------------------------------------------------------------
 
   Future<void> attemptReconnect() async {
@@ -333,19 +333,19 @@ class SessionConnectionFlow {
     await sshNotifier.reconnect();
 
     if (!env.host.isMounted || env.host.isDisposed) return;
-    // 失敗時は次回ポーリングで再試行される（再試行上限は sshProvider 側）
+    // 失败时在下次轮询重试（重试上限在 sshProvider 侧）
   }
 
   // ---------------------------------------------------------------------------
-  // 認証オプション（`_getAuthOptions`・移設元 L3126）
+  // 认证选项（`_getAuthOptions`，迁出源 L3126）
   // ---------------------------------------------------------------------------
 
-  /// 認証情報・ジャンプホスト経路・keepalive 上書き値を解決する（経路①）。
+  /// 解析认证信息、跳板机路径、keepalive 覆盖值（路径①）。
   ///
-  /// ジャンプホストは [SshProxyOptionsResolver] で解決する（MR-8 契約:
-  /// 解決失敗は [SshProxyConnectionError] throw・呼出元の catch で表示）。
-  /// keepalive は「接続個別 > 全体設定」を UI 側で解決して options に載せる
-  /// （🤝3・null = transport 側の自動式）。
+  /// 跳板机用 [SshProxyOptionsResolver] 解析（MR-8 契约：
+  /// 解析失败抛 [SshProxyConnectionError]，由调用方 catch 后展示）。
+  /// keepalive 由 UI 侧按「单连接 > 全局设置」解析后放进 options
+  /// （🤝3，null = transport 侧的自动值）。
   Future<SshConnectOptions> _getAuthOptions(Connection connection) async {
     final proxyOptions = await const SshProxyOptionsResolver().resolve(
       connection.proxy,
@@ -385,11 +385,11 @@ class SessionConnectionFlow {
   }
 
   // ---------------------------------------------------------------------------
-  // 切断（`_showDisconnectConfirmation` / `_disconnect`・移設元 L6867-7275）
+  // 断开（`_showDisconnectConfirmation` / `_disconnect`，迁出源 L6867-7275）
   // ---------------------------------------------------------------------------
 
   Future<void> _restoreWindowPanePosition(dynamic sshNotifier) async {
-    // ディープリンクまたは保存されたウィンドウ/ペイン位置を復元
+    // 恢复深链接或保存的 window/pane 位置
     if (env.host.deepLinkWindowName != null) {
       final tmuxState = env.ref.read(tmuxProvider);
       final session = tmuxState.activeSession;
@@ -431,7 +431,7 @@ class SessionConnectionFlow {
     }
   }
 
-  /// 切断確認ダイアログ（移設元 L6867-6916）。
+  /// 断开确认对话框（迁出源 L6867-6916）。
   void showDisconnectConfirmation(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
@@ -476,15 +476,15 @@ class SessionConnectionFlow {
     );
   }
 
-  /// SSH接続を切断して前の画面に戻る（移設元 `_disconnect`）。
+  /// 断开 SSH 连接并返回上一页（迁出源 `_disconnect`）。
   Future<void> disconnect(BuildContext context) async {
     env.onDisconnect?.call();
     runtime.cancelPollTimers();
 
-    // stale tmuxProvider 対策（T9）
+    // stale tmuxProvider 对策（T9）
     env.ref.read(tmuxProvider.notifier).clear();
 
-    // 切断前にリサイズしたウィンドウを自動サイズへ戻す（G2）
+    // 断开前把 resize 过的窗口恢复为自动大小（G2）
     final restore = runtime.restoreResizedWindows;
     if (restore != null) {
       await restore();
@@ -510,10 +510,10 @@ class SessionConnectionFlow {
     );
   }
 
-  /// 通信エラーパネル表示（#125・Retry=再 setup）。
+  /// 显示通信错误面板（#125，Retry = 重新 setup）。
   ///
-  /// 旧 SnackBar から画面下部の赤枠パネルへ置き換えた。パネルは root が所有し、
-  /// × 押下または接続復帰まで表示される。
+  /// 从旧 SnackBar 换成了页面底部的红框面板。面板归 root 持有，
+  /// 一直显示到点 × 或连接恢复。
   void _showErrorSnackBar(
     String message, {
     String? title,

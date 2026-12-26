@@ -17,7 +17,6 @@
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>
-		<string>ja</string>
 	</array>
 	<key>CFBundleName</key>
 	<string>MuxPod</string>
@@ -64,9 +63,9 @@
 		</dict>
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>画像をリモートサーバーに転送するためにフォトライブラリを使用します</string>
+	<string>用于将相册中的图片传输到远程服务器</string>
 	<key>NSCameraUsageDescription</key>
-	<string>撮影した画像をリモートサーバーに転送するためにカメラを使用します</string>
+	<string>用于将拍摄的照片传输到远程服务器</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>用于在终端输入框中进行语音输入</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

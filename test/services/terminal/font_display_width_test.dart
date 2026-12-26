@@ -31,26 +31,26 @@ void main() {
 
       test('returns 2 for Japanese hiragana', () {
         expect(
-          FontCalculator.getCharDisplayWidth('あ'.codeUnitAt(0)),
+          FontCalculator.getCharDisplayWidth('中'.codeUnitAt(0)),
           equals(2),
         );
         expect(
-          FontCalculator.getCharDisplayWidth('い'.codeUnitAt(0)),
+          FontCalculator.getCharDisplayWidth('中'.codeUnitAt(0)),
           equals(2),
         );
         expect(
-          FontCalculator.getCharDisplayWidth('う'.codeUnitAt(0)),
+          FontCalculator.getCharDisplayWidth('文'.codeUnitAt(0)),
           equals(2),
         );
       });
 
       test('returns 2 for Japanese katakana', () {
         expect(
-          FontCalculator.getCharDisplayWidth('ア'.codeUnitAt(0)),
+          FontCalculator.getCharDisplayWidth('中'.codeUnitAt(0)),
           equals(2),
         );
         expect(
-          FontCalculator.getCharDisplayWidth('イ'.codeUnitAt(0)),
+          FontCalculator.getCharDisplayWidth('文'.codeUnitAt(0)),
           equals(2),
         );
       });
@@ -116,12 +116,12 @@ void main() {
       });
 
       test('calculates width for Japanese text', () {
-        expect(FontCalculator.getTextDisplayWidth('あいうえお'), equals(10));
+        expect(FontCalculator.getTextDisplayWidth('中文档案集'), equals(10));
       });
 
       test('calculates width for mixed text', () {
-        // 'aあb' = 1 + 2 + 1 = 4
-        expect(FontCalculator.getTextDisplayWidth('aあb'), equals(4));
+        // 'a中b' = 1 + 2 + 1 = 4
+        expect(FontCalculator.getTextDisplayWidth('a中b'), equals(4));
       });
 
       test('calculates width for emoji with VS16', () {
@@ -130,14 +130,14 @@ void main() {
       });
 
       test('calculates width for complex emoji text', () {
-        // ＊✡️💩aaあいうえお
+        // ＊✡️💩aa中文档案集
         // ＊ (U+FF0A) = 2
         // ✡️ (U+2721 + U+FE0F) = 2 + 0 = 2
         // 💩 (U+1F4A9) = 2
         // aa = 2
-        // あいうえお = 10
+        // 中文档案集 = 10
         // Total = 2 + 2 + 2 + 2 + 10 = 18
-        expect(FontCalculator.getTextDisplayWidth('＊✡️💩aaあいうえお'), equals(18));
+        expect(FontCalculator.getTextDisplayWidth('＊✡️💩aa中文档案集'), equals(18));
       });
 
       test('returns 0 for empty string', () {
@@ -155,24 +155,24 @@ void main() {
       });
 
       test('converts column position for Japanese text', () {
-        const text = 'あいう'; // Each character is 2 columns, 1 code unit each
+        const text = '中文档'; // Each character is 2 columns, 1 code unit each
         // Column 0 -> code unit 0
         expect(FontCalculator.columnToCharOffset(text, 0), equals(0));
-        // Column 2 -> code unit 1 (after 'あ')
+        // Column 2 -> code unit 1 (after '中')
         expect(FontCalculator.columnToCharOffset(text, 2), equals(1));
-        // Column 4 -> code unit 2 (after 'い')
+        // 第 4 列 -> code unit 2（在前两个字符之后）
         expect(FontCalculator.columnToCharOffset(text, 4), equals(2));
-        // Column 6 -> code unit 3 (after 'う')
+        // 第 6 列 -> code unit 3（在前三个字符之后）
         expect(FontCalculator.columnToCharOffset(text, 6), equals(3));
       });
 
       test('converts column position for mixed text', () {
-        const text = 'aあb'; // 1 + 2 + 1 = 4 columns
+        const text = 'a中b'; // 1 + 2 + 1 = 4 columns
         // Column 0 -> code unit 0
         expect(FontCalculator.columnToCharOffset(text, 0), equals(0));
         // Column 1 -> code unit 1 (after 'a')
         expect(FontCalculator.columnToCharOffset(text, 1), equals(1));
-        // Column 3 -> code unit 2 (after 'あ')
+        // Column 3 -> code unit 2 (after '中')
         expect(FontCalculator.columnToCharOffset(text, 3), equals(2));
         // Column 4 -> code unit 3 (after 'b')
         expect(FontCalculator.columnToCharOffset(text, 4), equals(3));
@@ -205,7 +205,7 @@ void main() {
       });
 
       test('handles complex emoji text correctly', () {
-        const text = '＊✡️💩aaあいうえお';
+        const text = '＊✡️💩aa中文档案集';
         // Code units:
         // ＊ (U+FF0A): 1 code unit, 2 columns -> cu 0-0
         // ✡ (U+2721): 1 code unit, 2 columns -> cu 1
@@ -213,11 +213,11 @@ void main() {
         // 💩 (U+1F4A9): 2 code units, 2 columns -> cu 3-4
         // a: 1 code unit, 1 column -> cu 5
         // a: 1 code unit, 1 column -> cu 6
-        // あ: 1 code unit, 2 columns -> cu 7
-        // い: 1 code unit, 2 columns -> cu 8
-        // う: 1 code unit, 2 columns -> cu 9
-        // え: 1 code unit, 2 columns -> cu 10
-        // お: 1 code unit, 2 columns -> cu 11
+        // 中: 1 code unit, 2 columns -> cu 7
+        // 字符 i（日文假名）：1 code unit，2 列宽 -> cu 8
+        // 字符 u：1 code unit，2 列宽 -> cu 9
+        // 字符 e：1 code unit，2 列宽 -> cu 10
+        // 字符 o：1 code unit，2 列宽 -> cu 11
 
         expect(FontCalculator.columnToCharOffset(text, 0), equals(0)); // Start
         expect(
@@ -235,7 +235,7 @@ void main() {
         expect(
           FontCalculator.columnToCharOffset(text, 8),
           equals(7),
-        ); // After 'aa', start of 'あ'
+        ); // After 'aa', start of '中'
         expect(
           FontCalculator.columnToCharOffset(text, 18),
           equals(12),

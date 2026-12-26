@@ -9,10 +9,10 @@ import '../sections/display_section.dart';
 import '../settings_category.dart';
 import '../widgets/settings_section_header.dart';
 
-/// カテゴリの内容（タブレット右ペイン IndexedStack 子 / スマホ詳細 push 中身 共用）。
+/// 分类内容（平板右侧 IndexedStack 子项与手机详情 push 页面共用）。
 ///
-/// 先頭にカテゴリ名ヘッダ（Semantics heading は P1-C4 で付与）を置き、
-/// その下に対応セクションを表示する。Behavior・About はフラット。
+/// 顶部放分类名标题（语义 heading 在 P1-C4 补充），下方展示对应设置分组。
+/// Behavior 与 About 为扁平结构。
 class SettingsCategoryBody extends ConsumerWidget {
   final SettingsCategory category;
 

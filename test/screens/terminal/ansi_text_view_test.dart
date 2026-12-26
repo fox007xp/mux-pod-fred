@@ -158,8 +158,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // 5行 × 16.8px = 84px を 400px のビューポートで下端アラインする場合、
-      // 上端パディングは 400 - 84 = 316px になる。
+      // 5 行 × 16.8px = 84px 在 400px 视口里做底端对齐时，
+      // 顶部内边距为 400 - 84 = 316px。
       final listView = tester.widget<ListView>(find.byType(ListView));
       final padding = (listView.padding as EdgeInsets).top;
       expect(padding, closeTo(400.0 - 5 * 14.0 * 1.2, 0.001));
@@ -195,13 +195,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // 40行 × 16.8px = 672px > 400px なのでパディングなし（従来動作）。
+    // 40 行 × 16.8px = 672px > 400px，所以没有内边距（保持原有行为）。
     final listView = tester.widget<ListView>(find.byType(ListView));
     final padding = (listView.padding as EdgeInsets).top;
     expect(padding, 0.0);
   });
 
-  // ===== Issue #70: キャレットのテキストレイアウト直接挿入（合成廃止） =====
+  // ===== Issue #70: 光标直接插入文本布局（取消合成） =====
 
   Widget buildCaretSubject(
     String text, {
@@ -256,7 +256,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(caretFinder, findsOneWidget);
-    // 合成（Stack+Positioned）ではなく RichText の子として存在する
+    // 不是合成（Stack+Positioned），而是作为 RichText 的子节点存在
     expect(
       find.ancestor(of: caretFinder, matching: find.byType(RichText)),
       findsOneWidget,
@@ -267,7 +267,7 @@ void main() {
   testWidgets('caret sits on the cursor row and within the text extent', (
     tester,
   ) async {
-    // 1行目の2文字目の直後にキャレット（行スパンが xx + caret + def に分割される）
+    // 光标在第 1 行第 2 个字符之后（行 span 被拆成 xx + caret + def）
     await tester.pumpWidget(
       buildCaretSubject('xxdef\nabcdefgh\nzz', cursorX: 2, cursorY: 0),
     );
@@ -278,9 +278,9 @@ void main() {
     const fontSize = 14.0;
     final lineHeight = FontCalculator.lineHeightRatio * fontSize;
 
-    // 縦: キャレットの中心は1行目（下の行から1行分上）にいる＝行がズレていない
+    // 纵向: 光标中心在第 1 行（比下面那行高一行）＝行没有错位
     expect(caretRect.center.dy, closeTo(below.center.dy - lineHeight, 2.0));
-    // 横: アプリと同じ文字幅測定で2文字分進んだ位置（テキスト描画位置と一致）
+    // 横向: 用与应用相同的字符宽度测量前进 2 个字符的位置（与文本绘制位置一致）
     final charWidth = FontCalculator.measureCharWidth('JetBrains Mono', 14.0);
     expect(caretRect.left, closeTo(below.left + charWidth * 2, 1.0));
   });
@@ -295,7 +295,7 @@ void main() {
 
     final rect = tester.getRect(caretFinder);
     expect(rect.width, 2.0);
-    // FakeSettingsNotifier の既定 fontSize は14
+    // FakeSettingsNotifier 的默认 fontSize 是 14
     expect(rect.height, 14.0);
   });
 
@@ -306,7 +306,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(caretFinder, findsOneWidget);
 
-    // 時計を正確に進める（pumpAndSettle は時刻を進めるので使わない）
+    // 精确推进时钟（pumpAndSettle 会推进时间，所以不用）
     await tester.pump(const Duration(milliseconds: 600));
     expect(caretFinder, findsNothing);
 
@@ -321,19 +321,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(caretFinder, findsOneWidget);
-    // 空行の行頭: 高さ方向は2行目の位置
+    // 空行的行首: 高度方向在第 2 行的位置
     final caretRect = tester.getRect(caretFinder);
     final firstRow = tester.getRect(find.textContaining('abc'));
     final lineHeight = FontCalculator.lineHeightRatio * 14.0;
     expect(caretRect.center.dy, closeTo(firstRow.center.dy + lineHeight, 3.0));
-    // 行頭: 1行目のテキスト左端と同じ位置
+    // 行首: 与第 1 行文本左端位置相同
     expect(caretRect.left, closeTo(firstRow.left, 2.0));
   });
 
   testWidgets('caret beyond line end is padded to the cursor column', (
     tester,
   ) async {
-    // 空行で cursorX=3: 3セル分のパディングの後にキャレット
+    // 空行上 cursorX=3: 光标在 3 个单元格的内边距之后
     await tester.pumpWidget(
       buildCaretSubject('abc\n\nghi', cursorX: 3, cursorY: 1),
     );
@@ -345,19 +345,19 @@ void main() {
   testWidgets('caret lands after a full-width character (column boundary)', (
     tester,
   ) async {
-    // 「あ」は2カラム幅: cursorX=2 は「あ」の直後の文字境界
+    // 「中」占 2 列宽: cursorX=2 是「中」之后的字符边界
     await tester.pumpWidget(
-      buildCaretSubject('あb\nxx\nzz', cursorX: 2, cursorY: 0),
+      buildCaretSubject('中b\nxx\nzz', cursorX: 2, cursorY: 0),
     );
     await tester.pumpAndSettle();
 
     final caretRect = tester.getRect(caretFinder);
     final below = tester.getRect(find.textContaining('xx'));
-    // 全角1文字 = 半角2文字分の幅の位置にキャレットがある
-    // （実際のフォールバックフォントの描画幅に追随するのが直接挿入方式の 本質）
+    // 光标位于 1 个全角字符 = 2 个半角字符宽的位置
+    // （跟随实际回退字体的绘制宽度，正是直接插入方式的本质）
     final painter = TextPainter(
       text: TextSpan(
-        text: 'あ',
+        text: '中',
         style: TerminalFontStyles.getTextStyle(
           'JetBrains Mono',
           fontSize: 14.0,
@@ -369,12 +369,12 @@ void main() {
     expect(caretRect.left, closeTo(below.left + painter.width, 1.0));
   });
 
-  // ===== Phase 4: herdr caret（PaneCaret）描画 =====
+  // ===== Phase 4: herdr caret（PaneCaret）绘制 =====
 
   testWidgets('herdr caret (0,0) is a valid position and is rendered', (
     tester,
   ) async {
-    // 正当な (0,0) は「不明」ではなく有効座標として描画される。
+    // 合法的 (0,0) 不是「未知」，会作为有效坐标绘制。
     await tester.pumpWidget(
       buildCaretSubject(
         'abc\ndef\nghi',
@@ -391,7 +391,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(caretFinder, findsOneWidget);
-    // 1行目・行頭に描画される（従来の cursorX/cursorY 経由と同じ変換経路）。
+    // 绘制在第 1 行行首（与原来走 cursorX/cursorY 的转换路径相同）。
     final caretRect = tester.getRect(caretFinder);
     final firstRow = tester.getRect(find.textContaining('abc'));
     expect(caretRect.center.dy, closeTo(firstRow.center.dy, 3.0));
@@ -401,8 +401,8 @@ void main() {
   testWidgets('hidden caret (visible=false) is not rendered even with x/y', (
     tester,
   ) async {
-    // visible=false（cursor:null 観測に相当）では MuxPod 側のカーソルを
-    // 描画しない。cursorX/cursorY（従来値）へフォールバックもしない。
+    // visible=false（相当于观测到 cursor:null）时，MuxPod 侧的光标
+    // 不绘制。也不会回退到 cursorX/cursorY（旧值）。
     await tester.pumpWidget(
       buildCaretSubject(
         'abc\ndef\nghi',
@@ -449,7 +449,7 @@ void main() {
   testWidgets('out-of-frame caret (x/y beyond frame size) is not rendered', (
     tester,
   ) async {
-    // frame 寸法（20x3）を超える座標は不正値として描画しない（左上へ飛ばない）。
+    // 超出 frame 尺寸（20x3）的坐标视为非法值不绘制（不会跑到左上角）。
     await tester.pumpWidget(
       buildCaretSubject(
         'abc\ndef\nghi',

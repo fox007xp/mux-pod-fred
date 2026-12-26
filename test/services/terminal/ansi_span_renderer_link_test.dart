@@ -5,20 +5,20 @@ import 'package:flutter_muxpod/services/terminal/ansi_models.dart';
 import 'package:flutter_muxpod/services/terminal/ansi_span_renderer.dart';
 import 'package:flutter_muxpod/theme/terminal_colors.dart';
 
-/// リンク（OSC 8）TextSpan 描画の単体テスト。
+/// 链接（OSC 8）TextSpan 渲染的单元测试。
 ///
-/// - 装飾合成: `TextDecoration.combine` リスト追加方式（SGR 装飾と合成し、
-///   上書きしない — critic R7）
-/// - リンク色の pin: 適用位置は `resolvePaintColors` 後・dim 前
-///   （SGR 前景色未指定時のみ `TerminalColors.brightBlue`）
-/// - resolver あり構築のスパンキャッシュ迂回（recognizer をキャッシュに
-///   混入させない — 設計 D5）
-/// - 同一 URL recognizer 共有（M4）・キャレット分割時の url 引き継ぎ・
-///   blink 両相（H2）
+/// - 装饰合成: `TextDecoration.combine` 列表追加方式（与 SGR 装饰合成，
+///   不覆盖 — critic R7）
+/// - 链接色的 pin: 应用位置在 `resolvePaintColors` 之后、dim 之前
+///   （仅在未指定 SGR 前景色时使用 `TerminalColors.brightBlue`）
+/// - 带 resolver 构建时绕过 span 缓存（不让 recognizer 混进缓存
+///   — 设计 D5）
+/// - 同一 URL 共享 recognizer（M4）、光标切分时 url 的继承、
+///   blink 两个相位（H2）
 ///
-/// 注: レンダラ単体のため recognizer のライフサイクル（生成/dispose）は
-/// 呼び出し側 State の責務であり、本テストでは dispose しない（単体テスト
-/// 内で生成した recognizer はテストプロセス終了とともに回収される）。
+/// 注: 因为只测渲染器，recognizer 的生命周期（创建/dispose）
+/// 属于调用方 State 的职责，本测试不做 dispose（单元测试
+/// 内创建的 recognizer 会随测试进程结束被回收）。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -27,8 +27,8 @@ void main() {
 
   TextSpan leafOf(TextSpan span) => span.children!.single as TextSpan;
 
-  group('装飾合成 (critic R7)', () {
-    test('SGR underline + lineThrough のリンクは両装飾とリンク下線が合成される', () {
+  group('装饰合成 (critic R7)', () {
+    test('SGR underline + lineThrough 的链接会合成两种装饰与链接下划线', () {
       final renderer = AnsiSpanRenderer();
       final span = renderer.toTextSpan(
         const [
@@ -42,7 +42,7 @@ void main() {
         fontFamily: font,
       );
       final leaf = leafOf(span);
-      // combine リスト「追加」方式: SGR 両装飾 + リンク下線（上書きではない）
+      // combine 列表「追加」方式: SGR 两种装饰 + 链接下划线（不是覆盖）
       expect(
         leaf.style!.decoration,
         TextDecoration.combine([
@@ -51,11 +51,11 @@ void main() {
           TextDecoration.underline,
         ]),
       );
-      // lineThrough が消えていない（リンク下線による上書きが起きていない）
+      // lineThrough 没有消失（没有被链接下划线覆盖）
       expect(leaf.style!.decoration, isNot(TextDecoration.underline));
     });
 
-    test('リンク外のセグメントにリンク下線・recognizer は付かない', () {
+    test('链接之外的 segment 不带链接下划线和 recognizer', () {
       final renderer = AnsiSpanRenderer();
       final span = renderer.toTextSpan(
         const [AnsiSegment('plain', AnsiStyle())],
@@ -68,8 +68,8 @@ void main() {
     });
   });
 
-  group('リンク色の pin (resolvePaintColors 後・dim 前)', () {
-    test('SGR 無色のリンクは brightBlue', () {
+  group('链接色的 pin (resolvePaintColors 之后、dim 之前)', () {
+    test('无 SGR 颜色的链接为 brightBlue', () {
       final renderer = AnsiSpanRenderer();
       final span = renderer.toTextSpan(
         const [AnsiSegment('link', AnsiStyle(), url: 'https://e.com')],
@@ -79,7 +79,7 @@ void main() {
       expect(leafOf(span).style!.color, TerminalColors.brightBlue);
     });
 
-    test('SGR 色付きリンクは SGR 色を尊重する', () {
+    test('带 SGR 颜色的链接尊重 SGR 颜色', () {
       final renderer = AnsiSpanRenderer();
       const sgrRed = Color(0xFFCD3131);
       final span = renderer.toTextSpan(
@@ -96,7 +96,7 @@ void main() {
       expect(leafOf(span).style!.color, sgrRed);
     });
 
-    test('dim + リンクはリンク色に dim の alpha が掛かる (pin 順序の固定)', () {
+    test('dim + 链接时链接色会叠加 dim 的 alpha（固定 pin 顺序）', () {
       final renderer = AnsiSpanRenderer();
       final span = renderer.toTextSpan(
         const [AnsiSegment('link', AnsiStyle(dim: true), url: 'https://e.com')],
@@ -109,7 +109,7 @@ void main() {
       );
     });
 
-    test('リンク外は既存色のまま (defaultForeground)', () {
+    test('链接之外保持原有颜色 (defaultForeground)', () {
       final renderer = AnsiSpanRenderer();
       final span = renderer.toTextSpan(
         const [AnsiSegment('plain', AnsiStyle())],
@@ -119,7 +119,7 @@ void main() {
       expect(leafOf(span).style!.color, const Color(0xFFD4D4D4));
     });
 
-    test('背景色付き行上のリンクは fg=リンク色・bg=行背景で視認性を保つ', () {
+    test('带背景色行上的链接保持 fg=链接色、bg=行背景以保证可读性', () {
       final renderer = AnsiSpanRenderer();
       const bg = Color(0xFF123456);
       final span = renderer.toTextSpan(
@@ -134,7 +134,7 @@ void main() {
       expect(leaf.style!.backgroundColor, bg);
     });
 
-    test('inverse 行上のリンクもリンク色が適用される (pin 位置どおり)', () {
+    test('inverse 行上的链接也会应用链接色（符合 pin 位置）', () {
       final renderer = AnsiSpanRenderer();
       final span = renderer.toTextSpan(
         const [AnsiSegment('link', AnsiStyle(inverse: true), url: 'u')],
@@ -142,14 +142,14 @@ void main() {
         fontFamily: font,
       );
       final leaf = leafOf(span);
-      // inverse で前背景を入れ替えた後・リンク色が適用される
+      // 在 inverse 交换前景/背景之后应用链接色
       expect(leaf.style!.color, TerminalColors.brightBlue);
       expect(leaf.style!.backgroundColor, const Color(0xFFD4D4D4));
     });
   });
 
-  group('resolver とスパンキャッシュ (設計 D5)', () {
-    test('resolver ありの 2 回構築は非 identical (キャッシュ迂回)', () {
+  group('resolver 与 span 缓存 (设计 D5)', () {
+    test('带 resolver 构建两次的结果非 identical（绕过缓存）', () {
       final renderer = AnsiSpanRenderer();
       const line = ParsedLine(
         segments: [AnsiSegment('link', AnsiStyle(), url: 'u')],
@@ -171,7 +171,7 @@ void main() {
       expect(leafOf(s1).recognizer, isNotNull);
     });
 
-    test('resolver なしは identical (既存キャッシュ規約の回帰)・recognizer 無し', () {
+    test('不带 resolver 时 identical（既有缓存约定的回归）、无 recognizer', () {
       final renderer = AnsiSpanRenderer();
       const line = ParsedLine(
         segments: [AnsiSegment('link', AnsiStyle(), url: 'u')],
@@ -188,11 +188,11 @@ void main() {
         fontFamily: font,
       );
       expect(identical(s1, s2), isTrue);
-      // キャッシュ済み span に recognizer が入らないこと
+      // 已缓存的 span 里不含 recognizer
       expect(leafOf(s1).recognizer, isNull);
     });
 
-    test('resolver あり構築はキャッシュを書き込まない (後続の resolver なし構築は新規)', () {
+    test('带 resolver 的构建不写入缓存（后续不带 resolver 的构建是新建）', () {
       final renderer = AnsiSpanRenderer();
       const line = ParsedLine(
         segments: [AnsiSegment('link', AnsiStyle(), url: 'u')],
@@ -209,14 +209,14 @@ void main() {
         fontSize: fontSize,
         fontFamily: font,
       );
-      // withResolver がキャッシュに書き込んでいたら identical になるはず
+      // 如果 withResolver 写入了缓存，结果就会 identical
       expect(identical(withResolver, without), isFalse);
       expect(leafOf(without).recognizer, isNull);
     });
   });
 
-  group('同一 URL の recognizer 共有 (M4)', () {
-    test('同一 URL の複数セグメントは同一 recognizer を共有する', () {
+  group('同一 URL 的 recognizer 共享 (M4)', () {
+    test('同一 URL 的多个 segment 共享同一个 recognizer', () {
       final renderer = AnsiSpanRenderer();
       final recognizers = <String, TapGestureRecognizer>{};
       final span = renderer.toTextSpan(
@@ -237,7 +237,7 @@ void main() {
       expect(leaves[0].recognizer, recognizers['u']);
     });
 
-    test('キャレット分割で 2 断片に分かれた同一 URL も同一 recognizer を共有する', () {
+    test('被光标切分成 2 段的同一 URL 也共享同一个 recognizer', () {
       final renderer = AnsiSpanRenderer();
       final recognizers = <String, TapGestureRecognizer>{};
       const line = ParsedLine(
@@ -265,8 +265,8 @@ void main() {
     });
   });
 
-  group('キャレット分割の url 引き継ぎと blink 両相 (H2)', () {
-    test('キャレット分割断片の両方に url が引き継がれる (url 落ち修正)', () {
+  group('光标切分时 url 的继承与 blink 两个相位 (H2)', () {
+    test('光标切分出的两段都继承 url（修复 url 丢失）', () {
       final renderer = AnsiSpanRenderer();
       final invoked = <String>[];
       const line = ParsedLine(
@@ -285,11 +285,11 @@ void main() {
           return TapGestureRecognizer();
         },
       );
-      // resolver が両断片とも正しい url ('u') で呼ばれた = url が落ちていない
+      // resolver 在两段上都以正确的 url ('u') 被调用 = url 没有丢失
       expect(invoked, ['u', 'u']);
     });
 
-    test('blink off 相 (caret == null) も resolver が透過され recognizer 付きになる', () {
+    test('blink off 相位 (caret == null) 也会透传 resolver 并带上 recognizer', () {
       final renderer = AnsiSpanRenderer();
       const line = ParsedLine(
         segments: [AnsiSegment('link', AnsiStyle(), url: 'u')],
@@ -313,9 +313,9 @@ void main() {
         caret: null,
         linkTapResolver: (url) => TapGestureRecognizer(),
       );
-      // off 相でも recognizer 付き（早期 return の resolver 透過）
+      // off 相位也带 recognizer（提前 return 时的 resolver 透传）
       expect(leafOf(off1).recognizer, isNotNull);
-      // キャッシュ経路を通っていない（非 identical）
+      // 没有走缓存路径（非 identical）
       expect(identical(off1, off2), isFalse);
     });
   });

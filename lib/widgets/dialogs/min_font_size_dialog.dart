@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_ext.dart';
 
-/// 最小フォントサイズ選択ダイアログ
+/// 最小字体大小选择对话框
 ///
-/// ターミナル自動フィット時の最小フォントサイズを選択する。
-/// この値を下回る場合は水平スクロールが有効になる。
+/// 选择终端自动缩放适配时允许的最小字体大小。
+/// 低于该大小时将启用横向滚动。
 class MinFontSizeDialog extends StatefulWidget {
   final double currentSize;
 
@@ -20,7 +20,7 @@ class MinFontSizeDialog extends StatefulWidget {
 class _MinFontSizeDialogState extends State<MinFontSizeDialog> {
   late double _selectedSize;
 
-  // 最小フォントサイズの選択肢（6〜12pt）
+  // 最小字体大小可选项（6~12pt）
   static const List<double> _minFontSizes = [6, 7, 8, 9, 10, 11, 12];
 
   @override

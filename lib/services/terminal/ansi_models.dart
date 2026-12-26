@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// ANSIテキストスタイル
+/// ANSI 文本样式
 class AnsiStyle {
   final Color? foreground;
   final Color? background;
@@ -74,33 +74,33 @@ class AnsiStyle {
   static const AnsiStyle defaultStyle = AnsiStyle();
 }
 
-/// ANSIテキストセグメント
+/// ANSI 文本片段
 class AnsiSegment {
   final String text;
   final AnsiStyle style;
 
-  /// OSC 8 ハイパーリンクの URL。null はリンク外。
+  /// OSC 8 超链接的 URL。null 表示不在链接内。
   ///
-  /// AnsiStyle には持たせない: AnsiStyle の ==/hashCode は装飾属性のみを
-  /// 対象とする値オブジェクト等価性であり、URL を混入させるとスタイル
-  /// 等価性の意味論が変わるため（設計 D3）。URL 状態は行キャッシュキーの
-  /// 独立した要素 (開始スタイル, 開始 URL 状態, 行テキスト) として扱う
+  /// 不放在 AnsiStyle 里：AnsiStyle 的 ==/hashCode 只针对装饰属性，
+  /// 是值对象等价性；混入 URL 会改变样式
+  /// 等价性的语义（设计 D3）。URL 状态作为行缓存 key 的
+  /// 独立要素（起始样式、起始 URL 状态、行文本）处理。
   /// （🤝#2 行間 URL carry）。
   final String? url;
 
   const AnsiSegment(this.text, this.style, {this.url});
 }
 
-/// パースされた行データ
+/// 解析后的行数据
 class ParsedLine {
-  /// この行のセグメントリスト
+  /// 该行的片段列表
   final List<AnsiSegment> segments;
 
-  /// この行の終了時のスタイル（次の行に引き継ぐ）
+  /// 该行结束时的样式（延续到下一行）
   final AnsiStyle endStyle;
 
-  /// この行の終了時の OSC 8 リンク状態（次の行に引き継ぐ・🤝#2 行間 carry）。
-  /// null は次の行がリンク外から始まることを意味する。
+  /// 该行结束时的 OSC 8 链接状态（延续到下一行，🤝#2 行间 carry）。
+  /// null 表示下一行从链接外开始。
   final String? endUrl;
 
   const ParsedLine({
@@ -109,6 +109,6 @@ class ParsedLine {
     this.endUrl,
   });
 
-  /// 空行かどうか
+  /// 是否为空行
   bool get isEmpty => segments.isEmpty || segments.every((s) => s.text.isEmpty);
 }

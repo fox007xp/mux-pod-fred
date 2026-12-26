@@ -4,12 +4,12 @@ import 'package:flutter_muxpod/services/herdr/herdr_errors.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('isServerDownException (A1 3条件)', () {
-    test('条件1: HerdrServerNotRunningException なら true', () {
+  group('isServerDownException (A1 3 个条件)', () {
+    test('条件1: 是 HerdrServerNotRunningException 时为 true', () {
       expect(isServerDownException(HerdrServerNotRunningException()), isTrue);
     });
 
-    test('条件2a: errorCode が server 未稼働系なら true', () {
+    test('条件2a: errorCode 属于 server 未运行类时为 true', () {
       final e = HerdrCommandException(
         'herdr command failed',
         errorCode: 'server_not_running',
@@ -29,14 +29,14 @@ void main() {
       expect(isServerDownException(socket), isTrue);
     });
 
-    test('条件2b: message が接続拒否を示せば true', () {
+    test('条件2b: message 表示连接被拒绝时为 true', () {
       final e = HerdrCommandException(
         'herdr command failed: Error: connect ECONNREFUSED 127.0.0.1:41999',
       );
       expect(isServerDownException(e), isTrue);
     });
 
-    test('条件2b: message が socket 不在を示せば true', () {
+    test('条件2b: message 表示 socket 不存在时为 true', () {
       final e = HerdrCommandException(
         'herdr command failed: cannot open socket: no such file or directory',
       );
@@ -48,14 +48,14 @@ void main() {
       expect(isServerDownException(socketMissing), isTrue);
     });
 
-    test('条件2b: message が server 停止を示せば true', () {
+    test('条件2b: message 表示 server 已停止时为 true', () {
       final e = HerdrCommandException(
         'herdr command failed: server is not running',
       );
       expect(isServerDownException(e), isTrue);
     });
 
-    test('条件3: SSH/transport 層の確定的接続断 (SshConnectionError) なら true', () {
+    test('条件3: SSH/transport 层确定性连接断开 (SshConnectionError) 时为 true', () {
       expect(
         isServerDownException(SshConnectionError('Connection lost')),
         isTrue,
@@ -72,23 +72,23 @@ void main() {
         isServerDownException(SshConnectionError('socket closed by peer')),
         isTrue,
       );
-      // コマンド実行中の接続断（ラップされた cause が接続断を示すケース）
+      // 命令执行中的连接断开（被包装的 cause 表示连接断开的情况）
       expect(
         isServerDownException(SshConnectionError('Connection reset by peer')),
         isTrue,
       );
     });
 
-    test('条件3b: 一過性エラー (SshConnectionError) は false（自動再接続に流す）', () {
-      // タイムアウトは一過性。server-down にするとポーリング停止 + SnackBar で
-      // 自然復旧しなくなる（M1 過検知）。
+    test('条件3b: 瞬时错误 (SshConnectionError) 为 false（交给自动重连）', () {
+      // 超时属于瞬时错误。若判成 server-down，会因轮询停止 + SnackBar
+      // 而无法自然恢复（M1 误判）。
       expect(
         isServerDownException(
           SshConnectionError('Command execution timed out'),
         ),
         isFalse,
       );
-      // コマンド実行失敗（例: リモートのコマンド不存在・非ゼロ終了）も一過性。
+      // 命令执行失败（例如远端命令不存在、非零退出）也属于瞬时错误。
       expect(
         isServerDownException(SshConnectionError('Failed to execute command')),
         isFalse,
@@ -99,14 +99,14 @@ void main() {
         ),
         isFalse,
       );
-      // 接続パラメータのバリデーションエラー等も server-down ではない
+      // 连接参数的校验错误等也不算 server-down
       expect(
         isServerDownException(SshConnectionError('Invalid port number: 0')),
         isFalse,
       );
     });
 
-    test('target-not-found は server-down ではない', () {
+    test('target-not-found 不算 server-down', () {
       final e = HerdrCommandException('boom', errorCode: 'pane_not_found');
       expect(isServerDownException(e), isFalse);
 
@@ -118,7 +118,7 @@ void main() {
       expect(isServerDownException(typed), isFalse);
     });
 
-    test('非該当の例外は false', () {
+    test('不匹配的异常为 false', () {
       expect(isServerDownException(Exception('other')), isFalse);
       expect(
         isServerDownException(
@@ -142,7 +142,7 @@ void main() {
   });
 
   group('isHerdrTargetNotFound', () {
-    test('HerdrTargetNotFoundException の直接インスタンスなら true', () {
+    test('是 HerdrTargetNotFoundException 的直接实例时为 true', () {
       expect(
         isHerdrTargetNotFound(
           HerdrTargetNotFoundException(
@@ -155,7 +155,7 @@ void main() {
       );
     });
 
-    test('errorCode が pane/tab/workspace_not_found なら true', () {
+    test('errorCode 为 pane/tab/workspace_not_found 时为 true', () {
       expect(
         isHerdrTargetNotFound(
           HerdrCommandException('boom', errorCode: 'pane_not_found'),
@@ -176,7 +176,7 @@ void main() {
       );
     });
 
-    test('server-down 系コード・その他は false', () {
+    test('server-down 类代码及其他情况为 false', () {
       expect(
         isHerdrTargetNotFound(
           HerdrCommandException('boom', errorCode: 'server_not_running'),
@@ -199,7 +199,7 @@ void main() {
   });
 
   group('herdrTargetNotFoundKindForCode', () {
-    test('pane/tab/workspace_not_found を kind に変換する', () {
+    test('把 pane/tab/workspace_not_found 转成 kind', () {
       expect(
         herdrTargetNotFoundKindForCode('pane_not_found'),
         HerdrTargetNotFoundKind.pane,
@@ -214,14 +214,14 @@ void main() {
       );
     });
 
-    test('未知のコード・null は null', () {
+    test('未知代码与 null 返回 null', () {
       expect(herdrTargetNotFoundKindForCode('internal_error'), isNull);
       expect(herdrTargetNotFoundKindForCode(null), isNull);
     });
   });
 
-  group('isHerdrInvalidKey（R9 防御的分類）', () {
-    test('errorCode が invalid_key なら true', () {
+  group('isHerdrInvalidKey（R9 防御性分类）', () {
+    test('errorCode 为 invalid_key 时为 true', () {
       expect(kHerdrInvalidKeyErrorCodes, contains('invalid_key'));
       final e = HerdrCommandException(
         'herdr command failed: unsupported key Home',
@@ -231,7 +231,7 @@ void main() {
       expect(isHerdrInvalidKey(e), isTrue);
     });
 
-    test('target-not-found / server-down / その他は false', () {
+    test('target-not-found / server-down / 其他情况为 false', () {
       expect(
         isHerdrInvalidKey(
           HerdrCommandException('boom', errorCode: 'pane_not_found'),

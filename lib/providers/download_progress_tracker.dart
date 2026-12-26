@@ -1,7 +1,7 @@
 import '../services/sftp/transfer_format.dart';
 import '../services/sftp/transfer_progress.dart';
 
-/// 進捗サンプル（間引き判定結果）。
+/// 进度采样（节流判断结果）。
 class ProgressSample {
   const ProgressSample({
     required this.shouldPublish,
@@ -9,38 +9,38 @@ class ProgressSample {
     required this.speedLabel,
   });
 
-  /// state 反映すべきか（100ms 間引きを通過したか）。
+  /// 是否应同步到 state（是否通过了 100ms 节流）。
   final bool shouldPublish;
 
-  /// 全アイテムの累積受信バイト。
+  /// 全部条目的累计接收字节数。
   final int cumulative;
 
-  /// 直近の転送速度表示（`formatTransferSpeed` 済み）。非 publish 時は空文字。
+  /// 最近一次传输速度文本（已调用 `formatTransferSpeed`），非发布时为空字符串。
   final String speedLabel;
 }
 
-/// 進捗の内部累積・100ms 間引き判定・EMA 速度・速度ラベルを計算する。
+/// 计算进度的内部累加、100ms 节流判断、EMA 速度与速度标签。
 ///
-/// state 反映（DownloadState 更新）は行わず、間引きを通過したサンプルのみ
-/// [ProgressSample.shouldPublish] を true にして呼び出し側（shell）に報告する。
-/// アイテム境界では [reset] で速度区間をリセットする（全体速度の過小表示防止）。
+/// 不直接更新 state（DownloadState），只把通过节流的采样
+/// 将 [ProgressSample.shouldPublish] 置为 true 后报告给调用方（shell）。
+/// 在条目边界通过 [reset] 重置测速区间（防止拉低整体速度显示）。
 class DownloadProgressTracker {
   DownloadProgressTracker({
     this.progressThrottle = const Duration(milliseconds: 100),
     DateTime Function()? clock,
   }) : _ema = TransferSpeedEma(clock: clock);
 
-  /// state 反映（進捗）の最小間隔。100ms 間引きは転送タスク層の責務。
+  /// 进度同步到 state 的最小间隔，100ms 节流由传输任务层负责。
   final Duration progressThrottle;
 
   final TransferSpeedEma _ema;
   DateTime? _lastProgressAt;
 
-  /// 累積受信バイト [doneBytes] を報告し、間引き判定・EMA 速度・速度ラベルを計算する。
+  /// 上报累计接收字节 [doneBytes]，并计算节流判断、EMA 速度与速度标签。
   ///
-  /// [totalBytes] はアイテムの総バイト（0 以下はサイズ未知）。間引きの判定と速度
-  /// 計算には使わない（サイズ反映は保持側 [DownloadBatchSession.items] が行う）が、
-  /// 進捗サンプルの完全性のため受け取る。初回サンプル（間引き判定が真）は速度 0。
+  /// [totalBytes] 为条目总字节数（≤0 表示大小未知）。不参与节流判断和速度
+  /// 计算（大小由持有方 [DownloadBatchSession.items] 更新），但为保证
+  /// 进度采样完整仍接收它。首次采样（节流通过）速度记为 0。
   ProgressSample update(int doneBytes, int totalBytes, DateTime now) {
     final shouldPublish =
         _lastProgressAt == null ||
@@ -62,7 +62,7 @@ class DownloadProgressTracker {
     );
   }
 
-  /// 速度算出状態をリセットする（アイテム境界・バッチ開始時）。
+  /// 重置测速状态（条目边界或批次开始时）。
   void reset() {
     _ema.reset();
     _lastProgressAt = null;

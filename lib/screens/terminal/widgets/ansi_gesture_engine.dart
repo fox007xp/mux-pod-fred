@@ -7,17 +7,17 @@ import '../../../services/tmux/pane_navigator.dart';
 import 'ansi_terminal_model.dart';
 import 'terminal_zoom.dart';
 
-/// タッチ操作状態機械（ピンチズーム・2 本指パン/スワイプ・ホールド+スワイプ・
-/// scrollSend ドラッグティック変換）の唯一の状態所有者（P3-2）。
+/// 触控手势状态机（双指缩放、双指平移/滑动、长按+滑动、
+/// scrollSend 拖动 tick 换算）的唯一状态持有者（P3-2）。
 ///
-/// Widget プロパティ（モード・各種コールバック・ナビゲーション可否）は
-/// キャッシュせず、すべて [AnsiGestureHost] の getter でライブ参照する
-/// （P2 critique §1.1 の実行時 prop 固定化を再発させない）。
+/// Widget 属性（模式、各类回调、是否可导航）不
+/// 做缓存，全部通过 [AnsiGestureHost] 的 getter 实时读取
+/// （避免重犯 P2 critique §1.1 的运行时 prop 固化问题）。
 class AnsiGestureEngine {
-  /// State の操作面・通知 API。
+  /// State 的操作面与通知 API。
   final AnsiGestureHost host;
 
-  /// ホールド+スワイプ用の状態
+  /// 长按+滑动用的状态
   bool _isLongPressing = false;
   Offset? _longPressStartPosition;
   String? _lastSwipeDirection;
@@ -34,7 +34,7 @@ class AnsiGestureEngine {
   /// 长按被抑制（正在拖动选区手柄）：外层长按识别器照常触发，但不做任何事。
   bool _longPressSuppressed = false;
 
-  /// 2本指ジェスチャーのモード（指の移動方向で判定し、終了までロック）
+  /// 双指手势的模式（按手指移动方向判定，锁定到手势结束）
   TwoFingerGesture _twoFingerMode = TwoFingerGesture.undetermined;
   Offset _twoFingerPanStart = Offset.zero;
   Offset _twoFingerPanDelta = Offset.zero;
@@ -43,24 +43,24 @@ class AnsiGestureEngine {
   static const double _twoFingerSwipeThreshold = 50.0;
   static const Duration _edgeFlashDuration = Duration(milliseconds: 400);
 
-  /// 現在のズームスケール
+  /// 当前缩放倍率
   double _currentScale = 1.0;
 
-  /// ピンチズーム開始時のスケール
+  /// 双指缩放开始时的倍率
   double _baseScale = 1.0;
 
-  /// scrollSend ドラッグの端数ティック累積（M2・±25% ヒステリシス用）。
+  /// scrollSend 拖动的小数 tick 累积（M2，用于 ±25% 迟滞）。
   double _scrollTickFraction = 0;
 
-  /// scrollSend 中のターミナル領域のアクティブポインタ数（M5・2 本指パン抑止用）。
+  /// scrollSend 中终端区域的活动指针数（M5，用于抑制双指平移）。
   int _activePointers = 0;
 
   AnsiGestureEngine({required this.host});
 
-  /// 現在のズームスケール
+  /// 当前缩放倍率
   double get currentScale => _currentScale;
 
-  /// ズームをリセット
+  /// 重置缩放
   void resetZoom() {
     _currentScale = 1.0;
     _baseScale = 1.0;
@@ -68,7 +68,7 @@ class AnsiGestureEngine {
     host.onZoomChanged?.call(1.0);
   }
 
-  // === ピンチズーム + 2本指スワイプ処理 ===
+  // === 双指缩放 + 双指滑动处理 ===
 
   void onScaleStart(ScaleStartDetails details) {
     _baseScale = _currentScale;
@@ -79,10 +79,10 @@ class AnsiGestureEngine {
   }
 
   void onScaleUpdate(ScaleUpdateDetails details) {
-    // 1本指ドラッグはスクロールに任せる
+    // 单指拖动交给滚动处理
     if (details.pointerCount <= 1) return;
 
-    // モード確定済み → そのまま処理
+    // 模式已确定 → 直接处理
     if (_twoFingerMode == TwoFingerGesture.zoom) {
       _applyZoom(details);
       return;
@@ -93,7 +93,7 @@ class AnsiGestureEngine {
       return;
     }
 
-    // モード未確定 → details.scale と焦点移動量で判定
+    // 模式未确定 → 用 details.scale 和焦点移动量判定
     _twoFingerPanDelta = details.focalPoint - _twoFingerPanStart;
     _twoFingerMode = classifyTwoFingerGesture(
       scale: details.scale,
@@ -126,16 +126,16 @@ class AnsiGestureEngine {
     _isTwoFingerPanning = false;
     _twoFingerMode = TwoFingerGesture.undetermined;
 
-    // ズーム確定: プレビュー倍率を永続 zoomFactor に焼き込み、変形をリセット
+    // 缩放确定：把预览倍率写入持久化的 zoomFactor，并重置变换
     if (wasZooming) {
       _commitZoom();
       return;
     }
     if (!wasPanning) return;
 
-    // M5: scrollSend 中は 2 本指スワイプ（ペイン切替）を無効化する。
-    // 送信ドラッグ（1 本指）とのジェスチャー競合を回避するため。ピンチズーム
-    // （上記 wasZooming 分岐）は全モードで維持（L0-a #5）。
+    // M5：scrollSend 中禁用双指滑动（切换 pane）。
+    // 为避免与发送拖动（单指）产生手势冲突。双指缩放
+    // （上面的 wasZooming 分支）在所有模式下都保留（L0-a #5）。
     final direction = host.mode == TerminalMode.scrollSend
         ? null
         : PaneNavigator.detectSwipeDirection(
@@ -156,9 +156,9 @@ class AnsiGestureEngine {
     host.notifyChanged();
   }
 
-  /// ピンチ確定。永続ズーム倍率 zoomFactor に焼き込む（全モード共通）。
-  /// AutoResize時は terminal_screen が zoomFactor 変更を監視し、実効フォントサイズで
-  /// tmux ペインを再フィット（リフロー）させる。それ以外は描画倍率のみ変更。
+  /// 双指缩放确定。写入持久化的缩放倍率 zoomFactor（所有模式通用）。
+  /// AutoResize 时 terminal_screen 会监听 zoomFactor 变化，按生效字号
+  /// 重新适配（reflow）tmux pane。其他情况只改绘制倍率。
   void _commitZoom() {
     final scale = _currentScale;
     _currentScale = 1.0;
@@ -178,7 +178,7 @@ class AnsiGestureEngine {
     });
   }
 
-  // === ホールド+スワイプ処理 ===
+  // === 长按+滑动处理 ===
 
   /// 抑制 / 解除抑制外层长按（手柄按下时抑制，拖动结束或选区清除时解除）。
   void setLongPressSuppressed(bool value) => _longPressSuppressed = value;
@@ -196,11 +196,11 @@ class AnsiGestureEngine {
     _selectionHoldTimer = null;
     if (host.onSelectionStart == null) return;
     if (host.mode == TerminalMode.select) {
-      // 選択モード: 長押しでそのまま選字に入る（方向キーと競合しない）。
+      // 选择模式：长按即直接进入选字（不与方向键冲突）。
       _beginSelection(details.globalPosition);
       return;
     }
-    // 通常モード: 少し按住不动才进入选字，给"长按后滑动=方向键"留出窗口。
+    // 普通模式：稍按住不动才进入选字，给"长按后滑动=方向键"留出窗口。
     final startPosition = details.globalPosition;
     _selectionHoldTimer = Timer(_selectionHoldDelay, () {
       _selectionHoldTimer = null;
@@ -226,7 +226,7 @@ class AnsiGestureEngine {
     final delta = details.localPosition - _longPressStartPosition!;
     String? direction;
 
-    // 閾値を超えた方向を検出
+    // 检测到超过阈值的方向
     if (delta.dx.abs() > delta.dy.abs()) {
       // 水平方向
       if (delta.dx > _swipeThreshold) {
@@ -251,9 +251,9 @@ class AnsiGestureEngine {
       host.notifyChanged();
       host.onArrowSwipe?.call(direction);
       HapticFeedback.selectionClick();
-      // 起点をリセットして連続スワイプ対応
+      // 重置起点以支持连续滑动
       _longPressStartPosition = details.localPosition;
-      // ハイライトを短時間後にリセット
+      // 稍后重置高亮
       Future.delayed(const Duration(milliseconds: 150), () {
         if (host.isMounted && _isLongPressing) {
           _lastSwipeDirection = null;
@@ -276,14 +276,14 @@ class AnsiGestureEngine {
     host.notifyChanged();
   }
 
-  // === オーバーレイ表示用の状態 getter ===
+  // === 浮层展示用的状态 getter ===
 
   bool get isLongPressing => _isLongPressing;
 
   /// 选字进行中（长按不动已判定、尚未松手）。
   bool get isSelecting => _isSelecting;
 
-  /// 丢弃进行中的长按 / 选字状态（指针被系统取消・模式切换时）。
+  /// 丢弃进行中的长按 / 选字状态（指针被系统取消、模式切换时）。
   ///
   /// 指针被取消时框架不会回调 [onLongPressEnd]，不重置的话定时器会在没有
   /// 手指的情况下进入选字，之后的长按滑动也不再发方向键。
@@ -312,7 +312,7 @@ class AnsiGestureEngine {
   SwipeDirection? get twoFingerSwipeResult => _twoFingerSwipeResult;
   Offset get twoFingerPanDelta => _twoFingerPanDelta;
 
-  // === scrollSend ポインタ監視（M5） ===
+  // === scrollSend 指针监视（M5） ===
 
   void pointerDown() {
     _activePointers++;
@@ -326,7 +326,7 @@ class AnsiGestureEngine {
     _activePointers--;
   }
 
-  // === scrollSend ドラッグ処理（D5・M2） ===
+  // === scrollSend 拖动处理（D5、M2） ===
 
   void onScrollSendDragStart(DragStartDetails details) {
     _scrollTickFraction = 0;
@@ -334,11 +334,11 @@ class AnsiGestureEngine {
 
   void onScrollSendDragUpdate(DragUpdateDetails details) {
     if (host.lineHeight <= 0) return;
-    // M5: 2 本指以上の操作は送信ドラッグとして扱わない（2 本指パンによる
-    // 誤送信を防止。ペイン切替は scrollSend 中は無効）。
+    // M5：两指及以上的操作不当作发送拖动（防止双指平移
+    // 造成误发送。scrollSend 中禁用切换 pane）。
     if (_activePointers > 1) return;
-    // 1 ティック = 行高 × 1.5（M2）。上ドラッグ（delta.dy < 0）= 上スクロール
-    // 送信（ticks > 0）。累積ティックは TerminalScreen 側（合流送信）へ通知。
+    // 1 tick = 行高 × 1.5（M2）。向上拖动（delta.dy < 0）= 发送向上滚动
+    // （ticks > 0）。累积 tick 通知给 TerminalScreen 侧（合并发送）。
     final tickHeight = host.lineHeight * 1.5;
     final deltaTicks = -details.delta.dy / tickHeight;
     final ticks = _emitScrollTicks(deltaTicks);
@@ -351,11 +351,11 @@ class AnsiGestureEngine {
     _scrollTickFraction = 0;
   }
 
-  /// ティック累積 + ±25% ヒステリシス（ジッタ誤送信防止・M2）。
+  /// tick 累积 + ±25% 迟滞（防抖动误发送，M2）。
   ///
-  /// 方向反転時のみ、新方向の移動が 0.25 ティック未満なら無視し（デッドゾーン）、
-  /// 0.25 ティック以上で反転確定として端数をリセットする。整数部のみ返し、
-  /// 端数は [_scrollTickFraction] に保持する。
+  /// 仅在方向反转时，若新方向的移动不足 0.25 tick 则忽略（死区），
+  /// 达到 0.25 tick 以上才判定反转并重置小数部分。只返回整数部分，
+  /// 小数部分保存在 [_scrollTickFraction]。
   int _emitScrollTicks(double deltaTicks) {
     if (deltaTicks == 0) return 0;
     final sameDirection =
@@ -371,48 +371,48 @@ class AnsiGestureEngine {
   }
 }
 
-/// [AnsiGestureEngine] が State から読み取るホストインターフェース。
+/// [AnsiGestureEngine] 从 State 读取的宿主接口。
 abstract class AnsiGestureHost {
-  /// 現在の操作モード（ライブ参照）。
+  /// 当前操作模式（实时读取）。
   TerminalMode get mode;
 
-  /// ピンチズームが有効か（ライブ参照）。
+  /// 双指缩放是否可用（实时读取）。
   bool get zoomEnabled;
 
-  /// 各方向にペインが存在するかのマップ（ライブ参照）。
+  /// 各方向上是否存在 pane 的映射（实时读取）。
   Map<SwipeDirection, bool>? get navigableDirections;
 
-  /// 2 本指スワイプでペイン切り替え時のコールバック（ライブ参照）。
+  /// 双指滑动切换 pane 时的回调（实时读取）。
   void Function(SwipeDirection direction)? get onTwoFingerSwipe;
 
-  /// ホールド+スワイプで矢印キー入力時のコールバック（ライブ参照）。
+  /// 长按+滑动输入方向键时的回调（实时读取）。
   void Function(String direction)? get onArrowSwipe;
 
-  /// 选字开始（长按不动・选择模式长按）时的回调（global 位置・ライブ参照）。
+  /// 选字开始（长按不动、选择模式长按）时的回调（global 位置，实时读取）。
   void Function(Offset globalPosition)? get onSelectionStart;
 
-  /// 选字拖动时的回调（global 位置・ライブ参照）。
+  /// 选字拖动时的回调（global 位置，实时读取）。
   void Function(Offset globalPosition)? get onSelectionUpdate;
 
-  /// 选字松手时的回调（ライブ参照）。
+  /// 选字松手时的回调（实时读取）。
   VoidCallback? get onSelectionEnd;
 
-  /// scrollSend のドラッグ累積ティック通知コールバック（ライブ参照）。
+  /// scrollSend 拖动累积 tick 的通知回调（实时读取）。
   void Function(int ticks)? get onScrollSendTicks;
 
-  /// ズームスケール変更時のコールバック（ライブ参照）。
+  /// 缩放倍率变化时的回调（实时读取）。
   void Function(double scale)? get onZoomChanged;
 
-  /// 行の高さ（ティック換算用・ライブ参照）。
+  /// 行高（用于 tick 换算，实时读取）。
   double get lineHeight;
 
-  /// State が生きているか（= mounted）。
+  /// State 是否存活（= mounted）。
   bool get isMounted;
 
-  /// 状態変化を通知（= State の setState）。
+  /// 通知状态变化（= State 的 setState）。
   void notifyChanged();
 
-  /// ピンチ確定: 永続 zoomFactor への焼き込み（settingsProvider 更新）と
-  /// onZoomChanged(1.0) 呼び出し、再構築を行うのは State 側。
+  /// 双指缩放确定：写入持久化的 zoomFactor（更新 settingsProvider）并
+  /// 调用 onZoomChanged(1.0)，重建由 State 侧负责。
   void commitZoom(double scale);
 }

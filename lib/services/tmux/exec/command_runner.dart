@@ -1,8 +1,8 @@
 // inventory: TMUX-COMMAND-RUNNER-000
-/// tmux コマンド実行と結果検証
+/// tmux 命令执行与结果校验
 ///
-/// l10n エラーメッセージ生成（connTmuxCommandFailed / connTmuxOutputUnparsable）の
-/// 所有者。ops 層は常にこのクラス経由で例外・文言を得る。
+/// l10n 错误消息（connTmuxCommandFailed / connTmuxOutputUnparsable）的
+/// 持有者。ops 层始终通过这个类获取异常与文案。
 library;
 
 import '../../../l10n/app_localizations.dart';
@@ -12,18 +12,18 @@ import '../parsers/output_validator.dart';
 import '../tmux_command_executor.dart';
 import '../tmux_contract.dart';
 
-/// tmux コマンドの実行と出力の健全性判定。
+/// tmux 命令的执行与输出健全性判定。
 class TmuxCommandRunner {
   TmuxCommandRunner({AppLocalizations? l10n}) : _l10n = l10n;
 
   final AppLocalizations? _l10n;
 
   // inventory: TMUX-FACADE-CHECK-001
-  /// [CommandExecutor.execute] を使ってコマンドを実行し、
-  /// 終了コード/標準エラーがあれば [TmuxCommandException] を投げる。
+  /// 用 [CommandExecutor.execute] 执行命令，
+  /// 有退出码/标准错误时抛 [TmuxCommandException]。
   ///
-  /// ephemeral + separatedOutput を要求する（stderr 分離が必要な tmux
-  /// mutation / チェック系コマンド。Codex 根本設計レビュー・バグ2 根本対応）。
+  /// 要求 ephemeral + separatedOutput（需要分离 stderr 的 tmux
+  /// mutation / 检查类命令。Codex 根本设计评审、bug2 根治方案）。
   Future<String> run(TmuxCommandExecutor executor, String command) async {
     final result = await executor.execute(
       CommandRequest(
@@ -44,10 +44,10 @@ class TmuxCommandRunner {
     return result.stdout;
   }
 
-  /// tmux が出力を返したのに 1 レコードも解析できなかった場合は投げる。
+  /// tmux 返回了输出但一条记录都解析不出来时抛出。
   ///
-  /// 区切り文字が往路で失われた出力は終了コード 0 のまま空リストになり、
-  /// 「セッションが無い」と見分けが付かないため、成功として返さない。
+  /// 去程丢失分隔符的输出会以退出码 0 返回空列表，
+  /// 与「没有 session」无法区分，因此不当作成功返回。
   List<T> requireRecords<T>(String output, List<T> records) {
     if (records.isEmpty && TmuxOutputValidator.hasRecordContent(output)) {
       throw TmuxOutputParseException(

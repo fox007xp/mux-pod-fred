@@ -4,9 +4,9 @@ import 'commands/lifecycle_commands.dart';
 import 'commands/window_commands.dart';
 import 'tmux_executable_resolver.dart';
 
-/// tmux セッション・ウィンドウ・ペインのライフサイクルで使用するコマンド文字列を構築する。
+/// 构建 tmux 会话、窗口、窗格生命周期管理所需的命令字符串。
 ///
-/// リモートへの書き込み自体は呼び出し側（[TmuxCommandExecutor] 実装）の責務。
+/// 实际向远端写入由调用方（[TmuxCommandExecutor] 实现）负责。
 class TmuxShellLifecycle {
   TmuxShellLifecycle({required TmuxExecutableResolver resolver})
     : _resolver = resolver;
@@ -15,15 +15,15 @@ class TmuxShellLifecycle {
 
   String? _currentRestoreTrapCommand;
 
-  /// 現在設定されている restore trap コマンド（未設定なら null）。
+  /// 当前生效的 restore trap 命令（未设置时为 null）。
   String? get currentRestoreTrapCommand => _currentRestoreTrapCommand;
 
-  /// restore trap コマンドを保持する。`null` は「trap 解除済み」を表す。
+  /// 保存 restore trap 命令。`null` 表示「trap 已解除」。
   void setRestoreTrapCommand(String? command) {
     _currentRestoreTrapCommand = command;
   }
 
-  /// AutoResize で縮めたウィンドウを接続断時に自動サイズへ戻す trap コマンドを構築する。
+  /// 构建在断线时将 AutoResize 缩小的窗口恢复自动尺寸的 trap 命令。
   String buildRestoreTrapCommand(
     List<String> targets, {
     required String tmuxBin,
@@ -35,12 +35,12 @@ class TmuxShellLifecycle {
     return _resolver.resolve(raw);
   }
 
-  /// [buildRestoreTrapCommand] で設定した trap を解除するコマンドを構築する。
+  /// 构建解除 [buildRestoreTrapCommand] 所设 trap 的命令。
   String buildClearRestoreTrapCommand() {
     return TmuxLifecycleCommands.clearWindowRestoreTrap();
   }
 
-  /// ウィンドウを自動サイズ（クライアント追従）に戻すコマンドを構築する。
+  /// 构建将窗口恢复为自动尺寸（跟随客户端）的命令。
   String buildResizeAutoCommand(String target, {required String tmuxBin}) {
     final raw = TmuxWindowCommands.resizeAuto(target);
     final quoted = TmuxExecutableResolver.shQuote(tmuxBin);

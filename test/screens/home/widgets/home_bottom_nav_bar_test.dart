@@ -23,11 +23,7 @@ void main() {
 
   testWidgets('底栏的告警标签与页面标题用词一致', (tester) async {
     // 各语言的旧标签（通知 / Notify）不应再出现
-    const labels = {
-      'en': ('Alerts', 'Notify'),
-      'ja': ('アラート', '通知'),
-      'zh': ('告警', '通知'),
-    };
+    const labels = {'en': ('Alerts', 'Notify'), 'zh': ('告警', '通知')};
 
     for (final entry in labels.entries) {
       await pumpNavBar(tester, Locale(entry.key));

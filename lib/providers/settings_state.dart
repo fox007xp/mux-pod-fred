@@ -1,28 +1,28 @@
-/// アプリ設定の不変状態モデル（enum + 41 フィールド値オブジェクト + copyWith）を定義する。
+/// 定义应用设置的不可变状态模型（enum + 41 个字段值对象 + copyWith）。
 library;
 
 import '../services/background/power_policy.dart';
 export '../services/background/power_policy.dart'
     show BackgroundMode, NetworkKind;
 
-/// キープアライブ全体設定のプリセット値（秒）。
+/// keepalive 全局设置的预设值（秒）。
 ///
-/// settings 画面の picker（keep_alive_timeout_picker）と永続化検証
-/// （[AppSettings.keepAliveTimeoutFromPersisted]）で単一の選択肢集合を共有する。
+/// settings 页面的 picker（keep_alive_timeout_picker）和持久化校验
+/// （[AppSettings.keepAliveTimeoutFromPersisted]）共用同一组候选值。
 const List<int> keepAliveTimeoutPresets = [5, 10, 15, 20, 30, 60];
 
-/// アップロード時のファイル名衝突ポリシー（#41）。
-/// - [prompt]: 既定。衝突時にモーダルで上書き/リネーム/キャンセルを確認
-/// - [autoRename]: 確認なしで自動リネーム（generateUniqueName）
+/// 上传时的文件名冲突策略（#41）。
+/// - [prompt]：默认。冲突时用弹窗确认覆盖/重命名/取消
+/// - [autoRename]：不确认，自动重命名（generateUniqueName）
 enum TransferConflictPolicy {
   prompt,
   autoRename;
 
-  /// SharedPreferences 永続化値。
+  /// SharedPreferences 持久化值。
   String get persistedValue =>
       this == TransferConflictPolicy.autoRename ? 'autoRename' : 'prompt';
 
-  /// 永続化値からの復元（不正値は既定の prompt にフォールバック）。
+  /// 从持久化值恢复（非法值回退到默认的 prompt）。
   static TransferConflictPolicy fromPersisted(String? value) {
     return value == 'autoRename'
         ? TransferConflictPolicy.autoRename
@@ -30,12 +30,12 @@ enum TransferConflictPolicy {
   }
 }
 
-/// アプリ設定
+/// 应用设置
 class AppSettings {
   final bool darkMode;
 
-  /// テーマモード（'dark' / 'light' / 'system'）。
-  /// [darkMode] は旧キー互換用に非 system 時の値と同期する。
+  /// 主题模式（'dark' / 'light' / 'system'）。
+  /// [darkMode] 为兼容旧键，在非 system 时与该值同步。
   final String themeMode;
   final double fontSize;
   final String fontFamily;
@@ -44,85 +44,85 @@ class AppSettings {
   final BackgroundMode wifiBackgroundMode;
   final BackgroundMode unknownBackgroundMode;
 
-  /// 画面の向き: 'auto'（デバイスに追従）/ 'portrait' / 'landscape'
+  /// 屏幕方向：'auto'（跟随设备）/ 'portrait' / 'landscape'
   final String screenOrientation;
 
-  /// 最大リフレッシュレート: 'auto'（システム任せ/最高）/ '120' / '90' / '60'
+  /// 最大刷新率：'auto'（交给系统/最高）/ '120' / '90' / '60'
   final String refreshRate;
   final int scrollbackLines;
   final double minFontSize;
 
-  /// ピンチズーム倍率（1.0 = 等倍、永続）
+  /// 双指缩放倍率（1.0 = 原倍，持久化）
   final double zoomFactor;
 
-  /// 表示調整モード: 'none', 'autoFit', 'autoResize'
+  /// 显示调整模式：'none', 'autoFit', 'autoResize'
   final String adjustMode;
 
-  /// DirectInputモード（入力した文字を即座にターミナルに送信）
+  /// DirectInput 模式（输入的字符立即发送到终端）
   final bool directInputEnabled;
 
-  /// CJK Mode: IME確定ごとに全文送信して入力欄をクリアする旧来
-  /// （v0.7.0-pre4）のDirectInput挙動を使うか。
-  /// iOSのCJK系IMEで発生する多重送信回避用（設定UIはiOSのみ表示）。
+  /// CJK Mode：是否沿用旧版（v0.7.0-pre4）的 DirectInput 行为，
+  /// 即每次 IME 上屏都发送全文并清空输入框。
+  /// 用于规避 iOS 的 CJK 系 IME 产生的重复发送（设置 UI 仅 iOS 显示）。
   final bool cjkMode;
 
-  /// DirectInput: Enter送信後もソフトウェアキーボードを開いたままにするか。
+  /// DirectInput：Enter 发送后是否保持软键盘打开。
   final bool keepKeyboardOnEnter;
 
-  /// ターミナルカーソルの表示設定
+  /// 终端光标的显示设置
   final bool showTerminalCursor;
 
-  /// OSC 8 リンクを確認モーダルなしで直接開く。
-  /// default false = 確認モーダルを表示（Issue #61・後方互換）。
+  /// 直接打开 OSC 8 链接，不弹确认弹窗。
+  /// 默认 false = 显示确认弹窗（Issue #61、向后兼容）。
   final bool openLinksDirectly;
 
-  /// 実験的: Herdr接続でカーソル位置スナップショットを取得する
-  /// （Phase 1ではフラグとUIのみ・動作はPhase 2/3で実装）
+  /// 实验性：在 Herdr 连接下获取光标位置快照
+  /// （Phase 1 只有开关和 UI，行为在 Phase 2/3 实现）
   // inventory: SETTINGS-HERDR-CARET-001
   final bool experimentalHerdrCaretPositionEnabled;
 
-  /// 実験的: Herdr接続でOSC 8ハイパーリンクを表示・タップできるようにする。
-  /// 通常表示とスクロールモードの両方の取得を1つのスイッチで制御する。
+  /// 实验性：在 Herdr 连接下显示 OSC 8 超链接并支持点击。
+  /// 用一个开关同时控制普通显示和滚动模式两种获取。
   final bool experimentalHerdrHyperlinksEnabled;
 
-  /// ペインナビゲーション方向の反転
+  /// pane 导航方向反转
   final bool invertPaneNavigation;
 
-  /// スクロール送信の送信方式: 'wheel'（マウスホイール SGR 1006）/ 'key'（PgUp/PgDn）
+  /// 滚动发送的方式：'wheel'（鼠标滚轮 SGR 1006）/ 'key'（PgUp/PgDn）
   // inventory: SETTINGS-SCROLL-SEND-001
   final String scrollSendInput;
 
-  /// スクロール送信方向の反転（ON でドラッグ上 = 下スクロール送信）
+  /// 滚动发送方向反转（ON 时上拖 = 发送向下滚动）
   // inventory: SETTINGS-INVERT-SCROLL-001
   final bool invertScrollSendDirection;
 
-  /// スクロール送信モード中にターミナル全体が画面に収まるようズームを一時縮小
+  /// 滚动发送模式下临时缩小缩放，让整个终端能放进屏幕
   // inventory: SETTINGS-AUTO-FIT-ZOOM-001
   final bool autoFitZoomOnScrollSend;
 
-  /// 表示言語: 'system'（端末に従う）/ 'ja' / 'en'
+  /// 显示语言：'system'（跟随设备）/ 'zh' / 'en'
   final String language;
 
-  // --- キーオーバーレイ設定 ---
-  /// キーオーバーレイ全体ON/OFF
+  // --- 键位浮层设置 ---
+  /// 键位浮层总开关
   final bool showKeyOverlay;
 
-  /// キーオーバーレイ: 修飾キー組み合わせ（Ctrl+x, Alt+x, Shift+x）
+  /// 键位浮层：修饰键组合（Ctrl+x, Alt+x, Shift+x）
   final bool keyOverlayModifier;
 
-  /// キーオーバーレイ: 単独特殊キー（ESC, TAB, ENTER, S-Enter）
+  /// 键位浮层：单独的特殊键（ESC, TAB, ENTER, S-Enter）
   final bool keyOverlaySpecial;
 
-  /// キーオーバーレイ: 矢印キー
+  /// 键位浮层：方向键
   final bool keyOverlayArrow;
 
-  /// キーオーバーレイ: ショートカットキー（/, -, 1-4）
+  /// 键位浮层：快捷键（/, -, 1-4）
   final bool keyOverlayShortcut;
 
-  /// キーオーバーレイ: 表示位置
+  /// 键位浮层：显示位置
   final String keyOverlayPosition;
 
-  // --- 画像転送設定 ---
+  // --- 图片传输设置 ---
   final String imageRemotePath;
   final String imageOutputFormat;
   final int imageJpegQuality;
@@ -137,20 +137,20 @@ class AppSettings {
   /// 传图片前是否跳过确认框（确认框里勾选"记住这些设置"并上传成功后为 true）
   final bool imageSkipConfirm;
 
-  // --- ファイル転送設定（#41） ---
-  /// アップロード時のファイル名衝突ポリシー
+  // --- 文件传输设置（#41） ---
+  /// 上传时的文件名冲突策略
   final TransferConflictPolicy uploadConflictPolicy;
 
-  /// 同時アップロード並列数
+  /// 并发上传数
   final int uploadConcurrency;
 
-  /// アップロード書き込みチャンクサイズ（KB）
+  /// 上传写入的块大小（KB）
   final int uploadChunkKb;
 
-  /// SSH キープアライブのプローブタイムアウト（秒）。
+  /// SSH keepalive 的探测超时（秒）。
   ///
-  /// null = 自動（トランスポート側の自動式に委ねる・既定）。
-  /// 採用可能な値は [keepAliveTimeoutPresets] のみ。
+  /// null = 自动（交给传输层的自动公式、默认）。
+  /// 可用的取值只有 [keepAliveTimeoutPresets]。
   final int? keepAliveTimeoutSeconds;
 
   const AppSettings({
@@ -328,9 +328,9 @@ class AppSettings {
     );
   }
 
-  /// 永続化値から [AppSettings.keepAliveTimeoutSeconds] を復元する。
+  /// 从持久化值恢复 [AppSettings.keepAliveTimeoutSeconds]。
   ///
-  /// プリセット外の値・型不一致はすべて null（自動）へフォールバックする。
+  /// 预设外的值和类型不符一律回退为 null（自动）。
   static int? keepAliveTimeoutFromPersisted(Object? value) {
     return value is int && keepAliveTimeoutPresets.contains(value)
         ? value

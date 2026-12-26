@@ -4,20 +4,11 @@ import 'package:flutter/widgets.dart';
 
 import 'app_localizations.dart';
 
-/// 言語指定文字列から [AppLocalizations] を解決する。
+/// 根据语言设置字符串解析 [AppLocalizations]。
 ///
-/// 引数 [language] は settingsProvider の `language` 値
-/// （`'system'` / `'ja'` / `'en'`）を想定する。
-///
-/// - `'system'` の場合は [PlatformDispatcher.instance.locale]
-///   （端末のロケール）で解決する。
-/// - 解決は生成済みの [lookupAppLocalizations] に委譲する。
-///   同関数は未対応言語（fr / zh 等）に対して [FlutterError] を throw する
-///   ため、catch して en へフォールバックする（英語圏の表示を維持し、
-///   null を返さない）。
-///
-/// BuildContext を持たない層（services / providers）から
-/// `l10nForLanguage(ref.read(settingsProvider).language)` のように利用する。
+/// [language] 取值为 settingsProvider 的 `language` 设置
+/// （`'system'` / `'zh'` / `'en'`）。
+/// `'system'` 使用设备区域语言；未支持的代码回退到英文，不抛异常。
 AppLocalizations l10nForLanguage(String language) {
   final locale = language == 'system'
       ? PlatformDispatcher.instance.locale
@@ -25,24 +16,19 @@ AppLocalizations l10nForLanguage(String language) {
   try {
     return lookupAppLocalizations(locale);
   } on FlutterError {
-    // 未対応言語は生成済み lookup で en に解決し直す。
+    // 未支持的语言回退到英文。
     return lookupAppLocalizations(const Locale('en'));
   }
 }
 
-/// [l10nForLanguage] に settings の `language` を渡せない文脈
-/// （SharedPreferences へのアクセスや platform channel の初期化を
-/// 前提としない純粋な Dart テストなど）のためのキャッシュ。
+/// 供无法读取 settingsProvider 的纯 Dart / service 层使用的语言缓存。
 ///
-/// [setCachedLanguage] は settingsProvider の読み込み・変更時に呼ばれる。
-/// 未設定の間は `'system'` 扱い（端末ロケールで解決）となる。
+/// [setCachedLanguage] 在 settingsProvider 加载或修改语言时调用；
+/// 未设置时按 `'system'`（设备语言）处理。
 String? _cachedLanguage;
 
-/// settings の言語設定をキャッシュへ反映する（null でクリア）。
+/// 将语言设置写入缓存（传 null 清除）。
 void setCachedLanguage(String? language) => _cachedLanguage = language;
 
-/// キャッシュされた言語設定から [AppLocalizations] を解決する。
-///
-/// settingsProvider を読まないため副作用がなく、provider の単体テスト等
-/// でも安全に利用できる。キャッシュ未設定時は 'system' と同じ挙動。
+/// 按缓存的语言设置解析 [AppLocalizations]，无副作用，可在单测中安全使用。
 AppLocalizations lookupL10n() => l10nForLanguage(_cachedLanguage ?? 'system');

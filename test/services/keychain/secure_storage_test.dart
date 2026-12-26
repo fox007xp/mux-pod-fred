@@ -27,7 +27,7 @@ void main() {
     test(
       'returns null when read throws PlatformException (unreadable key)',
       () async {
-        // 復号不能（Keystore キー欠如）をシミュレート
+        // 模拟无法解密（缺少 Keystore 密钥）
         SecureStorageService.setTestValues({'privatekey_k1': 'X'});
         SecureStorageService.setTestThrowKeys({'privatekey_k1'});
         final storage = SecureStorageService();
@@ -66,7 +66,7 @@ void main() {
           await service.getHostKeyFingerprint('example.test', 2222, 'ssh-rsa'),
           isNull,
         );
-        // 認証情報は消えない
+        // 认证信息不会消失
         expect(await service.getPassword('conn1'), 'secret');
         expect(await service.getPrivateKey('k1'), 'pem');
       },
@@ -107,8 +107,8 @@ void main() {
     });
 
     test('a clear removes an indexed pin whose value is unreadable', () async {
-      // 索引には載っているが、読み取ると復号不能で落ちるエントリ。個別削除は
-      // 復号を伴わないので、それでも消えなければならない（本機能の本来の用途）。
+      // 索引中存在、但读取时因无法解密而失败的条目。单项删除
+      // 不涉及解密，所以即使如此也必须被删除（本功能的本来用途）。
       SecureStorageService.setTestValues({
         'hostkey_index': 'hostkey_broken.test_22_ssh-ed25519',
         'hostkey_broken.test_22_ssh-ed25519': 'corrupt',
@@ -145,7 +145,7 @@ void main() {
       await service.deleteProxyPassword('conn1', hopIndex: 0);
 
       expect(await service.getProxyPassword('conn1', 0), isNull);
-      // 別 hop は消えない
+      // 其他 hop 不会消失
       expect(await service.getProxyPassword('conn1', 1), 'hop1secret');
     });
 
@@ -154,7 +154,7 @@ void main() {
       await service.saveProxyPassword('conn1', 0, 'a');
       await service.saveProxyPassword('conn1', 2, 'b');
       await service.saveProxyPassword('conn2', 0, 'c');
-      // 直接キー書き込みで orphan（上限外 index）も用意する
+      // 通过直接写键再准备一个 orphan（超出上限的 index）
       await service.writeValue('proxy_password_conn1_7', 'orphan');
 
       await service.deleteProxyPassword('conn1');
@@ -162,7 +162,7 @@ void main() {
       expect(await service.getProxyPassword('conn1', 0), isNull);
       expect(await service.getProxyPassword('conn1', 2), isNull);
       expect(await service.readValue('proxy_password_conn1_7'), isNull);
-      // 別接続は消えない
+      // 其他连接不会消失
       expect(await service.getProxyPassword('conn2', 0), 'c');
     });
 

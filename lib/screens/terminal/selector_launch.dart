@@ -15,35 +15,35 @@ import 'resize_window_chooser_dialog.dart';
 import 'selector_sheet.dart';
 import 'tmux_pane_label.dart';
 
-/// セレクタ起動が session 側へ委譲する mutation アクションの束。
+/// 选择器启动器委托给会话层执行的 mutation 操作集合。
 ///
-/// tmux のセレクタ（Session / Window / Pane）とリサイズ・分割の起動に必要な
-/// コールバックと能力フラグを束ねる。herdr 側は herdr のセレクタ起動が
-/// このファイルの [showMultiplexerSheet] / [closeSelectorThen] のみを利用し、
-/// このクラスの tmux 特化メンバは使わない。
+/// 汇总 tmux 选择器（Session / Window / Pane）以及调整大小与分屏启动所需的
+/// 回调与能力标志。herdr 侧仅使用 herdr 选择器启动涉及的
+/// 本文件 [showMultiplexerSheet] / [closeSelectorThen]，
+/// 不使用本类中专属于 tmux 的成员。
 class SelectorLaunchActions {
-  /// 現在位置（H-1）を担う [SelectorContext]。
+  /// 负责当前位置信息（H-1）的 [SelectorContext]。
   final SelectorContext? Function() contextOf;
 
-  /// セッション選択完了（即閉じ後に実行）。
+  /// 会话选择完成回调（先关闭弹层再执行）。
   final void Function(String sessionName) onSelectSession;
 
-  /// ウィンドウ選択完了（即閉じ後に実行）。
+  /// 窗口选择完成回调（先关闭弹层再执行）。
   final void Function(String sessionName, int windowIndex) onSelectWindow;
 
-  /// ペイン選択完了（即閉じ後に実行）。
+  /// 窗格选择完成回调（先关闭弹层再执行）。
   final void Function(String paneId) onSelectPane;
 
-  /// 分割リクエスト（Visualizer / タイルからの split）。
+  /// 分屏请求（来自可视化布局图或磁贴 split）。
   final void Function(String paneId, SplitDirection direction) onSplitPane;
 
-  /// ペインリサイズ（`PaneChooserDialog` の選択済み pane）。
+  /// 窗格调整大小（使用 `PaneChooserDialog` 选中的 pane）。
   final void Function(TmuxPane pane) onResizePane;
 
-  /// ウィンドウリサイズ（`ResizeWindowChooserDialog` の選択済み window）。
+  /// 窗口调整大小（使用 `ResizeWindowChooserDialog` 选中的 window）。
   final void Function(TmuxWindow window) onResizeWindow;
 
-  /// ウィンドウを閉じる確認（`onClose` 経由）。
+  /// 关闭窗口确认（经 `onClose` 调用）。
   final void Function({
     required String sessionName,
     required int windowIndex,
@@ -52,7 +52,7 @@ class SelectorLaunchActions {
   })
   onConfirmKillWindow;
 
-  /// ペインを閉じる確認（`onClose` / 長押し経由）。
+  /// 关闭窗格确认（经 `onClose` 或长按调用）。
   final void Function({
     required String paneId,
     required String paneTitle,
@@ -61,23 +61,23 @@ class SelectorLaunchActions {
   })
   onConfirmKillPane;
 
-  /// ウィンドウ名変更ダイアログ（`onRename` 経由）。
+  /// 重命名窗口对话框（经 `onRename` 调用）。
   final void Function(TmuxSession session, TmuxWindow window) onRenameWindow;
 
-  /// 新規ウィンドウ作成（`onCreateWindow`・headerAction 経由）。
+  /// 新建窗口（`onCreateWindow`，经 headerAction 调用）。
   final void Function(TmuxSession session) onCreateWindow;
 
-  // 能力（T4: `_can` の分解）。
+  // 能力开关（T4：拆分 `_can` 标志）。
   final bool canTabCrud;
   final bool canResize;
   final bool canRename;
   final bool canClose;
   final bool canSplitPane;
 
-  /// ルート State 生存確認（`mounted && !_isDisposed`）。
+  /// 根 State 存活检查（`mounted && !_isDisposed`）。
   final bool Function() isSafe;
 
-  /// シート/ダイアログが閉じた後の後始末（`_scrollToBottomKey.show` 等）。
+  /// 弹层/对话框关闭后的收尾（如 `_scrollToBottomKey.show` 等）。
   final VoidCallback onSheetClosed;
 
   const SelectorLaunchActions({
@@ -102,16 +102,16 @@ class SelectorLaunchActions {
   });
 }
 
-/// 共通 1 段セレクタシート（[MultiplexerSelectorSheet]）を開く汎用ヘルパー。
+/// 打开通用单层选择器弹窗（[MultiplexerSelectorSheet]）的辅助函数。
 ///
-/// 呼び出し側が構築した [children]（タイル。onTap は「pop → コールバック」）と
-/// [headerActions]（mutation ボタン）を単一階層のシートとして表示する。
-/// [top] は一覧の上部に表示するウィジェット。シートが閉じた後は
-/// [onSheetClosed] を呼ぶ（既存 3 段セレクタと同じライフサイクル）。
+/// 将调用方构建的 [children]（磁贴，onTap 为「pop → 回调」）与
+/// [headerActions]（mutation 按钮）作为单层弹窗展示。
+/// [top] 是显示在列表顶部的 widget。弹窗关闭后调用
+/// [onSheetClosed]（与原有三级选择器相同的生命周期）。
 ///
-/// [asyncContent] を指定すると、**シートを即時 open して loading を表示**し、
-/// 非同期で取得完了後に一覧を表示する（バグ3 根本対応）。[retry] を指定すると、
-/// 取得失敗時に Retry ボタンを表示する。
+/// 指定 [asyncContent] 时，**立即打开弹窗并显示加载中**，
+/// 异步获取完成后展示列表（针对 bug3 的根本修复）。指定 [retry] 时，
+/// 获取失败时显示重试（Retry）按钮。
 Future<void> showMultiplexerSheet({
   required BuildContext context,
   required String title,
@@ -149,11 +149,11 @@ Future<void> showMultiplexerSheet({
   ).then((_) => onSheetClosed?.call());
 }
 
-/// セレクタシートを閉じてから mutation アクションを起動する。
+/// 先关闭选择器弹窗，再启动 mutation 操作。
 ///
-/// 既存セレクタの「pop → 200ms 待ち → コールバック」順を維持する（ダイアログ
-/// 表示前にシートの dismiss アニメーションを開始させる）。待機後にルート State
-/// が生存している場合のみ [action] を実行する。
+/// 保持原有选择器的「pop → 等待 200ms → 回调」顺序（确保对话框
+/// 显示前弹窗已开始退场动画）。仅当等待后根 State 仍存活时执行 [action]。
+/// （即 root State 仍存活）时才执行 [action]。
 void closeSelectorThen(
   BuildContext context,
   bool Function() isSafe,
@@ -165,11 +165,11 @@ void closeSelectorThen(
   });
 }
 
-/// tmux 経路の薄いアダプタ: [TmuxState] のアクティブウィンドウを共通 domain の
-/// [MultiplexerPane] 一覧へ変換し、共通シェルへ渡す。
+/// tmux 路径的轻量适配器：将 [TmuxState] 的活动窗口转换为通用领域模型
+/// [MultiplexerPane] 列表并传给通用选择器容器。
 ///
-/// アクティブウィンドウが null の場合は空リストを渡す（LOW-1: シェルの
-/// ペイン数ガードで非表示に倒れる）。タップは tmux 用セレクタへ。
+/// 活动窗口为 null 时传入空列表（LOW-1：由容器侧
+/// 的窗格数量守卫隐藏）。点击事件交由 tmux 选择器处理。
 Widget buildTmuxPaneIndicator(
   SelectorLaunchActions actions,
   TmuxState tmuxState, {
@@ -184,12 +184,12 @@ Widget buildTmuxPaneIndicator(
   );
 }
 
-/// tmux のペインレイアウトビジュアライザを構築する（T2 / Q3・domain ベース）。
+/// 构建 tmux 窗格布局可视化组件（T2 / Q3，基于 domain 模型）。
 ///
-/// 共通 domain の [MultiplexerWindow]（geometry 込み）から
-/// [PaneLayoutVisualizer] を返す。[activePaneId] は呼び出し側が明示的に渡す。
-/// 分割不可（[actions.canSplitPane] == false）では split を無効化し選択のみ
-/// 許可する（H-4）。
+/// 根据通用领域模型 [MultiplexerWindow]（含几何信息）返回
+/// [PaneLayoutVisualizer]。[activePaneId] 由调用方显式传入。
+/// 不可分屏（[actions.canSplitPane] == false）时禁用分屏，仅允许
+/// 选择（H-4）。
 Widget? buildPaneLayoutVisualizer(
   MultiplexerWindow window,
   String? activePaneId,
@@ -204,10 +204,10 @@ Widget? buildPaneLayoutVisualizer(
   );
 }
 
-/// セッション選択シートを表示（選択即閉じ・元 tmux 挙動）。
+/// 显示会话选择弹窗（选中即关闭，保持原 tmux 行为）。
 ///
-/// タップした session は [SelectorLaunchActions.onSelectSession] で即時確定して
-/// シートを閉じる。
+/// 点击的会话通过 [SelectorLaunchActions.onSelectSession] 立即确认
+/// 并关闭弹窗。
 void showSessionSelectorTap(
   BuildContext context,
   SelectorLaunchActions actions,
@@ -235,12 +235,12 @@ void showSessionSelectorTap(
   );
 }
 
-/// ウィンドウ選択シートを表示（選択即閉じ・元 tmux 挙動）。
+/// 显示窗口选择弹窗（选中即关闭，保持原 tmux 行为）。
 ///
-/// 現在のアクティブ session の window 一覧を 1 階層で表示する。タップした
-/// window は [SelectorLaunchActions.onSelectWindow] で即時確定してシートを
-/// 閉じる。mutation（New Window / Resize / Rename / Close）は能力あり（接続中）
-/// 時のみヘッダーとタイルに表示する（H-4）。
+/// 以单层列表展示当前活动会话的窗口列表。点击的窗口
+/// 通过 [SelectorLaunchActions.onSelectWindow] 立即确认并关闭弹窗。
+/// mutation 操作（新建窗口 / 调整大小 / 重命名 / 关闭）仅在具备能力（已连接）
+/// 时显示在头部与磁贴上（H-4）。
 void showWindowSelectorTap(
   BuildContext context,
   SelectorLaunchActions actions,
@@ -321,13 +321,13 @@ void showWindowSelectorTap(
   );
 }
 
-/// ペイン選択シートを表示（選択即閉じ・元 tmux 挙動）。
+/// 显示窗格选择弹窗（选中即关闭，保持原 tmux 行为）。
 ///
-/// 現在のアクティブ window の pane 一覧を 1 階層で表示する。タップした pane は
-/// [SelectorLaunchActions.onSelectPane] で即時確定してシートを閉じる。
-/// ペインのグラフィカルなレイアウト（[PaneLayoutVisualizer]）を一覧の上部に
-/// 表示し、分割は [SelectorLaunchActions.onSplitPane]、リサイズは
-/// [showResizePaneChooser] に到達する（T2）。
+/// 以单层列表展示当前活动窗口的窗格列表。点击的窗格通过
+/// [SelectorLaunchActions.onSelectPane] 立即确认并关闭弹窗。
+/// 将窗格的图形化布局（[PaneLayoutVisualizer]）显示在列表顶部，
+/// 分屏走 [SelectorLaunchActions.onSplitPane]，调整大小进入
+/// [showResizePaneChooser]（T2）。
 void showPaneSelectorTap(
   BuildContext context,
   SelectorLaunchActions actions,
@@ -422,7 +422,7 @@ void showPaneSelectorTap(
   );
 }
 
-/// tmux のリサイズ対象 pane 選択モーダル（PaneChooserDialog・共通 domain ベース）。
+/// tmux 调整大小的目标窗格选择弹窗（PaneChooserDialog，基于通用领域模型）。
 void showResizePaneChooserTap(
   BuildContext context,
   SelectorLaunchActions actions,
@@ -448,7 +448,7 @@ void showResizePaneChooserTap(
   ).then((_) => actions.onSheetClosed());
 }
 
-/// リサイズ対象のウィンドウをグラフィカルに選択するダイアログ。
+/// 以图形化方式选择要调整大小的目标窗口的对话框。
 void showResizeWindowChooserTap(
   BuildContext context,
   SelectorLaunchActions actions,

@@ -6,13 +6,13 @@ import 'download_notification_sink.dart';
 import 'download_progress_tracker.dart';
 import 'download_state.dart';
 
-/// キューイベント（進捗・完了・エラー・切断・items publish）の [DownloadState] 反映と
-/// 通知発行を行うヘルパー（shell の state 反映部・設計書リスク 5 の追加分離）。
+/// 把队列事件（进度、完成、错误、断开、items publish）反映到 [DownloadState] 并
+/// 发出通知的辅助类（shell 的 state 反映部分，按设计书风险 5 额外拆出）。
 ///
-/// shell（[DownloadNotifier]）は state の読み書きと l10n 解決を関数で注入し、本クラスは
-/// 「イベント → state 反映 + 通知」の publish 手順だけを持つ。不変条件（HIGH#1 の世代
-/// ガード・M3 の publish 抑止・キャンセル×切断の phase ガード）は従来の shell 実装と
-/// 同一の判定を維持する。
+/// shell（[DownloadNotifier]）用函数注入 state 的读写和 l10n 解析，本类只
+/// 负责「事件 → 反映 state + 通知」这一 publish 流程。不变式（HIGH#1 的世代
+/// 守卫、M3 的 publish 抑制、取消×断开的 phase 守卫）与原 shell 实现
+/// 保持同样的判定。
 class DownloadPublishHandler {
   DownloadPublishHandler({
     required this.session,
@@ -24,34 +24,34 @@ class DownloadPublishHandler {
     required this.publishState,
   });
 
-  /// バッチ世代・トークン・アイテム・予約名・保存先の所有者。
+  /// 批次世代、令牌、条目、已占用名称、保存目标的所有者。
   final DownloadBatchSession session;
 
-  /// 進捗の間引き判定・EMA 速度・速度ラベル。
+  /// 进度节流判定、EMA 速度、速度标签。
   final DownloadProgressTracker progressTracker;
 
-  /// 通知テキストの組み立て・発行（fire-and-forget）。
+  /// 组装并发出通知文本（fire-and-forget）。
   final DownloadNotificationSink notificationSink;
 
-  /// 速度算出・間引き判定用の clock。
+  /// 用于速度计算与节流判定的 clock。
   final DateTime Function() clock;
 
-  /// 設定言語から解決したローカライズ文字列。
+  /// 按设置语言解析出的本地化字符串。
   final AppLocalizations Function() l10n;
 
-  /// 現在の [DownloadState] を読む（phase ガード・導出値用）。
+  /// 读取当前 [DownloadState]（用于 phase 守卫和派生值）。
   final DownloadState Function() readState;
 
-  /// [DownloadState] を反映する（shell の state 代入）。
+  /// 写入 [DownloadState]（shell 的 state 赋值）。
   final void Function(DownloadState state) publishState;
 
-  /// session の items publish を [DownloadState.items] へ反映する。
+  /// 把 session 的 items publish 反映到 [DownloadState.items]。
   void publishItems(List<DownloadItemState> items) {
     publishState(readState().copyWith(items: items));
   }
 
-  /// 進捗コールバック（毎チャンク）。内部累積（session.items）は毎チャンク更新して
-  /// 完了時の正確さを保証し、**state への反映は 100ms 間引き**する（基盤 R12）。
+  /// 进度回调（每个 chunk）。内部累积（session.items）每个 chunk 都更新以
+  /// 保证完成时的准确性，**写入 state 则按 100ms 节流**（基础 R12）。
   void onProgress(int batch, int index, int doneBytes, int totalBytes) {
     if (!session.updateItem(
       index,
@@ -62,7 +62,7 @@ class DownloadPublishHandler {
       publish: false,
       batch: batch,
     )) {
-      return; // 古いバッチ（reset 後）の進捗は無視（HIGH#1）。
+      return; // 忽略旧批次（reset 后）的进度（HIGH#1）。
     }
     final now = clock();
     final cumulative = session.items.fold<int>(
@@ -74,7 +74,7 @@ class DownloadPublishHandler {
     publishState(
       readState().copyWith(items: session.items, speedLabel: sample.speedLabel),
     );
-    // 進捗通知（100ms 間引き publish と同期・n/total・%・bytes・速度）。
+    // 进度通知（与 100ms 节流 publish 同步，n/total、%、bytes、速度）。
     final st = readState();
     final fraction = st.fraction;
     final percent = fraction == null ? 0 : (fraction * 100).round();
@@ -90,12 +90,12 @@ class DownloadPublishHandler {
     );
   }
 
-  /// アイテム境界: 速度区間をリセット（全体速度の過小表示防止）。
+  /// 条目边界: 重置速度区间（防止整体速度显示偏低）。
   void onItemBoundary() {
     progressTracker.reset();
   }
 
-  /// 完了 publish（一括バッチのみ・M3）。
+  /// 完成 publish（仅批量批次，M3）。
   void onBatchCompleted() {
     final hasErrors = session.items.any((i) => i.isError);
     final st = readState();
@@ -107,7 +107,7 @@ class DownloadPublishHandler {
         speedLabel: st.speedLabel,
       ),
     );
-    // 完了サマリ（成功 a / 失敗 b / スキップ c）を通知へ残す。
+    // 把完成汇总（成功 a / 失败 b / 跳过 c）写进通知。
     unawaited(
       notificationSink.complete(
         l10n: l10n(),
@@ -118,7 +118,7 @@ class DownloadPublishHandler {
     );
   }
 
-  /// openSftp 失敗（契約: throw しない・phase=error 遷移・MEDIUM#2）。
+  /// openSftp 失败（约定: 不 throw，迁移到 phase=error，MEDIUM#2）。
   void onBatchFailed() {
     publishState(
       DownloadState(
@@ -130,8 +130,8 @@ class DownloadPublishHandler {
     unawaited(notificationSink.error(l10n: l10n()));
   }
 
-  /// SSH 切断検知。世代ガードはキュー側が実施済み。phase ガードで一意ロック
-  /// （キャンセル×切断の競合）し、トークン cancel + phase=error + 失敗理由通知へ反映。
+  /// 检测到 SSH 断开。世代守卫已由队列侧完成。用 phase 守卫做唯一锁定
+  /// （取消×断开的竞争），反映为令牌 cancel + phase=error + 失败原因通知。
   void onConnectionLost() {
     if (readState().phase != DownloadPhase.downloading) return;
     session.token?.cancel();
@@ -141,7 +141,7 @@ class DownloadPublishHandler {
         errorMessage: l10n().fileDownloadError,
       ),
     );
-    // 失敗理由の通知更新（次の SSH 状態変化まで維持）。
+    // 更新失败原因的通知（保持到下一次 SSH 状态变化）。
     unawaited(
       notificationSink.failed(l10n: l10n(), error: l10n().sshConnectionLost),
     );

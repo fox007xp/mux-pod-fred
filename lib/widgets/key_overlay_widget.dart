@@ -3,10 +3,10 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../services/terminal/tmux_key_display.dart';
 
-/// キーオーバーレイの状態管理
+/// 按键浮层的状态管理
 ///
-/// [ValueNotifier] と異なり、同じ値でも [notifyListeners] を呼ぶため
-/// 連打時のパルスアニメーションが正しくトリガーされる。
+/// 与 [ValueNotifier] 不同，相同值也会调用 [notifyListeners]，
+/// 因此连按时的脉冲动画能正确触发。
 class KeyOverlayState extends ChangeNotifier {
   String? _text;
   bool _pulse = false;
@@ -27,7 +27,7 @@ class KeyOverlayState extends ChangeNotifier {
   }
 }
 
-/// キー送信時のオーバーレイ表示ウィジェット
+/// 发送按键时显示的浮层 widget
 class KeyOverlayWidget extends StatefulWidget {
   final KeyOverlayState overlayState;
   final KeyOverlayPosition position;

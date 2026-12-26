@@ -7,10 +7,10 @@ import '../services/ssh/ssh_client.dart';
 import 'download_batch_session.dart';
 import 'download_state.dart';
 
-/// キュー実行のイベントを shell へ報告するコールバック群。
+/// 向 shell 报告队列执行事件的回调集合。
 ///
-/// state / l10n / 通知には触れず、発生したイベントだけを報告する
-/// （shell が [DownloadState] 反映・[DownloadNotificationSink] 発行を行う）。
+/// 不触碰 state / l10n / 通知，只报告发生的事件
+/// （由 shell 负责更新 [DownloadState] 和发送 [DownloadNotificationSink] 通知）。
 class DownloadQueueCallbacks {
   const DownloadQueueCallbacks({
     required this.onProgress,
@@ -20,51 +20,50 @@ class DownloadQueueCallbacks {
     required this.onConnectionLost,
   });
 
-  /// アイテム進捗（毎チャンク・累積 done/total）。
+  /// 条目进度（每分块汇报累计 done/total）。
   ///
-  /// [batch] はこのキューのバッチ世代スナップショット。reset 等で世代が進んだ
-  /// 在途コールバックを無視するための世代ガードは、報告を受けた側（shell）が
-  /// [DownloadBatchSession.updateItem] 経由で行う（HIGH#1）。
+  /// [batch] 是该队列的批次世代快照。忽略因 reset 等原因导致世代已推进的
+  /// 在途回调的世代守卫，由接收报告的一方（shell）通过
+  /// [DownloadBatchSession.updateItem] 执行（HIGH#1）。
   final void Function(int batch, int index, int doneBytes, int totalBytes)
   onProgress;
 
-  /// アイテム境界（速度区間のリセット）。
+  /// 条目边界（重置速度统计区间）。
   final void Function() onItemBoundary;
 
-  /// キュー完了の publish（[DownloadQueueRunner.run] の `publishCompletion` 時のみ）。
+  /// 队列完成的 publish（仅在 [DownloadQueueRunner.run] 的 `publishCompletion` 为真时）。
   final void Function() onBatchCompleted;
 
-  /// openSftp 失敗（契約: throw しない・phase=error 遷移・MEDIUM#2）。
+  /// openSftp 失败（契约：不抛异常、切换为 phase=error、MEDIUM#2）。
   final void Function() onBatchFailed;
 
-  /// SSH 切断検知（downloading 中の phase ガードと確定は shell が行う）。
+  /// SSH 断开检测（downloading 期间的 phase 守卫与状态确定由 shell 负责）。
   final void Function() onConnectionLost;
 }
 
-/// 1 バッチの順次 SFTP ダウンロードキュー（openSftp・SSH 切断監視・アイテム単位
-/// try/catch・publishCompletion 方針）を実行する。
+/// 执行单批次的顺序 SFTP 下载队列（openSftp、SSH 断开监听、逐条目
+/// try/catch、publishCompletion 策略）。
 ///
-/// 状態遷移（[DownloadState]）・l10n・通知には触れず、進捗・アイテム更新・完了・
-/// エラー・切断を [DownloadQueueCallbacks] で報告する。不変条件は所有側の
-/// [DownloadBatchSession]（世代ガード付き [DownloadBatchSession.updateItem] 等）と
-/// 世代スナップショットの照合で維持する（M1/M2/M4・HIGH#1）。
+/// 不触碰状态迁移（[DownloadState]）、l10n 和通知，通过 [DownloadQueueCallbacks]
+/// 报告进度、条目更新、完成、错误和断开。不变量由持有方 [DownloadBatchSession]
+/// （带世代守卫的 [DownloadBatchSession.updateItem] 等）与世代快照核对来维持（M1/M2/M4、HIGH#1）。
 ///
-/// - バッチ開始時に**トークン/世代/保存先をローカルスナップショット**し、reset() 等に
-///   よるバッチ無効化を世代不一致で検知して安全に abort する（在途 download 完了時の
-///   items 更新／`!token.isCancelled` が古いバッチへ触れない・HIGH#1）。
-/// - SSH 切断監視: downloading 中に disconnected/error を受けたら [DownloadQueueCallbacks.onConnectionLost]
-///   を報告する（トークン cancel + phase=error は shell が実施・部分削除はサービス側）。
-/// - キャンセル×切断の競合は phase ガードで一意ロック（shell 側・先に確定した方が優先・
-///   サービス側 catch も既に cancelled なら error へ上書きしない）。
-/// - アイテム単位 try/catch: 失敗は isError 記録 + 部分削除（サービス済み）+ 続行。
-/// - 各アイテムは `destination.open(name, overwrite:)` で [DownloadSink] を開き、
-///   `openSink` としてサービスへ渡す。キュー終了時（finally）に**自分のスナップ
-///   ショット**の destination を 1 回だけ dispose（iOS スコープ解放・世代管理・M1）。
-/// - [publishCompletion] は一括（true・default）では完了 publish を報告し、単一
-///   （false・M3）では抑止し、最終確定を呼び出し側（[DownloadNotifier.startSingleTmpDownload]）
-///   に委ねる（中間 completed のリーク・二重通知防止）。
-/// - `openSftp()` 失敗は例外を投げず [DownloadQueueCallbacks.onBatchFailed] を報告して
-///   phase=error へ遷移（MEDIUM#2・契約「throw しない」）し、保存先も解放する（M2）。
+/// - 批次开始时**对 token/世代/保存目标做本地快照**，通过世代不一致检测
+///   reset() 等导致的批次失效并安全中止（在途 download 完成时不会把
+///   items 更新／`!token.isCancelled` 写到旧批次上，HIGH#1）。
+/// - SSH 断开监听：downloading 中收到 disconnected/error 时报告 [DownloadQueueCallbacks.onConnectionLost]
+///   （token 取消 + phase=error 由 shell 执行，部分文件清理由 service 负责）。
+/// - 取消与断开的竞争通过 phase 守卫做唯一锁定（在 shell 侧，先确定的一方优先；
+///   service 侧 catch 在已是 cancelled 时也不覆盖为 error）。
+/// - 逐条目 try/catch：失败记录 isError + 部分文件清理（service 已做）后继续。
+/// - 每个条目通过 `destination.open(name, overwrite:)` 打开 [DownloadSink] 并作为
+///   `openSink` 传给 service。队列结束时（finally）只对**自己的快照** destination
+///   dispose 一次（iOS scope 释放与世代管理，M1）。
+/// - [publishCompletion] 为 true（批量默认）时报告完成 publish，为 false（单个，M3）时
+///   抑制上报，把最终状态确定交给调用方（[DownloadNotifier.startSingleTmpDownload]）
+///   （防止中间 completed 泄漏和重复通知）。
+/// - `openSftp()` 失败时不抛异常，报告 [DownloadQueueCallbacks.onBatchFailed] 并
+///   进入 phase=error（MEDIUM#2，遵守「不抛异常」契约），同时释放保存目标（M2）。
 class DownloadQueueRunner {
   DownloadQueueRunner({SftpDownloadService? service})
     : _service = service ?? SftpDownloadService();
@@ -91,29 +90,29 @@ class DownloadQueueRunner {
     required DownloadQueueCallbacks callbacks,
     bool publishCompletion = true,
   }) async {
-    final batch = session.generation; // バッチスナップショット（reset 検知用）。
-    final token = session.token; // トークンスナップショット（null 参照の回避）。
-    final destination = session.destination; // 保存先スナップショット（キュー中に解放されない）。
+    final batch = session.generation; // 批次快照（用于检测 reset）
+    final token = session.token; // token 快照（避免空引用）
+    final destination = session.destination; // 保存目标快照（队列执行期间不被释放）
     if (token == null || destination == null) return;
 
     final SftpClient sftp;
     try {
       sftp = await sshClient.openSftp();
     } catch (_) {
-      // openSftp 失敗（isConnected 検査と openSftp の間の切断レース等）: 契約どおり
-      // 例外を UI に投げず、phase=error に遷移する（膠着を防ぐ・MEDIUM#2）。
+      // openSftp 失败（isConnected 检查与 openSftp 之间的断开竞态等）：按契约
+      // 不向 UI 抛异常，而是进入 phase=error（避免卡死，MEDIUM#2）。
       if (session.isCurrent(batch)) {
         callbacks.onBatchFailed();
       }
-      // finally に入る前に return するため、保存先もここで解放する（M2）。
+      // 在进入 finally 之前 return，因此在这里也释放保存目标（M2）。
       await session.disposeDestination(batch: batch, destination: destination);
       return;
     }
-    // NOTE: sftp.close() は呼ばない（キャッシュ共有の SftpClient は呼び出し側で
-    // close() を呼んではならない契約・ssh_client.dart）。
+    // 注意：不调用 sftp.close()（缓存共享的 SftpClient 按契约不允许调用方
+    // 调用 close()，见 ssh_client.dart）。
     final sub = sshClient.connectionStateStream.listen((connState) {
-      // 世代ガード: 旧バッチ（キャンセル〜finally の窓）のリスナーが新バッチの
-      // state を error に書き換えない（M4）。
+      // 世代守卫：旧批次（取消至 finally 的窗口期）的监听器不能把新批次的
+      // state 改写成 error（M4）。
       if (!session.isCurrent(batch)) return;
       if (connState != SshConnectionState.connected) {
         callbacks.onConnectionLost();
@@ -122,10 +121,10 @@ class DownloadQueueRunner {
     session.setConnectionSub(sub);
     try {
       for (var i = 0; i < session.items.length; i++) {
-        if (!session.isCurrent(batch)) return; // reset 等で無効化されていたら abort。
+        if (!session.isCurrent(batch)) return; // 若已被 reset 等失效则中止。
         if (token.isCancelled) break;
         final item = session.items[i];
-        if (item.isSkipped) continue; // スキップ決定はキューから除外（転送しない）。
+        if (item.isSkipped) continue; // 决定跳过的条目从队列中排除（不传输）。
         try {
           final result = await _service.download(
             sftp: sftp,
@@ -136,8 +135,8 @@ class DownloadQueueRunner {
             onProgress: (done, total) =>
                 callbacks.onProgress(batch, i, done, total),
           );
-          if (!session.isCurrent(batch)) return; // 在途完了が古いバッチへ触れない。
-          // アイテム完了は即時反映（100ms 間引きの対象外）。
+          if (!session.isCurrent(batch)) return; // 在途完成回调不触碰旧批次。
+          // 条目完成立即上报（不参与 100ms 节流）。
           session.updateItem(
             i,
             (it) => it.copyWith(
@@ -149,13 +148,13 @@ class DownloadQueueRunner {
             batch: batch,
           );
         } on TransferCancelledException {
-          // キャンセル/切断/reset。phase は cancel()/切断ハンドラ/reset() が確定済みのため
-          // ここで上書きしない（キャンセル×切断の一意ロック・error を皆殺しにしない）。
+          // 取消/断开/reset。phase 已由 cancel()/断开处理器/reset() 确定，
+          // 这里不覆盖（取消与断开唯一锁定，避免误覆盖 error）。
           break;
         } catch (e) {
           if (!session.isCurrent(batch)) return;
-          // アイテム単位の失敗（転送エラー・SSH 断・書込 I/O エラー＝ディスクフル含む）。
-          // 部分削除はサービス層が実施済み。次のアイテムへ続行する。
+          // 条目级失败（传输错误、SSH 断开、写入 I/O 错误包括磁盘满）。
+          // 部分文件已由 service 层清理，继续下一个条目。
           session.updateItem(
             i,
             (it) => it.copyWith(isError: true, errorMessage: '$e'),
@@ -163,24 +162,23 @@ class DownloadQueueRunner {
             batch: batch,
           );
         }
-        // アイテム境界: 速度区間をリセット（全体速度の過小表示防止・Concern 27）。
+        // 条目边界：重置速度区间（避免整体速度显示偏低，Concern 27）。
         callbacks.onItemBoundary();
       }
       if (!session.isCurrent(batch)) return;
       if (!token.isCancelled) {
-        // 単一バッチ（publishCompletion: false）は中間 completed を publish しない
-        // （M3: 最終確定を startSingleTmpDownload に集約・二重通知も防止）。
+        // 单个批次（publishCompletion: false）不发布中间 completed
+        // （M3：最终状态统一交给 startSingleTmpDownload 确定，避免重复通知）。
         if (publishCompletion) {
           callbacks.onBatchCompleted();
         }
       }
-      // キャンセル/切断時は既確定の phase（cancelled/error）を維持する。
+      // 取消/断开时保持已确定的 phase（cancelled/error）。
     } finally {
       await sub.cancel();
       session.clearConnectionSub(sub);
-      // このバッチの保存先（スナップショット）を解放する。フィールドではなく自分の
-      // スナップショットを対象にするため、旧バッチの finally が新バッチの保存先
-      // （置換後の _destination）を破棄することはない（M1・世代管理）。
+      // 释放本批次的保存目标（快照）。由于操作的是自己的快照而非字段，
+      // 旧批次的 finally 不会误销毁新批次的保存目标（替换后的 _destination，M1 世代管理）。
       await session.disposeDestination(batch: batch, destination: destination);
     }
   }

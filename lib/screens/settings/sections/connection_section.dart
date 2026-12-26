@@ -15,8 +15,8 @@ import '../search/settings_search_item.dart';
 import '../settings_category.dart';
 import '../widgets/settings_section_header.dart';
 
-/// Connection（接続と転送）カテゴリ: SSH グループ + Clear SSH Host Keys（フラット）+
-/// バックグラウンド接続グループ + 画像転送グループ + ファイル転送グループ。
+/// 连接与传输分类：SSH 分组 + 清除 SSH 主机密钥（平铺）+
+/// 后台连接分组 + 图片传输分组 + 文件传输分组。
 class ConnectionSection extends ConsumerWidget {
   const ConnectionSection({super.key});
 
@@ -227,11 +227,11 @@ class ConnectionSection extends ConsumerWidget {
   }
 }
 
-/// Connection セクションの検索 descriptor（全10項目）。
+/// 连接分组的搜索 descriptor（共 10 项）。
 ///
-/// 画像転送9項目はグループ「画像転送」（Image Transfer）に属し、
-/// Clear SSH Host Keys はフラット（1項目グループの階層過剰回避・A2）。
-/// JPEG Quality / Resize はゲート項目ではなく、ピッカー値は静的選択肢のみ。
+/// 图片传输 9 项归入「图片传输」（Image Transfer）分组，
+/// 清除 SSH 主机密钥平铺展示（避免 1 项单独成组、A2）。
+/// JPEG 质量与尺寸调整不是门控项，选择器值仅为静态选项。
 final List<SettingsSearchItem> connectionSearchDescriptors = [
   ...backgroundPowerSearchDescriptors,
   // --- 画像転送（Image Transfer） ---
@@ -317,7 +317,7 @@ final List<SettingsSearchItem> connectionSearchDescriptors = [
     groupLabel: (l10n) => l10n.settingsGroupImageTransfer,
     icon: Icons.paste,
   ),
-  // --- ファイル転送（File Transfer・#41） ---
+  // --- 文件传输（File Transfer、#41） ---
   SettingsSearchItem(
     category: SettingsCategory.connection,
     orderInCategory: 9,
@@ -346,7 +346,7 @@ final List<SettingsSearchItem> connectionSearchDescriptors = [
     groupLabel: (l10n) => l10n.settingsGroupFileTransfer,
     icon: Icons.memory,
   ),
-  // --- フラット（1項目グループ回避・A2） ---
+  // --- 平铺项（避免单项成组、A2） ---
   SettingsSearchItem(
     category: SettingsCategory.connection,
     orderInCategory: 12,

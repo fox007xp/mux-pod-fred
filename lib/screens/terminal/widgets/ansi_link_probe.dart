@@ -1,43 +1,43 @@
-/// 選択モードの OSC 8 リンクタップ検出の補助（Issue #61・Phase 5 #15・🤝#3）。
+/// 选择模式下 OSC 8 链接点击检测的辅助（Issue #61、Phase 5 #15、🤝#3）。
 ///
-/// 選択モードでは `SelectionArea` がタップを吸うため TextSpan recognizer は
-/// 不活性になる。そこで gesture arena に参加しない生ポインタリスナ
-/// （[AnsiSelectModeTapProbe]）でタップを検出し、行ウィジェット（#14）が
-/// [AnsiLinkProbeRegistry] へ登録した解決経由でヒット位置の url を得て、
-/// 通常経路と同一の起動コーディネータへ渡す（全モードタップ導線）。
+/// 选择模式下 `SelectionArea` 会吃掉点击，TextSpan recognizer
+/// 因此失效。这里用不参与 gesture arena 的原始指针监听器
+/// （[AnsiSelectModeTapProbe]）检测点击，由行 widget（#14）
+/// 注册到 [AnsiLinkProbeRegistry] 的解析方式拿到命中位置的 url，
+/// 再交给与普通路径相同的启动协调器（全模式点击入口）。
 library;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
-/// 選択モードのリンクタップ解決先として行ウィジェットが登録する対象。
+/// 行 widget 注册的、供选择模式解析链接点击的对象。
 abstract interface class AnsiLinkProbeTarget {
-  /// 解決要求を受け付けられる状態か（行 State の mounted）。
+  /// 是否处于可接收解析请求的状态（行 State 的 mounted）。
   bool get isProbeValid;
 
-  /// タップ global 位置が本行のテキスト上にあり、その位置がリンク区間なら
-  /// その URL を返す。範囲外・非リンク区間・未解決は null（throw しない）。
+  /// 点击的 global 位置在本行文本上，且该位置处于链接区间时
+  /// 返回其 URL。越界、非链接区间、未解析返回 null（不 throw）。
   String? resolveLinkAt(Offset globalPosition);
 }
 
-/// 行ウィジェットの登録を保持し、タップ global 位置からリンク URL を解決する。
+/// 持有行 widget 的注册，并根据点击的 global 位置解析链接 URL。
 ///
-/// sync・no-throw・副作用なしの純読取（解決後のコーディネータ委譲は
-/// 呼び出し側が行う）。登録 / 解除は行ウィジェット State 自身が行う
-/// （initState / dispose・didUpdateWidget）。
+/// 同步、no-throw、无副作用的纯读取（解析后的协调器委托由
+/// 调用方负责）。注册 / 注销由行 widget 的 State 自行完成
+/// （initState / dispose、didUpdateWidget）。
 class AnsiLinkProbeRegistry {
   final Set<AnsiLinkProbeTarget> _targets = <AnsiLinkProbeTarget>{};
 
-  /// 行ウィジェットを登録する（同一対象の重複登録は無視）。
+  /// 注册行 widget（忽略同一对象的重复注册）。
   void register(AnsiLinkProbeTarget target) => _targets.add(target);
 
-  /// 行ウィジェットの登録を解除する。
+  /// 注销行 widget。
   void unregister(AnsiLinkProbeTarget target) => _targets.remove(target);
 
-  /// global 位置を含む行からリンク URL を解決する。
+  /// 从包含该 global 位置的行解析链接 URL。
   ///
-  /// ヒットする行が無い・位置が非リンク区間の場合は null を返す
-  /// （url 未解決は throw せず null 握りつぶし・プローブ行契約）。
+  /// 没有命中的行、或位置不在链接区间时返回 null
+  /// （url 未解析不 throw，直接吞成 null，探针行契约）。
   String? resolveUrl(Offset globalPosition) {
     for (final target in _targets) {
       if (!target.isProbeValid) {
@@ -52,16 +52,16 @@ class AnsiLinkProbeRegistry {
   }
 }
 
-/// 選択モードのタップ検出プローブ（Listener・gesture arena 不参加）。
+/// 选择模式的点击检测探针（Listener，不参与 gesture arena）。
 ///
-/// 「移動量が [kTouchSlop] 未満かつ押下時間が [kLongPressTimeout] 未満の
-/// down→up」をタップと判定する。長押しによる選択開始やドラッグ選択は
-/// 検出対象外で、`SelectionArea` の従来動作に干渉しない
-/// （behavior: translucent で子のイベント受領を妨げない）。
+/// 把「移动量小于 [kTouchSlop] 且按下时间小于 [kLongPressTimeout] 的
+/// down→up」判定为点击。长按触发的选择开始和拖动选择
+/// 不在检测范围内，不干扰 `SelectionArea` 的既有行为
+/// （behavior: translucent，不妨碍子组件接收事件）。
 ///
-/// 複数ポインタは**先頭 1 本のみ**追跡する（pointer id 照合）。2 本指 down が
-/// 先頭ポインタの判定座標を上書きする構造的問題を排除する（Zoom 等・
-/// 2 本指操作は [kTouchSlop] 超過でタップ不成立になるため従来どおり不発火）。
+/// 多指针**只跟踪第一根**（按 pointer id 比对）。排除第二根手指 down
+/// 覆盖首指针判定坐标的结构性问题（Zoom 等双指
+/// 操作会超过 [kTouchSlop] 而不构成点击，与原来一样不触发）。
 class AnsiSelectModeTapProbe extends StatefulWidget {
   const AnsiSelectModeTapProbe({
     super.key,
@@ -69,7 +69,7 @@ class AnsiSelectModeTapProbe extends StatefulWidget {
     required this.child,
   });
 
-  /// タップと判定したときの global 位置コールバック（sync・no-throw 前提）。
+  /// 判定为点击时的 global 位置回调（前提：同步、no-throw）。
   final void Function(Offset globalPosition) onTapUp;
 
   final Widget child;
@@ -79,7 +79,7 @@ class AnsiSelectModeTapProbe extends StatefulWidget {
 }
 
 class _AnsiSelectModeTapProbeState extends State<AnsiSelectModeTapProbe> {
-  /// タップ判定対象のポインタ（先頭 1 本のみ・pointer id 照合）。
+  /// 待判定点击的指针（仅第一根，按 pointer id 比对）。
   int? _activePointerId;
   Offset? _downPosition;
   Duration? _downTimeStamp;
@@ -90,7 +90,7 @@ class _AnsiSelectModeTapProbeState extends State<AnsiSelectModeTapProbe> {
       behavior: HitTestBehavior.translucent,
       onPointerDown: (event) {
         if (_activePointerId != null) {
-          // 2 本指目以降は判定対象にしない（先頭ポインタの座標を上書きしない）。
+          // 第二根及之后的手指不纳入判定（不覆盖首指针的坐标）。
           return;
         }
         _activePointerId = event.pointer;
@@ -109,11 +109,11 @@ class _AnsiSelectModeTapProbeState extends State<AnsiSelectModeTapProbe> {
         if (downPosition == null || downTimeStamp == null) {
           return;
         }
-        // 長押し（選択開始）はタップとして扱わない（従来どおりの選択操作）。
+        // 长按（开始选择）不当作点击（保持原有的选择操作）。
         if (event.timeStamp - downTimeStamp >= kLongPressTimeout) {
           return;
         }
-        // ドラッグ（選択・スクロール）はタップとして扱わない。
+        // 拖动（选择、滚动）不当作点击。
         if ((event.position - downPosition).distance > kTouchSlop) {
           return;
         }

@@ -1,37 +1,37 @@
-/// ペイン履歴取得のポリシー（backend 別）。
+/// 窗格历史回溯获取策略（按后端区分）。
 ///
-/// 従来は `TerminalScreen` が backend 分岐（`_deepHistoryLineCount()`）で
-/// 行数を解決していた。ライブ窓・スクロールバック上限・取得戦略は
-/// backend ごとに意味が異なるため、ポリシーとして分離する（バグ4 根本対応）。
+/// 原先由 `TerminalScreen` 按后端类型分支（`_deepHistoryLineCount()`）决定
+/// 计算行数。实时窗口行数、回溯上限和获取策略现由
+/// 各 backend 含义不同因此抽为独立策略（针对 Bug 4 的根因修复）。
 library;
 
 import 'multiplexer_backend.dart';
 
-/// 履歴取得の戦略（どのトランスポートで取得するか）。
+/// 历史回溯获取策略（决定使用哪种传输通道）。
 enum HistoryRetrievalStrategy {
-  /// ライブポーリングと同じ持続的シェル（チャネル再利用・低遅延）。
+  /// 与实时轮询相同的持久 shell（复用通道、低延迟）。
   persistent,
 
-  /// 一時チャネル（exec）で大量出力を取得する。
+  /// 通过临时通道（exec）获取大批量输出。
   ephemeral,
 }
 
-/// ペイン履歴取得のポリシー。
+/// 窗格历史回溯获取策略。
 ///
-/// [liveTailLines]: ライブポーリングで取得する直近行数。
-/// [scrollbackLimit]: スクロールバック取得の上限行数。
-/// [scrollbackStrategy]: スクロールバック取得のトランスポート戦略。
+/// [liveTailLines]：实时轮询获取的最近行数。
+/// [scrollbackLimit]：滚动回溯获取的最大行数。
+/// [scrollbackStrategy]：滚动回溯获取的传输策略。
 class PaneHistoryPolicy {
-  /// ライブポーリングの既定行数。
+  /// 实时轮询默认读取行数。
   static const int defaultLiveTailLines = 120;
 
-  /// スクロールバックの既定上限。
+  /// 滚动回溯默认行数上限。
   static const int defaultScrollbackLimit = 100000;
 
-  /// スクロールバック上限の下限（設定値のクランプ用）。
+  /// 滚动回溯行数上限的最小值（用于钳制用户设置）。
   static const int minScrollbackLimit = 200;
 
-  /// スクロールバック上限の上限（設定値のクランプ用）。
+  /// 滚动回溯行数上限的最大值（用于钳制用户设置）。
   static const int maxScrollbackLimit = 20000;
 
   final int liveTailLines;
@@ -45,17 +45,17 @@ class PaneHistoryPolicy {
   });
 }
 
-/// backend 種別から [PaneHistoryPolicy] を解決する。
+/// 根据 backend 类型解析 [PaneHistoryPolicy]。
 ///
-/// - tmux: ライブは persistent・スクロールバックは exec（capturePane）。
-///   サーバ側 history-limit（setHistoryLimit = scrollbackLines）でクランプされる
-///   ため、スクロールバックは大きな要求を出しサーバに委ねる。
-/// - herdr: サーバ側に履歴上限の設定が無いため、要求行数 = scrollbackLines
-///   （[PaneHistoryPolicy.minScrollbackLimit]..[maxScrollbackLimit] にクランプ）。
-///   スクロールバックも persistent で統一する（`pane read --lines N` 単一経路）。
+/// - tmux：实时走 persistent，滚动回溯走 exec（capturePane）。
+///   由服务器侧 history-limit（setHistoryLimit = scrollbackLines）限制
+///   因此滚动回溯发送较大的请求行数并交由服务器处理。
+/// - herdr：服务端没有历史上限设置，因此请求行数 = scrollbackLines
+///   （钳制在 [PaneHistoryPolicy.minScrollbackLimit]..[maxScrollbackLimit] 内）。
+///   滚动回溯也统一走 persistent（`pane read --lines N` 单一通道）。
 class PaneHistoryPolicyResolver {
-  /// [configuredScrollbackLines]（ユーザー設定 scrollbackLines）から、
-  /// [backend] に応じたポリシーを返す。
+  /// 根据 [configuredScrollbackLines]（用户设置的 scrollbackLines），
+  /// 返回与 [backend] 对应的策略。
   static PaneHistoryPolicy forBackend(
     MultiplexerBackendKind backend, {
     int configuredScrollbackLines = 10000,

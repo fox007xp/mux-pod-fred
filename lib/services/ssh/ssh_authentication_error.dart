@@ -1,5 +1,5 @@
 // inventory: SSH-002
-/// SSH認証エラー
+/// SSH 认证错误
 class SshAuthenticationError implements Exception {
   // inventory: LEGACY-0128
   final String message;

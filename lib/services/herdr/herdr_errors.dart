@@ -1,19 +1,19 @@
 // inventory: HERDR-ERR-000
-/// herdr 例外の分類述語と errorCode 集合。
+/// herdr 异常分类谓词与错误码集合。
 ///
-/// 例外の**種別判定**（server-down / target-not-found）をここに集約する。
-/// 画面側の catch 種別分岐（A1/A2）はこの述語を使う。純 Dart（Flutter /
-/// SSH 依存なし。ただし transport 層の [SshConnectionError] 型だけ参照する）。
+/// 把异常的**类型判定**（server-down / target-not-found）集中在这里。
+/// 界面层的 catch 类型分流（A1/A2）使用这些谓词。纯 Dart 实现（不依赖 Flutter /
+/// SSH，仅引用传输层的 [SshConnectionError] 类型）。
 library;
 
 import '../connection_error.dart';
 import 'herdr_commands.dart';
 
 // inventory: HERDR-ERR-006
-/// server 未稼働を表す errorCode の集合。
+/// 表示服务端未运行的错误码集合。
 ///
-/// A1 条件2の machine-readable 判定に使う。`herdr` CLI が構造化エラー
-/// `{"error":{"code":"..."}}` で返す server 未稼働系コードを列挙する。
+/// 用于 A1 条件 2 的机器可读判定：枚举 `herdr` CLI 以结构化错误
+/// `{"error":{"code":"..."}}` 返回的服务端未运行类错误码。
 const Set<String> kHerdrServerDownErrorCodes = {
   'server_not_running',
   'connection_refused',
@@ -25,17 +25,17 @@ const Set<String> kHerdrServerDownErrorCodes = {
 };
 
 // inventory: HERDR-ERR-007
-/// 対象（pane/tab/workspace）不在を表す errorCode の集合。
+/// 表示目标（pane/tab/workspace）不存在的错误码集合。
 const Set<String> kHerdrTargetNotFoundErrorCodes = {
   'pane_not_found',
   'tab_not_found',
   'workspace_not_found',
 };
 
-/// errorCode を [HerdrTargetNotFoundKind] に変換する。
+/// 将错误码转换为 [HerdrTargetNotFoundKind]。
 ///
-/// target-not-found 系コード以外は null を返す。[HerdrAdapter] が
-/// [HerdrTargetNotFoundException] を送出するときの kind 解決に使う。
+/// 非 target-not-found 类错误码返回 null。供 [HerdrAdapter] 抛
+/// [HerdrTargetNotFoundException] 时确定 kind 参数使用。
 HerdrTargetNotFoundKind? herdrTargetNotFoundKindForCode(String? code) {
   if (code == null) return null;
   return switch (code) {
@@ -47,20 +47,19 @@ HerdrTargetNotFoundKind? herdrTargetNotFoundKindForCode(String? code) {
 }
 
 // inventory: HERDR-ERR-008
-/// server 未稼働の判定述語（A1）。
+/// 服务端未运行判定谓词（A1）。
 ///
-/// 以下 **3 条件のいずれか** が真のとき true:
-/// 1. [HerdrServerNotRunningException]（preflight 由来・既存）
-/// 2. [HerdrCommandException] かつ errorCode が server 未稼働系 code
-///    （[kHerdrServerDownErrorCodes]）に一致、または message（stderr 由来）
-///    が接続拒否・socket 不在・server 停止を示す
-/// 3. SSH/transport 層の**確定的接続断**（[SshConnectionError]）のみ。
-///    一過性エラー（タイムアウト・コマンド実行失敗）は server-down と
-///    判定しない（呼び出し側の「その他」分岐で自動再接続に流し自然復旧させる）
+/// 满足以下 **3 个条件中的任意一个** 即返回 true：
+/// 1. 是 [HerdrServerNotRunningException]（来自 preflight）
+/// 2. 是 [HerdrCommandException] 且 errorCode 属于服务端未运行类代码
+///    （[kHerdrServerDownErrorCodes]），或 message（来自 stderr）表明连接被拒、
+///    socket 不存在或服务端已停止
+/// 3. SSH/传输层的**确定性断连**（[SshConnectionError]）。
+///    一过性错误（超时、命令执行失败）不算 server-down
+///  （交给调用方的「其他错误」分支走自动重连以自然恢复）
 ///
-/// target-not-found はここでは true に**しない**（別述語
-/// [isHerdrTargetNotFound]）。再接続ループ防止（R1）のため、server-down は
-/// 呼び出し側で「ポーリング停止 + 通知」に分岐させる。
+/// target-not-found **不在此列**（由单独的 [isHerdrTargetNotFound] 判定）。
+/// 为防止陷入重连死循环（R1），server-down 在调用方走「停止轮询 + 通知」分支。
 bool isServerDownException(Object e) {
   if (e is HerdrServerNotRunningException) return true;
   if (e is HerdrCommandException) {
@@ -75,20 +74,17 @@ bool isServerDownException(Object e) {
 }
 
 // inventory: HERDR-ERR-010
-/// [SshConnectionError] が「確定的接続断（server-down）」を示すか（A1 条件3）。
+/// 判断 [SshConnectionError] 是否表示「确定性断连（server-down）」（A1 条件 3）。
 ///
-/// [SshConnectionError] は `ssh_client.dart` で一過性・非 server-down エラー
-/// （タイムアウト "Command execution timed out"、コマンド実行失敗
-/// "Failed to execute command: ..." など）にも広く使われる。全捕捉すると
-/// timeout 等まで server-down に分類され、ポーリング停止 + SnackBar で
-/// 自然復旧しなくなる（M1 過検知）。
+/// `ssh_client.dart` 中 [SshConnectionError] 也被广泛用于一过性、非 server-down 的错误
+///（如超时 "Command execution timed out"、命令执行失败
+/// "Failed to execute command: ..."）。若全部捕获，超时等也会误判为 server-down，
+/// 导致停止轮询并弹 SnackBar 后无法自然恢复（M1 过度误报）。
 ///
-/// ここでは
-/// 1. タイムアウト / コマンド実行失敗は false（呼び出し側の「その他」分岐で
-///    自動再接続に流す）
-/// 2. それ以外でメッセージが確定的接続断（connection lost / not connected /
-///    socket・channel closed 等）を示す場合のみ true
-/// とする。
+/// 这里约定：
+/// 1. 超时或命令执行失败返回 false（走调用方「其他」分支触发自动重连）
+/// 2. 其余情况下仅当消息表明确定性断连（connection lost / not connected /
+///    socket 或 channel closed 等）时才返回 true
 bool _sshErrorIndicatesConnectionLost(String message) {
   if (_transientSshFailurePatterns.any((p) => p.hasMatch(message))) {
     return false;
@@ -96,14 +92,13 @@ bool _sshErrorIndicatesConnectionLost(String message) {
   return _sshConnectionLostPatterns.any((p) => p.hasMatch(message));
 }
 
-/// 一過性・非接続断（server-down ではない）を示す [SshConnectionError] の
-/// メッセージパターン。
+/// 表示一过性、非断连（非 server-down）的 [SshConnectionError] 消息特征正则。
 final List<RegExp> _transientSshFailurePatterns = [
   RegExp(r'timed out', caseSensitive: false),
   RegExp(r'failed to execute command', caseSensitive: false),
 ];
 
-/// 確定的接続断を示す [SshConnectionError] のメッセージパターン（A1 条件3）。
+/// 表示确定性断连的 [SshConnectionError] 消息特征正则（A1 条件 3）。
 final List<RegExp> _sshConnectionLostPatterns = [
   RegExp(r'connection lost', caseSensitive: false),
   RegExp(r'not connected', caseSensitive: false),
@@ -118,13 +113,12 @@ final List<RegExp> _sshConnectionLostPatterns = [
 ];
 
 // inventory: HERDR-ERR-009
-/// 対象（pane/tab/workspace）不在の判定述語。
+/// 目标（pane/tab/workspace）不存在判定谓词。
 ///
-/// [HerdrTargetNotFoundException] の直接インスタンス、または
-/// [HerdrCommandException].errorCode が
-/// `pane_not_found` / `tab_not_found` / `workspace_not_found` のとき true。
-/// target-not-found は再接続せず再解決（`HerdrSnapshotCache.get(force: true)`）
-/// → 終端エスカレーションに分岐させる（A2）。
+/// 当异常是 [HerdrTargetNotFoundException] 实例，或 [HerdrCommandException].errorCode
+/// 为 `pane_not_found` / `tab_not_found` / `workspace_not_found` 时返回 true。
+/// target-not-found 不触发重连，而是走重新解析（`HerdrSnapshotCache.get(force: true)`）
+/// → 终态上报的分支（A2）。
 bool isHerdrTargetNotFound(Object e) {
   if (e is HerdrTargetNotFoundException) return true;
   if (e is HerdrCommandException) {
@@ -137,18 +131,18 @@ bool isHerdrTargetNotFound(Object e) {
 }
 
 // inventory: HERDR-ERR-011
-/// 非対応キー（`invalid_key`）を表す errorCode の集合。
+/// 不支持按键（`invalid_key`）的错误码集合。
 ///
-/// Q-07 の全キー送信経路（`PaneKeyMap`）により通常は発生しないが、万一
-/// `send-keys` が未知のキー名を拒否した場合の**防御的**分類に使う（R9）。
+/// 通过 Q-07 全按键发送路径（`PaneKeyMap`）后正常不会再发生，但作为万一
+/// `send-keys` 拒绝未知键名时的**防御性**分类保留（R9）。
 const Set<String> kHerdrInvalidKeyErrorCodes = {'invalid_key'};
 
 // inventory: HERDR-ERR-012
-/// 非対応キーの判定述語。
+/// 不支持按键判定谓词。
 ///
-/// [HerdrCommandException].errorCode が `invalid_key` のとき true。UI はこの
-/// 述語で「このキーは herdr で送信できませんでした」の防御的 SnackBar 通知に
-/// 分岐する（T19）。target-not-found / server-down とは独立した分類。
+/// [HerdrCommandException].errorCode 为 `invalid_key` 时返回 true。UI 根据此
+/// 谓词给出「该按键无法发送到 herdr」的防御性 SnackBar 提示（T19）。
+/// 与 target-not-found、server-down 相互独立。
 bool isHerdrInvalidKey(Object e) {
   if (e is HerdrCommandException) {
     final code = e.errorCode;
@@ -159,8 +153,7 @@ bool isHerdrInvalidKey(Object e) {
   return false;
 }
 
-/// message / stderr 由来のテキストが「接続拒否・socket 不在・server 停止」を
-/// 示すかどうか。
+/// 判断来自 message / stderr 的文本是否表明「连接被拒、socket 不存在或服务端已停止」。
 bool _messageIndicatesServerDown(String message) {
   for (final pattern in _serverDownMessagePatterns) {
     if (pattern.hasMatch(message)) return true;
@@ -168,7 +161,7 @@ bool _messageIndicatesServerDown(String message) {
   return false;
 }
 
-/// server-down を示すメッセージのパターン（A1 条件2のテキスト判定）。
+/// 表示服务端未运行的消息匹配正则（A1 条件 2 的文本判定）。
 final List<RegExp> _serverDownMessagePatterns = [
   RegExp(r'connection refused', caseSensitive: false),
   RegExp(r'econnrefused', caseSensitive: false),

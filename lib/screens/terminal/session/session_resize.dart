@@ -1,5 +1,5 @@
-// G1-G4: autoResize・復元・初回自動 fit・resize-window/resize-pane 実行
-// （session-resize・移設元 L5774-6300 の tmux 部分。herdr resize は herdr 領域）。
+// G1-G4：autoResize、恢复、首次自适应缩放、执行 resize-window/resize-pane
+// （session-resize，迁自原 L5774-6300 的 tmux 部分；herdr 调整大小在 herdr 领域处理）。
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -21,7 +21,7 @@ import '../widgets/terminal_zoom.dart' show zoomedFontSize;
 import 'session_env.dart';
 import 'session_runtime.dart';
 
-/// autoResize・window/pane リサイズの実行（`SessionRuntimeController` へ注入）。
+/// 执行 autoResize 与窗口/窗格调整大小（注入给 `SessionRuntimeController`）。
 class SessionResizeFlow {
   SessionResizeFlow(this.env, this.runtime);
 
@@ -33,7 +33,7 @@ class SessionResizeFlow {
   Timer? _autoResizeDebounceTimer;
   Timer? _backgroundRestoreTimer;
 
-  /// `_executeAutoResize`（G1・移設元 L5774-5840）。
+  /// 迁自 `_executeAutoResize`（G1，原 L5774-5840）。
   Future<void> executeAutoResize(
     Object paneObject, {
     bool force = false,
@@ -107,7 +107,7 @@ class SessionResizeFlow {
     }
   }
 
-  /// `_restoreResizedWindows`（G2・移設元 L5841-5853）。
+  /// 迁自 `_restoreResizedWindows`（G2，原 L5841-5853）。
   Future<void> restoreResizedWindows() async {
     if (_resizedWindowTargets.isEmpty) return;
     final targets = _resizedWindowTargets.toList();
@@ -117,7 +117,7 @@ class SessionResizeFlow {
     await env.tmux.restoreWindows(client.tmuxExecutor, targets);
   }
 
-  /// `_scheduleInitialAutoResize`（G3・移設元 L5854-5868）。
+  /// 迁自 `_scheduleInitialAutoResize`（G3，原 L5854-5868）。
   void scheduleInitialAutoResize([int attempt = 0]) {
     if (!env.host.isMounted || env.host.isDisposed) return;
     final screenWidth = env.ref.read(terminalDisplayProvider).screenWidth;
@@ -132,7 +132,7 @@ class SessionResizeFlow {
     }
   }
 
-  /// `_handleResizePane`（tmux 絶対値 resize・移設元 L5869-5954）。
+  /// 迁自 `_handleResizePane`（tmux 绝对尺寸调整，原 L5869-5954）。
   Future<void> handleResizePane(Object paneObject) async {
     final pane = paneObject as TmuxPane;
     if (runtime.isResizing) return;
@@ -198,7 +198,7 @@ class SessionResizeFlow {
     }
   }
 
-  /// `_handleResizeWindow`（G4・移設元 L6232-6300）。
+  /// 迁自 `_handleResizeWindow`（G4，原 L6232-6300）。
   Future<void> handleResizeWindow(Object windowObject) async {
     final window = windowObject as TmuxWindow;
     if (runtime.isResizing) return;
@@ -271,7 +271,7 @@ class SessionResizeFlow {
     }
   }
 
-  /// P6: タイマー破棄（`cancelResizeTimers`）。
+  /// P6：定时器销毁（`cancelResizeTimers`）。
   void cancelResizeTimers() {
     _autoResizeDebounceTimer?.cancel();
     _autoResizeDebounceTimer = null;
@@ -279,7 +279,7 @@ class SessionResizeFlow {
     _backgroundRestoreTimer = null;
   }
 
-  /// ライフサイクル: `didChangeMetrics` の debounce（P6 対象）。
+  /// 生命周期：`didChangeMetrics` 的防抖处理（属 P6 范围）。
   void onMetricsChanged() {
     final settings = env.ref.read(settingsProvider);
     if (!settings.isAutoResize) return;
@@ -294,7 +294,7 @@ class SessionResizeFlow {
     });
   }
 
-  /// ライフサイクル: バックグラウンド移行時の復元スケジュール（P6 対象）。
+  /// 生命周期：切到后台时的恢复调度（属 P6 范围）。
   void scheduleBackgroundRestore() {
     _backgroundRestoreTimer?.cancel();
     _backgroundRestoreTimer = Timer(const Duration(milliseconds: 600), () {
@@ -306,7 +306,7 @@ class SessionResizeFlow {
     });
   }
 
-  /// ライフサイクル: バックグラウンド復帰時の force 再 fit。
+  /// 生命周期：从后台返回前台时强制执行自适应缩放。
   void onResumed() {
     _backgroundRestoreTimer?.cancel();
     if (_windowsRestoredForBackground) {
@@ -318,7 +318,7 @@ class SessionResizeFlow {
     }
   }
 
-  /// ライフサイクル: バックグラウンド確定/離脱時の即時復元。
+  /// 生命周期：确认进入后台或离开后台时的立即恢复。
   void onBackgroundNow() {
     if (_resizedWindowTargets.isNotEmpty) {
       _windowsRestoredForBackground = true;

@@ -1,4 +1,4 @@
-// ペイン/ウィンドウの close 確認ダイアログ（UI 表示・mutation と分離）。
+// 窗格/窗口关闭确认对话框（负责 UI 展示，与变更执行分离）。
 import 'package:flutter/material.dart';
 
 import '../../../../providers/tmux_provider.dart';
@@ -7,14 +7,14 @@ import '../../../l10n/l10n_ext.dart';
 import 'session_env.dart';
 import 'session_runtime.dart';
 
-/// 破壊的操作の確認 UI（TmuxSessionMutations から呼ばれ、実行を委譲する）。
+/// 破坏性操作的确认界面（由 TmuxSessionMutations 调用，确认后委托执行变更）。
 class SessionConfirmDialogs {
   SessionConfirmDialogs(this.env, this.runtime);
 
   final SessionEnv env;
   final SessionRuntimeController runtime;
 
-  /// 確認後は [onConfirm]（killPane 実行）を呼ぶ。
+  /// 用户确认后调用 [onConfirm]（执行结束窗格）。
   void confirmAndKillPane({
     required String paneId,
     required String paneTitle,
@@ -93,7 +93,7 @@ class SessionConfirmDialogs {
     );
   }
 
-  /// 確認後は [onConfirm]（killWindow 実行）を呼ぶ。
+  /// 用户确认后调用 [onConfirm]（执行关闭窗口）。
   void confirmAndKillWindow({
     required String sessionName,
     required int windowIndex,

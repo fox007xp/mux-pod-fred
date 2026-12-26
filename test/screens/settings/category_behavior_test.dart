@@ -14,8 +14,8 @@ void main() {
       await buildSettingsApp(tester);
       await openCategory(tester, 'Behavior');
 
-      // 見出し（Key Overlay）+ トグル（Key Overlay）の 2 つが存在する。
-      // スクロール対象は一意な 'Modifier Keys'（ゲート内第 1 項目）を使う。
+      // 存在标题（Key Overlay）+ 开关（Key Overlay）共 2 个。
+      // 滚动目标用唯一的 'Modifier Keys'（门控内第 1 项）。
       await scrollUntilFound(tester, find.text('Modifier Keys'));
       expect(find.text('Key Overlay'), findsWidgets);
       expect(find.text('Modifier Keys'), findsOneWidget);
@@ -26,14 +26,14 @@ void main() {
       await buildSettingsApp(tester);
       await openCategory(tester, 'Behavior');
 
-      // Behavior は3グループ+フラット1に再編され、既定 ON のキーオーバーレイ
-      // ゲート下の 'Modifier Keys' がトグル操作可能であることを確認する。
+      // Behavior 已重组为 3 个分组 + 1 个扁平项，确认默认 ON 的按键浮层
+      // 门控下的 'Modifier Keys' 可以切换开关。
       await scrollUntilFound(tester, find.text('Modifier Keys'));
       final tile = find.ancestor(
         of: find.text('Modifier Keys'),
         matching: find.byType(SwitchListTile),
       );
-      expect(tester.widget<SwitchListTile>(tile).value, isTrue); // 既定 ON
+      expect(tester.widget<SwitchListTile>(tile).value, isTrue); // 默认 ON
       expect(tile, findsOneWidget);
     });
 
@@ -49,7 +49,7 @@ void main() {
 
     // inventory: TEST-SETTINGS-UI-002
     testWidgets('Scroll Send Input picker selects Key', (tester) async {
-      // setter が _saveSetting で SharedPreferences へ書き込むためモックする
+      // setter 会通过 _saveSetting 写入 SharedPreferences，所以要 mock
       SharedPreferences.setMockInitialValues({});
       await buildSettingsApp(tester);
       await openCategory(tester, 'Behavior');
@@ -58,7 +58,7 @@ void main() {
       await tester.tap(find.text('Scroll Send Input'));
       await tester.pumpAndSettle();
 
-      // SimpleDialog 内の選択肢（RadioListTile は不使用・ListTile 方式）
+      // SimpleDialog 内的选项（不使用 RadioListTile，采用 ListTile 方式）
       expect(find.text('Wheel'), findsOneWidget);
       expect(find.text('Key'), findsOneWidget);
 
@@ -72,7 +72,7 @@ void main() {
     testWidgets('hides fallback note by default (wheel verified)', (
       tester,
     ) async {
-      // wheelSendVerifiedProvider はデフォルト true（Phase 0 実測 B1/B2 PASS 済み）
+      // wheelSendVerifiedProvider 默认为 true（Phase 0 实测 B1/B2 已 PASS）
       await buildSettingsApp(tester);
       await openCategory(tester, 'Behavior');
 
@@ -87,8 +87,8 @@ void main() {
     testWidgets('displays fallback note when wheel is unverified', (
       tester,
     ) async {
-      // riverpod 3.x では Override 型は公開 export されないため、
-      // テスト側で ProviderScope を直接構築して override する。
+      // riverpod 3.x 不公开 export Override 类型，
+      // 所以在测试侧直接构建 ProviderScope 来 override。
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -159,7 +159,7 @@ void main() {
       );
       expect(tester.widget<SwitchListTile>(tile).value, isFalse);
 
-      // タップ中心が画面内に収まるよう完全に画面内へスクロール
+      // 完全滚动到屏幕内，保证点击中心落在画面内
       await tester.ensureVisible(tile);
       await tester.pumpAndSettle();
 
@@ -194,7 +194,7 @@ void main() {
       await buildSettingsApp(tester, platform: TargetPlatform.android);
       await openCategory(tester, 'Behavior');
 
-      // Behavior 末尾の項目までスクロールしても CJK Mode が現れないこと
+      // 即使滚动到 Behavior 末尾项，也不出现 CJK Mode
       await scrollUntilFound(tester, find.text('Fit terminal on Scroll Send'));
       expect(find.text('CJK Mode'), findsNothing);
     });
@@ -231,7 +231,7 @@ void main() {
         await buildSettingsApp(tester);
         await openCategory(tester, 'Behavior');
 
-        // 全プラットフォーム表示（ソフトキーボードはiOS/Android双方にある問題）
+        // 全平台显示（软键盘问题在 iOS/Android 上都存在）
         await scrollUntilFound(
           tester,
           find.text('Keep Keyboard Open on Enter'),
@@ -241,7 +241,7 @@ void main() {
           matching: find.byType(SwitchListTile),
         );
         expect(tile, findsOneWidget);
-        // デフォルトは ON
+        // 默认是 ON
         expect(tester.widget<SwitchListTile>(tile).value, isTrue);
 
         await tester.ensureVisible(tile);
@@ -286,7 +286,7 @@ void main() {
       },
     );
 
-    // R-T1: キーオーバーレイ ゲート回帰（Display → Behavior 移動後のブロック不壊をロック）
+    // R-T1: 按键浮层门控回归（锁定从 Display 移到 Behavior 后分组不被破坏）
     // inventory: TEST-SETTINGS-V2-RT1
     testWidgets('Key Overlay gate hides child items when OFF (R-T1)', (
       tester,
@@ -294,20 +294,20 @@ void main() {
       await buildSettingsApp(tester);
       await openCategory(tester, 'Behavior');
 
-      // 既定 ON → ゲート下 5 項目が表示される
+      // 默认 ON → 门控下 5 项都会显示
       await scrollUntilFound(tester, find.text('Overlay Position'));
       expect(find.text('Modifier Keys'), findsOneWidget);
       expect(find.text('Overlay Position'), findsOneWidget);
 
-      // OFF にトグル（見出しと同名のため SwitchListTile で特定）
+      // 切到 OFF（与标题同名，所以用 SwitchListTile 定位）
       final koSwitch = find.widgetWithText(SwitchListTile, 'Key Overlay');
       await tester.ensureVisible(koSwitch);
       await tester.pumpAndSettle();
       await tester.tap(koSwitch);
       await tester.pumpAndSettle();
 
-      // 陽性アンカー（入力グループの Custom Buttons）までスクロールした上で
-      // ゲート下 5 項目が非表示であることを確認（lazy ビルドの偽陰性回避）
+      // 先滚动到阳性锚点（输入分组的 Custom Buttons），
+      // 再确认门控下 5 项都不显示（避免 lazy 构建造成的假阴性）
       await scrollUntilFound(tester, find.text('Custom Buttons'));
       expect(find.text('Modifier Keys'), findsNothing);
       expect(find.text('Special Keys'), findsNothing);
@@ -315,7 +315,7 @@ void main() {
       expect(find.text('Shortcut Keys'), findsNothing);
       expect(find.text('Overlay Position'), findsNothing);
 
-      // 再び ON → 表示に戻る
+      // 再次 ON → 恢复显示
       await scrollUntilFound(
         tester,
         find.widgetWithText(SwitchListTile, 'Key Overlay'),
@@ -326,12 +326,12 @@ void main() {
       expect(find.text('Overlay Position'), findsOneWidget);
     });
 
-    // R-T4: Behavior グループ相対順回帰（build 順 ↔ descriptor の二重管理ロック）
+    // R-T4: Behavior 分组相对顺序回归（锁定 build 顺序与 descriptor 的双重管理）
     // inventory: TEST-SETTINGS-V2-RT4
     testWidgets('Behavior group headers are in relative order (R-T4)', (
       tester,
     ) async {
-      // 全項目が収まる高さでスクロール不要にする
+      // 用能容纳全部项的高度，避免滚动
       await buildSettingsApp(tester, size: const Size(390, 2000));
       await openCategory(tester, 'Behavior');
 
@@ -344,7 +344,7 @@ void main() {
 
       expect(dyKeyOverlay, lessThan(dyInput));
       expect(dyInput, lessThan(dyScrollSend));
-      // フラットのペイン反転が最後
+      // 扁平的窗格反转项在最后
       expect(dyScrollSend, lessThan(dyInvert));
       expect(find.text('Custom Buttons'), findsOneWidget);
       expect(find.text('Invert Pane Navigation'), findsOneWidget);

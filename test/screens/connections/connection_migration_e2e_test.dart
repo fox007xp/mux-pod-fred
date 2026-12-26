@@ -50,7 +50,7 @@ void main() {
   testWidgets('migration E2E: old tmuxPath -> load -> edit -> save -> reload', (
     tester,
   ) async {
-    // 1. 旧 tmuxPath 形式の接続を保存
+    // 1. 保存旧 tmuxPath 格式的连接
     final oldJson = jsonEncode([
       {
         'id': 'c1',
@@ -65,7 +65,7 @@ void main() {
     final secure = SecureStorageService();
     await secure.writeValue('connections', oldJson);
 
-    // 2. ProviderContainer で起動読み込み（マイグレーション実行）
+    // 2. 用 ProviderContainer 启动加载（执行迁移）
     final container = ProviderContainer(
       overrides: [
         connectionFormSshClientFactoryProvider.overrideWith(
@@ -85,7 +85,7 @@ void main() {
       '/legacy/tmux',
     );
 
-    // 3. 接続編集画面を開く
+    // 3. 打开连接编辑界面
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -102,19 +102,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 既存の multiplexer パスが読み込まれている
+    // 已加载既有的 multiplexer 路径
     final multiplexerField = find.byType(TextFormField).at(4);
     expect(
       tester.widget<TextFormField>(multiplexerField).controller?.text,
       '/legacy/tmux',
     );
 
-    // 4. パスを変更して保存
+    // 4. 修改路径并保存
     await tester.enterText(multiplexerField, '/new/tmux');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
-    // 5. 再起動をシミュレートして再度読み込み
+    // 5. 模拟重启并再次加载
     final restartContainer = ProviderContainer();
     addTearDown(restartContainer.dispose);
     await restartContainer.read(connectionsProvider.notifier).reload();

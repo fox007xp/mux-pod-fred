@@ -7,10 +7,10 @@ import 'package:flutter_muxpod/services/backend/domain/multiplexer_window.dart';
 import 'package:flutter_muxpod/theme/design_colors.dart';
 import 'package:flutter_muxpod/widgets/active_list_tile.dart';
 
-/// 共通domainセッション用ListTile
+/// 通用领域会话模型使用的 ListTile
 ///
-/// TmuxSessionTile の共通domain版。tmux session / herdr workspace を
-/// [MultiplexerSession] として表示する。
+/// TmuxSessionTile 的通用领域版本，将 tmux session 或 herdr workspace 统一按
+/// [MultiplexerSession] 展示。
 class MultiplexerSessionTile extends StatelessWidget {
   final MultiplexerSession session;
   final bool isActive;
@@ -41,10 +41,10 @@ class MultiplexerSessionTile extends StatelessWidget {
   }
 }
 
-/// 共通domainウィンドウ用ListTile
+/// 通用领域窗口模型使用的 ListTile
 ///
-/// TmuxWindowTile の共通domain版。tmux window / herdr tab を
-/// [MultiplexerWindow] として表示する。
+/// TmuxWindowTile 的通用领域版本，将 tmux window 或 herdr tab 统一按
+/// [MultiplexerWindow] 展示。
 class MultiplexerWindowTile extends StatelessWidget {
   final MultiplexerWindow window;
   final bool isActive;
@@ -147,12 +147,12 @@ class MultiplexerWindowTile extends StatelessWidget {
   }
 }
 
-/// 共通domainペイン用ListTile
+/// 通用领域窗格模型使用的 ListTile
 ///
-/// TmuxPaneTile の共通domain版。tmux pane / herdr pane を
-/// [MultiplexerPane] として表示する。
+/// TmuxPaneTile 的通用领域版本，将 tmux pane 或 herdr pane 统一按
+/// [MultiplexerPane] 展示。
 ///
-/// subtitle は呼び出し側が指定する（tmux: 'WxH' / herdr: null または pane.id）。
+/// 副标题由调用方传入（tmux 传 'WxH'，herdr 传 null 或 pane.id）。
 class MultiplexerPaneTile extends StatelessWidget {
   final MultiplexerPane pane;
   final String paneTitle;

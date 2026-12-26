@@ -1,35 +1,35 @@
 import 'dart:math';
 
 // inventory: SHELL-PROTO-001
-/// マーカーの構築（送る側）を担う。
+/// 负责构造标记（发送侧）。
 ///
-/// 責務は「コマンドを START/END/RC マーカーでラップした文字列の生成」のみ。
-/// バイトストリームからのマーカー区間抽出（[ShellMarkerScanner]）や
-/// 抽出結果の意味解釈（[ShellOutputParser]）は担当しない。
+/// 职责只有「生成用 START/END/RC 标记包裹命令的字符串」。
+/// 从字节流中提取标记区间（[ShellMarkerScanner]）以及
+/// 解释提取结果含义（[ShellOutputParser]）都不归它管。
 ///
-/// **nonce はインスタンスごとに生成する**（シングルトン・static 共有禁止）。
-/// 静的な定数にすると、ユーザーの tmux ペイン内で動作するプログラムが
-/// END マーカーを正確に出力し、キャプチャ出力を偽装・切り詰めできてしまう。
-/// PersistentShell ごとに 1 インスタンスを生成し、セッションごとに予測不能な
-/// nonce を発行することでこの偽装を防ぐ（SHELL-002）。
+/// **nonce 按实例生成**（禁止单例、禁止 static 共享）。
+/// 如果用静态常量，运行在用户 tmux pane 里的程序就能
+/// 准确输出 END 标记，从而伪造、截断捕获输出。
+/// 每个 PersistentShell 生成一个实例，为每个会话发放不可预测的
+/// nonce，以此防止这种伪造（SHELL-002）。
 class ShellMarkerProtocol {
   // inventory: SHELL-002
-  /// マーカーのコアテキスト（インスタンスごとにランダム生成する nonce）
+  /// 标记的核心文本（按实例随机生成的 nonce）
   final String markerId = _generateMarkerId();
 
   // inventory: SHELL-003
-  /// コマンド開始検知用マーカー（\x01プレフィックス/サフィックス付き）
+  /// 检测命令开始的标记（带 \x01 前缀/后缀）
   ///
-  /// \x01（SOH制御文字）を含めることで、シェルのエコーバックテキスト内の
-  /// リテラル文字列（`\x01`=4文字）と区別する。
-  /// printfの実出力のみがバイト0x01を含むため、エコーバック内では一致しない。
+  /// 加入 \x01（SOH 控制字符），以便与 shell 回显文本里的
+  /// 字面量字符串（`\x01`=4 个字符）区分开。
+  /// 只有 printf 的实际输出包含字节 0x01，所以回显里不会匹配。
   late final String startMarker = '\x01###START_$markerId###\x01';
 
   // inventory: SHELL-004
-  /// コマンド終了検知用マーカー
+  /// 检测命令结束的标记
   late final String endMarker = '\x01###END_$markerId###\x01';
 
-  /// printf用のマーカー文字列（シェルコマンド内で使用）
+  /// printf 用的标记字符串（在 shell 命令中使用）
   late final String printfStartMarker =
       r'\x01###START_'
       '$markerId'
@@ -39,30 +39,30 @@ class ShellMarkerProtocol {
       '$markerId'
       r'###\x01';
 
-  /// RC（終了コード）エコーのマーカー（printf用・文字列版）。
+  /// RC（退出码）回显的标记（printf 用、字符串版）。
   ///
-  /// `\x01###RC_<markerId>###:<code>\n` の形で出力される。マーカー内に
-  /// ランダムな [markerId] を含めることで、コマンド出力に偶然現れる
-  /// リテラル文字列との衝突を防ぐ（START/END マーカーと同じ方針）。
+  /// 以 `\x01###RC_<markerId>###:<code>\n` 的形式输出。标记里带上
+  /// 随机的 [markerId]，避免与命令输出中偶然出现的
+  /// 字面量字符串冲突（与 START/END 标记同一思路）。
   late final String printfRcMarker =
       r'\x01###RC_'
       '$markerId'
       r'###:';
 
-  /// RC エコーを出力から抽出するための文字列版マーカー。
+  /// 用于从输出中提取 RC 回显的字符串版标记。
   late final String rcMarker = '\x01###RC_$markerId###:';
 
-  /// [command] を START/END マーカーでラップした送信文字列を構築する。
+  /// 构造用 START/END 标记包裹 [command] 的发送字符串。
   ///
-  /// [captureExitCode] が true のとき、コマンド直後に
-  /// `; printf '\x01###RC_<markerId>###:%d\n' "$?"` を付与して終了コードを
-  /// マーカー内に埋め込む（parser 側が出力から抽出する）。false のときは
-  /// 従来の [exec] と同じラップ（RC エコーなし）を維持する。
+  /// [captureExitCode] 为 true 时，在命令后面追加
+  /// `; printf '\x01###RC_<markerId>###:%d\n' "$?"`，把退出码
+  /// 埋进标记（由 parser 侧从输出中提取）。为 false 时
+  /// 沿用与原来 [exec] 相同的包裹方式（不带 RC 回显）。
   ///
-  /// printfでマーカーを出力（\x01バイトを含む）
-  /// echoではなくprintfを使用: シェルのエコーバック内ではリテラル'\x01'（4文字）が
-  /// 表示されるが、printfの実出力はバイト0x01を含む。
-  /// これによりエコーバック内のマーカーと実出力のマーカーを確実に区別できる。
+  /// 用 printf 输出标记（包含 \x01 字节）
+  /// 用 printf 而不是 echo：shell 回显里显示的是字面量 '\x01'（4 个字符），
+  /// 而 printf 的实际输出包含字节 0x01。
+  /// 这样就能可靠区分回显里的标记和实际输出的标记。
   String buildCommand(String command, {required bool captureExitCode}) {
     final rcEcho = captureExitCode
         ? "; __muxpod_rc=\$?; printf '$printfRcMarker%d\\n' \"\$__muxpod_rc\""
@@ -72,10 +72,10 @@ class ShellMarkerProtocol {
   }
 
   // inventory: SHELL-007
-  /// 予測不能なマーカーID（16進16文字 = 64bit）を生成する。
+  /// 生成不可预测的标记 ID（16 位十六进制 = 64bit）。
   ///
-  /// Random.secureを使い、ユーザーのペイン内プログラムがマーカー文字列を
-  /// 推測してキャプチャ出力を偽装することを防ぐ。
+  /// 使用 Random.secure，防止用户 pane 内的程序猜出标记字符串
+  /// 从而伪造捕获输出。
   static String _generateMarkerId() {
     final rng = Random.secure();
     final bytes = List<int>.generate(8, (_) => rng.nextInt(256));

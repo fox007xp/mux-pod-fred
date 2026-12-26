@@ -5,7 +5,7 @@ import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/services/custom_keys/custom_key_button.dart';
 import 'package:flutter_muxpod/widgets/dialogs/custom_key_button_editor_dialog.dart';
 
-// P5: CustomKeyButtonEditorDialog の openDialog pump ヘルパー（main() なし）。
+// P5: CustomKeyButtonEditorDialog 的 openDialog pump 辅助函数（无 main()）。
 
 /// [locale] 不传时用测试环境的默认语言（en）。
 Future<void> openDialog(

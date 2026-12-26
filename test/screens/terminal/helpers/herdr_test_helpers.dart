@@ -1,4 +1,4 @@
-// P5 helper: herdr テスト共通の接続生成・監視読み出し・pump / 対話ヘルパー（H2）。
+// P5 helper: herdr 测试通用的连接生成、监视读取、pump / 交互辅助（H2）。
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,24 +24,24 @@ Connection herdrConnection() {
   );
 }
 
-// A8 最小監視のテスト: `_TerminalScreenState` のリングバッファを
-// `@visibleForTesting` フック（herdrSwitchEventsForTesting）経由で読み出す。
-// イベント文字列には `[HerdrSwitch]` プレフィックスが含まれ、debugPrint に
-// 出力される文字列と同一である。
+// A8 最小监视的测试: 通过 `@visibleForTesting` 钩子
+// （herdrSwitchEventsForTesting）读取 `_TerminalScreenState` 的环形缓冲区。
+// 事件字符串带 `[HerdrSwitch]` 前缀，与 debugPrint
+// 输出的字符串一致。
 List<String> herdrSwitchEvents(WidgetTester tester) {
   final dynamic state = tester.state(find.byType(TerminalScreen));
   return List<String>.from(state.herdrSwitchEventsForTesting());
 }
 
-// M2: pane indicator（右上ミニマップ）の描画判定。`_PaneLayoutPainter` は
-// `terminal_screen.dart` の private クラスのため runtimeType 名で特定する。
+// M2: pane indicator（右上角小地图）的绘制判定。因 `_PaneLayoutPainter` 是
+// `terminal_screen.dart` 的 private 类，用 runtimeType 名定位。
 Finder paneIndicatorPainter() => find.byWidgetPredicate(
   (w) =>
       w is CustomPaint &&
       w.painter.runtimeType.toString() == '_PaneLayoutPainter',
 );
 
-/// herdr（mutation 解禁）のターミナルを起動して返す。
+/// 启动并返回 herdr（mutation 已放开）的终端。
 Future<FakeSshClient> pumpHerdrTerminal(
   WidgetTester tester, {
   Map<String, String> execOutputs = const {},
@@ -63,14 +63,14 @@ Future<FakeSshClient> pumpHerdrTerminal(
     execExceptions: execExceptions,
     settle: false,
   );
-  // 初回接続 + 初回ポーリング分だけ進める。
+  // 只推进首次连接 + 首次轮询。
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
   expect(find.text('Pane 1'), findsOneWidget);
   return client;
 }
 
-/// herdr（mutation 解禁）のターミナルを起動し、pane セレクタを開く。
+/// 启动 herdr（mutation 已放开）的终端并打开 pane 选择器。
 Future<void> pumpHerdrAndOpenPaneSelector(
   WidgetTester tester, {
   Map<String, String> execOutputs = const {},
@@ -89,15 +89,15 @@ Future<void> pumpHerdrAndOpenPaneSelector(
     settle: false,
   );
 
-  // pane セグメント（'Pane 1'）タップ → pane セレクタ（第 3 段）。
+  // 点击 pane 段（'Pane 1'）→ pane 选择器（第 3 层）。
   await tester.tap(find.text('Pane 1'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
   expect(find.text('Select Pane'), findsOneWidget);
 }
 
-/// herdr（mutation 解禁）のターミナルを起動し、tab セレクタを開く。
-/// コマンド検証用に [FakeSshClient] を返す。
+/// 启动 herdr（mutation 已放开）的终端并打开 tab 选择器。
+/// 返回 [FakeSshClient] 用于命令验证。
 Future<FakeSshClient> pumpHerdrAndOpenTabSelector(
   WidgetTester tester, {
   Map<String, String> execOutputs = const {},
@@ -114,7 +114,7 @@ Future<FakeSshClient> pumpHerdrAndOpenTabSelector(
     settle: false,
   );
 
-  // tab セグメント（実ラベル '1'）タップ → tab セレクタ（第 2 段）。
+  // 点击 tab 段（真实标签 '1'）→ tab 选择器（第 2 层）。
   await tester.tap(find.text('1'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
@@ -142,7 +142,7 @@ Future<FakeSshClient> pumpHerdrAndOpenWorkspaceSelector(
     settle: false,
   );
 
-  // workspace セグメント（ラベル 'lab-ws1'）タップ → workspace セレクタ。
+  // 点击 workspace 段（标签 'lab-ws1'）→ workspace 选择器。
   await tester.tap(find.text('lab-ws1'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
@@ -150,32 +150,32 @@ Future<FakeSshClient> pumpHerdrAndOpenWorkspaceSelector(
   return client;
 }
 
-/// pane セレクタのヘッダー Resize（tooltip 'Resize Pane'）をタップし、
-/// 選択モーダル（[PaneChooserDialog]）が表示されるまで進める。
+/// 点击 pane 选择器头部的 Resize（tooltip 'Resize Pane'），
+/// 推进到选择模态框（[PaneChooserDialog]）显示为止。
 Future<void> tapHeaderResizeAndOpenChooser(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Resize Pane'));
-  // `_closeSelectorThen` の 200ms 遅延後に選択モーダルが開く。
+  // `_closeSelectorThen` 的 200ms 延迟后打开选择模态框。
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 250));
   await tester.pump(const Duration(milliseconds: 100));
   expect(find.text('Resize Pane'), findsOneWidget);
 }
 
-/// 選択モーダルの Resize ボタンでリサイズダイアログ
-/// （[HerdrResizePaneDialog]）へ進める（ダイアログ連鎖・R7）。
+/// 通过选择模态框的 Resize 按钮进入调整大小对话框
+/// （[HerdrResizePaneDialog]）（对话框串联、R7）。
 Future<void> tapChooserResize(WidgetTester tester) async {
   await tester.tap(find.text('Resize'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 150));
 }
 
-/// リサイズダイアログ（絶対値 UI）で Cols/Rows の◀▶ ステッパー、または絶対値
-/// プリセットで目標サイズを設定し、Resize ボタンで確定して resize コマンド
-/// 発行まで進める。
+/// 在调整大小对话框（绝对值 UI）中，用 Cols/Rows 的 ◀▶ 步进器或绝对值预设
+/// 设定目标尺寸，点击 Resize 按钮确认，
+/// 一直推进到发出 resize 命令为止。
 ///
-/// - [colsPlus] / [colsMinus]: Cols の ▶ / ◀ のタップ回数（.first が Cols 側）
-/// - [rowsPlus] / [rowsMinus]: Rows の ▶ / ◀ のタップ回数（.last が Rows 側）
-/// - [presetLabel]: 指定時はプリセットチップをタップ（例: '80x24 (Standard)'）
+/// - [colsPlus] / [colsMinus]: Cols 的 ▶ / ◀ 点击次数（.first 为 Cols 侧）
+/// - [rowsPlus] / [rowsMinus]: Rows 的 ▶ / ◀ 点击次数（.last 为 Rows 侧）
+/// - [presetLabel]: 指定时点击预设 chip（例: '80x24 (Standard)'）
 Future<void> tapResizeDialogAndConfirm(
   WidgetTester tester, {
   int colsPlus = 0,
@@ -210,9 +210,9 @@ Future<void> tapResizeDialogAndConfirm(
   await tester.pump(const Duration(milliseconds: 150));
 }
 
-/// herdr（mutation 解禁）のターミナルを起動し、workspace セレクタ
-/// （Select Session 相当）を開く。コマンド検証用に [FakeSshClient] を返す。
-/// [ManagedPtyProcess] の UI テスト用 fake（成功経路の bridge 検証）。
+/// 启动 herdr（mutation 已放开）的终端并打开 workspace 选择器
+/// （相当于 Select Session）。返回 [FakeSshClient] 用于命令验证。
+/// [ManagedPtyProcess] 的 UI 测试用 fake（验证成功路径的 bridge）。
 class UiFakeManagedPty implements ManagedPtyProcess {
   final StreamController<void> _doneController =
       StreamController<void>.broadcast();
@@ -237,7 +237,7 @@ class UiFakeManagedPty implements ManagedPtyProcess {
   Future<void> close() async {}
 }
 
-/// [SshClient.startManagedPty] を成功させる fake（hidden TUI 起動を模擬）。
+/// 让 [SshClient.startManagedPty] 成功的 fake（模拟启动 hidden TUI）。
 class StartPtyResizeClient extends FakeSshClient {
   final List<UiFakeManagedPty> managedProcesses = [];
 
@@ -253,18 +253,18 @@ class StartPtyResizeClient extends FakeSshClient {
   }
 }
 
-/// `herdr pane resize` コマンド文字列から `--amount` の値をパースする。
+/// 从 `herdr pane resize` 命令字符串解析 `--amount` 的值。
 ///
-/// 実装（herdr_commands.dart）は `amount.toString()` をそのまま文字列化する
-/// ため、浮動小数点誤差（例: 0.020000000000000018）が現れうる。期待値の照合は
-/// この実測値をパースし `closeTo` で行う（テスト戦略・実測ベース）。
+/// 实现（herdr_commands.dart）直接把 `amount.toString()` 字符串化，
+/// 因此可能出现浮点误差（例: 0.020000000000000018）。期望值比对
+/// 解析该实测值后用 `closeTo` 进行（测试策略、基于实测）。
 double? amountOf(String command) {
   final match = RegExp(r'--amount ([-0-9.eE+]+)').firstMatch(command);
   return match == null ? null : double.parse(match.group(1)!);
 }
 
-/// 期待する方向・対象 pane・相対量（[expectedAmount] と closeTo）で
-/// `herdr pane resize` コマンドが発行されているかを判定する。
+/// 以期望的方向、目标 pane、相对量（[expectedAmount] 与 closeTo）
+/// 判定是否已发出 `herdr pane resize` 命令。
 bool hasResizeCommand(
   List<String> commands, {
   required String direction,

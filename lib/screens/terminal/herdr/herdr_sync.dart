@@ -10,19 +10,19 @@ import '../../../providers/ssh_provider.dart';
 import 'herdr_messages.dart';
 import 'herdr_types.dart';
 
-/// herdr の非同期フロー（ポーリング例外・再解決・再接続・mutation 後同期）。
+/// herdr 的异步流程（轮询异常、目标重解析、重连、变更后同步）。
 ///
-/// **H5/T18 単一経路**: mutation 成功後の同期は全て [syncAfterMutation] に
-/// 集約する（呼び漏れ・不整合防止）。fetch は [fetchHerdrSessions] に集約
-/// （T5: 取得とエラー分類は共有ヘルパー）。
+/// **H5/T18 单一路径**：变更成功后的同步全部收口到 [syncAfterMutation]，
+/// 防止漏调或状态不一致。数据拉取统一收口到 [fetchHerdrSessions]
+/// （T5：拉取与错误分类由共享辅助方法负责）。
 class HerdrSyncFlow {
   HerdrSyncFlow(this._host);
 
   final HerdrHost _host;
 
-  /// herdr スナップショット取得の共有ヘルパー（T5 / M-3）。
-  /// server-down は [handleServerDown]、終端（isTerminal）は
-  /// [_notifyHerdrTargetLost]、セレクタ系は SnackBar 表示に倒す。
+  /// herdr 快照获取的共享辅助方法（T5 / M-3）。
+  /// server-down 交给 [handleServerDown] 处理，终态（isTerminal）交给
+  /// [_notifyHerdrTargetLost]，选择器相关错误统一用 SnackBar 提示。
   Future<List<MultiplexerSession>?> fetchHerdrSessions({
     bool force = false,
     required String eventLabel,
@@ -62,7 +62,7 @@ class HerdrSyncFlow {
     return snapshot.toDomainSessions();
   }
 
-  /// ポーリング例外の種別分岐（A2 / R1）。
+  /// 轮询异常按类型分流处理（A2 / R1）。
   Future<void> handlePollError(Object e) async {
     if (isHerdrTargetNotFound(e)) {
       _host.recordSwitchEvent('target-not-found detected (${e.runtimeType})');
@@ -81,7 +81,7 @@ class HerdrSyncFlow {
     }
   }
 
-  /// target-not-found からの再解決とエスカレーション（A2）。
+  /// target-not-found 后的目标重解析与升级处理（A2）。
   Future<void> handleTargetNotFound() async {
     final sessions = await fetchHerdrSessions(
       force: true,
@@ -114,7 +114,7 @@ class HerdrSyncFlow {
     _host.setIndicatorData(sessions);
   }
 
-  /// 再接続後のターゲット再解決（T9a）。継続可能なら true。
+  /// 重连后的目标重新解析（T9a），可继续时返回 true。
   Future<bool> reResolveAfterReconnect() async {
     final sessions = await fetchHerdrSessions(
       force: true,
@@ -150,7 +150,7 @@ class HerdrSyncFlow {
     return true;
   }
 
-  /// **H5/T18 単一経路**: mutation 成功後のツリー同期。
+  /// **H5/T18 单一路径**：变更成功后的会话树同步。
   Future<bool> syncAfterMutation({
     String eventLabel = 'mutation sync',
     HerdrSyncTargetPolicy policy = HerdrSyncTargetPolicy.preserveCurrent,
@@ -196,7 +196,7 @@ class HerdrSyncFlow {
     return true;
   }
 
-  /// 共通 domain ツリーから表示対象 pane を再解決する（T5）。
+  /// 从通用 domain 会话树中重新解析要展示的窗格（T5）。
   HerdrResolvedTarget? resolveTargetFromSessions(
     List<MultiplexerSession> sessions, {
     String? preferredPaneId,
@@ -266,7 +266,7 @@ class HerdrSyncFlow {
     return null;
   }
 
-  /// [sessions] から [paneId] に一致する [MultiplexerPane] を引き当てる。
+  /// 从 [sessions] 中查找与 [paneId] 匹配的 [MultiplexerPane]。
   MultiplexerPane? findPane(List<MultiplexerSession> sessions, String paneId) {
     for (final session in sessions) {
       for (final window in session.windows) {
@@ -278,7 +278,7 @@ class HerdrSyncFlow {
     return null;
   }
 
-  /// [pane] の属する workspace / tab の実値を [HerdrResolvedTarget] として返す。
+  /// 返回 [pane] 所属 workspace / tab 的实际值，封装为 [HerdrResolvedTarget]。
   HerdrResolvedTarget resolvedTargetOf(
     List<MultiplexerSession> sessions,
     MultiplexerPane pane,
@@ -302,7 +302,7 @@ class HerdrSyncFlow {
     );
   }
 
-  /// [followBackendFocus] 用のターゲット解決（focused 情報欠落時は null）。
+  /// 供 [followBackendFocus] 使用的目标解析（缺少 focused 信息时返回 null）。
   HerdrResolvedTarget? resolveFocusedPaneFromSessions(
     List<MultiplexerSession> sessions,
   ) {
@@ -314,7 +314,7 @@ class HerdrSyncFlow {
     return resolveWorkspaceTarget(sessions, workspace);
   }
 
-  /// [workspace] の表示対象 pane を解決する。
+  /// 解析 [workspace] 中要展示的窗格。
   HerdrResolvedTarget? resolveWorkspaceTarget(
     List<MultiplexerSession> sessions,
     MultiplexerSession workspace,
@@ -341,7 +341,7 @@ class HerdrSyncFlow {
     return null;
   }
 
-  /// 表示中の workspace 引き当て（セレクタ・followBackendFocus 用・T4）。
+  /// 查找当前展示的 workspace（供选择器与 followBackendFocus 使用，T4）。
   MultiplexerSession? findWorkspace(
     List<MultiplexerSession> sessions,
     HerdrDisplayData? display,
@@ -355,7 +355,7 @@ class HerdrSyncFlow {
     return null;
   }
 
-  /// 表示中の tab 引き当て（T4）。
+  /// 查找当前展示的 tab（T4）。
   MultiplexerWindow? findWindow(
     MultiplexerSession? session,
     HerdrDisplayData? display,
@@ -368,7 +368,7 @@ class HerdrSyncFlow {
     return null;
   }
 
-  /// server-down からのエスカレーション（A2 / R1）。
+  /// server-down 的升级处理（A2 / R1）。
   Future<void> handleServerDown(Object e) async {
     _host.setIndicatorData(null);
     _host.suspendPolling();
@@ -382,7 +382,7 @@ class HerdrSyncFlow {
     }
   }
 
-  /// 終端エラー（再解決でも対象不在）を通知する。再接続はしない（A2 / R1）。
+  /// 通知终态错误（重解析后目标仍不存在），不触发重连（A2 / R1）。
   void notifyHerdrTargetLost() {
     if (!_host.isMounted || _host.isDisposed) return;
     _host.setIndicatorData(null);
@@ -394,7 +394,7 @@ class HerdrSyncFlow {
     );
   }
 
-  /// herdr mutation の失敗を分類して通知・後続処理を行う（T19 / S4）。
+  /// 对 herdr 变更失败进行分类、提示并执行后续处理（T19 / S4）。
   Future<void> handleMutationError(
     Object e, {
     required String operationLabel,
@@ -429,8 +429,8 @@ class HerdrSyncFlow {
         _host.recordSwitchEvent(
           'mutation $operationLabel: error (${e.runtimeType})',
         );
-        // #125: 接続断系も含め一律エラー通知へ一本化する（再接続は Path B の
-        // ポーリング検知へ集約し、ここでは試みない）。
+        // #125：包括断连在内统一走错误提示（重连统一交由 Path B 的
+        // 轮询检测负责，此处不再尝试重连）。
         herdrShowMutation(
           _host.context,
           _host.context.l10n.termOperationFailed(operationLabel, e.toString()),

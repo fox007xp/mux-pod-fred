@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// 選択中接続IDを管理するNotifier
+/// 管理当前选中连接 ID 的 Notifier
 class SelectedConnectionIdNotifier extends Notifier<String?> {
   @override
   String? build() => null;
@@ -10,7 +10,7 @@ class SelectedConnectionIdNotifier extends Notifier<String?> {
   }
 }
 
-/// 検索クエリを管理するNotifier
+/// 管理搜索关键词的 Notifier
 class ConnectionSearchNotifier extends Notifier<String> {
   @override
   String build() => '';
@@ -24,13 +24,13 @@ class ConnectionSearchNotifier extends Notifier<String> {
   }
 }
 
-/// 検索クエリプロバイダー
+/// 搜索关键词 Provider
 final connectionSearchProvider =
     NotifierProvider<ConnectionSearchNotifier, String>(() {
       return ConnectionSearchNotifier();
     });
 
-/// ソートオプション
+/// 排序选项
 enum ConnectionSortOption {
   nameAsc,
   nameDesc,
@@ -40,7 +40,7 @@ enum ConnectionSortOption {
   hostDesc,
 }
 
-/// ソートオプションを管理するNotifier
+/// 管理排序选项的 Notifier
 class ConnectionSortNotifier extends Notifier<ConnectionSortOption> {
   @override
   ConnectionSortOption build() => ConnectionSortOption.lastConnectedDesc;
@@ -50,13 +50,13 @@ class ConnectionSortNotifier extends Notifier<ConnectionSortOption> {
   }
 }
 
-/// ソートオプションプロバイダー
+/// 排序选项 Provider
 final connectionSortProvider =
     NotifierProvider<ConnectionSortNotifier, ConnectionSortOption>(() {
       return ConnectionSortNotifier();
     });
 
-/// 現在選択中の接続IDプロバイダー
+/// 当前选中连接 ID 的 Provider
 final selectedConnectionIdProvider =
     NotifierProvider<SelectedConnectionIdNotifier, String?>(() {
       return SelectedConnectionIdNotifier();

@@ -21,15 +21,15 @@ import 'package:flutter_muxpod/features/updater/updater.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // リリースビルドでは debugPrint を無効化（ログI/Oとスロットルの主スレッド負荷を排除）
+  // release 构建下禁用 debugPrint（消除日志 I/O 与节流造成的主线程负载）
   if (kReleaseMode) {
     debugPrint = (String? message, {int? wrapWidth}) {};
   }
 
-  // フォントライセンスを登録
+  // 注册字体许可证
   LicenseService.registerLicenses();
 
-  // ステータスバーを透明に
+  // 状态栏透明
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -60,12 +60,12 @@ class _MyAppState extends ConsumerState<MyApp> {
   }
 
   Future<void> _initDeepLinks() async {
-    // ホットリンクの監視は初期化の成否に関わらず設定
+    // 无论初始化成功与否都要设置热链接监听
     _linkSubscription = _deepLinkService.linkStream.listen(_handleDeepLink);
 
     await _deepLinkService.initialize();
 
-    // コールドスタートの初期リンクは接続データロード後に処理
+    // 冷启动的初始链接在连接数据加载完成后处理
     if (_deepLinkService.initialLink != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _waitForConnectionsAndHandleInitialLink();
@@ -76,14 +76,14 @@ class _MyAppState extends ConsumerState<MyApp> {
   Future<void> _waitForConnectionsAndHandleInitialLink() async {
     if (_initialLinkHandled) return;
 
-    // 接続データがロードされるまで待つ（最大3秒）
+    // 等待连接数据加载完成（最长 3 秒）
     for (int i = 0; i < 30; i++) {
       final state = ref.read(connectionsProvider);
       if (!state.isLoading) break;
       await Future.delayed(const Duration(milliseconds: 100));
     }
 
-    // ナビゲーターが準備完了するまで待つ（最大1秒）
+    // 等待 navigator 准备就绪（最长 1 秒）
     for (int i = 0; i < 10; i++) {
       if (_navigatorKey.currentState != null) break;
       await Future.delayed(const Duration(milliseconds: 100));
@@ -119,11 +119,11 @@ class _MyAppState extends ConsumerState<MyApp> {
       return;
     }
 
-    // まず既存ルートをホームまで戻す
+    // 先把现有路由退回到首页
     navigator.popUntil((route) => route.isFirst);
 
-    // 次フレームでpushする（popUntilによるTerminalScreen.dispose()が
-    // 完了してからでないとref.readが_elements assertionで失敗する）
+    // 在下一帧 push（必须等 popUntil 触发的 TerminalScreen.dispose()
+    // 完成之后再执行，否则 ref.read 会因 _elements assertion 失败）
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final nav = _navigatorKey.currentState;
       if (nav == null) return;
@@ -152,8 +152,8 @@ class _MyAppState extends ConsumerState<MyApp> {
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
 
-    // settings の言語設定解決後に Intl.defaultLocale を設定
-    // （'system' は端末ロケールの languageCode へ解決）
+    // 在 settings 的语言设置解析完成后设置 Intl.defaultLocale
+    // （'system' 解析为设备 locale 的 languageCode）
     Intl.defaultLocale = settings.language == 'system'
         ? PlatformDispatcher.instance.locale.languageCode
         : settings.language;
@@ -164,11 +164,11 @@ class _MyAppState extends ConsumerState<MyApp> {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: resolveAppThemeMode(settings.themeMode),
-      // 言語設定: 'system' なら端末のロケールに追従、それ以外は明示指定
+      // 语言设置：'system' 时跟随设备 locale，否则按显式指定
       locale: settings.language == 'system' ? null : Locale(settings.language),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      // languageCode が supportedLocales に一致すればそれを採用、無ければ en
+      // languageCode 命中 supportedLocales 就采用它，否则用 en
       localeResolutionCallback: (locale, supportedLocales) {
         for (final supported in supportedLocales) {
           if (supported.languageCode == locale?.languageCode) {
@@ -183,8 +183,8 @@ class _MyAppState extends ConsumerState<MyApp> {
   }
 }
 
-/// AppSettings.themeMode 文字列を Flutter の [ThemeMode] へ変換する。
-/// 不正値・未知値は従来の既定値 dark にフォールバックする。
+/// 把 AppSettings.themeMode 字符串转换为 Flutter 的 [ThemeMode]。
+/// 非法值与未知值回退到原有的默认值 dark。
 ThemeMode resolveAppThemeMode(String mode) => switch (mode) {
   'light' => ThemeMode.light,
   'system' => ThemeMode.system,

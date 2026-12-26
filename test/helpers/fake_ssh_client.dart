@@ -11,9 +11,9 @@ import 'package:flutter_muxpod/services/tmux/tmux_command_executor.dart';
 import 'package:flutter_muxpod/services/tmux/tmux_executable_resolver.dart';
 import 'fake_sftp_client.dart';
 
-/// [SshClient]（MuxPod ラッパー）の手書き fake。
+/// [SshClient]（MuxPod 封装类）的手写 fake。
 ///
-/// テスト用に実行ログと fixture 応答を提供する。
+/// 为测试提供执行日志与 fixture 响应。
 class FakeSshClient extends SshClient
     implements TmuxCommandExecutor, TmuxPathDetector, BackendAdapter {
   @override
@@ -25,14 +25,14 @@ class FakeSshClient extends SshClient
   @override
   String? lastError;
 
-  /// 検出・解決済み tmux パス（[TmuxCommandExecutor.tmuxPath] 用）。
+  /// 检测/解析得到的 tmux 路径（供 [TmuxCommandExecutor.tmuxPath] 使用）。
   String? executablePath;
 
-  /// ユーザーが指定した実行ファイルパス（[BackendAdapter.userExecutablePath] 用）。
+  /// 用户指定的可执行文件路径（供 [BackendAdapter.userExecutablePath] 使用）。
   @override
   String? userExecutablePath;
 
-  /// 互換用 [TmuxCommandExecutor.tmuxPath] ゲッター。
+  /// 兼容用的 [TmuxCommandExecutor.tmuxPath] getter。
   @override
   String? get tmuxPath => executablePath;
   set tmuxPath(String? value) => executablePath = value;
@@ -44,20 +44,20 @@ class FakeSshClient extends SshClient
   Stream<SshConnectionState> get connectionStateStream =>
       _connectionStateController.stream;
 
-  /// [exec] / [execPersistent] / [execWithExitCode] で返す fixture。
-  /// `command` の接頭辞で一意に識別。
+  /// 在 [exec] / [execPersistent] / [execWithExitCode] 中返回的 fixture。
+  /// 按 `command` 前缀唯一匹配。
   Map<String, String> execOutputs = {};
 
   /// Prefix/substring keyed FIFO responses for polling and refresh scenarios.
   final Map<String, List<String>> execOutputQueues = {};
 
-  /// [execWithExitCode] 用の終了コード fixture。
+  /// 供 [execWithExitCode] 使用的退出码 fixture。
   Map<String, int> execExitCodes = {};
 
-  /// 特定コマンドで [exec] / [execWithExitCode] が throw する例外 fixture。
+  /// 特定命令下 [exec] / [execWithExitCode] 抛出的异常 fixture。
   Map<String, Exception> execExceptions = {};
 
-  /// 送られたすべてのコマンドを記録。
+  /// 记录所有发送的命令。
   final List<String> execCommands = [];
   final List<String> execPersistentCommands = [];
   final List<String> sendKeysCommands = [];
@@ -69,10 +69,10 @@ class FakeSshClient extends SshClient
   /// SFTP fixture。
   late FakeSftpClient sftpClient = FakeSftpClient();
 
-  /// テスト用の [TmuxInputTransport]。
+  /// 测试用的 [TmuxInputTransport]。
   TmuxInputTransport? fakeInputTransport;
 
-  /// [restartInputTransport] の呼び出し回数。
+  /// [restartInputTransport] 的调用次数。
   int restartInputTransportCount = 0;
 
   FakeSshClient({this.executablePath = 'tmux', this.userExecutablePath});
@@ -150,8 +150,8 @@ class FakeSshClient extends SshClient
 
   @override
   Future<CommandResult> execute(CommandRequest request) async {
-    // persistent 要求のみ execPersistentCommands に記録する（テスト観測性）。
-    // それ以外（ephemeral）は execCommands 側で記録される。
+    // 仅 persistent 请求记录到 execPersistentCommands（便于测试观测）。
+    // 其它请求（ephemeral）记录在 execCommands 一侧。
     final usePersistent =
         request.transport == CommandTransportPreference.persistentPreferred ||
         request.transport == CommandTransportPreference.persistentOnly;

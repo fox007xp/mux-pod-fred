@@ -1,9 +1,9 @@
 // inventory: HERDR-CARET-READER-TEST-000
-/// herdr_caret_snapshot_reader.dart のテスト。
+/// herdr_caret_snapshot_reader.dart 的测试。
 ///
-/// fake HerdrCaretHelperRunner を注入し、成功時キャッシュ・TTL 制御・
-/// timeout/FormatException の null 化・epoch 変化時の stale 破棄・設定 OFF や
-/// 非対応 protocol/socket で runner が呼ばれないことを検証する。
+/// 注入 fake HerdrCaretHelperRunner，验证成功缓存、TTL 控制、
+/// timeout/FormatException 转 null、epoch 变化时丢弃过期结果、设置关闭等
+/// 验证不支持的协议版本或无 socket 时不会调用 runner。
 library;
 
 import 'dart:async';
@@ -19,15 +19,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_ssh_client.dart';
 
-/// [HerdrCaretHelperRunner] の fake。呼び出し回数・paneId・出力・例外・
-/// 待機ゲートを差し替えられる。
+/// [HerdrCaretHelperRunner] 的 fake，用于记录调用次数、paneId、输出、异常等
+/// 支持替换控制挂起时机的测试门控。
 class _FakeRunner implements HerdrCaretHelperRunner {
   int calls = 0;
   final List<String> paneIds = [];
   String stdout = _helperJson();
   Object? error;
 
-  /// 設定時は [run] がこの完了まで待機する（in-flight 状態を作る）。
+  /// 设置该门控后 [run] 会等待其完成（用于构造并发执行中的状态）。
   Completer<void>? gate;
 
   @override
@@ -48,7 +48,7 @@ class _FakeRunner implements HerdrCaretHelperRunner {
   }
 }
 
-/// snapshot を返すだけの最小 adapter（epoch 加算用）。
+/// 只返回 snapshot 的最小 adapter（用于累加 epoch）。
 class _MinimalAdapter extends HerdrAdapter {
   _MinimalAdapter() : super(FakeSshClient());
 
@@ -85,14 +85,14 @@ class _ReaderEnv {
   );
   bool enabled = true;
 
-  /// true の間 cacheProvider は破棄後の状態（snapshotCache = null）になる。
+  /// 在标志为 true 期间 cacheProvider 处于销毁后的状态（snapshotCache = null）。
   bool disposed = false;
   DateTime now = DateTime(2026, 1, 1, 12, 0, 0);
 }
 
 void main() {
-  group('成功時キャッシュ / TTL', () {
-    test('成功時は snapshot を返し、TTL 内の再読では runner を呼ばない', () async {
+  group('成功缓存 / TTL', () {
+    test('成功时返回 snapshot，TTL 内重复读取不调用 runner', () async {
       final env = _ReaderEnv();
       final s1 = await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
       expect(s1, isNotNull);
@@ -106,11 +106,11 @@ void main() {
       env.now = env.now.add(const Duration(milliseconds: 100));
       final s2 = await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
       expect(s2, isNotNull);
-      expect(env.runner.calls, 1); // TTL 内はキャッシュ
+      expect(env.runner.calls, 1); // TTL 内命中缓存
       expect(env.reader.cachedSnapshot, isNotNull);
     });
 
-    test('TTL を過ぎると runner が再度呼ばれる', () async {
+    test('超过 TTL 后会再次调用 runner', () async {
       final env = _ReaderEnv();
       await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
       expect(env.runner.calls, 1);
@@ -121,7 +121,7 @@ void main() {
       expect(env.runner.calls, 2);
     });
 
-    test('同一 pane の同時要求は single-flight で 1 回の実行に合流する', () async {
+    test('同一 pane 的并发请求通过 single-flight 合并为 1 次执行', () async {
       final env = _ReaderEnv();
       final gate = Completer<void>();
       env.runner.gate = gate;
@@ -136,7 +136,7 @@ void main() {
       expect(env.runner.calls, 1);
     });
 
-    test('異なる pane は合流せず個別に実行される', () async {
+    test('不同 pane 不合并而分别执行', () async {
       final env = _ReaderEnv();
       final gate = Completer<void>();
       env.runner.gate = gate;
@@ -151,8 +151,8 @@ void main() {
     });
   });
 
-  group('失敗したときは null を返す', () {
-    test('timeout 例外は null を返しキャッシュしない', () async {
+  group('失败时返回 null', () {
+    test('timeout 异常返回 null 且不缓存', () async {
       final env = _ReaderEnv();
       env.runner.error = HerdrCaretHelperException(
         HerdrCaretHelperFailure.timeout,
@@ -164,7 +164,7 @@ void main() {
       expect(env.runner.calls, 1);
     });
 
-    test('FormatException（破損 JSON）は null を返す', () async {
+    test('FormatException（损坏的 JSON）返回 null', () async {
       final env = _ReaderEnv();
       env.runner.stdout = 'not json';
       final s = await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
@@ -172,7 +172,7 @@ void main() {
       expect(env.reader.cachedSnapshot, isNull);
     });
 
-    test('helper 出力の paneId 不一致は null を返す（stale 破棄の最終防衛）', () async {
+    test('helper 输出的 paneId 不匹配返回 null（丢弃过期结果的最终防线）', () async {
       final env = _ReaderEnv();
       env.runner.stdout = _helperJson(paneId: 'w1:p2');
       final s = await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
@@ -182,31 +182,31 @@ void main() {
   });
 
   group('epoch / stale 破棄', () {
-    test('await 中に cache epoch が増えると in-flight 結果を破棄する（pane 切替相当）', () async {
+    test('await 期间 cache epoch 增长时丢弃 in-flight 结果（相当于切换 pane）', () async {
       final env = _ReaderEnv();
       final gate = Completer<void>();
       env.runner.gate = gate;
       final future = env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
-      expect(env.runner.calls, 1); // 実行は開始済み
+      expect(env.runner.calls, 1); // 任务已经开始执行
 
-      // pane 切替相当: 同一 cache で force 再取得 → epoch 0 → 1
+      // 相当于切换 pane：同一 cache 强制重取 → epoch 0 → 1
       await env.cache.get(force: true);
       expect(env.cache.epoch, 1);
 
       gate.complete();
       final s = await future;
-      expect(s, isNull); // stale 結果は破棄
+      expect(s, isNull); // 丢弃过期结果
       expect(env.reader.cachedSnapshot, isNull);
     });
 
-    test('await 中に cache インスタンスが入れ替わると in-flight 結果を破棄する（再接続相当）', () async {
+    test('await 期间 cache 实例被替换时丢弃 in-flight 结果（相当于重连）', () async {
       final env = _ReaderEnv();
       final gate = Completer<void>();
       env.runner.gate = gate;
       final future = env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
       expect(env.runner.calls, 1);
 
-      // adapter 差し替え（SSH 再接続）相当: キャッシュごと作り直す
+      // 相当于替换 adapter（SSH 重连）：连同缓存一起重建
       env.cache = HerdrSnapshotCache(
         () => _MinimalAdapter(),
         clock: () => env.now,
@@ -219,8 +219,8 @@ void main() {
     });
   });
 
-  group('破棄後の扱い（snapshotCache が null になった後）', () {
-    /// debugPrint の出力を集めて返す（終了時に元へ戻す）。
+  group('销毁后的处理（snapshotCache 变为 null 之后）', () {
+    /// 收集 debugPrint 输出并返回（结束时恢复原样）。
     Future<List<String>> captureLogs(Future<void> Function() body) async {
       final logs = <String>[];
       final original = debugPrint;
@@ -235,31 +235,28 @@ void main() {
       return logs;
     }
 
-    test(
-      'in-flight 中に cache が破棄され run が正常に返ると null を返し invalid を記録しない',
-      () async {
-        final env = _ReaderEnv();
-        final gate = Completer<void>();
-        env.runner.gate = gate;
-        HerdrCaretSnapshot? result;
-        final logs = await captureLogs(() async {
-          final future = env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
-          expect(env.runner.calls, 1);
-          env.disposed = true; // 画面破棄: snapshotCache = null
-          gate.complete();
-          result = await future;
-        });
-        expect(result, isNull);
-        expect(env.reader.cachedSnapshot, isNull);
-        expect(logs.where((l) => l.contains('invalid')), isEmpty);
-        expect(
-          logs.where((l) => l.contains('[herdr-caret] disposed')),
-          hasLength(1),
-        );
-      },
-    );
+    test('in-flight 中 cache 被销毁且 run 正常返回时返回 null，不记录 invalid', () async {
+      final env = _ReaderEnv();
+      final gate = Completer<void>();
+      env.runner.gate = gate;
+      HerdrCaretSnapshot? result;
+      final logs = await captureLogs(() async {
+        final future = env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
+        expect(env.runner.calls, 1);
+        env.disposed = true; // 画面破棄: snapshotCache = null
+        gate.complete();
+        result = await future;
+      });
+      expect(result, isNull);
+      expect(env.reader.cachedSnapshot, isNull);
+      expect(logs.where((l) => l.contains('invalid')), isEmpty);
+      expect(
+        logs.where((l) => l.contains('[herdr-caret] disposed')),
+        hasLength(1),
+      );
+    });
 
-    test('破棄済み（cacheProvider が null 相当）では runner を呼ばず null を返す', () async {
+    test('已销毁（相当于 cacheProvider 为 null）时不调用 runner 而返回 null', () async {
       final env = _ReaderEnv();
       env.disposed = true;
       HerdrCaretSnapshot? result;
@@ -271,7 +268,7 @@ void main() {
       expect(logs.where((l) => l.contains('invalid')), isEmpty);
     });
 
-    test('破棄後に run が HerdrCaretHelperException を投げても従来どおり分類ログを記録する', () async {
+    test('销毁后 run 抛 HerdrCaretHelperException 时仍照常记录分类日志', () async {
       final env = _ReaderEnv();
       final gate = Completer<void>();
       env.runner.gate = gate;
@@ -294,7 +291,7 @@ void main() {
       expect(logs.where((l) => l.contains('invalid')), isEmpty);
     });
 
-    test('破棄後に完了しても _inFlight は除去され、再度 read できる', () async {
+    test('销毁后完成时也会移除 _inFlight，可以再次 read', () async {
       final env = _ReaderEnv();
       final gate = Completer<void>();
       env.runner.gate = gate;
@@ -302,25 +299,25 @@ void main() {
       env.disposed = true;
       gate.complete();
       expect(await future, isNull);
-      await Future<void>.delayed(Duration.zero); // whenComplete の除去を待つ
+      await Future<void>.delayed(Duration.zero); // 等待 whenComplete 清理完成
 
       env.disposed = false;
       env.runner.gate = null;
       final r = await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
       expect(r, isNotNull);
-      expect(env.runner.calls, 2); // 合流せず新規実行
+      expect(env.runner.calls, 2); // 不合并到已有请求而单独新发起执行
     });
   });
 
-  group('実行しない条件', () {
-    test('設定 OFF では runner を呼ばない', () async {
+  group('不执行的条件', () {
+    test('设置 OFF 时不调用 runner', () async {
       final env = _ReaderEnv()..enabled = false;
       final s = await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
       expect(s, isNull);
       expect(env.runner.calls, 0);
     });
 
-    test('protocol 18 では runner を呼ばない', () async {
+    test('protocol 18 时不调用 runner', () async {
       final env = _ReaderEnv();
       env.status = const HerdrStatus(
         serverProtocol: 18,
@@ -331,7 +328,7 @@ void main() {
       expect(env.runner.calls, 0);
     });
 
-    test('socket が無ければ runner を呼ばない', () async {
+    test('没有 socket 时不调用 runner', () async {
       final env = _ReaderEnv();
       env.status = const HerdrStatus(serverProtocol: 17);
       final s = await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
@@ -339,7 +336,7 @@ void main() {
       expect(env.runner.calls, 0);
     });
 
-    test('statusProvider が例外を投げても runner を呼ばない', () async {
+    test('即使 statusProvider 抛异常也不调用 runner', () async {
       final env = _ReaderEnv();
       final throwingReader = HerdrCaretHelperSnapshotReader(
         runner: env.runner,

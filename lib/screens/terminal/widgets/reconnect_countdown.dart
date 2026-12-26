@@ -1,42 +1,42 @@
-// 自動再接続待機中のカウントダウン表示ロジック。
+// 自动重连等待期间的倒计时展示逻辑。
 //
-// Flutter ウィジェットに依存しない純粋なロジックとして切り出しており、
-// ValueNotifier/Timer のみを使用するため unit test 可能（terminal_zoom.dart と
-// 同じ方針）。ssh_provider の状態型にも依存せず、同期に必要な値のみを
-// 引数で受け取る。
+// 抽取为不依赖 Flutter widget 的纯逻辑，仅使用 ValueNotifier/Timer，
+// 便于编写单元测试（与 terminal_zoom.dart 同一策略）。不依赖 ssh_provider 的状态类型，
+// 仅通过参数接收同步所需的数据。
+// 所需的数据值。
 
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-/// 次回リトライ時刻までの残り秒（切り上げ）。
+/// 距离下次重试时间的剩余秒数（向上取整）。
 ///
-/// 待機開始直後は `now + 5s` でも差分が 4.99s になるため、切り捨てる
-/// （inSeconds）と「4s」表示から始まってしまう。カウントダウンとしては
-/// 「5s → 4s → …」と減っていくべきため切り上げで丸める。
+/// 刚进入等待时若截止时间为 `now + 5s`，差值可能为 4.99s，若向下取整
+/// （inSeconds）会从「4s」开始显示。作为倒计时应从「5s → 4s → …」递减，
+/// 因此使用向上取整。
 int remainingSecondsUntil(DateTime until, {DateTime? now}) {
   final ms = (now ?? DateTime.now()).difference(until).inMilliseconds.abs();
   if (ms <= 0) return 0;
   return (ms / 1000).ceil();
 }
 
-/// 自動再接続待機中のカウントダウン（残り秒）を管理するロジック。
+/// 管理自动重连等待倒计时（剩余秒数）的逻辑。
 ///
-/// 待機中は state 遷移がないため、1 秒周期の Timer で Notifier のみ更新し、
-/// インジケーター部品だけを再構築する（親 build() は走らない）。待機終了・
-/// 再接続完了・停止時は null に戻す（表示が接続処理中の Reconnecting に戻る）。
+/// 等待期间没有 state 迁移，故通过 1 秒周期 Timer 仅更新 Notifier，
+/// 只重建指示器子组件（不触发父级 build()）。等待结束、重连完成或
+/// 停止时重置为 null（UI 恢复显示连接中的 Reconnecting 状态）。
 class ReconnectCountdown {
   final ValueNotifier<int?> _notifier = ValueNotifier<int?>(null);
   Timer? _timer;
   bool _disposed = false;
 
-  /// 残り秒（null = 非表示）。
+  /// 剩余秒数（null = 隐藏）。
   ValueListenable<int?> get remaining => _notifier;
 
-  /// 再接続待機中のカウントダウンを state 遷移と同期する。
+  /// 将重连等待倒计时与状态变化同步。
   ///
-  /// 自動再接続はバックオフ待機（[nextRetryAt] が未来）と実際の接続処理
-  /// （待機終了後）に分かれる。待機中は残り秒を 1 秒周期で Notifier へ流す。
+  /// 自动重连分为退避等待（[nextRetryAt] 在未来）与实际连接阶段
+  /// （等待结束后）。等待期间以 1 秒周期向 Notifier 推送剩余秒数。
   void sync({
     required bool isReconnecting,
     required bool isWaitingForNetwork,
@@ -54,18 +54,18 @@ class ReconnectCountdown {
       return;
     }
 
-    // 待機開始時の残り秒を初期値にしたデクリメントカウンタ方式。tick ごとに
-    // DateTime.now() を読み直すとタイマー発火と実壁時計のズレで表示が飛んだり
-    // 更新されなくなったりするため、Timer の 1 秒周期に同期して減らす。待機の
-    // 実スケジュールは ssh_provider 側のタイマーが管理するため、表示用の
-    // カウンタとして十分。state 変化（次の nextRetryAt 設定等）で再同期される。
+    // 采用以等待开始时的剩余秒为初值的递减计数器。若每次 tick 重新读取
+    // DateTime.now()，定时器触发与系统时钟的偏差会导致数字跳变或停滞，因此
+    // 跟随 Timer 的 1 秒周期递减。实际重试调度由 ssh_provider 的定时器管理，
+    // 此处计数器仅用于展示已足够准确；状态变化（如设置新的 nextRetryAt）时会重新同步。
+    // （接上句）。
     _timer?.cancel();
     _notifier.value = remainingSecondsUntil(nextRetryAt);
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_disposed) return;
       final remaining = _notifier.value;
       if (remaining == null || remaining <= 1) {
-        // 待機終了 → 接続処理中の表示へ戻す
+        // 等待结束 → 切换回连接进行中的展示
         _stopTimer();
         return;
       }

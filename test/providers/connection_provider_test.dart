@@ -1,4 +1,4 @@
-// P5: ConnectionProvider テスト（分割・責務: provider 初期化・加除更新・検索・選択・ソート）。
+// P5: ConnectionProvider 测试（拆分与职责: provider 初始化、增删更新、搜索、选择、排序）。
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

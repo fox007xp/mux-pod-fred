@@ -13,22 +13,22 @@ import '../../theme/design_colors.dart';
 import 'terminal_overlays.dart';
 import 'widgets/ansi_terminal_model.dart';
 
-/// pane ID（"w1:p1" / "w1:t1:p1"）から属する tab ID を best-effort で導出する。
+/// 从 pane ID（"w1:p1" / "w1:t1:p1"）尽力推导所属的 tab ID。
 ///
-/// 3 セグメント形式なら "w1:t1"、2 セグメント形式なら null（不明）。スナップ
-/// ショット解決（HerdrPane.tabId）を伴わない経路（直接指定・セレクタ）の
-/// フォールバックに使う（L-1）。解決済みの実値がある場合はそちらを優先する。
+/// 三段式返回 "w1:t1"，两段式返回 null（未知）。用于不带快照
+/// 解析（HerdrPane.tabId）的路径（直接指定、选择器）
+/// 的回退（L-1）。已有解析出的实际值时优先用实际值。
 String? herdrTabIdFromPaneId(String paneId) {
   final segments = paneId.split(':');
   if (segments.length >= 3) return segments.take(2).join(':');
   return null;
 }
 
-/// pane ID（例: "w1:p1"）のブレッドクラム表示名を返す（'Pane N'）。
+/// 返回 pane ID（例如 "w1:p1"）的面包屑显示名（'Pane N'）。
 ///
-/// 末尾セグメントから番号を抽出する（"w1:p1" → "Pane 1"）。抽出できない場合
-/// は "Pane 0" を返す。A10 の currentPath 優先ルールはセレクタ側で適用し、
-/// ブレッドクラムは番号ベースで統一する。
+/// 从最后一段提取编号（"w1:p1" → "Pane 1"）。提取不到时
+/// 返回 "Pane 0"。A10 的 currentPath 优先规则在选择器侧应用，
+/// 面包屑统一按编号生成。
 String herdrPaneSegmentLabel(String paneId, AppLocalizations l10n) {
   final last = paneId.split(':').last;
   final digits = last.replaceAll(RegExp(r'\D'), '');
@@ -36,28 +36,28 @@ String herdrPaneSegmentLabel(String paneId, AppLocalizations l10n) {
   return l10n.termPaneLabel(index);
 }
 
-/// ブレッドクラム描画用の共通データ（A9）。
+/// 面包屑渲染用的公共数据（A9）。
 ///
-/// tmux 経路（[buildTmuxBreadcrumb]）と herdr 経路（[buildHerdrBreadcrumb]）の
-/// どちらもこのデータへ変換し、[TerminalBreadcrumbHeader] はこのデータだけを
-/// 受け取って描画する（backend 分岐はデータ生成側に閉じる）。
+/// tmux 路径（[buildTmuxBreadcrumb]）和 herdr 路径（[buildHerdrBreadcrumb]）
+/// 都转换成这份数据，[TerminalBreadcrumbHeader] 只接收这份数据
+/// 来渲染（backend 分支只留在数据生成侧）。
 class BreadcrumbData {
-  /// セッション名（tmux）または workspace ラベル（herdr）。
+  /// 会话名（tmux）或 workspace 标签（herdr）。
   final String session;
 
-  /// ウィンドウ名。null なら非表示（未接続時等）。
+  /// 窗口名。null 时不显示（未连接等）。
   final String? window;
 
-  /// ペイン表示文字列（例: "Pane 0"）。null なら非表示。
+  /// pane 显示字符串（例如 "Pane 0"）。null 时不显示。
   final String? pane;
 
-  /// セッション/workspace セグメントのタップ（セレクタ表示）。
+  /// 点击会话/workspace 段（显示选择器）。
   final VoidCallback? onSessionTap;
 
-  /// ウィンドウセグメントのタップ（セレクタ表示）。
+  /// 点击窗口段（显示选择器）。
   final VoidCallback? onWindowTap;
 
-  /// ペインセグメントのタップ（セレクタ表示）。
+  /// 点击 pane 段（显示选择器）。
   final VoidCallback? onPaneTap;
 
   const BreadcrumbData({
@@ -70,10 +70,10 @@ class BreadcrumbData {
   });
 }
 
-/// tmux 経路: [TmuxState] をブレッドクラム描画用データへ変換する（A9）。
+/// tmux 路径：把 [TmuxState] 转换成面包屑渲染用数据（A9）。
 ///
-/// [isDisconnected]（特殊キー送信不可・未接続）の場合は簡易表示（session のみ）
-/// に切り替え、セレクタ tap を無効化する。
+/// [isDisconnected]（不能发送特殊键、未连接）时切换为简易显示（只显示 session）
+/// ，并禁用选择器点击。
 BreadcrumbData buildTmuxBreadcrumb({
   required TmuxState tmuxState,
   required bool isDisconnected,
@@ -100,11 +100,11 @@ BreadcrumbData buildTmuxBreadcrumb({
   );
 }
 
-/// herdr の pane / tab 表示状態をブレッドクラム描画用データへ変換する（A9）。
+/// 把 herdr 的 pane / tab 显示状态转换成面包屑渲染用数据（A9）。
 ///
-/// - session/workspace セグメント → workspace セレクタ
-/// - window/tab セグメント → tab セレクタ
-/// - pane セグメント → pane セレクタ
+/// - session/workspace 段 → workspace 选择器
+/// - window/tab 段 → tab 选择器
+/// - pane 段 → pane 选择器
 BreadcrumbData buildHerdrBreadcrumb({
   required String? workspaceLabel,
   required String? tabId,
@@ -118,7 +118,7 @@ BreadcrumbData buildHerdrBreadcrumb({
 }) {
   return BreadcrumbData(
     session: workspaceLabel ?? fallbackSessionName,
-    // M-4: tab セグメントは数字抽出ではなく、snapshot 解決済みの実ラベルを表示。
+    // M-4：tab 段不提取数字，而是显示快照解析出的实际标签。
     window: tabId != null ? (tabLabel ?? tabId) : null,
     pane: paneId != null ? herdrPaneSegmentLabel(paneId, l10n) : null,
     onSessionTap: onSessionTap,
@@ -127,7 +127,7 @@ BreadcrumbData buildHerdrBreadcrumb({
   );
 }
 
-/// ブレッドクラムの 1 セグメント（アイコン + ラベル + ドロップダウン矢印）。
+/// 面包屑的一个段（图标 + 标签 + 下拉箭头）。
 class BreadcrumbItem extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -206,7 +206,7 @@ class BreadcrumbItem extends StatelessWidget {
   }
 }
 
-/// ブレッドクラムの区切り文字（'/'）。
+/// 面包屑的分隔符（'/'）。
 class BreadcrumbSeparator extends StatelessWidget {
   const BreadcrumbSeparator({super.key});
 
@@ -227,51 +227,51 @@ class BreadcrumbSeparator extends StatelessWidget {
   }
 }
 
-/// 上部のパンくずナビゲーションヘッダー（A9）。
+/// 顶部的面包屑导航头（A9）。
 ///
-/// [data] は backend 経路ごとに生成済みの共通データ（[buildTmuxBreadcrumb] /
-/// [buildHerdrBreadcrumb]）。描画ロジックはこのウィジェットに一元化する。
-/// モード表示・ズーム倍率・継続表示（latency / reconnect）・ファイルブラウザ
-/// ボタン・設定ボタンも含む。
+/// [data] 是按 backend 路径生成好的公共数据（[buildTmuxBreadcrumb] /
+/// [buildHerdrBreadcrumb]）。渲染逻辑集中在这个 widget 里。
+/// 还包含模式显示、缩放倍率、持续显示（latency / reconnect）、文件浏览器
+/// 按钮和设置按钮。
 class TerminalBreadcrumbHeader extends StatelessWidget {
   final BreadcrumbData data;
 
-  /// 現在のターミナルモード（normal 以外でモードインジケータ表示）。
+  /// 当前终端模式（非 normal 时显示模式指示器）。
   final TerminalMode mode;
 
-  /// モードインジケータのタップ（normal 復帰）。
+  /// 点击模式指示器（回到 normal）。
   final VoidCallback onExitToNormalMode;
 
-  /// ズーム中かどうか（ズーム倍率表示の有無）。
+  /// 是否处于缩放中（决定是否显示缩放倍率）。
   final bool isZoomed;
 
-  /// 現在のズーム倍率（% 表示の元）。
+  /// 当前缩放倍率（百分比显示的来源）。
   final double effectiveZoom;
 
-  /// レイテンシ表示（ポーリング更新で変化）。
+  /// 延迟显示（随轮询更新变化）。
   final ValueListenable<int> latencyNotifier;
 
-  /// 接続状態（再接続インジケータ描画用）。
+  /// 连接状态（用于渲染重连指示器）。
   final SshState sshState;
 
-  /// キューイング文字数（再接続インジケータ内表示）。
+  /// 排队的字符数（显示在重连指示器内）。
   final int queuedCount;
 
-  /// 今すぐ再接続（エラー/再接続インジケータ）。
+  /// 立即重连（错误/重连指示器）。
   final VoidCallback onRetryNow;
 
-  /// #125: 再接続インジケーター用（カウントダウン・key・タップトグル）。
+  /// #125：重连指示器用（倒计时、key、点击开关）。
   final ValueListenable<int?> reconnectCountdown;
   final GlobalKey reconnectIndicatorKey;
   final VoidCallback onToggleReconnectPanel;
 
-  /// 特殊キー送信可能（未接続時はファイルブラウザボタンを隠す）。
+  /// 能否发送特殊键（未连接时隐藏文件浏览器按钮）。
   final bool canSendSpecialKey;
 
-  /// ファイルブラウザボタンのタップ。
+  /// 点击文件浏览器按钮。
   final VoidCallback? onFileBrowser;
 
-  /// 設定（ターミナルメニュー）ボタンのタップ。
+  /// 点击设置（终端菜单）按钮。
   final VoidCallback onMenuOpen;
 
   const TerminalBreadcrumbHeader({
@@ -297,7 +297,7 @@ class TerminalBreadcrumbHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    // SafeAreaを外側に配置してステータスバー分のスペースを確保
+    // 把 SafeArea 放在外层，留出状态栏的空间
     return SafeArea(
       bottom: false,
       child: Container(
@@ -317,7 +317,7 @@ class TerminalBreadcrumbHeader extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    // セッション名（未接続時はタップ不可）
+                    // 会话名（未连接时不可点击）
                     // inventory: TERM-DIALOG-004
                     BreadcrumbItem(
                       label: data.session,
@@ -325,8 +325,8 @@ class TerminalBreadcrumbHeader extends StatelessWidget {
                       isActive: true,
                       onTap: data.onSessionTap,
                     ),
-                    // ウィンドウ（tab）セグメント。herdr（T11）では現在
-                    // ターゲット（workspace/tab/pane）を表示する。
+                    // 窗口（tab）段。herdr（T11）下显示当前
+                    // 目标（workspace/tab/pane）。
                     if (data.window != null) ...[
                       // inventory: TERM-DIALOG-005
                       const BreadcrumbSeparator(),
@@ -337,8 +337,8 @@ class TerminalBreadcrumbHeader extends StatelessWidget {
                         onTap: data.onWindowTap,
                       ),
                     ],
-                    // ペインセグメント（window と独立。herdr では pane ID が
-                    // 2 セグメント形式でも表示する）
+                    // pane 段（与 window 独立。herdr 下即使 pane ID 是
+                    // 两段式也显示）
                     if (data.pane != null) ...[
                       const BreadcrumbSeparator(),
                       BreadcrumbItem(
@@ -352,10 +352,10 @@ class TerminalBreadcrumbHeader extends StatelessWidget {
                 ),
               ),
             ),
-            // ブレッドクラムと右側インジケータ群の間に必ず余白を確保する。
-            // これがないとスクロールチップ等がブレッドクラムに密着し、重なって見える。
+            // 在面包屑和右侧指示器组之间必定留出间距。
+            // 没有它的话滚动提示等会紧贴面包屑，看起来重叠。
             const SizedBox(width: 8),
-            // モード indicator（H2）: scrollSend 中も表示し、アイコンでモードを区別。
+            // 模式 indicator（H2）：scrollSend 期间也显示，用图标区分模式。
             if (mode != TerminalMode.normal)
               GestureDetector(
                 onTap: onExitToNormalMode,
@@ -405,7 +405,7 @@ class TerminalBreadcrumbHeader extends StatelessWidget {
                   ),
                 ),
               ),
-            // Latency / Reconnect indicator（ValueListenableBuilderでポーリング更新をスコープ）
+            // Latency / Reconnect indicator（用 ValueListenableBuilder 把轮询更新限定在局部）
             ValueListenableBuilder<int>(
               valueListenable: latencyNotifier,
               builder: (context, latency, _) => sshState.isReconnecting
@@ -423,8 +423,8 @@ class TerminalBreadcrumbHeader extends StatelessWidget {
                       onReconnectNow: onRetryNow,
                     ),
             ),
-            // File browser button（normal 以外・未接続（特殊キー送信不可）は
-            // 場所を空けるため非表示。H2: scrollSend 中も非表示 = `== normal` のみ表示）
+            // File browser button（非 normal、未连接（不能发送特殊键）时
+            // 隐藏以腾出位置。H2：scrollSend 期间也隐藏 = 只在 `== normal` 时显示）
             if (mode == TerminalMode.normal && canSendSpecialKey)
               IconButton(
                 // inventory: TERM-FILE-001

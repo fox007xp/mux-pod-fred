@@ -1,8 +1,8 @@
-// P5: SshConnector のジャンプ経路テスト（計画 §L4 テスト4）。
-// 委譲/現行分岐・validate 拡張（上限5/重複/空 host/不正 port/credential 欠落/
-// 転送先 M6）・connectionFactory 経路 jumpClients: const []・
-// (h) C1: proxy 経路 target 鍵パース失敗 → hop close・(i) C1: 非 proxy 経路
-// 鍵パース失敗 → socket close（既存欠陥同時修正の回帰）。
+// P5: SshConnector 的跳板路径测试（计划 §L4 测试4）。
+// 委派/现行分支、validate 扩展（上限5/重复/空 host/非法 port/credential 缺失/
+// 转发目标 M6）、connectionFactory 路径 jumpClients: const []、
+// (h) C1: proxy 路径 target 密钥解析失败 → hop close、(i) C1: 非 proxy 路径
+// 密钥解析失败 → socket close（既有缺陷同时修复的回归）。
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/services/connection_error.dart';
@@ -14,7 +14,7 @@ import 'package:flutter_muxpod/services/ssh/ssh_proxy_tunneler.dart';
 import 'helpers/ssh_client_fakes.dart' show FakeSocket;
 import 'helpers/ssh_proxy_fakes.dart';
 
-/// 委譲を記録する fake tunneler。
+/// 记录委派情况的 fake tunneler。
 class RecordingTunneler extends SshProxyTunneler {
   RecordingTunneler() : super(l10n: () => null);
 
@@ -216,7 +216,7 @@ void main() {
       });
     });
 
-    test('proxy 経路は tunneler へ委譲し jumpClients を透過する', () async {
+    test('proxy 路径委派给 tunneler 并透传 jumpClients', () async {
       final tunneler = RecordingTunneler();
       final sut = SshConnector(
         connectionFactory: null,
@@ -240,7 +240,7 @@ void main() {
       expect(result.jumpClients.single, isA<FakeProxyHopClient>());
     });
 
-    test('現行経路（proxy なし）は直接ダイヤルする', () async {
+    test('现行路径（无 proxy）直接拨号', () async {
       final socket = FakeSocket();
       var dials = 0;
       final sut = connector(
@@ -267,7 +267,7 @@ void main() {
       expect(result.client, isA<SSHClient>());
     });
 
-    test('connectionFactory 経路は jumpClients: const []（契約不変）', () async {
+    test('connectionFactory 路径为 jumpClients: const []（契约不变）', () async {
       SshConnectOptions? receivedOptions;
       final sut = SshConnector(
         connectionFactory:
@@ -307,7 +307,7 @@ void main() {
       expect(result.jumpClients, isEmpty);
     });
 
-    test('(h) C1: proxy 経路で target 鍵パース失敗 → hop が close される', () async {
+    test('(h) C1: proxy 路径下 target 密钥解析失败 → hop 被 close', () async {
       final clients = <FakeProxyHopClient>[];
       final tunneler = SshProxyTunneler(
         l10n: () => null,
@@ -348,7 +348,7 @@ void main() {
       expect(clients.single.closed, isTrue, reason: 'C1: hop[0] close');
     });
 
-    test('(i) C1: 非 proxy 経路で鍵パース失敗 → socket が close される', () async {
+    test('(i) C1: 非 proxy 路径下密钥解析失败 → socket 被 close', () async {
       final socket = FakeSocket();
       final sut = connector(
         socketDialer: (host, port, {timeout}) async => socket,
@@ -365,7 +365,7 @@ void main() {
         throwsA(isA<SshAuthenticationError>()),
       );
 
-      expect(socket.closed, isTrue, reason: '既存 socket リーク欠陥の同時修正');
+      expect(socket.closed, isTrue, reason: '既有 socket 泄漏缺陷的同时修复');
     });
   });
 }

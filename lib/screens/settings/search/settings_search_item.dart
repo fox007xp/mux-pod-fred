@@ -3,17 +3,17 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../settings_category.dart';
 
-/// 設定検索の項目 descriptor（UI 層のみ・AppSettings 不変）。
+/// 设置搜索条目描述（仅用于 UI 层，不修改 AppSettings）。
 ///
-/// すべての文字列は [AppLocalizations] から解決する関数で保持する
-/// （A4 規約: BuildContext 非依存）。検索インデックスは Provider 層
-/// （BuildContext なし・`l10nForLanguage`）で構築されるため、
-/// この関数群は `AppLocalizations` 引数で必ず解決できる。
+/// 所有文案都以函数形式持有，从 [AppLocalizations] 动态解析
+/// （A4 约定：不依赖 BuildContext）。搜索索引在 Provider 层构建
+/// （无 BuildContext，使用 `l10nForLanguage`），因此
+/// 这些函数必须能通过传入 `AppLocalizations` 正常求值。
 ///
-/// - [title] / [description]: 項目タイトル・説明文（l10n）
-/// - [valueLabels]: 静的選択肢の値ラベル（en/ja 両解決・現在値は subtitle が担う）
-/// - [groupLabel]: 所属グループ見出し（フラットカテゴリは null）
-/// - [icon]: 検索結果カタログ表示用（既存 ListTile の leading と同じ・無い項目は null）
+/// - [title] / [description]：条目标题与说明文字（l10n）
+/// - [valueLabels]：静态选项的值标签（中英两套解析，当前值由 subtitle 展示）
+/// - [groupLabel]：所属分组标题（扁平分类为 null）
+/// - [icon]：搜索结果列表显示用（与原 ListTile 的 leading 一致，无图标项为 null）
 class SettingsSearchItem {
   const SettingsSearchItem({
     required this.category,
@@ -26,27 +26,27 @@ class SettingsSearchItem {
     this.icon,
   });
 
-  /// 所属カテゴリ（ランキングの第2キー = enum 順）。
+  /// 所属分类（排序第二关键字，即 enum 顺序）。
   final SettingsCategory category;
 
-  /// カテゴリ内の表示順（ランキングの第3キー・sections の並びと一致）。
+  /// 分类内显示顺序（排序第三关键字，与 sections 排列一致）。
   final int orderInCategory;
 
-  /// 安定キー（例: 'fontSize'。将来のカテゴリ遷移・自動スクロール用）。
+  /// 稳定标识键（如 'fontSize'，供后续跳转分类或自动滚动使用）。
   final String id;
 
-  /// 項目タイトル（l10n）。
+  /// 条目标题（l10n）。
   final String Function(AppLocalizations) title;
 
-  /// 説明文（subtitle・l10n）。無い項目は null。
+  /// 说明文字（subtitle · l10n），无说明的项为 null。
   final String? Function(AppLocalizations)? description;
 
-  /// 静的選択肢の値ラベル（en/ja 両解決）。
+  /// 静态选项的值标签（中英两套解析）。
   final List<String Function(AppLocalizations)> valueLabels;
 
-  /// 所属グループ見出し（l10n）。フラットカテゴリは null。
+  /// 所属分组标题（l10n），扁平分类为 null。
   final String? Function(AppLocalizations)? groupLabel;
 
-  /// 検索結果タイルの leading アイコン。既存 ListTile の leading と同じもの。
+  /// 搜索结果条目的 leading 图标，与原有 ListTile 的 leading 一致。
   final IconData? icon;
 }

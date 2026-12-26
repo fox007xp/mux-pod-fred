@@ -24,15 +24,15 @@ void main() {
 
       await scrollUntilFound(tester, find.text('Language'));
       expect(find.text('Language'), findsOneWidget);
-      // 初期値は 'system' なので説明付き表記が表示される
+      // 默认值是 'system'，因此显示带说明的文字
       expect(find.text('System (follow device)'), findsOneWidget);
 
       await tester.tap(find.text('Language'));
       await tester.pumpAndSettle();
 
-      // 3択ダイアログ
+      // 3 选项对话框
       expect(find.text('System'), findsOneWidget);
-      expect(find.text('日本語'), findsOneWidget);
+      expect(find.text('简体中文'), findsOneWidget);
       expect(find.text('English'), findsOneWidget);
     });
 
@@ -107,7 +107,7 @@ void main() {
 
       await tester.tap(find.text('Screen Orientation'));
       await tester.pumpAndSettle();
-      // 背景の現在値サブタイトルとダイアログ内の両方に現れ得るため findsWidgets
+      // 当前策略文字可能同时出现在设置项副标题与弹窗内，故用 findsWidgets
       expect(find.text('Portrait'), findsWidgets);
       expect(find.text('Landscape'), findsOneWidget);
       expect(find.text('Auto (follow device)'), findsWidgets);
@@ -125,18 +125,18 @@ void main() {
 
       await tester.tap(find.text('Max Refresh Rate'));
       await tester.pumpAndSettle();
-      // 背景の現在値サブタイトルとダイアログ内の両方に現れ得るため findsWidgets
+      // 当前策略文字可能同时出现在设置项副标题与弹窗内，故用 findsWidgets
       expect(find.text('Auto (highest)'), findsWidgets);
       expect(find.text('120 Hz'), findsOneWidget);
       expect(find.byType(RadioListTile<String>), findsNWidgets(4));
     });
 
-    // R-T2: Display「画面」グループの存在 + 相対順回帰
+    // R-T2：Display 下「屏幕」分组的存在及相对顺序回归
     // inventory: TEST-SETTINGS-V2-RT2
     testWidgets('Screen group exists after Appearance/Terminal (R-T2)', (
       tester,
     ) async {
-      // 全項目が収まる高さでスクロール不要にする
+      // 测试区域高度足以容纳所有项目，无需滚动即可点击
       await buildSettingsApp(tester, size: const Size(390, 1600));
       await openCategory(tester, 'Display');
 
@@ -155,7 +155,7 @@ void main() {
       expect(find.text('Max Refresh Rate'), findsOneWidget);
     });
 
-    // R-T3: 新グループ見出しが Semantics isHeader (SettingsSectionHeader) で描画される
+    // R-T3：新分组标题以 Semantics isHeader（SettingsSectionHeader）渲染
     // inventory: TEST-SETTINGS-V2-RT3
     testWidgets('Screen group header is a semantics header (R-T3)', (
       tester,

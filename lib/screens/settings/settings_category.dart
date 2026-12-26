@@ -3,17 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
 
-/// 設定画面のカテゴリ。表示順 = enum 順（display → about）。
+/// 设置页分类，显示顺序即枚举顺序（display → about）。
 ///
-/// labelKey / icon は P1-C4 で ARB 新キー追加と同一コミットで
-/// 追加される（FIN-2）。それまでは本 enum は状態保持のみに使われる。
+/// labelKey / icon 计划与 P1-C4 新增 ARB 键在同一提交中
+/// 加入（FIN-2），此前该枚举仅用于保存状态。
 enum SettingsCategory { display, behavior, connection, about }
 
-/// タブレット2ペインの選択カテゴリ状態。
+/// 平板双栏布局中选中的分类状态。
 ///
-/// - 初期値は先頭カテゴリ（display）。
-/// - MaterialApp 再ビルド・タブ切替を跨いで保持するため autoDispose しない。
-/// - テストからは overrideWith で制御できる。
+/// - 初始值为第一个分类（display）。
+/// - 跨 MaterialApp 重建和 tab 切换保持状态，因此不使用 autoDispose。
+/// - 测试中可用 overrideWith 覆盖控制。
 class SettingsCategoryNotifier extends Notifier<SettingsCategory> {
   @override
   SettingsCategory build() => SettingsCategory.display;
@@ -26,9 +26,9 @@ final settingsCategoryProvider =
       SettingsCategoryNotifier.new,
     );
 
-/// カテゴリの表示名・アイコン（P1-C4 で ARB 新キー追加と同一コミットで導入・FIN-2）。
+/// 分类的显示名与图标（P1-C4 引入，FIN-2）。
 extension SettingsCategoryX on SettingsCategory {
-  /// ローカライズ済みカテゴリ名。
+  /// 本地化后的分类名称。
   String labelKey(AppLocalizations l10n) => switch (this) {
     SettingsCategory.display => l10n.settingsCategoryDisplay,
     SettingsCategory.behavior => l10n.settingsCategoryBehavior,
@@ -36,7 +36,7 @@ extension SettingsCategoryX on SettingsCategory {
     SettingsCategory.about => l10n.settingsCategoryAbout,
   };
 
-  /// 一覧 / 詳細で使うアイコン。
+  /// 列表与详情页使用的图标。
   IconData get icon => switch (this) {
     SettingsCategory.display => Icons.palette_outlined,
     SettingsCategory.behavior => Icons.touch_app_outlined,

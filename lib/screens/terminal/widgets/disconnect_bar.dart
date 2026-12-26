@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../theme/design_colors.dart';
 
-/// 切断/再接続/エラー状態を示すヘッダー直下の 2px 赤バー。
+/// 显示断连/重连/错误状态的 2px 红色细条，位于头部正下方。
 ///
-/// タップ不可（状態表示専用）。強制再接続は右上インジケーターの
-/// 「再試行」と通信エラーパネルの「今すぐ再接続」アクションの 2 経路で行う。
+/// 不可点击（仅作状态展示）。手动重连有两个入口：右上角指示器
+/// 的「重试」按钮与通信错误面板的「立即重连」按钮。
 class DisconnectBar extends StatelessWidget {
   const DisconnectBar({super.key});
 

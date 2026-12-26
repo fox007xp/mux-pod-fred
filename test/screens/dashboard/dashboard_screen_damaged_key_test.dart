@@ -43,7 +43,7 @@ void main() {
   testWidgets('shows damaged key badge for session using a broken key', (
     tester,
   ) async {
-    // 鍵メタデータはあるが秘密鍵が読めない（破損鍵）状態を用意
+    // 准备有密钥元数据但读不到私钥（损坏密钥）的状态
     SharedPreferences.setMockInitialValues({
       'ssh_keys_meta': jsonEncode([
         {
@@ -54,7 +54,7 @@ void main() {
         },
       ]),
     });
-    // 秘密鍵なし → 破損鍵として検出される
+    // 无私钥 → 被识别为损坏密钥
     SecureStorageService.setTestValues(const {});
 
     final connection = Connection(
@@ -98,7 +98,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 破損キー使用中のバッジと警告アイコンが表示される
+    // 显示损坏密钥使用中的徽标与警告图标
     expect(find.text('Damaged key in use'), findsOneWidget);
     expect(find.byIcon(Icons.warning_amber), findsWidgets);
   });

@@ -1,13 +1,13 @@
 /// [AnsiTextViewState.bodyLineTexts] / [TerminalViewportPort.bodyLineTexts]
-/// （herdr OSC 8 ハイパーリンク・スクロールモードのリンク読取が使う
-/// `bodyLinesFor` の実体）の widget テスト。
+/// （herdr OSC 8 超链接、滚动模式下读取链接时使用的
+/// `bodyLinesFor` 的实体）的 widget 测试。
 ///
-/// 「行の表示文字列」（書かれたセルの文字を連結し、全角文字の後半
-/// セルは含まない）と同じ定義で、`herdr_hyperlink_reconciler.dart`
-/// の `bodyLines[i].segments.map((s) => s.text).join()` と同じ式を使う。
-/// [TerminalViewportPort] は `GlobalKey<AnsiTextViewState>` を介した中立
-/// seam のため、`terminal_scroll_follow_controller_test.dart` と同じ構成で
-/// 実 `AnsiTextView` を pump して検証する。
+/// 与「行的显示字符串」（拼接有内容的单元格里的字符，不含全角字符的后半
+/// 单元格）定义一致，使用与 `herdr_hyperlink_reconciler.dart` 里
+/// `bodyLines[i].segments.map((s) => s.text).join()` 相同的表达式。
+/// [TerminalViewportPort] 是通过 `GlobalKey<AnsiTextViewState>` 实现的中立
+/// seam，所以与 `terminal_scroll_follow_controller_test.dart` 结构相同，
+/// pump 真实的 `AnsiTextView` 来验证。
 library;
 
 import 'package:flutter/material.dart';
@@ -36,12 +36,12 @@ class _FixedTerminalDisplayNotifier extends TerminalDisplayNotifier {
   );
 }
 
-/// [text] で `AnsiTextView` を pump し、実 `GlobalKey<AnsiTextViewState>` を
-/// 返す（`bodyLineTexts()` は build 済みの状態でのみ意味を持つ）。
+/// 用 [text] pump `AnsiTextView`，并返回真实的 `GlobalKey<AnsiTextViewState>`
+/// （`bodyLineTexts()` 只有在已 build 的状态下才有意义）。
 ///
-/// [scrollbackLinkCache]/[currentScrollbackSnapshotIdentity]/[onLinkTap] は
-/// オーバーレイが実際にリンクを有効化することを確認するテスト用（省略時は
-/// 通常表示・リンク無し）。
+/// [scrollbackLinkCache]/[currentScrollbackSnapshotIdentity]/[onLinkTap]
+/// 用于确认 overlay 确实启用了链接的测试（省略时
+/// 为普通显示、无链接）。
 Future<GlobalKey<AnsiTextViewState>> _pumpAnsiTextView(
   WidgetTester tester, {
   required String text,
@@ -91,17 +91,17 @@ Future<GlobalKey<AnsiTextViewState>> _pumpAnsiTextView(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('全角文字の行はそのまま連結される（後半セルの空文字が入らない）', (tester) async {
-    final key = await _pumpAnsiTextView(tester, text: 'あいう\n漢字テスト');
+  testWidgets('全角字符的行按原样拼接（不混入后半单元格的空字符）', (tester) async {
+    final key = await _pumpAnsiTextView(tester, text: '你好啊\n中文测试啊');
 
     final lines = key.currentState!.bodyLineTexts();
 
     expect(lines, hasLength(2));
-    expect(lines[0], 'あいう');
-    expect(lines[1], '漢字テスト');
+    expect(lines[0], '你好啊');
+    expect(lines[1], '中文测试啊');
   });
 
-  testWidgets('ANSI エスケープ（色）を含む行はプレーンテキストになる', (tester) async {
+  testWidgets('含 ANSI 转义（颜色）的行会变成纯文本', (tester) async {
     final key = await _pumpAnsiTextView(
       tester,
       text: '\x1B[31mred\x1B[0m text',
@@ -114,7 +114,7 @@ void main() {
     expect(lines[0], isNot(contains('\x1B')));
   });
 
-  testWidgets('返す行数は表示本文の行数と一致する（overlay を適用する前の行）', (tester) async {
+  testWidgets('返回的行数与显示正文的行数一致（应用 overlay 之前的行）', (tester) async {
     final key = await _pumpAnsiTextView(tester, text: 'alpha\nbravo\ncharlie');
 
     final lines = key.currentState!.bodyLineTexts();
@@ -123,11 +123,11 @@ void main() {
     expect(lines, hasLength('alpha\nbravo\ncharlie'.split('\n').length));
   });
 
-  testWidgets('オーバーレイが実際にリンクを有効化する入力でも、bodyLineTexts は'
-      'URL等の装飾を含まないプレーンテキストのまま（'
-      'overlay は本文のテキスト自体を変えないため、本文テキストの比較だけでは'
-      'overlay適用前/後を見分けられない。ここでは tap を使い、overlay が'
-      '実際に有効化された状態でも bodyLineTexts の値が変わらないことを示す）', (tester) async {
+  testWidgets('即使输入会让 overlay 真正启用链接，bodyLineTexts 仍是'
+      '不含 URL 等装饰的纯文本（'
+      'overlay 不改变正文文本本身，只比较正文文本无法区分'
+      'overlay 应用前/后。这里用 tap 证明，overlay '
+      '真正启用后 bodyLineTexts 的值依然不变）', (tester) async {
     final identity = Object();
     final cache = ScrollbackLinkCache()
       ..resetIfNeeded(identity: identity, generation: 1)
@@ -155,23 +155,23 @@ void main() {
       onLinkTap: tappedUrls.add,
     );
 
-    // オーバーレイが実際にリンクを有効化していること（表示が変わった証拠。
-    // これが無いと、そもそもオーバーレイ経路が動いていない空振りテストに
-    // なる）。
+    // overlay 确实启用了链接（显示已变化的证据。
+    // 没有这一步，测试就会变成 overlay 路径根本没走动的空转测试
+    // ）。
     await tapLinkText(tester, 'here');
     expect(tappedUrls, ['https://example.com/']);
 
-    // bodyLineTexts は URL・装飾を含まないプレーンテキストのまま（
-    // overlay は segment を分割するだけで本文のテキスト自体
-    // は変えないため、この一致だけでは overlay 適用前/後を判別できない。
-    // 上の tap 検証と合わせて「overlay が有効化された状態でも
-    // bodyLineTexts の値は変わらない」ことを示す）。
+    // bodyLineTexts 保持不含 URL、装饰的纯文本（
+    // overlay 只是拆分 segment，正文文本本身
+    // 不变，所以仅凭这个相等无法判别 overlay 应用前/后。
+    // 与上面的 tap 验证合起来证明「即使 overlay 已启用，
+    // bodyLineTexts 的值也不变」）。
     final lines = key.currentState!.bodyLineTexts();
     expect(lines, ['click here now']);
   });
 
   testWidgets(
-    'TerminalViewportPort.bodyLineTexts は AnsiTextViewState.bodyLineTexts へ委譲する',
+    'TerminalViewportPort.bodyLineTexts 委托给 AnsiTextViewState.bodyLineTexts',
     (tester) async {
       final key = await _pumpAnsiTextView(tester, text: 'alpha\nbravo');
       final port = TerminalViewportPort(key);
@@ -180,8 +180,8 @@ void main() {
     },
   );
 
-  test('TerminalViewportPort.bodyLineTexts は AnsiTextView 組み立て前は null'
-      '（visibleLineRange と同じ null 許容規約）', () {
+  test('TerminalViewportPort.bodyLineTexts 在 AnsiTextView 组装之前为 null'
+      '（与 visibleLineRange 相同的允许 null 约定）', () {
     final key = GlobalKey<AnsiTextViewState>();
     final port = TerminalViewportPort(key);
 

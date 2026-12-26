@@ -1,12 +1,12 @@
-// P4 回帰テスト（パリティ）: 既存テストが掴まない「deactivate 切断・App ライフサイクル・
-// エラー Retry」の HEAD 挙動を固定する。
+// P4 回归测试（一致性）：锁定既有测试未覆盖的「deactivate 断开、App 生命周期、
+// 错误 Retry」的原有行为。
 //
-// 対象修正（P4 独立レビュー指摘）:
-// - NG-2: deactivate で SSH を切断（popUntil 等で pop された場合も）
-// - NG-4: inactive → 600ms 猶予の背景復元 / paused・hidden → 即時復元 /
-//         resumed → 背景復元フラグがある場合に force 再フィット（TERM-RESIZE-001）
-// - NG-5: エラー表示の Retry は接続フロー（connectAndSetup）を再実行する
-//   （#125 の切断UX統合後は通信エラーパネルの「Reconnect now」が同等の導線）
+// 针对的修正（P4 独立评审指出）：
+// - NG-2：deactivate 时断开 SSH（即使因 popUntil 等被 pop）
+// - NG-4：inactive → 600ms 宽限后恢复后台；paused / hidden → 立即恢复；
+//   resumed → 若有后台恢复标记则强制重新 fit（TERM-RESIZE-001）
+// - NG-5：错误界面的 Retry 重新执行连接流程（connectAndSetup）
+//   （#125 断开体验整合后，由通信错误面板的「Reconnect now」承担同等入口）
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,7 +20,7 @@ import '../../helpers/fake_ssh_client.dart';
 import '../../helpers/fake_ssh_notifier.dart';
 import '../../helpers/terminal_parity_pump.dart';
 
-/// deactivate の切断を観測するための counting notifier。
+/// 用于观测 deactivate 断开的计数 notifier。
 class _CountingSshNotifier extends FakeSshNotifier {
   _CountingSshNotifier();
 
@@ -34,8 +34,8 @@ class _CountingSshNotifier extends FakeSshNotifier {
     SshConnectOptions options,
   ) async {
     connectCalls++;
-    // 認証エラー: SSH 接続段で失敗するケースを再現する（鍵読取段ではなく）ため、
-    // Retry の再実行が接続呼出回数として観測できる。
+    // // 认证错误：复现 SSH 连接阶段失败（而非读密钥阶段失败）的情况，
+    //     // 使 Retry 重跑能体现在连接调用次数上。
     throw SshAuthenticationError(
       'Private key is not readable. Please re-import the key.',
     );
@@ -50,15 +50,15 @@ class _CountingSshNotifier extends FakeSshNotifier {
   @override
   Future<void> disconnect() async {
     disconnectCalls++;
-    // ProviderScope 破棄後（pop 後の非同期完了）に来るため、state 書込を伴う
-    // 実装（UnmountedRefException）を踏まないよう理想的な副作用のみ記録する。
+    // // 在 ProviderScope 销毁后（pop 后异步完成）才触发，因此只记录无副作用的计数，
+    //     // 避免触发写 state 导致的 UnmountedRefException。
     (client as FakeSshClient?)?.setConnected(SshConnectionState.disconnected);
   }
 }
 
 void main() {
-  group('P4 parity: deactivate とライフサイクル（NG-2/NG-4）', () {
-    testWidgets('deactivate（pop）で SSH 接続が切断される（checkConnection → disconnect）', (
+  group('P4 parity：deactivate 与生命周期（NG-2/NG-4）', () {
+    testWidgets('deactivate（pop）时断开 SSH 连接（checkConnection → disconnect）', (
       tester,
     ) async {
       final ssh = _CountingSshNotifier();
@@ -73,7 +73,7 @@ void main() {
       final client = ssh.client;
       expect(client?.isConnected, isTrue);
 
-      // ルートから pop（widget を unmount）→ deactivate → restore → 切断
+      // // 从路由 pop（卸载 widget）→ deactivate → restore → 断开
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
       await tester.pump();
@@ -83,7 +83,7 @@ void main() {
       expect(client?.isConnected, isFalse);
     });
 
-    testWidgets('inactive は 600ms 猶予後に背景復元を実行し、それまでは実行しない', (tester) async {
+    testWidgets('inactive 在 600ms 宽限后执行后台恢复，在此之前不执行', (tester) async {
       final client = await TerminalParityPump.pumpTerminalScreen(
         tester,
         settings: const AppSettings(
@@ -98,16 +98,16 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       await tester.pump();
 
-      // 600ms 未満では復元しない
+      // // 不足 600ms 时不恢复
       await tester.pump(const Duration(milliseconds: 599));
-      expect(restores(), 0, reason: '600ms 猶予の前には復元しない');
+      expect(restores(), 0, reason: '在 600ms 宽限前不恢复');
 
-      // 600ms 経過で復元
+      // // 满 600ms 后恢复
       await tester.pump(const Duration(milliseconds: 100));
-      expect(restores(), greaterThan(0), reason: '600ms 経過で背景復元');
+      expect(restores(), greaterThan(0), reason: '满 600ms 后恢复后台');
     });
 
-    testWidgets('inactive の早期復帰（resumed）は背景復元をキャンセルする', (tester) async {
+    testWidgets('inactive 提前恢复（resumed）会取消后台恢复', (tester) async {
       final client = await TerminalParityPump.pumpTerminalScreen(
         tester,
         settings: const AppSettings(
@@ -124,12 +124,12 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
 
-      // 猶予タイマーはキャンセルされ、復元は実行されない
+      // // 宽限定时器被取消，恢复未执行
       await tester.pump(const Duration(milliseconds: 700));
-      expect(restores(), 0, reason: '早期復帰で背景復元がキャンセルされる');
+      expect(restores(), 0, reason: '提前回到前台后取消后台恢复');
     });
 
-    testWidgets('paused は猶予を待たず即時に背景復元を実行する', (tester) async {
+    testWidgets('paused 不等待宽限立即执行后台恢复', (tester) async {
       final client = await TerminalParityPump.pumpTerminalScreen(
         tester,
         settings: const AppSettings(
@@ -144,10 +144,10 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump(const Duration(milliseconds: 50));
 
-      expect(restores(), greaterThan(0), reason: 'paused は即時復元する');
+      expect(restores(), greaterThan(0), reason: 'paused 立即恢复');
     });
 
-    testWidgets('resumed は背景復元フラグがある場合に force 再フィットする', (tester) async {
+    testWidgets('resumed 在存在后台恢复标记时强制重新 fit', (tester) async {
       final client = await TerminalParityPump.pumpTerminalScreen(
         tester,
         settings: const AppSettings(
@@ -162,9 +162,9 @@ void main() {
           .where((c) => c.contains('resize-window') && !c.contains('-A'))
           .length;
       final before = resizeWindows();
-      expect(before, greaterThanOrEqualTo(1), reason: '初期 autoResize の発行');
+      expect(before, greaterThanOrEqualTo(1), reason: '已发出初始 autoResize');
 
-      // paused → 復元（flag が立つ）→ resumed → force 再フィット
+      // // paused → 恢复（置位标记）→ resumed → 强制重新 fit
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump(const Duration(milliseconds: 50));
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -174,14 +174,14 @@ void main() {
       expect(
         resizeWindows(),
         greaterThan(before),
-        reason: '復帰後に force 再フィット（TERM-RESIZE-001）',
+        reason: '回到前台后强制重新 fit（TERM-RESIZE-001）',
       );
     });
   });
 
-  group('P4 parity: エラー Retry（NG-5）', () {
-    testWidgets('認証エラーは通信エラーパネルを出し、Reconnect now で接続フローを再実行する', (tester) async {
-      // 認証エラー（connect 段で SshAuthenticationError）→ 通信エラーパネル
+  group('P4 parity：错误 Retry（NG-5）', () {
+    testWidgets('认证错误显示通信错误面板，点击 Reconnect now 重新执行连接流程', (tester) async {
+      // // 认证错误（connect 阶段抛 SshAuthenticationError）→ 通信错误面板
       final keyConnection = Connection(
         id: 'test-conn',
         name: 'KeyAuth',
@@ -199,10 +199,10 @@ void main() {
         sshNotifierFactory: (_) => notifier,
       );
 
-      // #125: SnackBar ではなく画面下部の通信エラーパネルで通知する。
+      // // #125：不再用 SnackBar，改用屏幕下方的通信错误面板提示。
       expect(find.byKey(const Key('comm_error_panel')), findsOneWidget);
 
-      // パネルの展開で例外詳細（鍵が読めない）を確認できる。
+      // // 展开面板可查看异常详情（密钥无法读取）。
       await tester.tap(find.byIcon(Icons.expand_more));
       await tester.pump();
       expect(
@@ -210,7 +210,7 @@ void main() {
         findsWidgets,
       );
 
-      // Reconnect now → connectAndSetup の再実行（ポーリング再開のみではない）。
+      // // Reconnect now → 重新执行 connectAndSetup（不仅仅是恢复轮询）。
       final before = notifier.connectCalls;
       await tester.tap(find.text('Reconnect now'));
       await tester.pump();
@@ -218,7 +218,7 @@ void main() {
       expect(
         notifier.connectCalls,
         greaterThan(before),
-        reason: 'Reconnect now が接続フローを再実行する',
+        reason: 'Reconnect now 重新执行了连接流程',
       );
       expect(find.byKey(const Key('comm_error_panel')), findsOneWidget);
     });

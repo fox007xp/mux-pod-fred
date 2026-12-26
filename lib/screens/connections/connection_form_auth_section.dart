@@ -6,13 +6,13 @@ import '../../providers/key_provider.dart';
 import '../../theme/design_colors.dart';
 import 'connection_form_components.dart';
 
-/// 認証セクションの表示（authMethod toggle / password or key dropdown /
-/// 破損キー警告）。
+/// 认证区域的展示（认证方式切换、密码框或密钥下拉选择、
+/// 损坏密钥警告提示）。
 ///
-/// 状態を持たない view。状態とコールバックは親
-/// （[ConnectionFormScreen] の State）から受領する。
-/// フィールドの出現順は HEAD と同一に保つ（TextFormField の index 0..6 を
-/// 固定している既存テストのため）。
+/// 不持有自身状态的纯视图组件，状态与回调均由父组件
+/// （即 [ConnectionFormScreen] 的 State）传进来。
+/// 保持字段声明顺序与 HEAD 完全一致（TextFormField 索引 0..6 依赖此顺序）
+/// 因为既有测试已固定了该行为）。
 class ConnectionAuthSection extends StatelessWidget {
   const ConnectionAuthSection({
     super.key,
@@ -28,30 +28,30 @@ class ConnectionAuthSection extends StatelessWidget {
     required this.onGenerateKey,
   });
 
-  /// 鍵一覧状態（[KeyNotifier] 由来）。
+  /// 密钥列表状态（来自 [KeyNotifier]）。
   final KeysState keysState;
 
-  /// 編集モードかどうか（新規作成時はパスワード必須）。
+  /// 是否为编辑模式（新建连接时密码必填）。
   final bool isEditing;
 
-  /// 選択中の認証方式（'password' | 'key'）。
+  /// 当前选中的认证方式（`'password'` 或 `'key'`）。
   final String authMethod;
 
-  /// 選択中の鍵 ID。
+  /// 当前选中的密钥 ID。
   final String? selectedKeyId;
 
-  /// パスワードをマスクするか。
+  /// 是否对密码打码显示。
   final bool obscurePassword;
 
   final TextEditingController passwordController;
 
-  /// authMethod toggle のタップ（選択値を親へ通知）。
+  /// 点击认证方式切换项（向父组件通知选中值）。
   final ValueChanged<String> onAuthMethodChanged;
 
-  /// パスワード可視性トグルのタップ。
+  /// 点击密码可见性切换按钮。
   final VoidCallback onObscurePasswordChanged;
 
-  /// 鍵ドロップダウンの選択（値を親へ通知）。
+  /// 选择密钥下拉项（将选中值通知父组件）。
   final ValueChanged<String?> onKeySelected;
 
   /// "去生成密钥"按钮的点击（一把密钥都没有时显示）。
@@ -319,7 +319,7 @@ class ConnectionAuthSection extends StatelessWidget {
     );
   }
 
-  /// 破損キー選択中の警告表示
+  /// 选中了损坏密钥时显示警告
   Widget _buildDamagedKeyWarning(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Container(

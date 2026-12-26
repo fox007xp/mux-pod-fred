@@ -8,8 +8,8 @@ import 'package:flutter_muxpod/services/sftp/sftp_browser_service.dart';
 
 import '../../helpers/fake_sftp_client.dart';
 
-/// readBytes 呼び出し回数・stat サイズ・readBytes 例外を注入できる
-/// [FakeSftpFile] のテスト用サブクラス（基盤 helper は不変のまま拡張）。
+/// 可注入 readBytes 调用次数、stat 大小及 readBytes 异常的 [FakeSftpFile]
+/// 测试子类（不改动公共基础 helper）。
 class _CountingFakeSftpFile extends FakeSftpFile {
   final Object? _readError;
 
@@ -32,10 +32,10 @@ class _CountingFakeSftpFile extends FakeSftpFile {
   }
 }
 
-/// open で [_CountingFakeSftpFile] を生成・記録するテスト用クライアント。
+/// 在 open 时创建并记录 [_CountingFakeSftpFile] 的测试客户端。
 ///
-/// image_transfer_provider_test の _RecordingSftpClient と同系のパターンで、
-/// 基盤 [FakeSftpClient] は変更しない。
+/// 与 image_transfer_provider_test 里的 _RecordingSftpClient 同一类写法，
+/// 不改动公共的 [FakeSftpClient]。
 class _CountingSftpClient extends FakeSftpClient {
   _CountingSftpClient({
     super.contentsByPath,
@@ -43,13 +43,13 @@ class _CountingSftpClient extends FakeSftpClient {
     this.readErrorsByPath = const {},
   });
 
-  /// パスごとの stat サイズ（未指定は内容長）。
+  /// 按路径指定的 stat 大小（未指定则取内容长度）。
   final Map<String, int> sizesByPath;
 
-  /// パスごとの readBytes 例外（IO 失敗伝播の検証用）。
+  /// 按路径指定的 readBytes 抛出的异常（验证 IO 异常向上传播）。
   final Map<String, Object> readErrorsByPath;
 
-  /// open() に渡された（validatePath 済みの）パス記録。
+  /// 传给 open()（已规范化）的路径记录。
   final List<String> openPaths = [];
 
   _CountingFakeSftpFile? lastOpened;
@@ -73,8 +73,8 @@ class _CountingSftpClient extends FakeSftpClient {
 
 void main() {
   group('SftpBrowserService.readFileAsBytes', () {
-    test('stat 超過時は読取前に PreviewTooLargeException・readBytes は呼ばれない', () async {
-      // content は 3 バイトだが stat サイズだけ 100 → maxBytes=10 を超過
+    test('stat 大小超限时在读之前就抛 PreviewTooLargeException，且不调用 readBytes', () async {
+      // 内容实际 3 字节，但 stat 报 100 字节 → 超过 maxBytes=10
       final sftp = _CountingSftpClient(
         contentsByPath: {
           '/docs/README.md': Uint8List.fromList([65, 66, 67]),
@@ -90,11 +90,11 @@ void main() {
         ),
         throwsA(isA<PreviewTooLargeException>()),
       );
-      // 読取前 throw の証明
+      // 证明在读取前就已抛异常
       expect(sftp.lastOpened!.readBytesCalls, 0);
     });
 
-    test('成功: bytes が返り file.close は呼ばれ sftp.close は呼ばれない', () async {
+    test('成功时返回 bytes，调用 file.close 但不调用 sftp.close', () async {
       final content = Uint8List.fromList([1, 2, 3, 4, 5]);
       final sftp = _CountingSftpClient(
         contentsByPath: {'/docs/README.md': content},
@@ -108,16 +108,16 @@ void main() {
 
       expect(result.bytes, [1, 2, 3, 4, 5]);
       expect(result.isTruncated, isFalse);
-      // ファイルハンドルは finally で必ず close
+      // 文件句柄在 finally 中一定被 close
       expect(sftp.lastOpened!.closeCalls, 1);
-      // SftpClient は close しない（キャッシュ契約・939a298）
+      // SftpClient 不 close（缓存契约，见 939a298）
       expect(sftp.closeCalls, 0);
     });
 
     test(
-      'maxBytes+1 で切詰めを検知し isTruncated=true（size が実サイズより小さい伸長ケース）',
+      '通过 maxBytes+1 检测截断并置 isTruncated=true（size 小于真实大小的增长中文件场景）',
       () async {
-        // stat.size=4（maxBytes=4 以下）だが実内容は 10 バイト
+        // stat.size=4（不超过 maxBytes=4），但实际内容有 10 字节
         final sftp = _CountingSftpClient(
           contentsByPath: {
             '/docs/README.md': Uint8List.fromList([
@@ -142,13 +142,13 @@ void main() {
           maxBytes: 4,
         );
 
-        // readBytes(length: maxBytes+1 = 5) により 5 バイト読まれる
+        // 通过 readBytes(length: maxBytes+1 = 5) 会读出 5 字节
         expect(result.bytes.length, 5);
         expect(result.isTruncated, isTrue);
       },
     );
 
-    test('size 指定で stat 超過 → PreviewTooLargeException・readBytes 非呼出', () async {
+    test('stat 大小超限 → PreviewTooLargeException，且未调用 readBytes', () async {
       final sftp = _CountingSftpClient(
         contentsByPath: {
           '/docs/large.md': Uint8List.fromList([65]),
@@ -167,7 +167,7 @@ void main() {
       expect(sftp.lastOpened!.readBytesCalls, 0);
     });
 
-    test('非 UTF-8 バイトはデコードされずそのまま返る', () async {
+    test('非 UTF-8 字节不做解码而是原样返回', () async {
       final content = Uint8List.fromList([0xE9, 0xE8, 0x8B, 0xE7]); // 非 UTF-8 列
       final sftp = _CountingSftpClient(
         contentsByPath: {'/docs/bin.md': content},
@@ -183,7 +183,7 @@ void main() {
       expect(result.isTruncated, isFalse);
     });
 
-    test('空ファイル: 空 bytes・isTruncated=false・file.close される', () async {
+    test('空文件：返回空 bytes、isTruncated=false，且调用 file.close', () async {
       final sftp = _CountingSftpClient(
         contentsByPath: {'/docs/empty.md': Uint8List(0)},
       );
@@ -199,7 +199,7 @@ void main() {
       expect(sftp.lastOpened!.closeCalls, 1);
     });
 
-    test('validatePath: 絶対パスが正規化されて open に渡る', () async {
+    test('validatePath：绝对路径规范化后传给 open', () async {
       final sftp = _CountingSftpClient(contentsByPath: const {});
 
       await SftpBrowserService.readFileAsBytes(
@@ -211,12 +211,11 @@ void main() {
       expect(sftp.openPaths, ['/home/user/README.md']);
     });
 
-    test('validatePath: 相対パスは拒否されず絶対化される（実コードの挙動を固定）', () async {
-      // 実コード確認（検証コマンド `dart run` で確認済み）: validatePath は
-      // 相対パスを例外で拒否せず、`p.posix.normalize` の結果が '/' で始まら
-      // ない場合にのみ '/' を付与して絶対化する。コメント「絶対パスのみ許可」
-      // は仕様記述であり、実装上は絶対化で吸収されることをテストで固定する
-      // （計画 §L3 のパストラバーサル拒否は呼び出し側・画像ビルダの責務）。
+    test('validatePath：相对路径不被拒绝而是转为绝对路径（锁定实际代码行为）', () async {
+      // 实际源码核实（已通过 `dart run` 命令验证）：validatePath 对相对路径
+      // 并不抛异常拒绝，而是仅当 `p.posix.normalize` 结果不以 '/' 开头时补上 '/'
+      // 使其绝对化。注释里的「只允许绝对路径」是规格意图，测试固定实现上通过
+      // 绝对化兼容的行为（plan §L3 要求的路径穿越拒绝由调用方和构造器负责）。
       final sftp = _CountingSftpClient(contentsByPath: const {});
 
       await SftpBrowserService.readFileAsBytes(
@@ -228,8 +227,8 @@ void main() {
       expect(sftp.openPaths, ['/README.md']);
     });
 
-    test('readBytes 失敗時は例外が伝播し file.close が保証される（IO 失敗）', () async {
-      // リーダー指示: 計画の「タイムアウト」項目を「IO 失敗の伝播」に置換
+    test('readBytes 失败时异常向上传播且保证 file.close（IO 失败）', () async {
+      // 评审意见：把计划中的「超时」项替换为「IO 失败的传播」验证
       final sftp = _CountingSftpClient(
         contentsByPath: {
           '/docs/README.md': Uint8List.fromList([1, 2, 3]),
@@ -247,14 +246,14 @@ void main() {
         ),
         throwsA(isA<SftpStatusError>()),
       );
-      // finally によるハンドル close が保証される
+      // 通过 finally 保证文件句柄关闭
       expect(sftp.lastOpened!.closeCalls, 1);
     });
   });
 
   group('SftpBrowserService.isLikelyBinary', () {
-    test('NUL バイトを含む先頭ブロックはバイナリ判定', () {
-      // "he\x00llo"（8KB 以内に NUL）
+    test('首块包含 NUL 字节时判定为二进制', () {
+      // "he\x00llo"（8KB 头部内包含 NUL）
       expect(
         SftpBrowserService.isLikelyBinary(
           Uint8List.fromList([104, 101, 0, 108, 108, 111]),
@@ -263,10 +262,10 @@ void main() {
       );
     });
 
-    test('日本語 UTF-8 テキストは誤検知されない', () {
+    test('中文 UTF-8 文本不会被误判为二进制', () {
       final text =
-          'README: MuxPod の日本語ドキュメントです。\n'
-              'これは Markdown の本文であり、バイナリではありません。\n' *
+          'README: 这是 MuxPod 的中文说明文档。\n'
+              '这里是 Markdown 正文内容，不是二进制文件。\n' *
           5;
       expect(
         SftpBrowserService.isLikelyBinary(
@@ -276,9 +275,9 @@ void main() {
       );
     });
 
-    test('NUL なしの非 UTF-8 バイト列は置換文字比率でバイナリ判定', () {
-      // UTF-16LE BOM 相当（NUL のない無効 UTF-8 列）。
-      // allowMalformed デコードで U+FFFD が多発し、比率がしきい値を超える。
+    test('无 NUL 的非 UTF-8 字节序列按替换字符比例判定为二进制', () {
+      // 相当于 UTF-16LE BOM 的无 NUL 非法 UTF-8 序列：
+      // allowMalformed 解码会产生大量 U+FFFD，使比例超过阈值。
       expect(
         SftpBrowserService.isLikelyBinary(
           Uint8List.fromList([0xFF, 0xFE, 0xFF, 0xFE, 0xFD, 0xFC]),
@@ -287,7 +286,7 @@ void main() {
       );
     });
 
-    test('空バイト列はバイナリではない', () {
+    test('空字节序列不判定为二进制', () {
       expect(SftpBrowserService.isLikelyBinary(Uint8List(0)), isFalse);
     });
   });

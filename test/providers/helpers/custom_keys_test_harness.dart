@@ -3,11 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_muxpod/providers/custom_keys_provider.dart';
 
-/// custom_keys テスト共通の手順（実測の 33 テストが踏む最小パス）。
+/// custom_keys 测试共用准备步骤（实测 33 个测试都会执行的最小路径）。
 ///
-/// `setMockInitialValues` → container 生成 → `addTearDown(dispose)` →
-/// 非同期 load の待ち → `read(customKeysProvider)`（build + `_load` 起動）までを
-/// 1 関数にまとめる。テスト本文の検証行はこの後に行われる。
+/// 把 `setMockInitialValues` → 创建 container → `addTearDown(dispose)` →
+/// 等待异步 load 完成 → `read(customKeysProvider)`（触发 build + `_load`）
+/// 整合为一个函数，各测试的断言在其后编写。
 Future<ProviderContainer> createCustomKeysContainer({
   Map<String, Object> initialValues = const {},
 }) async {

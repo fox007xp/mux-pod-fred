@@ -39,7 +39,7 @@ void main() {
           ),
         ],
         child: const MaterialApp(
-          locale: Locale('ja'),
+          locale: Locale('zh'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: KeysScreen(),
@@ -62,12 +62,12 @@ void main() {
         },
       ]),
     });
-    // 秘密鍵が保存されていない → 破損鍵として検出される
+    // 未保存私钥 → 被识别为损坏密钥
     SecureStorageService.setTestValues({});
 
     await pumpKeysScreen(tester);
 
-    expect(find.text('破損した鍵が見つかりました'), findsOneWidget);
+    expect(find.text('发现损坏的密钥'), findsOneWidget);
     expect(find.text('damaged-key'), findsWidgets);
   });
 
@@ -88,7 +88,7 @@ void main() {
 
     await pumpKeysScreen(tester);
 
-    expect(find.text('破損した鍵が見つかりました'), findsNothing);
+    expect(find.text('发现损坏的密钥'), findsNothing);
   });
 
   testWidgets('deleting a damaged key from the dialog removes it', (
@@ -108,14 +108,14 @@ void main() {
 
     await pumpKeysScreen(tester);
 
-    // 破損鍵を選択して削除
+    // 选中损坏密钥并执行删除
     await tester.tap(find.byType(CheckboxListTile));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('選択した鍵を削除'));
+    await tester.tap(find.text('删除所选'));
     await tester.pumpAndSettle();
 
-    // モーダルが閉じ、一覧から削除される
-    expect(find.text('破損した鍵が見つかりました'), findsNothing);
+    // 弹窗关闭，密钥从列表中移除
+    expect(find.text('发现损坏的密钥'), findsNothing);
     expect(find.text('damaged-key'), findsNothing);
     expect(SecureStorageService().getPrivateKey('k1'), completion(isNull));
   });
@@ -137,11 +137,11 @@ void main() {
 
     await pumpKeysScreen(tester);
 
-    // そのままにする → モーダルが閉じ、鍵は一覧に残る
-    await tester.tap(find.text('そのままにする'));
+    // 选择保留 → 弹窗关闭，密钥仍留在列表中
+    await tester.tap(find.text('保持原样'));
     await tester.pumpAndSettle();
 
-    expect(find.text('破損した鍵が見つかりました'), findsNothing);
+    expect(find.text('发现损坏的密钥'), findsNothing);
     expect(find.text('damaged-key'), findsWidgets);
   });
 
@@ -154,7 +154,7 @@ void main() {
     );
     expect(container.read(currentTabProvider), isNot(4));
 
-    await tester.tap(find.byTooltip('設定'));
+    await tester.tap(find.byTooltip('设置'));
     await tester.pumpAndSettle();
 
     // 标签顺序: 3=Notify, 4=Settings。齿轮应切换到设置页。
@@ -217,11 +217,11 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('削除'));
+    await tester.tap(find.text('删除'));
     await tester.pumpAndSettle();
 
     // 直接使用这把密钥的服务器和经跳板机使用它的服务器都列出，无关的服务器不列。
-    expect(find.text('この鍵を使用しているサーバー：'), findsOneWidget);
+    expect(find.text('以下服务器正在使用这把密钥：'), findsOneWidget);
     expect(find.text('Web Server'), findsOneWidget);
     expect(find.text('Jump Target'), findsOneWidget);
     expect(find.text('Unrelated'), findsNothing);
@@ -257,11 +257,11 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.more_vert));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('削除'));
+      await tester.tap(find.text('删除'));
       await tester.pumpAndSettle();
 
-      expect(find.text('鍵を削除しますか？'), findsOneWidget);
-      expect(find.text('この鍵を使用しているサーバー：'), findsNothing);
+      expect(find.text('删除密钥？'), findsOneWidget);
+      expect(find.text('以下服务器正在使用这把密钥：'), findsNothing);
       expect(find.text('Unrelated'), findsNothing);
     },
   );

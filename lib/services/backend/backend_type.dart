@@ -1,4 +1,4 @@
-/// マルチプレクサの backend 種別。
+/// 多路复用器的 backend 类型。
 enum BackendType {
   /// tmux backend
   tmux,
@@ -6,17 +6,17 @@ enum BackendType {
   /// herdr backend
   herdr;
 
-  /// 文字列表現を返す（JSON 用）。
+  /// 返回字符串表示（用于 JSON）。
   String toJson() => name;
 
-  /// JSON 文字列から [BackendType] を復元する。
+  /// 从 JSON 字符串还原 [BackendType]。
   ///
-  /// 未知の値が与えられた場合は [FormatException] を投げる。
+  /// 传入未知值时抛出 [FormatException]。
   static BackendType fromJson(String value) => parse(value);
 
-  /// 文字列表現から [BackendType] をパースする。
+  /// 从字符串表示解析 [BackendType]。
   ///
-  /// 未知の値が与えられた場合は [FormatException] を投げる。
+  /// 传入未知值时抛出 [FormatException]。
   static BackendType parse(String value) {
     for (final type in values) {
       if (type.name == value) return type;

@@ -1,20 +1,20 @@
-/// herdr 通常表示のハイパーリンク読み取りサービス（herdr OSC 8 ハイパー
-/// リンク実験機能「通常表示のリンク読取」）。
+/// herdr 普通显示的超链接读取服务（herdr OSC 8 超链接
+/// 实验功能「普通显示的链接读取」）。
 ///
-/// [HerdrCaretHelperSnapshotReader]（caret 読取）と同型のパターンを踏襲する:
-/// - TTL 500ms（既定）: 同一 pane では一定間隔でしか helper を実行しない
-/// - timeout 1000ms（既定）
-/// - single-flight（pane 単位。同時要求は 1 回の実行にまとめる）
-/// - epoch / adapter identity 照合（await 前後で [HerdrSnapshotCache] を
-///   比較し、pane 切替・再接続・adapter 差し替えの stale 結果を破棄する）
-/// - `statusProvider` は同期関数で SSH を呼ばない（`HerdrCaretComposer.
-///   readStatus` を想定注入。status 未確立時は既定値 `HerdrStatus()` を
-///   返すため helper は実行されない。status 取得自体の再試行は
-///   `HerdrCaretComposer.ensureStatus` の責務であり、本 reader は行わない。
-///   status 取得が失敗しても poll ごとの SSH 実行回数は 0 回に留める）
+/// 沿用与 [HerdrCaretHelperSnapshotReader]（caret 读取）同型的模式：
+/// - TTL 500ms（默认）：同一 pane 内只在固定间隔后执行 helper
+/// - timeout 1000ms（默认）
+/// - single-flight（按 pane 合并。并发请求合成一次执行）
+/// - epoch / adapter identity 核对（await 前后比较 [HerdrSnapshotCache]，
+///   丢弃 pane 切换、重连、adapter 替换导致的 stale 结果）
+/// - `statusProvider` 是同步函数，不调用 SSH（假定注入 `HerdrCaretComposer.
+///   readStatus`。status 未建立时返回默认值 `HerdrStatus()`，
+///   因此不会执行 helper。status 获取本身的重试
+///   属于 `HerdrCaretComposer.ensureStatus` 的职责，本 reader 不做。
+///   即使 status 获取失败，每次 poll 的 SSH 执行次数仍为 0）
 ///
-/// 取得失敗・非対応環境・stale は例外を投げず null を返す
-/// （best-effort。通常の pane 表示・入力を止めない）。
+/// 获取失败、环境不支持、stale 时不抛异常，返回 null
+/// （best-effort。不影响正常的 pane 显示和输入）。
 library;
 
 import 'dart:async';
@@ -28,14 +28,14 @@ import '../herdr_snapshot_cache.dart';
 import '../herdr_version.dart';
 import 'herdr_hyperlink_helper_manager.dart';
 
-/// 通常表示のハイパーリンク読み取りの抽象。
+/// 普通显示的超链接读取抽象。
 ///
-/// [HerdrHyperlinkReader.read] は取得できない環境・失敗時に null を返す。
+/// [HerdrHyperlinkReader.read] 在无法获取的环境和失败时返回 null。
 abstract interface class HerdrHyperlinkReader {
-  /// [paneId] のハイパーリンクを取得する（best-effort）。
+  /// 获取 [paneId] 的超链接（best-effort）。
   ///
-  /// - 設定 OFF / 非対応環境 / 失敗 / stale は null。
-  /// - 成功時は TTL 内の再呼び出しでキャッシュを返す。
+  /// - 设置关闭 / 环境不支持 / 失败 / stale 时返回 null。
+  /// - 成功时，TTL 内再次调用返回缓存。
   Future<PaneHyperlinks?> read({
     required String paneId,
     required int cols,
@@ -43,18 +43,18 @@ abstract interface class HerdrHyperlinkReader {
   });
 }
 
-/// [HerdrHyperlinkHelperRunner] を注入した実装。
+/// 注入 [HerdrHyperlinkHelperRunner] 的实现。
 class HerdrHyperlinkHelperReader implements HerdrHyperlinkReader {
-  /// 通常更新の TTL（同じ pane で helper を実行する最小間隔）。
+  /// 常规更新的 TTL（同一 pane 内执行 helper 的最小间隔）。
   static const Duration defaultTtl = Duration(milliseconds: 500);
 
-  /// helper 実行のタイムアウト。
+  /// 执行 helper 的超时。
   static const Duration defaultTimeout = Duration(milliseconds: 1000);
 
   final HerdrHyperlinkHelperRunner _runner;
   final HerdrStatus Function() _statusProvider;
 
-  /// 現在の cache。画面破棄後（`snapshotCache = null`）は null を返す。
+  /// 当前的 cache。页面销毁后（`snapshotCache = null`）返回 null。
   final HerdrSnapshotCache? Function() _cacheProvider;
   final bool Function() _enabled;
   final Duration _ttl;
@@ -65,7 +65,7 @@ class HerdrHyperlinkHelperReader implements HerdrHyperlinkReader {
   String? _cachedPaneId;
   DateTime? _cachedAt;
 
-  /// pane+epoch 単位の in-flight（single-flight）。
+  /// 以 pane+epoch 为单位的 in-flight（single-flight）。
   final Map<String, Future<PaneHyperlinks?>> _inFlight = {};
 
   HerdrHyperlinkHelperReader({
@@ -84,7 +84,7 @@ class HerdrHyperlinkHelperReader implements HerdrHyperlinkReader {
        _timeout = timeout,
        _clock = clock ?? DateTime.now;
 
-  /// キャッシュ済み結果（TTL 内のみ有効。無ければ null）。診断用。
+  /// 已缓存的结果（仅 TTL 内有效。没有则为 null）。诊断用。
   PaneHyperlinks? get cachedHyperlinks => _cached;
 
   @override
@@ -93,7 +93,7 @@ class HerdrHyperlinkHelperReader implements HerdrHyperlinkReader {
     required int cols,
     required int rows,
   }) async {
-    // 設定 OFF・不正 frame は実行しない。
+    // 设置关闭、frame 非法时不执行。
     if (!_enabled() || cols < 0 || rows < 0) {
       _logState('disabled', paneId);
       return null;
@@ -106,9 +106,9 @@ class HerdrHyperlinkHelperReader implements HerdrHyperlinkReader {
       _logState('unsupported', paneId);
       return null;
     }
-    // status が未確立（既定値）でも SSH は呼ばない
-    // （`isHerdrHyperlinkProtocolSupported` が既定値の serverProtocol を
-    // 拒否するため、ここで打ち切られる。status 取得自体の再試行は行わない）。
+    // 即使 status 未建立（默认值）也不调用 SSH
+    // （`isHerdrHyperlinkProtocolSupported` 会拒绝默认值的 serverProtocol，
+    // 所以在这里就结束了。status 获取本身的重试不做）。
     if (!isHerdrHyperlinkProtocolSupported(status.serverProtocol)) {
       _logState('unsupported', paneId);
       return null;
@@ -121,8 +121,8 @@ class HerdrHyperlinkHelperReader implements HerdrHyperlinkReader {
 
     final now = _clock();
 
-    // TTL 内の同一 pane はキャッシュを返す（進行中 fetch がある場合は
-    // 待たずに合流する）。
+    // TTL 内的同一 pane 返回缓存（若有进行中的 fetch，
+    // 不等待直接合流）。
     final cached = _cached;
     if (cached != null &&
         _cachedPaneId == paneId &&
@@ -132,16 +132,16 @@ class HerdrHyperlinkHelperReader implements HerdrHyperlinkReader {
       return cached;
     }
 
-    // epoch / adapter identity を実行前に記録する。
+    // 执行前记录 epoch / adapter identity。
     final cacheBefore = _cacheProvider();
     if (cacheBefore == null) {
-      // 破棄済み（画面破棄で cache が null 化済み）。実行しない。
+      // 已销毁（页面销毁时 cache 已置 null）。不执行。
       _logState('disposed', paneId);
       return null;
     }
     final epochBefore = cacheBefore.epoch;
 
-    // single-flight（pane + epoch が同一なら合流）。
+    // single-flight（pane + epoch 相同时合流）。
     final key = '$paneId|$epochBefore';
     final inFlight = _inFlight[key];
     if (inFlight != null) return inFlight;
@@ -181,17 +181,17 @@ class HerdrHyperlinkHelperReader implements HerdrHyperlinkReader {
         timeout: _timeout,
       );
 
-      // stale 検出: await 中に pane 切替（epoch++）・再接続（adapter
-      // 差し替え = cache 再生成）が無いかを照合する。
+      // stale 检测：核对 await 期间是否发生 pane 切换（epoch++）、重连（adapter
+      // 替换 = cache 重新生成）。
       final cacheAfter = _cacheProvider();
       if (cacheAfter == null) {
-        // await 中に画面が破棄された。結果は破棄（例外にはしない）。
+        // await 期间页面已销毁。丢弃结果（不抛异常）。
         _logState('disposed', paneId);
         return null;
       }
       if (!identical(cacheAfter, cacheBefore) ||
           cacheAfter.epoch != epochBefore) {
-        _logState('stale', paneId); // 結果は破棄
+        _logState('stale', paneId); // 丢弃结果
         return null;
       }
 
@@ -200,7 +200,7 @@ class HerdrHyperlinkHelperReader implements HerdrHyperlinkReader {
       _cachedAt = _clock();
       return result;
     } on HerdrCaretHelperException catch (e) {
-      // 失敗はキャッシュを更新しない（次の read で再試行される）。
+      // 失败不更新缓存（下次 read 时重试）。
       _logState(e.failure.name, paneId);
       return null;
     } catch (_) {
@@ -209,7 +209,7 @@ class HerdrHyperlinkHelperReader implements HerdrHyperlinkReader {
     }
   }
 
-  /// 状態分類のみを debug log へ出す（socket path・画面内容は出さない）。
+  /// 只把状态分类输出到 debug log（不输出 socket path 和页面内容）。
   void _logState(String state, String paneId) {
     if (kDebugMode) {
       debugPrint('[herdr-hyperlink] $state (pane=$paneId)');

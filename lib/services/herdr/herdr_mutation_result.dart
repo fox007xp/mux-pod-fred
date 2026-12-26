@@ -1,6 +1,6 @@
 // inventory: HERDR-RESULT-000
-/// mutation 応答の値型 [HerdrMutationResult] と、応答 stdout から値を抽出する
-/// 静的パーサ（[HerdrMutationResult.parse]）を提供する。無依存の最下層。
+/// 提供 mutation 响应的值类型 [HerdrMutationResult]，以及从响应 stdout 抽取值的
+/// 静态解析器（[HerdrMutationResult.parse]）。无依赖的最底层。
 library;
 
 import 'dart:convert';
@@ -9,30 +9,30 @@ import 'herdr_models.dart';
 import 'herdr_parser.dart';
 
 // inventory: HERDR-ADAPTER-020
-/// mutation 実行結果。
+/// mutation 执行结果。
 ///
-/// `changed:false`（分割境界外 resize / 隣接なし focus 等）は失敗ではなく
-/// **soft 失敗**（情報通知）を表す（S4 分類）。
+/// `changed:false`（分割边界外的 resize / 无相邻 pane 的 focus 等）不是失败，
+/// 而表示 **soft 失败**（信息通知）（S4 分类）。
 class HerdrMutationResult {
-  /// 状態が変化したかどうか。
+  /// 状态是否发生变化。
   ///
-  /// `changed:false`（resize の `reason:"unchanged"` / focus の
-  /// `reason:"no_neighbor"` 等）で false。stdout が空の成功
-  /// （send-text / send-keys / close / split / rename）は true。
+  /// `changed:false`（resize 的 `reason:"unchanged"` / focus 的
+  /// `reason:"no_neighbor"` 等）时为 false。stdout 为空的成功
+  /// （send-text / send-keys / close / split / rename）为 true。
   final bool changed;
 
-  /// 応答の `reason`（`no_neighbor` / `unchanged` 等・無ければ null）。
+  /// 响应的 `reason`（`no_neighbor` / `unchanged` 等，没有则为 null）。
   final String? reason;
 
-  /// 応答に含まれるレイアウト（resize/zoom/focus/edges。無ければ null）。
+  /// 响应中包含的布局（resize/zoom/focus/edges，没有则为 null）。
   final HerdrLayout? layout;
 
   const HerdrMutationResult({this.changed = true, this.reason, this.layout});
 
-  /// 隣接 pane が無い（soft 失敗・情報通知）。
+  /// 没有相邻 pane（soft 失败、信息通知）。
   bool get isNoNeighbor => reason == 'no_neighbor';
 
-  /// 分割境界のため変更なし（soft 失敗・情報通知）。
+  /// 因处于分割边界而未变更（soft 失败、信息通知）。
   bool get isUnchanged => !changed;
 
   @override
@@ -40,14 +40,14 @@ class HerdrMutationResult {
       'HerdrMutationResult(changed: $changed, reason: $reason, '
       'layout: ${layout == null ? 'null' : 'present'})';
 
-  /// mutation 応答の stdout から [HerdrMutationResult] を抽出する。
+  /// 从 mutation 响应的 stdout 抽取 [HerdrMutationResult]。
   ///
-  /// - stdout 空 → `changed:true` の素の成功（R7）。
-  /// - JSON でない / 想定構造でない stdout → rc=0 を尊重し素の成功。
+  /// - stdout 为空 → `changed:true` 的纯成功（R7）。
+  /// - stdout 不是 JSON / 结构不符预期 → 尊重 rc=0，视为纯成功。
   /// - 応答形式（T0 実測 4-c/5-a/5-b/6-a）:
   ///   `{"result":{"resize":{"changed":..,"reason":..,"layout":{..}},"type":..}}`
-  ///   操作サブオブジェクトは `changed` / `zoom_changed` / `layout` のいずれか
-  ///   を持つものを探す（resize / focus / zoom / edges 共通）。
+  ///   操作子对象取拥有 `changed` / `zoom_changed` / `layout` 之一的那个
+  ///   （resize / focus / zoom / edges 通用）。
   static HerdrMutationResult parse(String stdout) {
     if (stdout.trim().isEmpty) return const HerdrMutationResult();
     final Object? decoded;
@@ -82,7 +82,7 @@ class HerdrMutationResult {
       try {
         layout = HerdrSnapshotParser.parseLayoutMap(layoutRaw);
       } on FormatException {
-        // 応答 layout の欠損は許容（rc=0 を優先・R7）。
+        // 允许响应 layout 缺失（优先相信 rc=0、R7）。
         layout = null;
       }
     }

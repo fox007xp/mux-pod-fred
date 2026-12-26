@@ -1,4 +1,4 @@
-// P5: ConnectionProvider テスト（分割・責務: legacy→multiplexer 移行・v2 スキップ・backup/rollback・stale backup 復帰）。
+// P5：ConnectionProvider 测试（拆分，职责：legacy→multiplexer 迁移、v2 跳过、backup/rollback、旧备份恢复）。
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -131,10 +131,10 @@ void main() {
             sourceJson: v2Json,
           );
 
-          // 新形式（schema 番号あり）は migration 不要として source がそのまま返る
+          // 新格式（已带 schema 版本号）无需迁移，直接原样返回 source
           expect(result.error, isNull);
           expect(result.json, v2Json);
-          // backup は作成されず、primary も書き換えられない
+          // 不会创建 backup，也不会改写 primary
           expect(await secure.readValue('connections_backup_v2'), isNull);
           expect(await secure.readValue('connections'), isNull);
         },
@@ -174,7 +174,7 @@ void main() {
           final migratedList = jsonDecode(result.json!) as List<dynamic>;
           expect(migratedList, hasLength(2));
 
-          // v2 レコードはスキップされ、downgrade 互換の tmuxPath を保持する
+          // v2 记录跳过迁移并保留用于降级兼容的 tmuxPath
           final v2 = migratedList[0] as Map<String, dynamic>;
           expect(v2['storageSchemaVersion'], 2);
           expect(v2['tmuxPath'], '/downgrade-compat');
@@ -183,7 +183,7 @@ void main() {
             '/winner',
           );
 
-          // 旧形式レコードのみ migration される
+          // 只有旧格式记录会被执行迁移
           final legacy = migratedList[1] as Map<String, dynamic>;
           expect(legacy, isNot(contains('tmuxPath')));
           expect(
@@ -195,7 +195,7 @@ void main() {
             '/legacy/tmux',
           );
 
-          // backup は成功後に削除され、primary には migration 済み JSON が書かれる
+          // backup 在成功后删除，primary 写入迁移后的 JSON
           expect(await secure.readValue('connections_backup_v2'), isNull);
           expect(await secure.readValue('connections'), result.json);
         },
@@ -205,7 +205,7 @@ void main() {
         'provider reload does not re-migrate v2 data with downgrade-compat tmuxPath',
         () async {
           final storage = SecureStorageService();
-          // toJson() は storageSchemaVersion=2 と tmuxPath の両方を書き出す
+          // toJson() 同时输出 storageSchemaVersion=2 与向下兼容的 tmuxPath
           final connection = Connection(
             id: 'c1',
             name: 'Server',
@@ -229,7 +229,7 @@ void main() {
             '/usr/bin/tmux',
           );
           expect(state.corruptedRecords, isEmpty);
-          // migration が走らないため backup は作られない
+          // 不执行迁移因此不生成 backup
           expect(await storage.readValue('connections_backup_v2'), isNull);
         },
       );
@@ -366,7 +366,7 @@ void main() {
             sourceJson: v2Json,
           );
 
-          // v2 レコードは migration 不要として source がそのまま返る（bump しない）
+          // v2 记录无需迁移原样返回 source（不升级版本号）
           expect(result.error, isNull);
           expect(result.json, v2Json);
           expect(await storage.readValue('connections_backup_v2'), isNull);
@@ -388,9 +388,9 @@ void main() {
             keepAliveTimeoutSeconds: 20,
           );
 
-          // 新アプリが書いた JSON を旧アプリ（未知キー無視）経由で読み戻すと
-          // 両設定は落ちる（README 既知の制限・scoper C）。新アプリでは
-          // optional キーの不在として寛容に読める（v2 相互運用）。
+          // 新版本写入的 JSON 经旧版本（忽略未知键）读回时
+          // 两项设置都会丢失（README 已注明的已知限制，scoper C）。新版本中
+          // 作为可选键缺失宽容处理（v2 互相兼容）。
           final json = connection.toJson();
           expect(json.containsKey('proxy'), isTrue);
           expect(json.containsKey('keepAliveTimeoutSeconds'), isTrue);
@@ -406,9 +406,9 @@ void main() {
       );
     });
 
-    /// 1 回目の `connections` 読み込みで異なる値を返す [SecureStorageService] モック。
+    /// 第 1 次读取 `connections` 返回不同值的 [SecureStorageService] mock。
     ///
-    /// primary 書き込み後の read-back 検証失敗を再現する。
+    /// 复现 primary 写入后的 read-back 校验失败。
   });
 }
 

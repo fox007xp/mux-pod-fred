@@ -4,7 +4,7 @@ import '../../services/backend/domain/multiplexer_window.dart';
 import '../../services/tmux/tmux_models.dart';
 import '../../l10n/app_localizations.dart';
 
-/// [TmuxState] のツリーから pane ID に一致する [TmuxPane] を引き当てる（T2）。
+/// 从 [TmuxState] 的树中定位与 pane ID 匹配的 [TmuxPane]（T2）。
 TmuxPane? findTmuxPaneIn(TmuxState tmuxState, String paneId) {
   for (final session in tmuxState.sessions) {
     for (final window in session.windows) {
@@ -16,10 +16,10 @@ TmuxPane? findTmuxPaneIn(TmuxState tmuxState, String paneId) {
   return null;
 }
 
-/// tmux の pane 表示名（title → currentCommand → 'Pane N' の既存ルール・Q1）。
+/// tmux 的 pane 显示名（沿用 title → currentCommand → 'Pane N' 的既有规则，Q1）。
 ///
-/// ツリーから引き当てできない pane ID は 'Pane 0' を返す
-/// （防御的フォールバック。実際にはシートの pane は同一ツリー由来のため不発）。
+/// 无法从树中定位的 pane ID 返回 'Pane 0'
+/// （防御性兜底。实际上面板里的 pane 都来自同一棵树，不会触发）。
 String tmuxPaneLabelFor(
   TmuxState tmuxState,
   String paneId,
@@ -34,12 +34,12 @@ String tmuxPaneLabelFor(
   return l10n.termPaneLabel(pane.index);
 }
 
-/// tmux の pane サブタイトル（'WxH'・M-2）。引き当て不可なら null。
+/// tmux 的 pane 副标题（'WxH'，M-2）。无法定位时返回 null。
 String? tmuxPaneSubtitleFor(TmuxState tmuxState, MultiplexerPane pane) {
   return findTmuxPaneIn(tmuxState, pane.id)?.sizeString;
 }
 
-/// [session] 内で [window] に一致する [TmuxWindow] を引き当てる。
+/// 在 [session] 内定位与 [window] 匹配的 [TmuxWindow]。
 TmuxWindow? tmuxWindowOf(TmuxSession session, MultiplexerWindow window) {
   for (final tmuxWindow in session.windows) {
     if (window.id != null && tmuxWindow.id == window.id) return tmuxWindow;

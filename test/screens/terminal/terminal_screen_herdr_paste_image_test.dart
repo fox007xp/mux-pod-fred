@@ -7,8 +7,8 @@ import 'helpers/herdr_snapshot_fixtures.dart';
 import 'helpers/herdr_test_helpers.dart';
 
 void main() {
-  group('T15: herdr paste / 画像転送 / copy-mode 代替（Q-06/H7）', () {
-    testWidgets('Cmd ダイアログの複数行送信は send-text で貼り付ける（Q-06）', (tester) async {
+  group('T15: herdr paste / 图片传输 / copy-mode 替代（Q-06/H7）', () {
+    testWidgets('Cmd 对话框的多行发送通过 send-text 粘贴（Q-06）', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
@@ -20,7 +20,7 @@ void main() {
         settle: false,
       );
 
-      // SpecialKeysBar の Cmd から入力ダイアログを開き複数行を送信する。
+      // 从 SpecialKeysBar 的 Cmd 打开输入对话框并发送多行。
       await tester.tap(find.text('Cmd'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -34,14 +34,14 @@ void main() {
           (c) => c.startsWith('herdr pane send-text w1:p1'),
         ),
         isTrue,
-        reason: 'paste は PaneWriter.pasteText → send-text で送信されること（Q-06）',
+        reason: 'paste 应经 PaneWriter.pasteText → send-text 发送（Q-06）',
       );
 
-      // `_scrollToCaret` の 100ms 遅延タイマーを消化してクリーンに終了。
+      // 消化 `_scrollToCaret` 的 100ms 延迟定时器后干净结束。
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('画像転送（SFTP アップロード + send-text でパス注入）', (tester) async {
+    testWidgets('图片传输（SFTP 上传 + 用 send-text 注入路径）', (tester) async {
       final image = FakeImageTransferNotifier()
         ..uploadResult = '/tmp/upload.png';
       final client = await TerminalTestScaffold.pumpTerminalScreen(
@@ -56,7 +56,7 @@ void main() {
         settle: false,
       );
 
-      // SpecialKeysBar の画像ボタン → シートを閉じ → 状態を手動で進める。
+      // SpecialKeysBar 的图片按钮 → 关闭弹窗 → 手动推进状态。
       await tester.tap(find.byIcon(Icons.image_outlined));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -83,7 +83,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // SFTP アップロード（provider 側）完了後、パスを send-text で注入する。
+      // SFTP 上传（provider 侧）完成后，用 send-text 注入路径。
       expect(
         client.execCommands.any(
           (c) =>
@@ -91,15 +91,15 @@ void main() {
               c.contains('/tmp/upload.png'),
         ),
         isTrue,
-        reason: '画像転送は SFTP + send-text（パス送信）で行われること（Q-06）',
+        reason: '图片传输应通过 SFTP + send-text（发送路径）完成（Q-06）',
       );
 
-      // SnackBar（Uploaded）の自動クローズまで進めて pending timer を消化する。
+      // 推进到 SnackBar（Uploaded）自动关闭，消化 pending timer。
       await tester.pump(const Duration(seconds: 4));
       await tester.pump(const Duration(milliseconds: 750));
     });
 
-    testWidgets('Select モードは herdr では copy-mode を出さず pane read 履歴のみ', (
+    testWidgets('Select 模式在 herdr 下不发出 copy-mode，仅用 pane read 历史', (
       tester,
     ) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
@@ -113,7 +113,7 @@ void main() {
         settle: false,
       );
 
-      // 設定メニュー → 'Select / Copy Text'（選択モードへ切替）。
+      // 设置菜单 → 'Select / Copy Text'（切换到选择模式）。
       await tester.tap(find.byIcon(Icons.settings));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -121,10 +121,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // herdr には copy-mode が無い（H7）: tmux copy-mode コマンドは出ない。
+      // herdr 没有 copy-mode（H7）: 不会发出 tmux copy-mode 命令。
       expect(client.sendKeysCommands, isEmpty);
-      // 履歴は pane read（既存）で取得する。要求行数はユーザー設定
-      // scrollbackLines（既定 10000・バグ4）と整合する。
+      // 历史通过 pane read（既有方式）获取。请求行数与用户设置
+      // scrollbackLines（默认 10000、缺陷 4）保持一致。
       expect(
         client.execCommands.any(
           (c) =>
@@ -132,10 +132,10 @@ void main() {
               c.contains('--lines 10000'),
         ),
         isTrue,
-        reason: 'Select モードは herdr では pane read 履歴ベースのみ（H7）',
+        reason: 'Select 模式在 herdr 下仅基于 pane read 历史（H7）',
       );
 
-      // `_scrollToCaret` の 100ms 遅延タイマーを消化してクリーンに終了。
+      // 消化 `_scrollToCaret` 的 100ms 延迟定时器后干净结束。
       await tester.pump(const Duration(milliseconds: 200));
     });
   });

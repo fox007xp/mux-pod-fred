@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'バージョン (例: 0.2.2)。省略時は pubspec.yaml の値を使う'
+        description: '版本号（例如 0.2.2）。省略时使用 pubspec.yaml 中的值'
         required: false
         type: string
 
@@ -14,23 +14,23 @@ concurrency:
 
 jobs:
   testflight:
-    # 192.168.10.2 (moxs-Mac-mini) の muxpod-ci ユーザで動く self-hosted runner
+    # 运行在 192.168.10.2 (moxs-Mac-mini) 上、以 muxpod-ci 用户运行的 self-hosted runner
     runs-on: [self-hosted, macOS, ARM64, muxpod]
     timeout-minutes: 90
 
     env:
-      # fastlane / CocoaPods は UTF-8 ロケールを要求する
+      # fastlane / CocoaPods 要求 UTF-8 locale
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
-      # リポジトリの .mise.toml は flutter = "3.44.9-stable" を指定しているが、
-      # これは古い mise (asdf プラグイン) 向けの表記。ビルドマシンの
-      # mise 2026.7.x はここから URL を組み立てる際に -stable を二重に付けて
-      # しまい 404 になる。ローカル開発環境では動作している表記なので
-      # .mise.toml は変更せず、CI 側でのみバージョンを上書きする。
+      # 仓库的 .mise.toml 指定了 flutter = "3.44.9-stable"，
+      # 这是面向旧版 mise（asdf 插件）的写法。构建机的
+      # mise 2026.7.x 据此拼接下载 URL 时会把 -stable 重复拼两次，
+      # 导致 404。由于本地开发环境使用当前写法可以工作，
+      # 不修改 .mise.toml，只在 CI 侧覆盖版本号。
       MISE_FLUTTER_VERSION: '3.44.9'
       FASTLANE_SKIP_UPDATE_CHECK: '1'
       FASTLANE_HIDE_CHANGELOG: '1'
-      # xcodebuild のログを CI 向けに抑制する
+      # 精简 xcodebuild 日志输出以适配 CI
       FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: '120'
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -40,23 +40,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: PATH に mise の shim を追加
+      - name: 将 mise 的 shim 加入 PATH
         run: |
           echo "$HOME/.local/share/mise/shims" >> "$GITHUB_PATH"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: 必須シークレットの存在確認
+      - name: 检查必需 Secrets 是否存在
         run: |
           missing=0
           for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 MATCH_PASSWORD; do
             if [ -z "${!name}" ]; then
-              echo "::error::シークレット $name が設定されていません"
+              echo "::error::未设置必需的 Secret：$name"
               missing=1
             fi
           done
           [ "$missing" -eq 0 ]
 
-      - name: ツールチェーンの確認
+      - name: 检查工具链版本
         run: |
           xcodebuild -version
           flutter --version
@@ -64,7 +64,7 @@ jobs:
           pod --version
           fastlane --version | tail -n 1
 
-      - name: バージョンとビルド番号を算出
+      - name: 计算版本号与构建号
         id: version
         run: |
           if [ -n "${{ inputs.version }}" ]; then
@@ -75,37 +75,37 @@ jobs:
             BUILD_NAME=$(sed -n 's/^version: *\([0-9.]*\)+.*/\1/p' pubspec.yaml)
           fi
 
-          # 入力は x.y.z または x.y.z-pre 等のプレリリース形式（-suffix）を許可する。
+          # 输入允许 x.y.z 或 x.y.z-pre 等预发布格式（-suffix）。
           if ! echo "$BUILD_NAME" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+)?$'; then
-            echo "::error::バージョン '$BUILD_NAME' が x.y.z[-suffix] 形式ではありません"
+            echo "::error::版本号 '$BUILD_NAME' 不符合 x.y.z[-suffix] 格式"
             exit 1
           fi
 
-          # Apple に提出するバージョン (CFBundleShortVersionString) は常に
-          # x.y.z のみ。-suffix（例: 0.7.0-pre1 の -pre1）は取り除く。
-          # プレリリースと正式版の区別はビルド番号で行う。
+          # 提交给 Apple 的版本号（CFBundleShortVersionString）始终
+          # 仅为 x.y.z，去掉 -suffix（如 0.7.0-pre1 的 -pre1）。
+          # 预发布版与正式版通过构建号区分。
           BUILD_NAME="${BUILD_NAME%%-*}"
 
-          # ビルド番号は GitHub Actions の run_number（リポジトリ全体で単調増加・一意）を使う。
-          # 同じ x.y.z のプレリリースと正式版を区別するため、バージョン非依存の連番とする。
+          # 构建号使用 GitHub Actions 的 run_number（全仓库单调递增且唯一）。
+          # 为区分相同 x.y.z 的预发布与正式版，使用与版本无关的递增序号。
           BUILD_NUMBER="${{ github.run_number }}"
 
           echo "build_name=$BUILD_NAME"     >> "$GITHUB_OUTPUT"
           echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
           echo "git_ref=${GITHUB_REF_NAME}@$(echo "$GITHUB_SHA" | cut -c1-7)" >> "$GITHUB_OUTPUT"
 
-          echo "### TestFlight ビルド" >> "$GITHUB_STEP_SUMMARY"
-          echo "- バージョン: \`$BUILD_NAME\`"    >> "$GITHUB_STEP_SUMMARY"
-          echo "- ビルド番号: \`$BUILD_NUMBER\`"  >> "$GITHUB_STEP_SUMMARY"
+          echo "### TestFlight 构建" >> "$GITHUB_STEP_SUMMARY"
+          echo "- 版本：\`$BUILD_NAME\`"    >> "$GITHUB_STEP_SUMMARY"
+          echo "- 构建号：\`$BUILD_NUMBER\`"  >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Dart 依存関係を取得
+      - name: 获取 Dart 依赖
         run: flutter pub get
 
-      - name: Ruby 依存関係を取得
+      - name: 获取 Ruby 依赖
         working-directory: ios
         run: bundle install --quiet
 
-      - name: ビルドして TestFlight へアップロード
+      - name: 构建并上传到 TestFlight
         working-directory: ios
         run: |
           bundle exec fastlane beta \
@@ -113,14 +113,14 @@ jobs:
             build_number:'${{ steps.version.outputs.build_number }}' \
             git_ref:'${{ steps.version.outputs.git_ref }}'
 
-      - name: 失敗時のログを収集
+      - name: 收集失败时的日志
         if: failure()
         run: |
           mkdir -p /tmp/muxpod-ci-logs
           cp -R "$HOME/Library/Logs/gym" /tmp/muxpod-ci-logs/ 2>/dev/null || true
           cp -R ios/fastlane/report.xml  /tmp/muxpod-ci-logs/ 2>/dev/null || true
 
-      - name: 失敗時のログをアーティファクトとして保存
+      - name: 将失败日志保存为构建产物
         if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -129,10 +129,10 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-      - name: 使い捨てキーチェーンの後始末
+      - name: 清理一次性钥匙串
         if: always()
         run: |
-          # Fastfile の ensure で消えるはずだが、異常終了時の保険として掃除する
+          # 虽然 Fastfile 的 ensure 会清理，这里作为异常退出时的兜底再清理一次
           for kc in "$HOME"/Library/Keychains/muxpod-ci-*.keychain-db; do
             [ -e "$kc" ] || continue
             security delete-keychain "$kc" 2>/dev/null || true

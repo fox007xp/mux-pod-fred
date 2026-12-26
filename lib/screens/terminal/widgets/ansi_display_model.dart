@@ -5,25 +5,25 @@ import '../../../../services/terminal/ansi_parser.dart';
 import '../../../../services/terminal/font_calculator.dart';
 import '../../../../theme/design_colors.dart';
 
-/// ANSI 表示モデル（リビルド最適化の中核）。
+/// ANSI 显示模型（重建优化的核心）。
 ///
-/// [AnsiParser]，パース結果キャッシュ，行高，カーソル解決，キャレットスパン
-/// 生成を所有する。State は build 内で [parsedLines] を毎回呼び、
-/// キャッシュキー（text / fontSize / fontFamily）が一致する間は再パースしない。
+/// [AnsiParser]、解析结果缓存、行高、光标位置解析、光标 span 等
+/// 负责解析结果生成。State 在 build 中每次调用 [parsedLines] 并
+/// 缓存键（text / fontSize / fontFamily）一致期间不重新解析。
 ///
-/// 親ウィジェットの前景色・背景色はコンストラクタで与え、
-/// 色変更時は [updatePalette] で AnsiParser を再生成しキャッシュを無効化する
-/// （旧 `didUpdateWidget` の parser 再生成→`_invalidateCache` と等価）。
+/// 前景色与背景色由父组件通过构造函数传入，
+/// 配色变化时通过 [updatePalette] 重建 AnsiParser 并使缓存失效
+/// （与旧 `didUpdateWidget` 里重建 parser 并 `_invalidateCache` 完全等价）。
 class AnsiDisplayModel {
   AnsiParser _parser;
 
-  /// パース済み行データキャッシュ（仮想スクロール用）
+  /// 已解析行数据缓存（用于虚拟滚动）
   List<ParsedLine>? _cachedParsedLines;
   String? _cachedText;
   double? _cachedFontSize;
   String? _cachedFontFamily;
 
-  /// 行の高さ（仮想スクロールで固定高さを使用）
+  /// 每行高度（虚拟滚动采用固定行高）
   double _lineHeight = 20.0;
 
   AnsiDisplayModel({required Color foreground, required Color background})
@@ -32,22 +32,22 @@ class AnsiDisplayModel {
         defaultBackground: background,
       );
 
-  /// 現在のパーサー（行スパン変換・背景色解決に使用）。
+  /// 当前使用的解析器实例（用于生成行 span 与解析背景色）。
   AnsiParser get parser => _parser;
 
-  /// 最後にパースした行データ（スクロール命令のキャレット位置算出に使用）。
+  /// 最近一次解析出的行数据（供滚动指令计算光标行位置用）。
   ///
-  /// 未パース（build 前）は null。scrollToCaret は null ガードして無視する。
+  /// 未解析前（build 之前）为 null，scrollToCaret 做空值守卫直接忽略。
   List<ParsedLine>? get parsedLinesCache => _cachedParsedLines;
 
-  /// 行の高さ（最新のパース時の `fontSize × lineHeightRatio`）。
+  /// 当前行高（最近一次解析时的 `fontSize × lineHeightRatio`）。
   double get lineHeight => _lineHeight;
 
-  /// フォント色変更時にパーサーを再生成しキャッシュを無効化する。
+  /// 字体颜色变化时重建解析器并使缓存失效。
   ///
-  /// 旧 `didUpdateWidget` の「色不一致の場合のみ
-  /// `AnsiParser(defaultForeground:…, defaultBackground:…)` を再生成し
-  /// `_invalidateCache()`」と等価（v2・critique §2.2）。
+  /// 旧 `didUpdateWidget` 中「仅在颜色不一致时才
+  /// 重新创建 `AnsiParser(defaultForeground:…, defaultBackground:…)` 并
+  /// 等价于 `_invalidateCache()`」（v2，critique §2.2）。
   void updatePalette({required Color foreground, required Color background}) {
     _parser = AnsiParser(
       defaultForeground: foreground,
@@ -59,10 +59,10 @@ class AnsiDisplayModel {
     _cachedFontFamily = null;
   }
 
-  /// 行データを取得（キャッシュ使用・仮想スクロール用）。
+  /// 获取行数据（使用缓存，供虚拟滚动按需读取）。
   ///
-  /// キャッシュが有効な間は再パースしない（parseLines は変更行のみ再パース
-  /// するインクリメンタル方式を内部で使用）。
+  /// 缓存有效期间不重新解析（parseLines 只重新解析有变化的行，
+  /// 内部使用增量解析方式）。
   List<ParsedLine> parsedLines({
     required String text,
     required double fontSize,
@@ -87,14 +87,14 @@ class AnsiDisplayModel {
     return _cachedParsedLines!;
   }
 
-  /// 描画に使う解決済みカーソル位置と描画可否（純静的）。
+  /// 计算绘制用的最终光标位置与是否绘制标志（纯静态函数）。
   ///
-  /// - [PaneCaret]（herdr・Phase 4）が非 null: `visible && 位置既知（x/y
-  ///   non-null）&& frame 範囲内` のときだけ描画する（[draw] == true）。
-  ///   非表示・位置不明・範囲外は描画しない（従来の cursorX/cursorY には
-  ///   フォールバックしない。`cursor:null` 観測と正当な `(0,0)` を分離）。
-  /// - [PaneCaret] が null（tmux 等・未取得）: 従来どおり [cursorX] /
-  ///   [cursorY] を描画する。
+  /// - [PaneCaret]（herdr·Phase 4）非 null 时：`visible && 位置已知（x/y
+  ///   non-null）&& 在 frame 范围内` 时才绘制（[draw] == true）。
+  ///   隐藏、位置未知或越界时不绘制（不作用于旧的 cursorX/cursorY）
+  ///   不回退。将 `cursor:null` 观测与合法的 `(0,0)` 区分开）。
+  /// - [PaneCaret] 为 null（tmux 等或未获取到）时：与原来一样用 [cursorX] /
+  ///   并绘制 [cursorY]。
   static ({int x, int y, bool draw}) resolveCaret({
     required PaneCaret? caret,
     required int cursorX,
@@ -111,17 +111,17 @@ class AnsiDisplayModel {
         y != null &&
         x >= 0 &&
         y >= 0 &&
-        // frame 寸法が未知（0 以下）のときは範囲検証をスキップする。
+        // 帧尺寸未知（<= 0）时跳过范围校验。
         (caret.frameWidth <= 0 || x < caret.frameWidth) &&
         (caret.frameHeight <= 0 || y < caret.frameHeight);
     return (x: x ?? cursorX, y: y ?? cursorY, draw: draw);
   }
 
-  /// キャレット（細い縦バー）のインライン要素を構築する（純静的）。
+  /// 构建光标（细竖线）的内联元素（纯静态方法）。
   ///
-  /// ゼロ幅のプレースホルダ（[WidgetSpan]）としてテキスト内の正確な文字境界に
-  /// 挿入され、[OverflowBox] で次の文字に重ねて描画する。テキスト幅を一切
-  /// 変えないため、以降の文字の描画位置はターミナル格子のまま保たれる。
+  /// 作为零宽占位（[WidgetSpan]）嵌入文本内精确字符边界
+  /// 插入到文本流中，用 [OverflowBox] 叠加在下一个字符位置绘制，完全不占文本宽度，
+  /// 不会改变总宽度，后续字符的绘制位置仍严格对齐终端字符格。
   static WidgetSpan caretSpan(double fontSize) {
     return WidgetSpan(
       alignment: PlaceholderAlignment.middle,

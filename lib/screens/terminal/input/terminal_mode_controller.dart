@@ -14,12 +14,12 @@ import 'terminal_input_mode.dart' show ScrollModeSource, TerminalBufferedUpdate;
 import 'terminal_input_ports.dart'
     show TerminalScrollbackPort, TerminalTargetIdentityValidator;
 
-/// ターミナルの「表示モード」状態の単一所有者（C7）。
+/// 终端「显示模式」状态的唯一持有者（C7）。
 ///
-/// `_terminalMode` / `_scrollModeSource` / `_isCopyModeDetected` / select 更新
-/// バッファ 4 フィールド / zoom スケール / fit-zoom 退避値を所有する。モード
-/// 遷移の「代入集合」は [applyXxx] で HEAD と厳密一致させ、リビルド通知
-/// （`markNeedsBuild`）は呼び出し側（[TerminalInputCoordinator]）が 1 回行う。
+/// 持有 `_terminalMode` / `_scrollModeSource` / `_isCopyModeDetected` / select 更新 /
+/// 缓冲区的 4 个字段 / zoom 缩放 / fit-zoom 的暂存值。模式
+/// 迁移的「赋值集合」用 [applyXxx] 与 HEAD 严格保持一致，重建通知
+/// （`markNeedsBuild`）由调用方（[TerminalInputCoordinator]）统一触发一次。
 class TerminalModeController {
   TerminalModeController({
     required this.ref,
@@ -35,14 +35,14 @@ class TerminalModeController {
   ScrollModeSource _source = ScrollModeSource.none;
   bool _isCopyModeDetected = false;
 
-  /// モード変化の通知。[_setMode] が変化を検知したときだけ発火
-  /// する（同じモードへの遷移では発火しない）。「select から離脱したか」
-  /// 等の判断はここでは行わず、呼び出し側（root）に委ねる。null 許容
-  /// （未設定なら発火なし）。throw しない。sync。
+  /// 模式变化的通知。仅在 [_setMode] 检测到变化时触发
+  /// （迁移到相同模式时不触发）。是否「已离开 select」
+  /// 这类判断不在这里做，交给调用方（root）。可为 null
+  /// （未设置则不触发）。不 throw。同步。
   void Function(TerminalMode previous, TerminalMode next)? onModeChanged;
 
-  /// [_mode] の唯一の書き込み口（`_mode` 直書きをここへ集約）。
-  /// 変化した（[previous] != [next]）ときだけ [onModeChanged] を発火する。
+  /// [_mode] 的唯一写入口（把直接写 `_mode` 的地方都收拢到这里）。
+  /// 只有发生变化（[previous] != [next]）时才触发 [onModeChanged]。
   void _setMode(TerminalMode next) {
     final previous = _mode;
     _mode = next;
@@ -51,18 +51,18 @@ class TerminalModeController {
     }
   }
 
-  // 選択状態保持用（スクロールモード中の更新抑制・C7）。
+  // 用于保持选择状态（滚动模式下抑制更新，C7）。
   String _bufferedContent = '';
   bool _hasBufferedUpdate = false;
   PaneCaret? _bufferedCaret;
   PaneHyperlinks? _bufferedHyperlinks;
   Object? _bufferedTargetIdentity;
 
-  // ズームスケール / scrollSend 自動フィットズーム退避値。
+  // 缩放倍率 / scrollSend 自动适配缩放的暂存值。
   double _zoomScale = 1.0;
   double? _zoomBeforeScrollSend;
 
-  // --- getters（root build / ui / session が読む） ---
+  // --- getters（root build / ui / session 读取） ---
 
   TerminalMode get mode => _mode;
   ScrollModeSource get source => _source;
@@ -72,23 +72,23 @@ class TerminalModeController {
   PaneHyperlinks? get bufferedHyperlinks => _bufferedHyperlinks;
   double get zoomScale => _zoomScale;
 
-  /// 表示中の実効ズーム倍率（永続 zoomFactor × ピンチ中のプレビュー _zoomScale）。
+  /// 当前生效的缩放倍率（持久化的 zoomFactor × 双指缩放中的预览 _zoomScale）。
   double get effectiveZoom =>
       ref.read(settingsProvider).zoomFactor * _zoomScale;
 
-  /// 実効ズームが等倍でない（インジケータ/リセットの活性判定）。
+  /// 生效缩放是否不等于 1 倍（用于指示器/重置的可用性判定）。
   bool get isZoomed => (effectiveZoom - 1.0).abs() > 0.005;
 
   // --- zoom ---
 
-  /// AnsiTextView.onZoomChanged（HEAD `_zoomScale = scale` と同一）。
+  /// AnsiTextView.onZoomChanged（与 HEAD 的 `_zoomScale = scale` 相同）。
   void onZoomChanged(double scale) {
     _zoomScale = scale;
   }
 
-  // --- モード遷移（代入集合は HEAD の各 setState と厳密一致・R1/R2） ---
+  // --- 模式迁移（赋值集合与 HEAD 的各 setState 严格一致，R1/R2） ---
 
-  /// 通常モードへ（`_resetTerminalMode` / copy-mode 終了の正集合）。
+  /// 回到普通模式（`_resetTerminalMode` / copy-mode 结束时的正确集合）。
   void applyNormal() {
     _setMode(TerminalMode.normal);
     _source = ScrollModeSource.none;
@@ -96,7 +96,7 @@ class TerminalModeController {
     _clearBuffer();
   }
 
-  /// scrollSend モードへ（原子性契約 C1: mode と source を同時に設定）。
+  /// 进入 scrollSend 模式（原子性契约 C1：同时设置 mode 与 source）。
   void applyScrollSend() {
     _setMode(TerminalMode.scrollSend);
     _source = ScrollModeSource.none;
@@ -104,7 +104,7 @@ class TerminalModeController {
     _clearBuffer();
   }
 
-  /// select モードへ（手動・copy-mode cancel 導線）。
+  /// 进入 select 模式（手动、copy-mode cancel 入口）。
   void applySelectManual() {
     _setMode(TerminalMode.select);
     _source = ScrollModeSource.manual;
@@ -112,35 +112,35 @@ class TerminalModeController {
     _clearBuffer();
   }
 
-  /// select モードへ（スクロール上端からの深い履歴ロード専用・HEAD の
-  /// `_loadDeepHistoryOnScroll` の setState と同一。copy-mode フラグとバッファは
-  /// 触らない）。
+  /// 进入 select 模式（专用于滚动到顶后加载更早历史，对应 HEAD 的
+  /// `_loadDeepHistoryOnScroll` 的 setState。copy-mode 标志和缓冲区
+  /// 都不动）。
   void applySelectForHistory() {
     _setMode(TerminalMode.select);
     _source = ScrollModeSource.manual;
   }
 
-  /// tmux copy-mode 自動検出（poll が呼ぶ・HEAD の setState と同一）。
+  /// tmux copy-mode 自动检测（由 poll 调用，与 HEAD 的 setState 相同）。
   void applySelectTmux({required bool fromScrollSend}) {
     if (fromScrollSend) _isCopyModeDetected = true;
     _setMode(TerminalMode.select);
     _source = ScrollModeSource.tmux;
   }
 
-  /// tmux copy-mode 終了（poll が呼ぶ・HEAD の setState と同一。バッファは
-  /// クリアせず、適用は呼び出し側の `onApplyBuffered` が行う）。
+  /// tmux copy-mode 结束（由 poll 调用，与 HEAD 的 setState 相同。缓冲区
+  /// 不清空，应用由调用方的 `onApplyBuffered` 完成）。
   void applyTmuxEnded() {
     _setMode(TerminalMode.normal);
     _source = ScrollModeSource.none;
     _isCopyModeDetected = false;
   }
 
-  /// バッファを明示的にクリアする（モード遷移で既に適用済み・過剰なら不要）。
+  /// 显式清空缓冲区（模式迁移时已应用、属于多余时才需要）。
   void clearBuffer() => _clearBuffer();
 
-  // --- C7 選択バッファ（3 段契約） ---
+  // --- C7 选择缓冲区（三段契约） ---
 
-  /// 1. session poll がバッファへ書き込む。
+  /// 1. session poll 写入缓冲区。
   void captureSelectUpdate({
     required String content,
     PaneCaret? caret,
@@ -154,8 +154,8 @@ class TerminalModeController {
     _bufferedTargetIdentity = targetIdentity;
   }
 
-  /// 2. session の apply 側が呼び、**破棄判定（identity 照合）は herdr API
-  /// （validator）が行う**。不一致なら破棄して null を返す。
+  /// 2. 由 session 的 apply 侧调用，**丢弃判定（identity 比对）由 herdr API
+  /// （validator）负责**。不一致则丢弃并返回 null。
   TerminalBufferedUpdate? takeBufferedUpdate() {
     if (!_hasBufferedUpdate) return null;
     if (!validator.isCurrent(_bufferedTargetIdentity)) {
@@ -172,14 +172,14 @@ class TerminalModeController {
     return update;
   }
 
-  // --- scrollSend 自動フィットズーム（TERM-ZOOM-FIT-007/006） ---
+  // --- scrollSend 自动适配缩放（TERM-ZOOM-FIT-007/006） ---
 
-  /// scrollSend モード突入時、設定 [autoFitZoomOnScrollSend] が ON かつ現在の
-  /// ズームでターミナルが画面からはみ出している場合のみ缩小フィットをする。
+  /// 进入 scrollSend 模式时，仅当配置 [autoFitZoomOnScrollSend] 为 ON 且当前
+  /// 缩放下终端超出屏幕时，才做缩小适配。
   void applyScrollSendFitZoom() {
     final settings = ref.read(settingsProvider);
     if (!settings.autoFitZoomOnScrollSend) return;
-    // 既に一時ズーム適用済みなら再適用しない（モード遷移の入れ子対策）。
+    // 已应用过临时缩放则不再重复应用（防模式迁移嵌套）。
     if (_zoomBeforeScrollSend != null) return;
 
     final display = ref.read(terminalDisplayProvider);
@@ -188,7 +188,7 @@ class TerminalModeController {
     if (display.screenWidth <= 0 || display.screenHeight <= 0) return;
     if (paneWidth <= 0 || paneHeight <= 0) return;
 
-    // AnsiTextView と同一の baseFontSize を導出する（調整モード分岐・D12 準拠）。
+    // 推导出与 AnsiTextView 相同的 baseFontSize（调整模式分支，遵循 D12）。
     final double baseFontSize;
     if (settings.isAutoFit) {
       final calc = FontCalculator.calculate(
@@ -213,15 +213,15 @@ class TerminalModeController {
     );
 
     final current = settings.zoomFactor;
-    // 現在より大きくならない（フィット目的は縮小のみ・拡大しない）。
+    // 不大于当前值（适配只做缩小，不放大）。
     final target = math.min(current, fit);
-    if ((target - current).abs() < 0.005) return; // 変化なし
+    if ((target - current).abs() < 0.005) return; // 无变化
 
     _zoomBeforeScrollSend = current;
     ref.read(settingsProvider.notifier).setZoomFactor(target);
   }
 
-  /// scrollSend 自動フィットズームを適用前の値へ復元する。
+  /// 把 scrollSend 自动适配缩放恢复到应用前的值。
   void restoreScrollSendZoom() {
     final saved = _zoomBeforeScrollSend;
     if (saved == null) return;

@@ -1,8 +1,8 @@
 // inventory: TMUX-CONTRACT-000
 /// tmux 完全契約
 ///
-/// Tmux サーバーに対する全操作を抽象化した interface。
-/// 実装は [TmuxFacade]、transport は [TmuxCommandExecutor]。
+/// 抽象封装对 Tmux 服务器全部操作的接口。
+/// 命令构造与解析走 [TmuxFacade]，传输走 [TmuxCommandExecutor]。
 library;
 
 import 'dart:async';
@@ -15,23 +15,23 @@ import 'tmux_models.dart';
 import 'tmux_version.dart';
 
 // inventory: TMUX-CONTRACT-EXC-001
-/// tmux コマンド失敗時の例外。
+/// tmux 命令执行失败时抛出的异常。
 ///
-/// 旧実装で tmux 操作失敗時に `SshConnectionError` が投げられていたため、
-/// 後方互換のため `SshConnectionError` を継承し `on SshConnectionError catch` でも
-/// 捕捉できるようにする。表示も `SshConnectionError: <message>` を維持する。
+/// 因为旧实现中 tmux 操作失败抛的是 `SshConnectionError`，
+/// 为兼容旧代码继承 `SshConnectionError`，使原有 `on SshConnectionError catch`
+/// 也能捕获到本异常。字符串输出格式保持 `SshConnectionError: <message>`。
 class TmuxCommandException extends SshConnectionError {
   // inventory: TMUX-CONTRACT-EXC-002
   TmuxCommandException(super.message, [super.cause]);
 }
 
 // inventory: TMUX-CONTRACT-EXC-003
-/// tmux は成功したが、その出力を 1 レコードも解析できなかったときの例外。
+/// tmux 命令成功但输出解析不出任何记录时抛出的异常。
 ///
-/// 区切り文字が往路で失われた出力（UTF-8 でないクライアントに tmux が返す
-/// `_` 置換など）は、終了コード 0 のまま空リストに解析され、「セッションが
-/// 無い」と区別が付かない。既存の `on TmuxCommandException` でも捕捉できる
-/// よう、失敗系の例外を継承する。
+/// 分隔符在传输中丢失的输出（例如 tmux 向非 UTF-8 客户端返回
+/// `_` 替换等）会保持退出码 0 并解析为空列表，导致误报「会话
+/// 被误判为「没有任何会话」。继承自 `TmuxCommandException` 以便原有 `on TmuxCommandException`
+/// 以便被原有失败类 catch 捕获，继承自连接异常基类。
 class TmuxOutputParseException extends TmuxCommandException {
   // inventory: TMUX-CONTRACT-EXC-004
   TmuxOutputParseException(super.message, [super.cause]);
@@ -40,8 +40,8 @@ class TmuxOutputParseException extends TmuxCommandException {
 // inventory: TMUX-CONTRACT-001
 abstract interface class TmuxContract {
   // inventory: TMUX-CONTRACT-PARSE-001
-  /// [delimiters] は [output] を生成したコマンドに渡したものを指定する。
-  /// 呼び出しごとに生成されるため、既定値は置かない。
+  /// [delimiters] 需指定生成 [output] 时传给命令的分隔符。
+  /// 每次调用都会新构造，因此不设默认值。
   List<TmuxSession> parseSessions(String output, TmuxDelimiters delimiters);
   // inventory: TMUX-CONTRACT-PARSE-002
   List<TmuxSession> parseFullTree(String output, TmuxDelimiters delimiters);

@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../theme/design_colors.dart';
 
-/// ホーム画面のボトムナビゲーションバー。
+/// 主页画面的底部导航栏。
 ///
-/// home 画面内部専用の表示部品。タブ状態は外部（[currentTab] / [onSelectTab]）
-/// から受け取り、自身では保持しない（状態所有権は中立
-/// `lib/navigation/current_tab_provider.dart` の [CurrentTabNotifier]）。
+/// home 画面内部专用的展示组件。标签页状态从外部（[currentTab] / [onSelectTab]）
+/// 接收，自己不持有（状态所有权属于中立的
+/// `lib/navigation/current_tab_provider.dart` 中的 [CurrentTabNotifier]）。
 class HomeBottomNavBar extends StatelessWidget {
   const HomeBottomNavBar({
     super.key,
@@ -15,10 +15,10 @@ class HomeBottomNavBar extends StatelessWidget {
     required this.onSelectTab,
   });
 
-  /// 現在のタブインデックス（0=Servers, 1=Keys, 2=Dashboard, 3=Notify, 4=Settings）。
+  /// 当前标签页索引（0=Servers, 1=Keys, 2=Dashboard, 3=Notify, 4=Settings）。
   final int currentTab;
 
-  /// タブ選択時のコールバック（親がタブ状態へ反映する）。
+  /// 选中标签页时的回调（由父级写入标签页状态）。
   final ValueChanged<int> onSelectTab;
 
   @override
@@ -41,12 +41,12 @@ class HomeBottomNavBar extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              // 通常のナビゲーションアイテム（5つ均等配置）
+              // 普通导航项（5 个等宽排列）
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  // Servers（左端）
+                  // Servers（最左）
                   _buildNavItem(
                     context,
                     index: 0,
@@ -54,7 +54,7 @@ class HomeBottomNavBar extends StatelessWidget {
                     label: context.l10n.homeServers,
                     isSelected: currentTab == 0,
                   ),
-                  // Keys（左寄り）
+                  // Keys（靠左）
                   _buildNavItem(
                     context,
                     index: 1,
@@ -62,9 +62,9 @@ class HomeBottomNavBar extends StatelessWidget {
                     label: context.l10n.homeKeys,
                     isSelected: currentTab == 1,
                   ),
-                  // 中央スペーサー（Dashboardボタンの場所）
+                  // 中间占位（Dashboard 按钮的位置）
                   const SizedBox(width: 64),
-                  // Notify（右寄り）
+                  // Notify（靠右）
                   _buildNavItem(
                     context,
                     index: 3,
@@ -72,7 +72,7 @@ class HomeBottomNavBar extends StatelessWidget {
                     label: context.l10n.homeNotify,
                     isSelected: currentTab == 3,
                   ),
-                  // Settings（右端）
+                  // Settings（最右）
                   _buildNavItem(
                     context,
                     index: 4,
@@ -82,7 +82,7 @@ class HomeBottomNavBar extends StatelessWidget {
                   ),
                 ],
               ),
-              // Dashboard（中央・大きくはみ出すボタン）
+              // Dashboard（居中、向外突出的大按钮）
               Positioned(
                 left: 0,
                 right: 0,
@@ -101,7 +101,7 @@ class HomeBottomNavBar extends StatelessWidget {
     );
   }
 
-  /// 中央のDashboardボタン（大きくはみ出す）
+  /// 居中的 Dashboard 按钮（向外突出）
   Widget _buildCenterButton(BuildContext context, {required bool isSelected}) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -176,7 +176,7 @@ class HomeBottomNavBar extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              // アクティブインジケーター
+              // 激活态指示器
               if (isSelected)
                 Container(
                   width: 24,

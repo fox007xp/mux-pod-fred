@@ -4,13 +4,12 @@ import 'package:flutter_muxpod/services/herdr/hyperlink/scrollback_link_cache.da
 import 'package:flutter_muxpod/services/terminal/ansi_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// herdr_scrollback_hyperlink_overlay.dart のテスト。
+/// herdr_scrollback_hyperlink_overlay.dart 的测试。
 ///
-/// [overlayHerdrHyperlinks] 自体（抑制ルールの適用結果・列→文字オフセット
-/// 変換）は herdr_hyperlink_overlay_test.dart で検証済みのため、ここでは
-/// [overlayScrollbackHyperlinks] のスナップショット照合ガード（表示側・identity と
-/// generation の両方の照合）と [HerdrScrollbackHyperlinkMemo] のメモ化
-/// 契約だけを対象にする。
+/// [overlayHerdrHyperlinks] 本身（抑制规则应用结果、列 → 字符偏移转换）
+/// 已在 herdr_hyperlink_overlay_test.dart 验证过，这里只针对
+/// [overlayScrollbackHyperlinks] 的快照一致性守卫（比对显示侧 identity 与 generation）
+/// 以及 [HerdrScrollbackHyperlinkMemo] 的记忆化契约。
 void main() {
   final parser = AnsiParser();
   const bodyText = 'click here for more';
@@ -35,7 +34,7 @@ void main() {
   }
 
   group('overlayScrollbackHyperlinks', () {
-    test('cache が null なら重ねない', () {
+    test('cache 为 null 时不叠加链接', () {
       final bodyLines = parsedLinesOf(bodyText);
       final result = overlayScrollbackHyperlinks(
         bodyLines: bodyLines,
@@ -46,7 +45,7 @@ void main() {
       expect(identical(result, bodyLines), isTrue);
     });
 
-    test('cache.generation が未取得（null）なら重ねない', () {
+    test('cache.generation 尚未拉取到（null）时不叠加链接', () {
       final bodyLines = parsedLinesOf(bodyText);
       final cache = ScrollbackLinkCache();
       final result = overlayScrollbackHyperlinks(
@@ -58,7 +57,7 @@ void main() {
       expect(identical(result, bodyLines), isTrue);
     });
 
-    test('currentSnapshotIdentity が null なら重ねない', () {
+    test('currentSnapshotIdentity 为 null 时不叠加链接', () {
       final idA = Object();
       final bodyLines = parsedLinesOf(bodyText);
       final cache = cacheWithLink(identity: idA, generation: 1);
@@ -72,13 +71,12 @@ void main() {
     });
 
     test(
-      'cache.generation と currentSnapshotIdentity.generation が不一致なら重ねない（identity は一致）',
+      'cache.generation 与 currentSnapshotIdentity.generation 不一致时不叠加（即使 identity 一致）',
       () {
         final idA = Object();
         final bodyLines = parsedLinesOf(bodyText);
-        // cache は generation 1 のスナップショットの結果を持つが、表示側は
-        // 既に generation 2 へ切り替わっている（スナップショット差し替え後、
-        // 古い世代の結果しかキャッシュに無い状態）。
+        // cache 里存的是 generation 1 快照的结果，但显示侧已经切到
+        // generation 2（快照替换后缓存里只有旧世代的结果）。
         final cache = cacheWithLink(identity: idA, generation: 1);
         final result = overlayScrollbackHyperlinks(
           bodyLines: bodyLines,
@@ -90,14 +88,13 @@ void main() {
       },
     );
 
-    test('generation は同じで identity が違う場合は重ねない（controller 再作成/再接続での番号衝突対策）', () {
+    test('generation 相同但 identity 不同时不叠加（防止控制器重建/重连导致编号撞车）', () {
       final idA = Object();
       final idB = Object();
       final bodyLines = parsedLinesOf(bodyText);
-      // cache は identity=idA・generation=1 の結果を持つが、表示側は
-      // 同じ generation 番号のまま identity だけが別オブジェクトへ
-      // 変わっている（controller の作り直し・再接続で番号が偶然一致した
-      // 場合を模す）。
+      // cache 持有 identity=idA、generation=1 的结果，显示侧则保持相同的
+      // generation 编号但 identity 换成了另一个对象
+      //（模拟控制器重建或重连时编号碰巧相同的情况）。
       final cache = cacheWithLink(identity: idA, generation: 1);
       final result = overlayScrollbackHyperlinks(
         bodyLines: bodyLines,
@@ -108,7 +105,7 @@ void main() {
       expect(identical(result, bodyLines), isTrue);
     });
 
-    test('identity・generation とも一致すれば重ねる', () {
+    test('identity 与 generation 都一致时叠加链接', () {
       final idA = Object();
       final bodyLines = parsedLinesOf(bodyText);
       final cache = cacheWithLink(
@@ -129,12 +126,11 @@ void main() {
       );
     });
 
-    test('別々に作られた同じ値の identity（record。本番の HerdrTargetIdentity と同じ'
-        '特性）でも重ねる', () {
-      // 本番の HerdrController.captureIdentity() は呼び出しのたびに
-      // 新しい record インスタンスを作る（内容が同じでも identical は
-      // false）。cache 構築時と currentSnapshotIdentity で別々に作った
-      // 同じ値の identity でも重ね合わせが働くことを確認する。
+    test('分别创建的等值 identity（record，与生产环境 HerdrTargetIdentity 特性一致）'
+        '也支持叠加', () {
+      // 生产环境的 HerdrController.captureIdentity() 每次调用都会新建
+      // record 实例（即使字段值相同，identical 也是 false）。验证在 cache 构建时
+      // 与 currentSnapshotIdentity 分别创建的等值 identity 也能正常叠加链接。
       final sharedCacheRef = Object();
       ({Object cache, int epoch}) captureIdentity() =>
           (cache: sharedCacheRef, epoch: 1);
@@ -164,11 +160,11 @@ void main() {
       );
     });
 
-    test('linksByBodyLine が空なら bodyLines をそのまま返す', () {
+    test('linksByBodyLine 为空时原样返回 bodyLines', () {
       final idA = Object();
       final bodyLines = parsedLinesOf(bodyText);
       final cache = ScrollbackLinkCache();
-      cache.resetIfNeeded(identity: idA, generation: 1); // 取得済みの窓はまだ無い
+      cache.resetIfNeeded(identity: idA, generation: 1); // 还没有已拉取的窗口结果
       final result = overlayScrollbackHyperlinks(
         bodyLines: bodyLines,
         parser: parser,
@@ -181,7 +177,7 @@ void main() {
 
   group('HerdrScrollbackHyperlinkMemo', () {
     test(
-      '同じ入力（bodyLines identity・identity・generation・revision・currentIdentity・currentGeneration）なら同一インスタンスを返す',
+      '相同输入（bodyLines 实例、identity、generation、revision、currentIdentity、currentGeneration 均相同）返回同一实例',
       () {
         final idA = Object();
         final memo = HerdrScrollbackHyperlinkMemo();
@@ -206,7 +202,7 @@ void main() {
       },
     );
 
-    test('cache.revision が変わる（新しい窓が届く）と再計算する', () {
+    test('cache.revision 变化（收到新窗口结果）时重新计算', () {
       final idA = Object();
       final memo = HerdrScrollbackHyperlinkMemo();
       final bodyLines = parsedLinesOf(bodyText);
@@ -220,8 +216,8 @@ void main() {
         currentSnapshotIdentity: snapshotIdentity,
       );
 
-      // 同一 generation のまま、別の窓の結果が追加で届く
-      // （ScrollbackLinkCache.revision がここで増分する）。
+      // 在相同 generation 下又收到另一个窗口的结果
+      //（此时 ScrollbackLinkCache.revision 递增）。
       cache.applyWindowResult(
         generation: 1,
         offsetFromBottom: 5,
@@ -240,7 +236,7 @@ void main() {
       expect(identical(first, second), isFalse);
     });
 
-    test('cache.identity と cache.generation が変わる（スナップショット差し替え）と再計算する', () {
+    test('cache.identity 与 cache.generation 变化（替换快照）时重新计算', () {
       final idA = Object();
       final idB = Object();
       final memo = HerdrScrollbackHyperlinkMemo();
@@ -254,7 +250,7 @@ void main() {
         currentSnapshotIdentity: (identity: idA, generation: 1),
       );
 
-      cache.resetIfNeeded(identity: idB, generation: 2); // 破棄して切り替え
+      cache.resetIfNeeded(identity: idB, generation: 2); // 作废旧数据并切换
 
       final second = memo.overlay(
         bodyLines: bodyLines,
@@ -264,70 +260,64 @@ void main() {
       );
 
       expect(identical(first, second), isFalse);
-      // generation 2 はまだ取得結果が無いので本文そのまま。
+      // generation 2 还没有拉取结果，因此保留原文。
       expect(identical(second, bodyLines), isTrue);
     });
 
-    test(
-      'currentSnapshotIdentity.generation だけが変わる（キャッシュより新しい世代へ表示側が先行）と再計算する',
-      () {
-        final idA = Object();
-        final memo = HerdrScrollbackHyperlinkMemo();
-        final bodyLines = parsedLinesOf(bodyText);
-        final cache = cacheWithLink(identity: idA, generation: 1);
+    test('仅 currentSnapshotIdentity.generation 变化（显示侧领先缓存进入新世代）时重新计算', () {
+      final idA = Object();
+      final memo = HerdrScrollbackHyperlinkMemo();
+      final bodyLines = parsedLinesOf(bodyText);
+      final cache = cacheWithLink(identity: idA, generation: 1);
 
-        final first = memo.overlay(
-          bodyLines: bodyLines,
-          parser: parser,
-          cache: cache,
-          currentSnapshotIdentity: (identity: idA, generation: 1),
-        );
-        expect(identical(first, bodyLines), isFalse); // 一致するので重ねられている
+      final first = memo.overlay(
+        bodyLines: bodyLines,
+        parser: parser,
+        cache: cache,
+        currentSnapshotIdentity: (identity: idA, generation: 1),
+      );
+      expect(identical(first, bodyLines), isFalse); // 世代一致因此成功叠加
 
-        // cache はまだ generation 1 のままだが、表示側は generation 2 へ
-        // 進んだ（この時点からは重ねてはいけない）。
-        final second = memo.overlay(
-          bodyLines: bodyLines,
-          parser: parser,
-          cache: cache,
-          currentSnapshotIdentity: (identity: idA, generation: 2),
-        );
+      // cache 仍停留在 generation 1，而显示侧已进入 generation 2
+      //（从这一刻起不能再叠加旧链接）。
+      final second = memo.overlay(
+        bodyLines: bodyLines,
+        parser: parser,
+        cache: cache,
+        currentSnapshotIdentity: (identity: idA, generation: 2),
+      );
 
-        expect(identical(second, bodyLines), isTrue); // 重ねられなくなった
-      },
-    );
+      expect(identical(second, bodyLines), isTrue); // 已无法叠加
+    });
 
-    test(
-      'currentSnapshotIdentity.identity だけが変わる（generationを跨がない再接続）と再計算する',
-      () {
-        final idA = Object();
-        final idB = Object();
-        final memo = HerdrScrollbackHyperlinkMemo();
-        final bodyLines = parsedLinesOf(bodyText);
-        final cache = cacheWithLink(identity: idA, generation: 1);
+    test('仅 currentSnapshotIdentity.identity 变化（未跨 generation 的重连）时重新计算', () {
+      final idA = Object();
+      final idB = Object();
+      final memo = HerdrScrollbackHyperlinkMemo();
+      final bodyLines = parsedLinesOf(bodyText);
+      final cache = cacheWithLink(identity: idA, generation: 1);
 
-        final first = memo.overlay(
-          bodyLines: bodyLines,
-          parser: parser,
-          cache: cache,
-          currentSnapshotIdentity: (identity: idA, generation: 1),
-        );
-        expect(identical(first, bodyLines), isFalse); // 一致するので重ねられている
+      final first = memo.overlay(
+        bodyLines: bodyLines,
+        parser: parser,
+        cache: cache,
+        currentSnapshotIdentity: (identity: idA, generation: 1),
+      );
+      expect(identical(first, bodyLines), isFalse); // 世代一致因此成功叠加
 
-        // cache.generation は 1 のままだが、表示側の identity だけが
-        // 別オブジェクトへ変わった（再接続。generation は跨がない）。
-        final second = memo.overlay(
-          bodyLines: bodyLines,
-          parser: parser,
-          cache: cache,
-          currentSnapshotIdentity: (identity: idB, generation: 1),
-        );
+      // cache.generation 仍为 1，但显示侧的 identity 已变成另一个对象
+      //（发生重连但 generation 没变）。
+      final second = memo.overlay(
+        bodyLines: bodyLines,
+        parser: parser,
+        cache: cache,
+        currentSnapshotIdentity: (identity: idB, generation: 1),
+      );
 
-        expect(identical(second, bodyLines), isTrue); // 重ねられなくなった
-      },
-    );
+      expect(identical(second, bodyLines), isTrue); // 已无法叠加
+    });
 
-    test('bodyLines が変わる（別インスタンス）と再計算する', () {
+    test('bodyLines 实例变化时重新计算', () {
       final idA = Object();
       final memo = HerdrScrollbackHyperlinkMemo();
       final cache = cacheWithLink(
@@ -357,8 +347,8 @@ void main() {
       );
     });
 
-    test('別々に作られた同じ値の identity（record）でも重ねる（'
-        'メモ化キーは == で比較するため再計算はしても結果は重なる）', () {
+    test('分别创建的等值 identity（record）同样叠加（'
+        '记忆化键按 == 比较，即使触发重算结果也会一致叠加）', () {
       final sharedCacheRef = Object();
       ({Object cache, int epoch}) captureIdentity() =>
           (cache: sharedCacheRef, epoch: 1);
@@ -375,8 +365,8 @@ void main() {
         bodyLines: bodyLines,
         parser: parser,
         cache: cache,
-        // cache 構築時とは別インスタンスの identity（本番の getter が
-        // 呼び出しのたびに新しい record を返すのと同じ状況）。
+        // 与构建 cache 时不同实例的 identity（等价于生产环境 getter
+        // 每次调用都返回新 record 实例的情况）。
         currentSnapshotIdentity: (identity: captureIdentity(), generation: 1),
       );
 

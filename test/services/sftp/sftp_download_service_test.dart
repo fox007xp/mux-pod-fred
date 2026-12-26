@@ -11,12 +11,12 @@ import 'package:flutter_muxpod/services/sftp/transfer_progress.dart';
 
 import '../../helpers/fake_sftp_client.dart';
 
-/// [FakeSftpClient] を継承した download 系テスト用クライアント。
+/// 继承 [FakeSftpClient] 的下载测试用客户端。
 ///
-/// - `stat`: 対象パスが [failStatFor] なら例外（stat 失敗再現）。contentsByPath に
-///   あれば実サイズを返す（totalBytes 検証用）。
-/// - `open`: [emitChunkSize] / [beforeEmit] 付きの [FakeSftpFile] を返し、最後の
-///   インスタンスを [lastOpened] に記録（ファイル closeCalls 検証用）。
+/// - `stat`：目标路径在 [failStatFor] 中则抛异常（复现 stat 失败）。在 contentsByPath
+///   包含该键时返回实际大小（用于验证 totalBytes）。
+/// - `open`：返回带 [emitChunkSize] / [beforeEmit] 的 [FakeSftpFile]，最后
+///   将实例记录到 [lastOpened]（用于验证文件 closeCalls）。
 class _TestSftpClient extends FakeSftpClient {
   _TestSftpClient({
     required super.contentsByPath,
@@ -25,16 +25,16 @@ class _TestSftpClient extends FakeSftpClient {
     this.failStatFor = const {},
   });
 
-  /// チャンク分割 emit サイズ（FakeSftpFile へ引き渡し）。
+  /// 流分块 emit 大小（透传给 FakeSftpFile）。
   final int? emitChunkSize;
 
-  /// 各チャンク emit 前フック（FakeSftpFile へ引き渡し・キャンセル境界テスト用）。
+  /// 每个分块 emit 前的钩子（透传给 FakeSftpFile，用于取消时机测试）。
   final Future<void> Function(int chunkIndex)? beforeEmit;
 
-  /// stat 失敗（サイズ未知）を再現するリモートパス集合。
+  /// 用于复现 stat 失败（大小未知）的远端路径集合。
   final Set<String> failStatFor;
 
-  /// open で返した最後の [FakeSftpFile]。
+  /// 最近一次由 open 返回的 [FakeSftpFile]。
   FakeSftpFile? lastOpened;
 
   @override
@@ -69,7 +69,7 @@ class _TestSftpClient extends FakeSftpClient {
   }
 }
 
-/// `open()` を throw してダウンロード開始を失敗させるテスト用クライアント。
+/// `open()` 抛异常使下载开始失败的测试客户端。
 class _OpenFailingSftp extends FakeSftpClient {
   _OpenFailingSftp({required super.contentsByPath});
 
@@ -82,7 +82,7 @@ class _OpenFailingSftp extends FakeSftpClient {
   }
 }
 
-/// `close()` が throw する [FakeSftpFile]（finally close 失敗の回帰テスト用）。
+/// `close()` 抛异常的 [FakeSftpFile]（用于 finally 关闭失败的回归测试）。
 class _CloseFailingFile extends FakeSftpFile {
   _CloseFailingFile(
     super.client,
@@ -98,7 +98,7 @@ class _CloseFailingFile extends FakeSftpFile {
   }
 }
 
-/// `open()` で [_CloseFailingFile] を返すクライアント。
+/// `open()` 返回 [_CloseFailingFile] 的客户端。
 class _CloseFailingSftp extends FakeSftpClient {
   _CloseFailingSftp({
     required super.contentsByPath,
@@ -123,10 +123,10 @@ class _CloseFailingSftp extends FakeSftpClient {
   }
 }
 
-/// `add()` が書込 I/O エラー（ディスクフル相当）を throw する [DownloadSink]。
+/// `add()` 抛出写入 I/O 错误（相当于磁盘满）的 [DownloadSink]。
 ///
-/// LOW#1（finally の `sftpFile.close()` 失敗が rethrow 元の例外を上書きしない）の
-/// 検証用。sftp.open 成功後に書込で失敗するシナリオを再現する。
+/// LOW#1（finally 中 `sftpFile.close()` 失败不覆盖 rethrow 原异常）的
+/// 用于验证。复现 sftp.open 成功后写入阶段失败的场景。
 class _ThrowingWriteSink implements DownloadSink {
   final File file;
   int addCalls = 0;
@@ -166,18 +166,18 @@ void main() {
     try {
       tmp.deleteSync(recursive: true);
     } on FileSystemException {
-      // 削除失敗はテスト環境の問題として無視（検証対象外）。
+      // 删除失败视为测试临时目录环境问题忽略（不属于断言范围）。
     }
   });
 
   Uint8List content300() =>
       Uint8List.fromList(List.generate(300, (i) => i % 256));
 
-  /// 実ディレクトリへ書込む [FileDestination] を tmp 配下に用意する。
+  /// 在临时目录下准备写入真实目录的 [FileDestination]。
   FileDestination destination() => FileDestination(tmp.path);
 
   group('SftpDownloadService.download', () {
-    test('全チャンクを書込・進捗は累積バイトで通知・sftp.close は呼ばれない', () async {
+    test('写入全部分块、按累计字节通知进度、不调用 sftp.close', () async {
       final content = content300();
       final sftp = _TestSftpClient(
         contentsByPath: {'/remote/data.bin': content},
@@ -196,24 +196,24 @@ void main() {
 
       expect(result.remotePath, '/remote/data.bin');
       expect(result.bytesDownloaded, 300);
-      // 端末ファイルへ 300B が逐次書込されている。
+      // 验证有 300 字节按顺序写入了本地文件。
       expect(File('${tmp.path}/data.bin').readAsBytesSync(), content);
-      // 100B チャンク × 3 で累積バイト通知（totalBytes は stat 由来の 300）。
+      // 3 个 100B 分块累计字节通知（totalBytes 来自 stat 的 300）。
       expect(progress, [(100, 300), (200, 300), (300, 300)]);
-      // sftp.close() 禁止契約: クライアント close は 0 回。
+      // 禁止调用 sftp.close() 契约：客户端 close 次数为 0。
       expect(sftp.closeCalls, 0);
-      // ファイルハンドル close は finally で 1 回。
+      // 文件句柄 close 在 finally 中执行 1 次。
       expect(sftp.lastOpened, isNotNull);
       expect(sftp.lastOpened!.closeCalls, 1);
     });
 
-    test('キャンセル: 部分削除 + TransferCancelledException + sftp.close 不呼', () async {
+    test('取消：删除部分文件 + TransferCancelledException + 不调用 sftp.close', () async {
       final gate = Completer<void>();
       final sftp = _TestSftpClient(
         contentsByPath: {'/remote/data.bin': content300()},
         emitChunkSize: 100,
         beforeEmit: (i) async {
-          // 2 チャンク目 emit 前で待機（テストがキャンセルするまで）。
+          // 在第 2 个分块 emit 前等待（直到测试触发取消）。
           if (i == 1) await gate.future;
         },
       );
@@ -226,7 +226,7 @@ void main() {
         openSink: () => dest.open('data.bin', overwrite: false),
         cancellation: token,
         onProgress: (done, total) {
-          // 1 チャンク目（100B）書込完了時にキャンセル + ゲート解放。
+          // 第 1 个分块（100B）写入完成时取消并释放门控。
           if (done == 100) {
             token.cancel();
             gate.complete();
@@ -238,14 +238,14 @@ void main() {
         downloadFuture,
         throwsA(isA<TransferCancelledException>()),
       );
-      // 部分ファイルは「sink.close（flush）→ File.delete」で削除済み。
+      // 部分文件已按「sink.close（flush）→ File.delete」顺序删除。
       expect(File('${tmp.path}/data.bin').existsSync(), isFalse);
       expect(sftp.closeCalls, 0);
       expect(sftp.lastOpened, isNotNull);
       expect(sftp.lastOpened!.closeCalls, 1);
     });
 
-    test('キャンセル済みトークンでの開始: 例外・ローカルファイル未作成・open 未実行', () async {
+    test('已取消令牌启动：抛异常、不创建本地文件、不执行 open', () async {
       final sftp = _TestSftpClient(
         contentsByPath: {'/remote/data.bin': content300()},
       );
@@ -262,13 +262,13 @@ void main() {
         throwsA(isA<TransferCancelledException>()),
       );
 
-      // 書込前のトークン検査で空ファイルの残骸を残さない（deletePartial 済み）。
+      // 通过写入前的令牌检查不留空文件残留（已调用 deletePartial）。
       expect(File('${tmp.path}/never.bin').existsSync(), isFalse);
-      expect(sftp.lastOpened, isNull); // open は実行されない。
+      expect(sftp.lastOpened, isNull); // 不会执行 open。
       expect(sftp.closeCalls, 0);
     });
 
-    test('open 失敗: 例外 rethrow・ローカル残骸なし・closeCalls==0', () async {
+    test('open 失败：rethrow 异常、无本地残留、closeCalls==0', () async {
       final sftp = _OpenFailingSftp(
         contentsByPath: {'/remote/data.bin': content300()},
       );
@@ -284,49 +284,46 @@ void main() {
         throwsA(isA<SftpStatusError>()),
       );
 
-      // openSink で生成された（可能性のある）空ファイルは部分削除される。
+      // 由 openSink 创建（可能存在的）空文件会作为部分文件被删除。
       expect(File('${tmp.path}/data.bin').existsSync(), isFalse);
       expect(sftp.closeCalls, 0);
     });
 
-    test(
-      'ストリーム throw: rethrow + 部分削除 + closeCalls==0 + ファイル closeCalls==1',
-      () async {
-        final sftp = _TestSftpClient(
-          contentsByPath: {'/remote/data.bin': content300()},
-          emitChunkSize: 100,
-          beforeEmit: (i) async {
-            // 2 チャンク目 emit 前にストリームを失敗させる。
-            if (i == 1) throw SftpError('remote read failed');
-          },
-        );
-        final dest = destination();
+    test('流抛错：rethrow + 删除部分文件 + closeCalls==0 + 文件 closeCalls==1', () async {
+      final sftp = _TestSftpClient(
+        contentsByPath: {'/remote/data.bin': content300()},
+        emitChunkSize: 100,
+        beforeEmit: (i) async {
+          // 在第 2 个分块 emit 前让流失败。
+          if (i == 1) throw SftpError('remote read failed');
+        },
+      );
+      final dest = destination();
 
-        await expectLater(
-          SftpDownloadService().download(
-            sftp: sftp,
-            remotePath: '/remote/data.bin',
-            openSink: () => dest.open('data.bin', overwrite: false),
-            cancellation: TransferCancelToken(),
-          ),
-          throwsA(isA<SftpError>()),
-        );
+      await expectLater(
+        SftpDownloadService().download(
+          sftp: sftp,
+          remotePath: '/remote/data.bin',
+          openSink: () => dest.open('data.bin', overwrite: false),
+          cancellation: TransferCancelToken(),
+        ),
+        throwsA(isA<SftpError>()),
+      );
 
-        // 1 チャンク目（100B）まで書込済みの部分ファイルは削除される。
-        expect(File('${tmp.path}/data.bin').existsSync(), isFalse);
-        expect(sftp.closeCalls, 0);
-        expect(sftp.lastOpened, isNotNull);
-        expect(sftp.lastOpened!.closeCalls, 1);
-      },
-    );
+      // 已写入到第 1 个分块（100B）的部分文件会被删除。
+      expect(File('${tmp.path}/data.bin').existsSync(), isFalse);
+      expect(sftp.closeCalls, 0);
+      expect(sftp.lastOpened, isNotNull);
+      expect(sftp.lastOpened!.closeCalls, 1);
+    });
 
-    test('openSink 失敗（書込 I/O エラー相当）: rethrow + 残骸なし', () async {
+    test('openSink 失败（相当于写入 I/O 错误）：rethrow + 无残留', () async {
       final sftp = _TestSftpClient(
         contentsByPath: {'/remote/data.bin': content300()},
       );
-      // 存在しない親ディレクトリ配下を書込先に指定 → FileSystemException（ディスクフル相当）。
-      // 新 API では書込先のオープンは openSink（FileSink）側で行われ、sftp.open 前に
-      // 失敗するため、sftp.open は実行されない。
+      // 指定不存在的父目录作为写入位置 → FileSystemException（相当于磁盘写入失败）。
+      // 新接口中写入目标由 openSink（FileSink）负责打开，早于远端 sftp.open
+      // 会直接失败，因此不会执行 sftp.open。
       final dest = FileDestination('${tmp.path}/missing_dir');
 
       await expectLater(
@@ -341,13 +338,13 @@ void main() {
 
       expect(File('${tmp.path}/missing_dir/data.bin').existsSync(), isFalse);
       expect(sftp.closeCalls, 0);
-      // FileSink の書込は遅延オープン（初回 flush で FileSystemException）。
-      // sftp.open は成功済みのため finally でファイルハンドル close が 1 回呼ばれる。
+      // FileSink 写入采用延迟打开（首次 flush 时抛 FileSystemException）。
+      // sftp.open 已成功，因此 finally 中会调用 1 次文件句柄 close。
       expect(sftp.lastOpened, isNotNull);
       expect(sftp.lastOpened!.closeCalls, 1);
     });
 
-    test('stat 失敗: totalBytes=0（未知）でも全チャンク転送', () async {
+    test('stat 失败：totalBytes=0（未知）也传输所有分块', () async {
       final content = content300();
       final sftp = _TestSftpClient(
         contentsByPath: {'/remote/unknown.bin': content},
@@ -367,13 +364,13 @@ void main() {
 
       expect(result.bytesDownloaded, 300);
       expect(File('${tmp.path}/unknown.bin').readAsBytesSync(), content);
-      // stat 失敗はベストエフォートで握りつぶし totalBytes=0（サイズ未知）。
+      // stat 失败按尽力而为忽略并令 totalBytes=0（大小未知）。
       expect(progress, [(100, 0), (200, 0), (300, 0)]);
       expect(sftp.closeCalls, 0);
       expect(sftp.lastOpened!.closeCalls, 1);
     });
 
-    test('0 バイトファイル: 成功（bytesDownloaded==0・空ファイル作成）', () async {
+    test('0 字节文件：成功（bytesDownloaded==0 且创建空文件）', () async {
       final sftp = _TestSftpClient(
         contentsByPath: {'/remote/empty.bin': Uint8List(0)},
       );
@@ -392,7 +389,7 @@ void main() {
       expect(sftp.lastOpened!.closeCalls, 1);
     });
 
-    test('finally の close 失敗でも rethrow 元の例外（キャンセル）が維持される（LOW#1）', () async {
+    test('finally 中 close 失败也仍抛出原异常（取消）（LOW#1）', () async {
       final gate = Completer<void>();
       final sftp = _CloseFailingSftp(
         contentsByPath: {'/remote/data.bin': content300()},
@@ -417,7 +414,7 @@ void main() {
         },
       );
 
-      // finally の close() が throw しても、rethrow 元は TransferCancelledException のまま。
+      // 即使 finally 的 close() 抛错，rethrow 的仍是 TransferCancelledException。
       await expectLater(
         downloadFuture,
         throwsA(isA<TransferCancelledException>()),
@@ -426,36 +423,33 @@ void main() {
       expect(sftp.closeCalls, 0);
     });
 
-    test(
-      'finally の close 失敗でも rethrow 元の例外（書込 I/O エラー）が維持される（LOW#1）',
-      () async {
-        // sftp.open 成功後に add() が書き込みエラーを throw する sink を使う。
-        // _CloseFailingSftp により finally の sftpFile.close() も失敗するが、
-        // rethrow 元（FileSystemException）が維持されることを検証する。
-        final sink = _ThrowingWriteSink(File('${tmp.path}/data.bin'));
-        final sftp = _CloseFailingSftp(
-          contentsByPath: {'/remote/data.bin': content300()},
-        );
+    test('finally 中 close 失败也仍抛出原异常（写入 I/O 错误）（LOW#1）', () async {
+      // 使用 sftp.open 成功后 add() 抛写入错误的 sink。
+      // 通过 _CloseFailingSftp 使 finally 中的 sftpFile.close() 也失败，
+      // 验证 rethrow 的原异常（FileSystemException）被保留。
+      final sink = _ThrowingWriteSink(File('${tmp.path}/data.bin'));
+      final sftp = _CloseFailingSftp(
+        contentsByPath: {'/remote/data.bin': content300()},
+      );
 
-        await expectLater(
-          SftpDownloadService().download(
-            sftp: sftp,
-            remotePath: '/remote/data.bin',
-            openSink: () async => sink,
-            cancellation: TransferCancelToken(),
-          ),
-          throwsA(isA<FileSystemException>()),
-        );
+      await expectLater(
+        SftpDownloadService().download(
+          sftp: sftp,
+          remotePath: '/remote/data.bin',
+          openSink: () async => sink,
+          cancellation: TransferCancelToken(),
+        ),
+        throwsA(isA<FileSystemException>()),
+      );
 
-        expect(sink.addCalls, 1);
-        expect(sink.deletePartialCalls, 1);
-        expect(sftp.closeCalls, 0);
-      },
-    );
+      expect(sink.addCalls, 1);
+      expect(sink.deletePartialCalls, 1);
+      expect(sftp.closeCalls, 0);
+    });
   });
 
   group('SftpDownloadService.sanitizeLocalName', () {
-    test('basename を抽出する（パストラバーサルを含む）', () {
+    test('提取 basename（含路径穿越场景）', () {
       expect(
         SftpDownloadService.sanitizeLocalName('/home/user/music/song.mp3'),
         'song.mp3',
@@ -469,11 +463,11 @@ void main() {
       );
     });
 
-    test('非 ASCII 名は保持される（サーバー向け sanitizeFilename は流用しない）', () {
+    test('非 ASCII 名称保留（不复用面向服务器的 sanitizeFilename）', () {
       expect(SftpDownloadService.sanitizeLocalName('/remote/音楽.mp3'), '音楽.mp3');
     });
 
-    test('危険文字（\\・制御文字）を除去する', () {
+    test('去除反斜杠与控制字符等危险字符', () {
       expect(SftpDownloadService.sanitizeLocalName(r'a\b.txt'), 'b.txt');
       expect(
         SftpDownloadService.sanitizeLocalName('name\u0000ctrl.txt'),
@@ -482,7 +476,7 @@ void main() {
       expect(SftpDownloadService.sanitizeLocalName('tab\u0009.txt'), 'tab.txt');
     });
 
-    test('空・.・.. は download_<timestamp> に補完される（throw しない）', () {
+    test('空、.、.. 补全为 download_<timestamp>（不抛错）', () {
       for (final input in ['', '/', '.', '..']) {
         final name = SftpDownloadService.sanitizeLocalName(input);
         expect(name, matches(RegExp(r'^download_\d{8}_\d{6}$')));

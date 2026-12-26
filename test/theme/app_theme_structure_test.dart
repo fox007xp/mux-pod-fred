@@ -3,19 +3,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/theme/app_theme.dart';
 import 'package:flutter_muxpod/theme/design_colors.dart';
 
-/// パレット化（app_theme_palette.dart）でエンコードした構造差分 6 箇所と
-/// 主要色の回帰テスト。
+/// 调色板化（app_theme_palette.dart）编码的 6 处结构差异与
+/// 主要颜色的回归测试。
 ///
-/// 設計書 ansi-herdr-theme.md §2.3 / §7-R3 対応。
-/// 等価性（HEAD 逐語ビルダーと新ビルダーの diff ゼロ）は移行時に一時テストで
-/// 確認済み。ここでは将来のパレット編集時に「構造差分の取り違え」を検知する。
+/// 对应设计文档 ansi-herdr-theme.md §2.3 / §7-R3。
+/// 等价性（HEAD 逐字 builder 与新 builder 的 diff 为零）已在迁移时用临时测试
+/// 确认过。这里用于在将来编辑调色板时发现「结构差异搞错」的问题。
 void main() {
-  // AppTheme.dark/light 構築時に GoogleFonts のフォントロード（AssetManifest
-  // 参照）が走るため、plain test でも ServicesBinding を初期化しておく。
-  // （既存 app_theme_test は testWidgets の登録時に同名の初期化が走る）
+  // 构建 AppTheme.dark/light 时会触发 GoogleFonts 的字体加载（引用 AssetManifest），
+  // 所以即使是 plain test 也要先初始化 ServicesBinding。
+  // （既有 app_theme_test 在注册 testWidgets 时会做同名初始化）
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('構造差分（dark/light で値・有無が異なる 6 箇所）', () {
+  group('结构差异（dark/light 在取值与有无上不同的 6 处）', () {
     test('1. FAB elevation: dark=0 / light=2', () {
       expect(AppTheme.dark.floatingActionButtonTheme.elevation, 0);
       expect(AppTheme.light.floatingActionButtonTheme.elevation, 2);
@@ -53,7 +53,7 @@ void main() {
       },
     );
 
-    test('4. segmentedButton 非選択背景: dark=black a0.4 / light=inputLight', () {
+    test('4. segmentedButton 未选中背景: dark=black a0.4 / light=inputLight', () {
       final darkBg = AppTheme.dark.segmentedButtonTheme.style!.backgroundColor!
           .resolve(const <WidgetState>{});
       final lightBg = AppTheme
@@ -78,8 +78,8 @@ void main() {
       expect(lightBorder.borderSide.color, DesignColors.borderLight);
     });
 
-    test('6. switchTheme: dark なし / light あり', () {
-      // dark は未指定 → ThemeData 既定（const SwitchThemeData）のまま。
+    test('6. switchTheme: dark 无 / light 有', () {
+      // dark 未指定 → 保持 ThemeData 默认值（const SwitchThemeData）。
       expect(AppTheme.dark.switchTheme, const SwitchThemeData());
       final lightSwitch = AppTheme.light.switchTheme;
       expect(lightSwitch, isNot(const SwitchThemeData()));
@@ -94,7 +94,7 @@ void main() {
     });
   });
 
-  test('主要色: scheme とサブテーマの暗/明バンドルが期待値どおり', () {
+  test('主要颜色: scheme 与子主题的暗/明组合符合预期值', () {
     final dark = AppTheme.dark;
     final light = AppTheme.light;
 
@@ -116,7 +116,7 @@ void main() {
     expect(dark.colorScheme.outline, DesignColors.borderDark);
     expect(light.colorScheme.outline, DesignColors.borderLight);
 
-    // サブテーマ
+    // 子主题
     expect(dark.scaffoldBackgroundColor, DesignColors.backgroundDark);
     expect(light.scaffoldBackgroundColor, DesignColors.backgroundLight);
     expect(

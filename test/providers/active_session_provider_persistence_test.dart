@@ -1,4 +1,4 @@
-// P5: ActiveSessionProvider テスト（分割・責務: PROV-ACTIVE 永続化とロード・removeSessionsForConnection の保持）。
+// P5：ActiveSessionProvider 测试（拆分后的职责：PROV-ACTIVE 持久化与加载、removeSessionsForConnection 保留逻辑）。
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';

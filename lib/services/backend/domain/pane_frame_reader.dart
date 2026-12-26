@@ -1,19 +1,19 @@
-/// ペイン表示フレーム（content + geometry + identity）の合成 domain。
+/// 窗格显示帧（内容 + 几何 + 标识）的组合领域对象。
 ///
-/// 従来 `PaneContentReader.readPane` は content のみを返し、サイズ（geometry）
-/// は表示層が backend 分岐で解決していた（`_backendKind == herdr` の直書き・
-/// 診断専用 `cachedSnapshot` の表示利用）。content と layout を表示直前に
-/// backend 非依存で合成する責務を [PaneFrameReader] に集約する
-/// （Codex 根本設計レビュー・バグ1 根本対応）。
+/// 原先 `PaneContentReader.readPane` 只返回文本内容，尺寸（geometry）
+/// 原先由展示层按 backend 分支处理（硬编码 `_backendKind == herdr`、
+/// 仅限诊断调试读取 `cachedSnapshot`）。渲染前才将内容与几何信息
+/// 将跨 backend 的合成职责集中到 [PaneFrameReader]
+/// （Codex 根本设计评审，针对 Bug 1 根治）。
 library;
 
 import 'pane_content_reader.dart';
 import 'pane_read.dart';
 
-/// ペイン読み取り要求（content + geometry の合成に必要な情報）。
+/// 窗格读取请求（合成内容与几何所需的信息）。
 ///
-/// [PaneReadRequest] を拡張し、読み取り目的に応じた geometry 解決が
-/// 必要なことを型で表す。
+/// 扩展 [PaneReadRequest]，支持按读取目的解析 geometry
+/// 明确表达必需的依赖项。
 final class PaneFrameRequest {
   final PaneReadRequest read;
   const PaneFrameRequest(this.read);
@@ -22,36 +22,36 @@ final class PaneFrameRequest {
   PaneReadPurpose get purpose => read.purpose;
 }
 
-/// 表示用のカーソル（caret）情報（Phase 4・herdr caret helper 由来）。
+/// 显示用光标（caret）数据（Phase 4，来自 herdr 光标辅助工具）。
 ///
-/// [x] / [y] は nullable にする（計画 L5: nullable snapshot）。
+/// [x] / [y] 设为可空（计划 L5：可空 snapshot）。
 ///
-/// - `null` = 位置不明。non-null の正当な `(0, 0)` と区別するために必須。
-///   helper が `cursor: null` を返した「非表示カーソル」の観測では位置が
-///   分からないため、[visible] == false と合わせて [x] / [y] を null にする。
-/// - 座標は 0-based の文字セル単位で、[frameWidth] / [frameHeight]（取得時点の
-///   frame 寸法）に対する相対値。範囲外（frame を超える）座標は描画しない
-///   （不正値・stale の誤表示を防ぐ）。
+/// - `null` = 位置未知。为与合法的 `(0, 0)` 区分而必需。
+///   在 helper 返回 `cursor: null`（「光标隐藏」观测）时位置
+///   无法得知，因此连同 [visible] == false 一起将 [x] / [y] 置为 null。
+/// - 坐标为 0 起始的字符格单位，相对于 [frameWidth] / [frameHeight]（获取时的
+///   frame 尺寸）的相对坐标。范围外（超出 frame）的坐标不绘制
+///   （防止非法值与过期值误显示）。
 ///
-/// 表示層（画面）と domain（[PaneFrame]）をつなぐ小さな不変データであり、
-/// backend（tmux / herdr）に依存しない。caret を持たない backend では null。
+/// 连接展示层与领域模型（[PaneFrame]）的小型不可变数据对象，
+/// 与 backend（tmux / herdr）无关。不支持 caret 的后端为 null。
 final class PaneCaret {
-  /// カーソル X（0-based・文字セル単位）。不明なら null。
+  /// 光标 X（从 0 开始的字符格坐标），未知时为 null。
   final int? x;
 
-  /// カーソル Y（0-based・文字セル単位）。不明なら null。
+  /// 光标 Y（从 0 开始的字符格坐标），未知时为 null。
   final int? y;
 
-  /// カーソルが表示中かどうか（false は非表示カーソルの観測）。
+  /// 光标是否可见（false 表示观测到光标被隐藏）。
   final bool visible;
 
-  /// DECSCUSR 相当のカーソル形状（u8）。
+  /// 相当于 DECSCUSR 的光标形状（u8）。
   final int shape;
 
-  /// 取得時点の frame 幅（文字セル数・座標の検証用）。
+  /// 获取时刻的帧宽度（字符格数，用于坐标范围校验）。
   final int frameWidth;
 
-  /// 取得時点の frame 高さ（文字セル数・座標の検証用）。
+  /// 获取时刻的帧高度（字符格数，用于坐标范围校验）。
   final int frameHeight;
 
   const PaneCaret({
@@ -63,7 +63,7 @@ final class PaneCaret {
     this.frameHeight = 0,
   });
 
-  /// 位置が既知かどうか（描画・初回スクロールの判定に使う）。
+  /// 光标位置是否已知（用于绘制与首次滚动定位判断）。
   bool get hasPosition => x != null && y != null;
 
   @override
@@ -74,19 +74,19 @@ final class PaneCaret {
   }
 }
 
-/// helper が返す1件のリンク範囲（表示セル単位、両端含む、0始まり）。
+/// helper 返回的单个链接区间（显示格单位、闭区间、0 起始）。
 ///
-/// 同じ行の中の1区間を表す。行をまたぐリンクはトラッカー側で行ごとの複数
-/// [PaneHyperlinkRange] に分けられる（herdr helper `hyperlinks`/
-/// `scrollback-links` の出力契約）。
+/// 表示同一行内的一个连续区间。跨行链接由追踪器拆成每行多个
+/// 可拆分为多个 [PaneHyperlinkRange]（herdr helper 的 `hyperlinks`/）
+/// `scrollback-links` 的输出契约）。
 final class PaneHyperlinkRange {
-  /// 行番号（0始まり。取得元フレーム内の座標系）。
+  /// 行号（从 0 开始，相对于所属帧的坐标系）。
   final int row;
 
-  /// 開始列（表示セル単位・0始まり・含む）。
+  /// 起始列（显示字符格单位，从 0 开始，含该列）。
   final int startCol;
 
-  /// 終了列（表示セル単位・0始まり・含む）。
+  /// 结束列（显示字符格单位，从 0 开始，含该列）。
   final int endCol;
 
   const PaneHyperlinkRange({
@@ -99,9 +99,9 @@ final class PaneHyperlinkRange {
   String toString() => 'PaneHyperlinkRange(row=$row, $startCol..$endCol)';
 }
 
-/// 1つの URL に対応するリンク（複数区間を持ち得る。行またぎ・非連続範囲を含む）。
+/// 对应一个 URL 的链接（可拥有多个区间，含跨行与不连续区间）。
 ///
-/// 同一 URL の範囲は helper 側で1エントリへ集約される。
+/// 同一 URL 的多个片段在 helper 侧已合并为一条记录。
 final class PaneHyperlink {
   final String url;
   final List<PaneHyperlinkRange> ranges;
@@ -112,26 +112,26 @@ final class PaneHyperlink {
   String toString() => 'PaneHyperlink($url, ${ranges.length} ranges)';
 }
 
-/// 通常表示（viewport）1回分のリンク取得結果（helper `hyperlinks` 由来。
-/// herdr OSC 8 ハイパーリンク実験機能）。
+/// 一屏可见区域（viewport）的链接读取结果（来自 helper 的 `hyperlinks`
+/// herdr OSC 8 超链接实验功能）。
 ///
-/// [rowFingerprints] は行番号（取得元フレーム内・0始まり）→ 16桁0埋め
-/// 小文字 hex（64bit FNV-1a。helper の `rowHashes` と同じ表現。空でない行のみ
-/// 持つ）で、本文行との整列に使う。tmux 等の backend・未取得時・
-/// 設定 OFF では null（[PaneFrame.hyperlinks] / [MultiplexerPaneSnapshot.hyperlinks] /
-/// `TerminalViewData.hyperlinks` がすべて optional）。
+/// [rowFingerprints] 以行号（所属帧内 0 起始）映射到 16 位补零
+/// 小写 hex 字符串（64 位 FNV-1a，与 helper 的 `rowHashes` 格式一致。仅非空行
+/// 携带），用于与正文行对齐。tmux 等后端、未获取到或
+/// 功能关闭时为 null（同步体现在 [PaneFrame.hyperlinks] / [MultiplexerPaneSnapshot.hyperlinks] /
+/// `TerminalViewData.hyperlinks` 全部为可选）。
 final class PaneHyperlinks {
-  /// 取得時点の frame 幅（文字セル数・寸法検証用）。
+  /// 获取时刻的帧宽度（字符格数，用于尺寸校验）。
   final int frameWidth;
 
-  /// 取得時点の frame 高さ（文字セル数）。
+  /// 获取时刻的帧高度（字符格数）。
   final int frameHeight;
 
   final List<PaneHyperlink> links;
 
   final Map<int, String> rowFingerprints;
 
-  /// helper の出力量上限で行が切られたかどうか（helper 出力の `truncated`）。
+  /// 行是否因 helper 输出量上限被截断（对应 helper 输出的 `truncated`）。
   final bool truncated;
 
   const PaneHyperlinks({
@@ -148,32 +148,32 @@ final class PaneHyperlinks {
       'truncated=$truncated)';
 }
 
-/// ペイン表示フレーム（content と geometry を合成した結果）。
+/// 窗格显示帧（内容与几何信息合成结果）。
 final class PaneFrame {
-  /// 表示用の生テキスト（ANSI エスケープ付きの場合あり）。
+  /// 用于渲染的原始文本（可能包含 ANSI 转义序列）。
   final String content;
 
-  /// ペインの文字セル単位のサイズ（不明なら null → 表示側は既定 80x24）。
+  /// 窗格字符格尺寸（未知时为 null，展示层按默认 80x24 处理）。
   final PaneGeometry? geometry;
 
-  /// カーソル X（0-based。不明なら 0）。
+  /// 光标 X（从 0 开始，未知时为 0）。
   final int cursorX;
 
-  /// カーソル Y（0-based。不明なら 0）。
+  /// 光标 Y（从 0 开始，未知时为 0）。
   final int cursorY;
 
-  /// モード文字列（tmux copy-mode 等。無い backend は空文字）。
+  /// 模式字符串（如 tmux copy-mode，不支持的后端返回空串）。
   final String paneMode;
 
-  /// 内容が ANSI エスケープを含むかどうか。
+  /// 内容是否包含 ANSI 转义序列。
   final bool hasAnsi;
 
-  /// herdr カーソル情報（caret）。他 backend・未取得時は null
-  /// （従来の cursorX/cursorY 契約へフォールバックする）。
+  /// herdr 光标信息（caret）。其它后端或未获取到为 null
+  /// （此时回退到旧的 cursorX/cursorY 逻辑）。
   final PaneCaret? caret;
 
-  /// herdr 通常表示のリンク情報。他 backend・未取得時・設定 OFF
-  /// では null（既存の cursorX/cursorY・content 契約には影響しない）。
+  /// herdr 常规显示的链接信息。其它后端、未获取到或设置关闭时
+  /// 时返回 null（不影响已有的 cursorX/cursorY 与 content 契约）。
   final PaneHyperlinks? hyperlinks;
 
   const PaneFrame({
@@ -187,10 +187,10 @@ final class PaneFrame {
     this.hyperlinks,
   });
 
-  /// 共通 snapshot 形式へ変換する（表示コアはこの抽象に依存）。
+  /// 转换为通用快照格式（展示层只依赖此抽象）。
   ///
-  /// 既存の cursorX / cursorY 契約は維持し、[caret] / [hyperlinks] は追加
-  /// フィールドとしてのみ伝搬する（既存 tmux 経路・テストは無影響）。
+  /// 保持原有 cursorX / cursorY 契约不变，[caret] / [hyperlinks] 作为新增
+  /// 仅作为字段透传（不影响现有 tmux 路径和测试）。
   MultiplexerPaneSnapshot toSnapshot() => MultiplexerPaneSnapshot(
     content: content,
     geometry: geometry,
@@ -203,21 +203,21 @@ final class PaneFrame {
   );
 }
 
-/// ペイン表示フレームの読み取り抽象。
+/// 窗格显示帧读取抽象接口。
 ///
-/// content と layout（geometry）を合成して [PaneFrame] を返す。backend 差異
-/// （tmux は poll で geometry 込み・herdr は content と snapshot layout を
-/// 別々に取得）はこの抽象が吸収し、表示層は backend 非依存のまま
-/// [PaneFrame.toSnapshot] を使う。
+/// 合成内容与 layout（geometry）返回 [PaneFrame]。后端差异
+/// （tmux 轮询已带 geometry，而 herdr 需分别获取正文与快照 layout
+/// 分开读取的差异）由此抽象层屏蔽，展示层保持与后端无关
+/// 使用 [PaneFrame.toSnapshot]。
 abstract interface class PaneFrameReader {
   Future<PaneFrame> read(PaneFrameRequest request);
 }
 
-/// pane ID から文字セル単位の geometry を解決する。
+/// 根据 pane ID 解析字符格单位的 geometry。
 ///
-/// 別時刻の情報（snapshot layout）から解決するため、結果はあくまで
-/// best-effort の表示用 geometry であり、表示対象の同一性（pane ID /
-/// snapshot epoch / adapter identity）は解決側で照合する。
+/// 几何信息来自不同时刻的快照 layout，结果在极短时间内
+/// 属于尽力而为的展示用 geometry，若目标身份（pane ID /
+/// snapshot epoch / adapter identity）由读取侧负责核对。
 abstract interface class PaneLayoutResolver {
   Future<PaneGeometry?> resolve(String paneId);
 }

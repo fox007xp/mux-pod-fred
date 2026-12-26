@@ -5,12 +5,12 @@ import '../../../services/backend/domain/pane_writer.dart';
 import '../../../services/connection_error.dart';
 import '../../../services/herdr/herdr_errors.dart';
 
-/// H4: herdr SnackBar 系は **HEAD と同一（多重抑止なし）**。
-/// dedup を追加すると文言/回数テスト（herdr UI・remaining_contracts）が壊れる。
+/// H4: herdr 的 SnackBar 系列 **与 HEAD 完全一致（不做多重抑制）**。
+/// 一旦加上 dedup，文案与次数相关的测试（herdr UI、remaining_contracts）就会挂。
 
-/// herdr 用のエラー SnackBar（tmux の `_showErrorSnackBar` を踏襲）。
+/// herdr 用的错误 SnackBar（沿用 tmux 的 `_showErrorSnackBar`）。
 ///
-/// Retry は「再接続」ではなく「再試行」（再解決 / ポーリング再開）を意味する。
+/// Retry 表示「重试」而不是「重连」（重新解析 / 恢复轮询）。
 void herdrShowError(
   BuildContext context,
   String message, {
@@ -29,22 +29,22 @@ void herdrShowError(
   );
 }
 
-/// mutation の結果 SnackBar（プレーン通知。分類別の文言は呼び出し側が組み立てる）。
+/// mutation 结果的 SnackBar（纯通知，各分类的文案由调用方组装）。
 void herdrShowMutation(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
 
-/// target-not-found の通知（SnackBar「対象が消えました。再同期しました」）。
+/// target-not-found 的通知（SnackBar「目标已消失，已重新同步」）。
 void herdrShowTargetNotFound(BuildContext context) {
   herdrShowMutation(context, context.l10n.termHerdrTargetLost);
 }
 
-/// 非対応キー（`invalid_key`）の防御的通知。
+/// 不支持的按键（`invalid_key`）的防御性通知。
 void herdrShowInvalidKey(BuildContext context) {
   herdrShowMutation(context, context.l10n.termHerdrInvalidKey);
 }
 
-/// 方向なし / no-op（soft 失敗）の情報通知。
+/// 无方向 / no-op（soft 失败）的信息通知。
 void herdrShowNoop(BuildContext context, PaneOperationNoopException e) {
   final l10n = context.l10n;
   final message = switch (e.reason) {
@@ -55,30 +55,30 @@ void herdrShowNoop(BuildContext context, PaneOperationNoopException e) {
   herdrShowMutation(context, message);
 }
 
-/// mutation 失敗の分類（S4 分類表）。
+/// mutation 失败的分类（S4 分类表）。
 ///
-/// 通知・後続処理は各分類の分岐で行う（servers 側ルーティングは controller）。
+/// 通知与后续处理在各分类的分支里做（servers 侧的路由由 controller 负责）。
 enum HerdrMutationClass {
-  /// `pane_not_found` 等 → 通知 + 再同期
+  /// `pane_not_found` 等 → 通知 + 重新同步
   targetNotFound,
 
-  /// `invalid_key`（防御的・通常発生しない）
+  /// `invalid_key`（防御性，通常不会出现）
   invalidKey,
 
-  /// `no_neighbor` / `changed:false` の soft 失敗 → 情報通知のみ
+  /// `no_neighbor` / `changed:false` 的 soft 失败 → 只做信息通知
   noop,
 
-  /// server-down → ポーリング停止 + 通知 + キャッシュ失効
+  /// server-down → 停止轮询 + 通知 + 缓存失效
   serverDown,
 
-  /// 接続断（`SshConnectionError`）→ 自動再接続
+  /// 连接断开（`SshConnectionError`）→ 自动重连
   sshDisconnected,
 
-  /// その他通信エラー → エラー SnackBar
+  /// 其他通信错误 → 错误 SnackBar
   other,
 }
 
-/// [PaneWriter] 経由の mutation 呼び出しを try-catch でラップする際の分類器。
+/// 对经由 [PaneWriter] 的 mutation 调用做 try-catch 包装时使用的分类器。
 class HerdrMutationErrorClassifier {
   const HerdrMutationErrorClassifier();
 

@@ -16,7 +16,7 @@ import '../search/settings_search_item.dart';
 import '../settings_category.dart';
 import '../widgets/settings_section_header.dart';
 
-/// Display（表示）カテゴリ: 外観 / ターミナル表示 / 画面 の3グループ。
+/// Display（显示）分类：外观 / 终端显示 / 屏幕三个分组。
 class DisplaySection extends ConsumerWidget {
   const DisplaySection({super.key});
 
@@ -217,17 +217,15 @@ class DisplaySection extends ConsumerWidget {
     }
   }
 
-  /// 言語設定の現在値ラベル（A4 規約: AppLocalizations 引数で BuildContext 非依存に統一・DR-11）
+  /// 语言设置当前值标签（A4 约定：统一通过 AppLocalizations 参数获取，不依赖 BuildContext，DR-11）
   String _languageLabel(AppLocalizations l10n, String value) {
     switch (value) {
-      case 'ja':
-        return l10n.languageJapanese;
       case 'en':
         return l10n.languageEnglish;
       case 'zh':
         return l10n.languageChinese;
       default:
-        // 'system' は説明付き表記（例: System (follow device)）
+        // 'system' 使用带说明的标签（如 System (follow device)）
         return l10n.languageSystemDescription;
     }
   }
@@ -257,12 +255,12 @@ class DisplaySection extends ConsumerWidget {
   }
 }
 
-/// Display セクションの検索 descriptor（全13項目・3グループ）。
+/// Display 分组的搜索描述项（13 项，分 3 组）。
 ///
-/// 値ラベルは静的選択肢（en/ja 両解決）を descriptor に列挙する。
-/// 現在値（subtitle）は動的のためヘイストックに含めない（DR-11・critic H2）。
+/// 值标签将静态选项的多语言解析列在描述项中。
+/// 当前值（subtitle）是动态的，不放进搜索索引（DR-11，critic H2）。
 final List<SettingsSearchItem> displaySearchDescriptors = [
-  // --- 外観（Appearance） ---
+  // --- 外观（Appearance） ---
   SettingsSearchItem(
     category: SettingsCategory.display,
     orderInCategory: 0,
@@ -283,14 +281,13 @@ final List<SettingsSearchItem> displaySearchDescriptors = [
     title: (l10n) => l10n.settingsLanguage,
     valueLabels: [
       (l10n) => l10n.languageSystemDescription,
-      (l10n) => l10n.languageJapanese,
       (l10n) => l10n.languageEnglish,
       (l10n) => l10n.languageChinese,
     ],
     groupLabel: (l10n) => l10n.settingsGroupAppearance,
     icon: Icons.language,
   ),
-  // --- ターミナル表示（Terminal） ---
+  // --- 终端显示（Terminal） ---
   SettingsSearchItem(
     category: SettingsCategory.display,
     orderInCategory: 2,

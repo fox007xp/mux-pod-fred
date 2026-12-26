@@ -52,7 +52,7 @@ void main() {
     });
   });
 
-  group('HerdrCommands mutation builders（T0 実測の CLI 形式）', () {
+  group('HerdrCommands mutation builders（T0 实测的 CLI 形式）', () {
     test('paneSendText quotes the text for shell safety', () {
       expect(
         HerdrCommands.paneSendText('w1:p1', 'hello'),
@@ -61,15 +61,15 @@ void main() {
     });
 
     test('paneSendText handles multi-line and unicode text', () {
-      // 改行（0x0A）は制御文字のため ANSI-C quoting（$'...'）で送る
+      // 换行（0x0A）属于控制字符，因此用 ANSI-C quoting（$'...'）发送
       expect(
-        HerdrCommands.paneSendText('w1:p1', 'line1\nline2 \u3042'),
-        r"herdr pane send-text w1:p1 $'line1\x0aline2 あ'",
+        HerdrCommands.paneSendText('w1:p1', 'line1\nline2 \u4e2d'),
+        r"herdr pane send-text w1:p1 $'line1\x0aline2 中'",
       );
     });
 
     test('paneSendText escapes control chars with ANSI-C quoting', () {
-      // 制御文字（Ctrl+O = 0x0F など）は readline に吸われないよう \xHH で送る
+      // 控制字符（Ctrl+O = 0x0F 等）用 \xHH 发送，避免被 readline 吞掉
       expect(
         HerdrCommands.paneSendText('w1:p1', '\x0f'),
         r"herdr pane send-text w1:p1 $'\x0f'",
@@ -77,14 +77,14 @@ void main() {
     });
 
     test('paneSendText escapes all Ctrl+A-Z control chars (0x01-0x1A)', () {
-      // Ctrl+[A-Z] の制御文字（0x01-0x1A）がすべて $'\xHH' 形式で送られること
+      // Ctrl+[A-Z] 的控制字符（0x01-0x1A）全部以 $'\xHH' 形式发送
       for (var i = 1; i <= 26; i++) {
         final ctrl = String.fromCharCode(i);
         final hex = i.toRadixString(16).padLeft(2, '0');
         expect(
           HerdrCommands.paneSendText('w1:p1', ctrl),
           "herdr pane send-text w1:p1 \$'\\x$hex'",
-          reason: 'Ctrl+${String.fromCharCode(0x40 + i)} (0x$hex) のエスケープ',
+          reason: 'Ctrl+${String.fromCharCode(0x40 + i)} (0x$hex) 的转义',
         );
       }
     });
@@ -272,8 +272,8 @@ void main() {
     );
 
     test('server-not-running check wins over protocol mismatch', () {
-      // 実測の未稼働 JSON 相当（running:false + protocol:0）でも
-      // protocol mismatch ではなく server 未稼働例外になる。
+      // 即使是相当于实测的未运行 JSON（running:false + protocol:0），
+      // 也不是 protocol mismatch，而是 server 未运行异常。
       expect(
         () => HerdrPreflight.validate(
           status(client: 0, server: 0, running: false),

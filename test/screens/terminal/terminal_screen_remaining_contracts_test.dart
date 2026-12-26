@@ -139,8 +139,8 @@ void main() {
       tester,
     ) async {
       await TerminalTestScaffold.pumpTerminalScreen(tester);
-      // レイテンシは実壁時計 (DateTime.now) で測定されるため、環境速度により
-      // 0ms になるとは限らない。表示されていることのみを検証する。
+      // 延迟值用真实墙钟（DateTime.now）测量，受环境速度影响不一定恰好是 0ms，
+      // 这里只验证延迟组件有正常显示。
       expect(find.textContaining(RegExp(r'^\d+ms$')), findsOneWidget);
       final container = ProviderScope.containerOf(
         tester.element(find.byType(TerminalScreen)),
@@ -153,8 +153,8 @@ void main() {
       );
       await tester.pump();
       expect(find.text('2s (2)'), findsOneWidget);
-      // 再接続中インジケーターはコンパクト化され、Retry ボタンは廃止。
-      // タップで詳細パネル（再接続中・次の再接続まで・試行回数）を開ける。
+      // 重连中指示条已紧凑化，取消了 Retry 按钮。
+      // 点击可打开详情面板（显示重连中、距下次重连时间、尝试次数）。
       expect(find.text('Retry'), findsNothing);
       await tester.tap(find.text('2s (2)'));
       await tester.pump();
@@ -271,20 +271,20 @@ void main() {
       expect(client.writtenData, contains('\x1b[200~/tmp/upload.png\x1b[201~'));
     });
 
-    group('TerminalScreen common selector sheets (T2 / 選択即閉じ)', () {
+    group('TerminalScreen common selector sheets (T2 / 选中即关闭)', () {
       testWidgets(
         'session selector lists all sessions and closes on selection',
         (tester) async {
           final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
 
-          // session セグメントタップ → Select Session シート（M-6: タイトル統一）
+          // 点击 session 段 → Select Session 弹窗（M-6：标题统一）
           await tester.tap(find.text('mysession'));
           await tester.pumpAndSettle();
           expect(find.text('Select Session'), findsOneWidget);
           expect(find.text('mysession'), findsWidgets);
           expect(find.text('other'), findsOneWidget);
 
-          // session タップ → 選択確定 + シート即閉じ（元 tmux 挙動）
+          // 点击 session → 确认选择并立即关闭弹窗（原有 tmux 行为）
           await tester.tap(find.text('other'));
           await tester.pumpAndSettle();
           expect(find.text('Select Session'), findsNothing);
@@ -306,13 +306,13 @@ void main() {
         (tester) async {
           final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
 
-          // window セグメントタップ → Select Window シート
+          // 点击 window 段 → Select Window 弹窗
           await tester.tap(find.text('shell'));
           await tester.pumpAndSettle();
           expect(find.text('Select Window'), findsOneWidget);
           expect(find.text('0: shell'), findsOneWidget);
 
-          // window タップ → select-window 発行 + シート即閉じ
+          // 点击 window → 发出 select-window 并立即关闭弹窗
           await tester.tap(find.text('0: shell'));
           await tester.pumpAndSettle();
           expect(find.text('Select Window'), findsNothing);
@@ -330,14 +330,14 @@ void main() {
           'selection', (tester) async {
         final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
 
-        // pane セグメントタップ → Select Pane シート
+        // 点击 pane 段 → Select Pane 弹窗
         await tester.tap(find.text('Pane 0'));
         await tester.pumpAndSettle();
         expect(find.text('Select Pane'), findsOneWidget);
         expect(find.text('bash'), findsOneWidget);
         expect(find.text('vim'), findsOneWidget);
 
-        // pane タップ → select-pane 発行 + シート即閉じ
+        // 点击 pane → 发出 select-pane 并立即关闭弹窗
         await tester.tap(find.text('vim'));
         await tester.pumpAndSettle();
         expect(find.text('Select Pane'), findsNothing);
@@ -354,7 +354,7 @@ void main() {
       ) async {
         await TerminalTestScaffold.pumpTerminalScreen(tester);
 
-        // session セレクタ: アクティブ session（mysession）が強調される
+        // session 选择器：当前活跃会话（mysession）被高亮
         await tester.tap(find.text('mysession'));
         await tester.pumpAndSettle();
         final sessions = tester
@@ -368,7 +368,7 @@ void main() {
         expect(sessions[1].session.name, 'other');
         expect(sessions[1].isActive, isFalse);
 
-        // シートを閉じてから window セレクタを開く
+        // 先关闭弹窗再打开 window 选择器
         await tester.tapAt(const Offset(20, 100));
         await tester.pumpAndSettle();
         await tester.tap(find.text('shell'));
@@ -382,7 +382,7 @@ void main() {
         expect(windows[0].window.index, 0);
         expect(windows[0].isActive, isTrue);
 
-        // シートを閉じてから pane セレクタを開く
+        // 先关闭弹窗再打开 pane 选择器
         await tester.tapAt(const Offset(20, 100));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Pane 0'));
@@ -402,14 +402,14 @@ void main() {
       ) async {
         await TerminalTestScaffold.pumpTerminalScreen(tester);
 
-        // window シート: New Window / Resize Window ヘッダーボタン + PopupMenu
+        // window 弹窗：New Window / Resize Window 头部按钮 + 弹出菜单
         await tester.tap(find.text('shell'));
         await tester.pumpAndSettle();
         expect(find.byTooltip('New Window'), findsOneWidget);
         expect(find.byTooltip('Resize Window'), findsOneWidget);
         expect(find.byType(PopupMenuButton<String>), findsOneWidget);
 
-        // シートを閉じて pane シートを開く: Resize Pane ヘッダーボタン
+        // 关闭当前弹窗后打开 pane 弹窗：Resize Pane 头部按钮
         await tester.tapAt(const Offset(20, 100));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Pane 0'));
@@ -422,7 +422,7 @@ void main() {
       ) async {
         final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
 
-        // session 選択: シート即閉じ + session 切替
+        // 选择会话：立即关闭弹窗并切换会话
         await tester.tap(find.text('mysession'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('other'));
@@ -437,7 +437,7 @@ void main() {
           isTrue,
         );
 
-        // パンくずが更新され、window セグメント（logs）から window 選択
+        // 面包屑已更新，通过 window 段（logs）选择窗口
         await tester.tap(find.text('logs'));
         await tester.pumpAndSettle();
         expect(find.text('Select Window'), findsOneWidget);
@@ -451,7 +451,7 @@ void main() {
           isTrue,
         );
 
-        // pane セグメントから pane 選択: tail で確定しシートが閉じる
+        // 通过 pane 段选择窗格：点击末尾项确定并关闭弹窗
         await tester.tap(find.text('Pane 0'));
         await tester.pumpAndSettle();
         expect(find.text('Select Pane'), findsOneWidget);
@@ -464,8 +464,8 @@ void main() {
           isTrue,
         );
         expect(find.text('Select Pane'), findsNothing);
-        // ポーリング/フェードタイマーを破棄してテストを終了する
-        // （TERM-NAV-003/007 と同じライフサイクルパターン）。
+        // 销毁轮询/渐隐定时器以结束测试
+        //（与 TERM-NAV-003/007 相同的生命周期清理模式）。
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
         await tester.pump(const Duration(milliseconds: 200));
       });

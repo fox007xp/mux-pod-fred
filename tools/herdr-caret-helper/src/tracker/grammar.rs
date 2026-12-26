@@ -652,7 +652,7 @@ pub fn track_frame(bytes: &[u8], width: u16, height: u16) -> Result<TrackedFrame
             // - `ch0` ASCII: `cell.symbol` (so far just `ch0`) *is*
             //   all-ASCII, so herdr's CUP-omission condition already holds
             //   for `ch0` alone -- a genuinely new, separate cell (ASCII or
-            //   not; e.g. "B" immediately followed by unrelated CJK "あ",
+            //   not; e.g. "B" immediately followed by unrelated CJK "中",
             //   both real, distinct cells) can legitimately follow with no
             //   CUP too. So "any following non-ASCII char" is *not* a safe
             //   trailing-continuation test here; only an actual grapheme

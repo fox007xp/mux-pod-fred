@@ -19,12 +19,12 @@ void main() {
           connection: herdrConnection(),
           sessionName: 'lab-ws1',
           execOutputs: {
-            // フォールバック: 3 回目以降の snapshot も再取得済み（w1:p2）を返す
+            // 回退: 第 3 次及以后的 snapshot 也返回已重新获取的（w1:p2）
             'herdr api snapshot': kHerdrSnapshotPane2Fixture,
             'herdr pane read w1:p1': 'content from p1\n',
             'herdr pane read w1:p2': 'content from p2\n',
           },
-          // 1 回目（接続時解決）: w1:p1 / 2 回目（再接続後再解決）: w1:p2
+          // 第 1 次（连接时解析）: w1:p1 / 第 2 次（重连后重新解析）: w1:p2
           execOutputQueues: {
             'herdr api snapshot': [
               kHerdrSnapshotFixture,
@@ -34,13 +34,13 @@ void main() {
           settle: false,
         );
 
-        // 初回表示: w1:p1 を read している
+        // 首次显示: 正在 read w1:p1
         expect(
           client.execCommands.any((c) => c.contains('herdr pane read w1:p1')),
           isTrue,
         );
 
-        // 再接続成功（SshNotifier のコールバック経由）
+        // 重连成功（经由 SshNotifier 的回调）
         final container = ProviderScope.containerOf(
           tester.element(find.byType(TerminalScreen)),
         );
@@ -49,35 +49,35 @@ void main() {
         notifier.onReconnectSuccess?.call();
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
-        // _applyUpdate が post-frame に延期される場合があるため、描画を確定させる
+        // 因 _applyUpdate 可能被延后到 post-frame，先确定绘制
         await tester.pump();
 
-        // 再接続後: 新 adapter の cache（`identical` 差し替え検出）経由で snapshot を
-        // 再取得し、ターゲットを w1:p2 へ再解決する（エポック++ は cache 内在）
+        // 重连后: 经由新 adapter 的 cache（`identical` 替换检测）重新获取 snapshot，
+        // 并把目标重新解析为 w1:p2（epoch++ 在 cache 内部）
         final events = herdrSwitchEvents(tester);
         expect(
           events.any((e) => e.contains('re-resolve after reconnect -> w1:p2')),
           isTrue,
-          reason: '再接続後のターゲット再解決がリングバッファに記録されること',
+          reason: '重连后的目标重新解析应记录到环形缓冲区',
         );
 
-        // 表示が w1:p2 に切り替わり、ポーリングが新ターゲットを読む
+        // 显示切换到 w1:p2，轮询读取新目标
         expect(
           client.execCommands.any((c) => c.contains('herdr pane read w1:p2')),
           isTrue,
-          reason: '再接続後のポーリングは再解決した新しい pane ID を読むこと',
+          reason: '重连后的轮询应读取重新解析出的新 pane ID',
         );
         expect(find.textContaining('content from p2'), findsWidgets);
 
-        // tmux ツリー更新は herdr では発火しない（既存バグ修正・A7）
+        // tmux 树更新在 herdr 下不触发（既有缺陷修复、A7）
         expect(
           client.execCommands.any((c) => c.contains('list-panes -a')),
           isFalse,
-          reason: 'herdr では _startTreeRefresh（list-panes）を起動しないこと',
+          reason: 'herdr 下不应启动 _startTreeRefresh（list-panes）',
         );
 
-        // 再接続後初回コンテンツ適用でスケジュールされる _scrollToCaret の
-        // 100ms 遅延タイマーを消化する（ポーリングタイマーは dispose が破棄する）
+        // 消化重连后首次应用内容时调度的 _scrollToCaret 的
+        // 100ms 延迟定时器（轮询定时器由 dispose 销毁）
         await tester.pump(const Duration(milliseconds: 200));
       },
     );
@@ -98,7 +98,7 @@ void main() {
 
         expect(find.textContaining('content from p1'), findsWidgets);
 
-        // 再接続成功（同一 snapshot に再解決 → 切替コミットなし）
+        // 重连成功（重新解析到同一 snapshot → 无切换提交）
         final container = ProviderScope.containerOf(
           tester.element(find.byType(TerminalScreen)),
         );
@@ -112,21 +112,21 @@ void main() {
         expect(
           events.any((e) => e.contains('re-resolve after reconnect -> w1:p1')),
           isTrue,
-          reason: '再接続後の再解決（同一 pane）が記録されること',
+          reason: '应记录重连后的重新解析（同一 pane）',
         );
         expect(
           events.any((e) => e.contains('switch target')),
           isFalse,
-          reason: '同一 pane への再解決では切替コミットが発生しないこと',
+          reason: '重新解析到同一 pane 时不应发生切换提交',
         );
 
-        // 表示は継続され、ポーリングも同じ pane を読み続ける
+        // 显示继续，轮询也持续读取同一 pane
         expect(find.textContaining('content from p1'), findsWidgets);
         await tester.pump(const Duration(milliseconds: 300));
         expect(
           client.execCommands.any((c) => c.contains('herdr pane read w1:p1')),
           isTrue,
-          reason: '再接続後も同一 pane のポーリングが継続すること',
+          reason: '重连后同一 pane 的轮询应继续',
         );
       },
     );
@@ -140,7 +140,7 @@ void main() {
           sessionName: 'lab-ws1',
           execOutputs: {
             'herdr api snapshot': kHerdrSnapshotFixture,
-            // 構造化エラー: server 未稼働系 errorCode（A1 条件2）
+            // 结构化错误: server 未运行类 errorCode（A1 条件2）
             'herdr pane read':
                 '{"error":{"code":"connection_refused","message":"connect refused"}}',
           },
@@ -148,7 +148,7 @@ void main() {
           settle: false,
         );
 
-        // 初回ポーリングで server-down を検出しポーリング停止
+        // 首次轮询检测到 server-down 后停止轮询
         await tester.pump(const Duration(milliseconds: 200));
         final readsAfterDown = client.execCommands
             .where((c) => c.contains('herdr pane read'))
@@ -157,14 +157,10 @@ void main() {
         final readsLater = client.execCommands
             .where((c) => c.contains('herdr pane read'))
             .length;
-        expect(
-          readsLater,
-          readsAfterDown,
-          reason: 'server-down 後はポーリングが停止していること',
-        );
+        expect(readsLater, readsAfterDown, reason: 'server-down 之后轮询应停止');
 
-        // バックグラウンドへ → フォアグラウンド復帰
-        // （herdr: サーバー復旧を再検証してポーリングを再開する）
+        // 转入后台 → 回到前台
+        // （herdr: 重新验证服务器恢复后重启轮询）
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
         await tester.pump();
         tester.binding.handleAppLifecycleStateChanged(
@@ -172,14 +168,14 @@ void main() {
         );
         await tester.pump();
 
-        // tmux ツリー更新は発火しない（A7）
+        // 不触发 tmux 树更新（A7）
         expect(
           client.execCommands.any((c) => c.contains('list-panes -a')),
           isFalse,
-          reason: 'herdr では復帰時も _startTreeRefresh を起動しないこと',
+          reason: 'herdr 下回到前台时也不应启动 _startTreeRefresh',
         );
 
-        // ポーリング再開: 次回 read が server-down で再停止 + SnackBar 通知
+        // 轮询重启: 下次 read 遇到 server-down 再次停止 + SnackBar 通知
         await tester.pump(const Duration(milliseconds: 300));
         final readsAfterResume = client.execCommands
             .where((c) => c.contains('herdr pane read'))
@@ -187,11 +183,11 @@ void main() {
         expect(
           readsAfterResume,
           greaterThan(readsLater),
-          reason: '復帰時に server-down 停止状態からポーリングが再開されること',
+          reason: '回到前台时应从 server-down 停止状态重启轮询',
         );
         expect(find.byType(SnackBar), findsOneWidget);
 
-        // SnackBar の自動クローズ（4s）まで進めて pending timer を消化する
+        // 推进到 SnackBar 自动关闭（4s）以消化 pending timer
         await tester.pump(const Duration(seconds: 4));
         await tester.pump(const Duration(milliseconds: 750));
       },
@@ -218,7 +214,7 @@ void main() {
             container.read(sshProvider.notifier) as FakeSshNotifier;
         expect(notifier.onReconnectSuccess, isNotNull);
 
-        // 画面破棄で HerdrSnapshotCache / リングバッファ等を例外なくクリーンアップ
+        // 销毁界面时无异常地清理 HerdrSnapshotCache / 环形缓冲区等
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
 

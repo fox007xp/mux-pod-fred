@@ -34,7 +34,7 @@ import 'terminal_scroll_follow_controller.dart'
 import 'terminal_scroll_send_controller.dart' show TerminalScrollSendController;
 import 'terminal_viewport_port.dart' show TerminalViewportPort;
 
-/// 入力ダイアログの内容 Widget を組み立てるビルダー（ui 領域が提供）。
+/// 构建输入对话框内容 Widget 的构建函数（由 ui 层提供）。
 typedef TerminalInputDialogBuilder =
     Widget Function({
       required String initialValue,
@@ -42,12 +42,12 @@ typedef TerminalInputDialogBuilder =
       required Future<void> Function(String value) onSend,
     });
 
-/// view-input の facade。root State がただ 1 つ保持する（`_input`）。
+/// view-input 层的门面，root State 只持有唯一实例（`_input`）。
 ///
-/// AnsiTextView / SpecialKeysBar の callback 配線とモード遷移を調停し、外領域
-/// （session-runtime / ui）へ mode ・各種 API を提供する。`_savedCommandInput`
-/// （C8）を所有する。協調オブジェクトはすべて `late final`（root の初期化時に
-/// 生成）。context は保持せず、必要ならメソッド引数で受ける。
+/// 协调 AnsiTextView / SpecialKeysBar 的回调接线与模式切换，对外部模块
+/// （session-runtime / ui）提供 mode 与各类 API，并持有 `_savedCommandInput`
+/// （C8）。所有协作对象均为 `late final`（在 root 初始化时
+/// 创建），不持有 context，需要时通过方法参数传入。
 class TerminalInputCoordinator {
   TerminalInputCoordinator({
     required this.ref,
@@ -92,7 +92,7 @@ class TerminalInputCoordinator {
     );
     _navigation = TerminalNavigationController(ref: ref, caps: caps, nav: nav);
 
-    // 上端オーバースクロール → select 遷移（TERM-SCROLL-002/003 固定）。
+    // 顶部过度滚动 → 切换到 select 模式（TERM-SCROLL-002/003 约定）。
     _follow.onEnterSelectForHistory = () {
       _mode.applySelectForHistory();
       host.markNeedsBuild();
@@ -117,10 +117,10 @@ class TerminalInputCoordinator {
   late final TerminalScrollFollowController _follow;
   late final TerminalNavigationController _navigation;
 
-  // EnterCommand 入力内容保持（ボトムシートを閉じても保持・C8）。
+  // 保留 EnterCommand 输入内容（关闭底部弹窗也保留，C8）。
   String _savedCommandInput = '';
 
-  // --- 公開 getters（root build / ui / session） ---
+  // --- 公开 getters（root build / ui / session） ---
 
   TerminalMode get mode => _mode.mode;
   ScrollModeSource get scrollModeSource => _mode.source;
@@ -132,43 +132,43 @@ class TerminalInputCoordinator {
   bool get isUserScrollDragging => _follow.isUserScrollDragging;
   bool get shouldFollowBottom => _follow.shouldFollowBottom;
 
-  /// 送信キューに滞留している入力数（root の `queuedCount` 表示用・HEAD
-  /// `_inputQueue.length` と同一）。
+  /// 发送队列中积压的输入条数（用于 root 的 `queuedCount` 展示，与 HEAD 的
+  /// `_inputQueue.length` 相同）。
   int get queuedCount => _keySender.queuedLength;
 
-  /// C7 選択バッファ内容（root のテストフック转发用）。
+  /// C7 选择缓冲区内容（供 root 的测试钩子转发读取）。
   bool get hasBufferedUpdate => _mode.hasBufferedUpdate;
   String get bufferedContent => _mode.bufferedContent;
 
-  /// ピンチズームのプレビュー倍率を設定（AnsiTextView.onZoomChanged 相当）。
+  /// 设置捏合缩放的预览倍率（相当于 AnsiTextView.onZoomChanged）。
   void setZoomScale(double scale) => _mode.onZoomChanged(scale);
 
-  /// FAB タップ（HEAD `_scrollToBottomFollowing`・ロック中は解除して追従）。
+  /// 浮动按钮点击（对应 HEAD 的 `_scrollToBottomFollowing`，锁定时先解锁再跟随）。
   void scrollToBottomFollowing() {
     if (_follow.isBottomLock) _follow.toggleBottomLock(false);
     _follow.scrollToBottomFollowing();
   }
 
-  /// FAB 長押し（HEAD L3519-3521・ロック ON + 最下部追従）。
+  /// 浮动按钮长按（对应 HEAD L3519-3521，开启锁定并跟随底部）。
   void lockBottom() {
     _follow.toggleBottomLock(true);
     _follow.scrollToBottomFollowing();
   }
 
-  /// 送信キューを破棄（root の `ClearQueue` 導線・HEAD `_inputQueue.clear`）。
+  /// 清空发送队列（对应 root 的 `ClearQueue` 入口，HEAD 的 `_inputQueue.clear`）。
   void clearInputQueue() => _keySender.clearQueue();
 
-  /// キーオーバーレイの表示状態（root がシェルへ渡す・入力側と共有）。
+  /// 按键浮层显示状态（由 root 传给界面外壳，与输入侧共享）。
   KeyOverlayState get keyOverlayState => _keySender.keyOverlayState;
 
   TerminalScrollFollowController get scrollFollow => _follow;
 
-  /// mode 変化通知の登録窓口（root が `onModeChanged` を設定する）。
+  /// 模式变化通知的注册入口（root 在此设置 `onModeChanged`）。
   TerminalModeController get modeController => _mode;
 
-  // --- モード遷移（副作用順は HEAD L1036-1143 を厳守・R1/R2） ---
+  // --- 模式切换（副作用顺序严格遵循 HEAD L1036-1143，R1/R2） ---
 
-  /// 通常モードへ戻す（TERM-MODE-RESET-001）。
+  /// 恢复普通模式（TERM-MODE-RESET-001）。
   void resetTerminalMode() {
     _scrollSend.discard();
     _mode.restoreScrollSendZoom();
@@ -177,7 +177,7 @@ class TerminalInputCoordinator {
     host.markNeedsBuild();
   }
 
-  /// scrollSend モードへ入る（TERM-MODE-UI-001）。
+  /// 进入 scrollSend 模式（TERM-MODE-UI-001）。
   void enterScrollSendMode() {
     _scrollSend.discard();
     _mode.applyScrollSendFitZoom();
@@ -185,14 +185,14 @@ class TerminalInputCoordinator {
     _follow.resetFollowFlags();
     host.markNeedsBuild();
     viewport.scrollToBottom();
-    // モード切替で AnsiTextView が再構築され position が取り替わるため、
-    // 再構築後に currentState を再取得して末尾スクロールを再発行する。
+    // 模式切换会重建 AnsiTextView 并更换 ScrollPosition，
+    // 重建后需重新获取 currentState 并再次发起滚到底部。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       viewport.scrollToBottom();
     });
   }
 
-  /// select モードへ入る（TERM-MODE-UI-002）。
+  /// 进入 select 模式（TERM-MODE-UI-002）。
   void enterSelectMode() {
     _scrollSend.discard();
     _mode.restoreScrollSendZoom();
@@ -207,7 +207,7 @@ class TerminalInputCoordinator {
     _follow.loadHistoryForScroll();
   }
 
-  /// normal モードへ戻る（TERM-MODE-UI-003）。
+  /// 回到 normal 模式（TERM-MODE-UI-003）。
   void exitToNormalMode() {
     _scrollSend.discard();
     _mode.restoreScrollSendZoom();
@@ -222,10 +222,10 @@ class TerminalInputCoordinator {
     host.markNeedsBuild();
   }
 
-  // --- session poll が呼ぶ自動遷移（H4・D2） ---
+  // --- 由 session poll 触发的自动模式切换（H4、D2） ---
 
-  /// tmux copy-mode の自動検出（poll → select(tmux)。fromScrollSend は
-  /// scrollSend → select の遷移経路）。
+  /// 自动检测 tmux copy-mode（poll → select(tmux)），fromScrollSend 表示
+  /// 由 scrollSend → select 的切换路径。
   void handleTmuxCopyModeDetected({required bool fromScrollSend}) {
     _mode.applySelectTmux(fromScrollSend: fromScrollSend);
     _follow.resetFollowFlags();
@@ -237,19 +237,19 @@ class TerminalInputCoordinator {
     host.markNeedsBuild();
   }
 
-  /// tmux copy-mode の終了（poll → normal 復帰 + バッファ適用）。
+  /// tmux copy-mode 结束（poll → 回到 normal 并应用选择缓冲）。
   void handleTmuxCopyModeEnded() {
     _mode.applyTmuxEnded();
     host.markNeedsBuild();
     _onApplyBuffered();
   }
 
-  /// 最後に観測した paneMode を scrollSend controller へ転送（H4②）。
+  /// 将最近观测到的 paneMode 转发给 scrollSend 控制器（H4②）。
   void observePaneMode(String paneMode) {
     _scrollSend.observePaneMode(paneMode);
   }
 
-  // --- C7 選択バッファ（session 向け） ---
+  // --- C7 选择缓冲区（供 session 使用） ---
 
   void captureSelectUpdate({
     required String content,
@@ -267,19 +267,19 @@ class TerminalInputCoordinator {
 
   TerminalBufferedUpdate? takeBufferedUpdate() => _mode.takeBufferedUpdate();
 
-  // --- C1 / C2（session 向け） ---
+  // --- C1 / C2（供 session 使用） ---
 
-  /// キャレット位置へスクロール（guarded・100ms + mounted/_isDisposed）。session
-  /// poll の初回表示・caret 追従が呼ぶ。
+  /// 滚动到光标位置（带守卫，100ms 延迟并检查 mounted/_isDisposed），由 session
+  /// poll 的首次显示与光标跟随调用。
   void scrollToCaret() => _follow.scrollToCaret();
 
-  /// キューされた入力を送信（session `_onReconnectSuccess` が呼ぶ・C2）。
+  /// 发送队列中的输入（由 session 的 `_onReconnectSuccess` 调用，C2）。
   Future<void> flushInputQueue() => _keySender.flushInputQueue();
 
-  // --- AnsiTextView / SpecialKeysBar 配線（root build 用） ---
+  // --- AnsiTextView / SpecialKeysBar 接线（root build 用） ---
 
-  /// onKeyInput コールバック（scrollSend 中は専用ハンドラ・それ以外は受信可なら
-  /// 通常ハンドラ・不可なら null・HEAD L3430-3436 と同一）。
+  /// onKeyInput 回调（scrollSend 中使用专用处理器，其余模式在允许输入时
+  /// 用常规处理器，不允许时返回 null，与 HEAD L3430-3436 一致）。
   void Function(KeyInputEvent)? keyInputCallbackFor() {
     if (_mode.mode == TerminalMode.scrollSend) {
       return _keySender.handleScrollSendKeyInput;
@@ -287,41 +287,41 @@ class TerminalInputCoordinator {
     return caps.canSendText ? _keySender.handleKeyInput : null;
   }
 
-  /// onScrollSendTicks 配線（scrollSend モード + copy-mode 未検出のみ集積）。
+  /// onScrollSendTicks 接线（仅在 scrollSend 模式且未检测到 copy-mode 时累积）。
   void onScrollSendTicks(int ticks) {
     if (_mode.mode != TerminalMode.scrollSend) return;
     if (_mode.isCopyModeDetected) return;
     _scrollSend.onTicks(ticks);
   }
 
-  /// onArrowSwipe 配線（HE の他能力ゲートは root build 側の caps で行う）。
+  /// onArrowSwipe 接线（其它能力开关由 root build 侧的 caps 控制）。
   void Function(String)? get onArrowSwipe =>
       caps.canSendSpecialKey ? _keySender.sendSpecialKeyWithOverlay : null;
 
-  /// onTwoFingerSwipe 配線。
+  /// onTwoFingerSwipe 接线。
   void Function(SwipeDirection)? get onTwoFingerSwipe =>
       caps.canFocusDirection ? _navigation.handleTwoFingerSwipe : null;
 
-  /// navigableDirections 配線。
+  /// navigableDirections 接线。
   Map<SwipeDirection, bool>? get navigableDirections =>
       caps.canFocusDirection ? _navigation.navigableDirections() : null;
 
-  /// SpecialKeysBar.onKeyPressed 配線。
+  /// SpecialKeysBar.onKeyPressed 接线。
   void sendKeyWithOverlay(String key) => _keySender.sendKeyWithOverlay(key);
 
-  /// SpecialKeysBar.onSpecialKeyPressed 配線。
+  /// SpecialKeysBar.onSpecialKeyPressed 接线。
   void sendSpecialKeyWithOverlay(String tmuxKey) =>
       _keySender.sendSpecialKeyWithOverlay(tmuxKey);
 
-  /// onTap（FAB 表示）配線。
+  /// onTap（FAB 表示）接线。
   void showScrollToBottomButton() => host.showScrollToBottomButton();
 
-  /// zoom リセット（ui のメニュー・Raw AnsiTextView 委譲）。
+  /// 重置缩放（供 ui 菜单调用，委托给底层 AnsiTextView）。
   void resetZoom() => viewport.resetZoom();
 
-  // --- 入力ダイアログ（C8） ---
+  // --- 输入对话框（C8） ---
 
-  /// コマンド入力ボトムシートを開く（context は保持せず引数で受ける）。
+  /// 打开命令输入底部弹窗（不持有 context，通过参数传入）。
   Future<void> showInputDialog(BuildContext context) async {
     final builder = dialogBuilder;
     if (builder == null) return;
@@ -334,13 +334,13 @@ class TerminalInputCoordinator {
       builder: (sheetContext) => builder(
         initialValue: _savedCommandInput,
         onValueChanged: (value) {
-          // 入力内容をリアルタイムで保存。
+          // 实时保存输入内容。
           _savedCommandInput = value;
         },
         onSend: (value) async {
           // inventory: TERM-INPUT-008
           final result = await _keySender.sendMultilineText(value);
-          // 送信成功したら入力内容をクリア。
+          // 发送成功后清空输入内容。
           if (result == MultilineSendResult.sent) _savedCommandInput = '';
           if (sheetContext.mounted) Navigator.pop(sheetContext);
           // 没发出去时草稿保留。输入面板是 modal 路由，会盖住页面级 SnackBar，
@@ -356,7 +356,7 @@ class TerminalInputCoordinator {
     host.showScrollToBottomButton();
   }
 
-  // --- カスタムキー導線 ---
+  // --- 自定义按键入口 ---
 
   Future<void> editCustomButton(
     CustomKeyButton button,
@@ -384,7 +384,7 @@ class TerminalInputCoordinator {
     ).push(MaterialPageRoute(builder: (_) => const CustomKeysScreen()));
   }
 
-  // --- テストフック（root State が同名で転送） ---
+  // --- 测试钩子（root State 用同名方法转发） ---
 
   @visibleForTesting
   ScrollModeSource scrollModeSourceForTesting() => _mode.source;
@@ -413,13 +413,13 @@ class TerminalInputCoordinator {
     _keySender.sendSpecialKeyForTesting(tmuxKey);
   }
 
-  /// P5: scrollSend タイマーとキーオーバーレイを破棄する（root dispose が呼ぶ）。
+  /// P5：销毁 scrollSend 定时器与按键浮层（root dispose 时调用）。
   void disposeTimers() {
     _scrollSend.dispose();
     _keySender.dispose();
   }
 
-  /// P9: follow の ScrollController リスナーを解除する（root dispose が呼ぶ）。
+  /// P9：移除跟随滚动的 ScrollController 监听器（root dispose 时调用）。
   void detachScroll() {
     _follow.detach();
   }

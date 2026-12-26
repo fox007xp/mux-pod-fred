@@ -6,21 +6,21 @@ import '../../theme/design_colors.dart';
 import '../../l10n/l10n_ext.dart';
 import 'widgets/ansi_terminal_model.dart';
 
-/// ターミナルメニュー（BottomSheet）。
+/// 终端选项菜单（BottomSheet 底部弹窗）。
 ///
-/// モード切替（Normal / Scroll Send / Select・排他的単一選択・D9）、ズーム
-/// リセット、設定画面遷移、切断の各アクションを持つ。データ・コールバックは
-/// すべて呼び出し側（root State）から注入され、このクラスは表示と発火のみ
-/// を担う。シートが閉じた後は [onSheetClosed] を呼ぶ（`_scrollToBottomKey`
-/// の再表示など）。
+/// 模式切换（Normal / Scroll Send / Select，互斥单选·D9）、缩放
+/// 提供重置、跳转设置、断开连接等操作按钮。数据和回调
+/// 全部由调用方（root State）注入，本类只负责展示与触发回调
+/// 负责处理。弹窗关闭后调用 [onSheetClosed]（`_scrollToBottomKey`
+/// 重新显示等场景）。
 class TerminalMenu {
   TerminalMenu._();
 
-  /// モード切替（Normal / Scroll Send / Select の 3 択・排他的単一選択・D9）。
+  /// 模式切换（Normal / Scroll Send / Select 三选一、互斥单选·D9）。
   ///
-  /// Switch は 3 モードを表現できないため廃止（RadioListTile は Flutter
-  /// 3.32+ で deprecated のため不使用）。選択中モードは warning 色 + 太字
-  /// + check アイコンでハイライトする。
+  /// Switch 无法表达 3 种模式故弃用（RadioListTile 自 Flutter
+  /// 3.32+ 已弃用因此不用）。选中模式使用 warning 色加粗
+  /// + check 图标高亮显示。
   static Future<void> show({
     required BuildContext context,
     required TerminalMode mode,
@@ -124,7 +124,7 @@ class TerminalMenu {
                       ? const Color(0xFF2A2B36)
                       : Colors.grey.shade300,
                 ),
-                // モード切り替え（3 択・排他的単一選択・D9。modeTile は上部で定義）
+                // 模式切换（三选一、互斥单选·D9，modeTile 在上文定义）
                 modeTile(
                   icon: Icons.keyboard,
                   label: context.l10n.termNormalMode,
@@ -156,7 +156,7 @@ class TerminalMenu {
                     Navigator.pop(context);
                   },
                 ),
-                // ズームリセット
+                // 重置缩放比例
                 ListTile(
                   leading: Icon(
                     Icons.zoom_out_map,
@@ -190,7 +190,7 @@ class TerminalMenu {
                       ? const Color(0xFF2A2B36)
                       : Colors.grey.shade300,
                 ),
-                // 設定画面へ
+                // 前往设置页面
                 ListTile(
                   leading: Icon(Icons.settings, color: inactiveIconColor),
                   title: Text(
@@ -251,7 +251,7 @@ class TerminalMenu {
                       ? const Color(0xFF2A2B36)
                       : Colors.grey.shade300,
                 ),
-                // 切断ボタン
+                // 断开连接按钮
                 ListTile(
                   leading: Icon(Icons.power_settings_new, color: errorColor),
                   title: Text(

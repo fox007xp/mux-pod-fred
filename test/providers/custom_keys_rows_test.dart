@@ -1,4 +1,4 @@
-// P5: カスタムキー provider テスト（分割・責務: addRow/removeRow/maxRows 制限・truncation・新行への placeToken）。
+// P5：自定义按键 provider 测试（拆分后的职责：addRow/removeRow/maxRows 上限、截断及向新行 placeToken）。
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';

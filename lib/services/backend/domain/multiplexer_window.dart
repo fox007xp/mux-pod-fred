@@ -1,25 +1,25 @@
 import 'multiplexer_pane.dart';
 
-/// 共通マルチプレクサのウィンドウ（tmux window / herdr tab 相当）。
+/// 通用多路复用器的窗口模型（对应 tmux window / herdr tab）。
 ///
-/// 表示に使うフィールドのみを保持する不変クラス。
+/// 仅保留展示所需字段的不可变类。
 class MultiplexerWindow {
-  /// インデックス（tmux: window.index / herdr: tab.number）。
+  /// 索引（tmux: window.index / herdr: tab.number）。
   final int index;
 
-  /// ウィンドウ ID（tmux: "@0" / herdr: "w1:t1"）。
+  /// 窗口 ID（tmux: "@0" / herdr: "w1:t1"）。
   final String? id;
 
-  /// 表示名（tmux: window.name / herdr: tab.label（null なら id））。
+  /// 显示名称（tmux: window.name / herdr: tab.label，为 null 时用 id）。
   final String name;
 
-  /// フォーカス中かどうか。
+  /// 是否处于焦点中。
   final bool active;
 
-  /// 配下のペイン数。
+  /// 下属窗格数量。
   final int paneCount;
 
-  /// 配下のペイン。
+  /// 下属窗格列表。
   final List<MultiplexerPane> panes;
 
   const MultiplexerWindow({

@@ -8,16 +8,16 @@ import 'pane_layout_visualizer.dart' show PaneLayoutVisualizer;
 import 'selector_launch.dart' show showMultiplexerSheet;
 import 'selector_sheet.dart' show SelectorContent;
 
-/// herdr セレクタ表示のアダプタ（ui/root 領域・HerdrSheetHost 実装）。
+/// herdr 选择器显示的适配器（ui/root 区域，实现 HerdrSheetHost）。
 ///
-/// herdr 側（HerdrSelectorPresenter 等）は [HerdrSheetContent]（汎用タイル +
-/// 分割プレビュー）を組み立て、本クラスが ui の共通シート基盤
-/// （`showMultiplexerSheet`）へ変換して描画する。依存方向は
-/// ui → herdr_types（一方向・循環なし）。
+/// herdr 侧（HerdrSelectorPresenter 等）使用 [HerdrSheetContent]（通用磁贴 +
+/// 拼装分割预览），由本类提供 ui 层的通用弹窗骨架
+/// 转换为通用 [HerdrSheetContent]（`showMultiplexerSheet`）渲染。依赖方向
+/// ui → herdr_types（单向依赖，无循环引用）。
 class HerdrSheetHostImpl implements HerdrSheetHost {
   HerdrSheetHostImpl(this.contextOf);
 
-  /// シートを開く BuildContext の供給元（root State）。
+  /// 提供打开弹窗所需 BuildContext 的来源（root State）。
   final BuildContext Function() contextOf;
 
   @override
@@ -60,8 +60,8 @@ class HerdrSheetHostImpl implements HerdrSheetHost {
   }
 
   Widget _buildTile(HerdrSheetTile tile) {
-    // HEAD 互換: workspace / tab / pane は専用タイル（テストが型を参照）で
-    // 描画する。汎用 ListTile は型未指定時のみ（実質 unused）。
+    // 兼容 HEAD：workspace / tab / pane 使用专用 tile（测试引用其类型）
+    // 来渲染。通用 ListTile 只在未指定类型时使用（实际业务中已不用）。
     if (tile.session != null) {
       return MultiplexerSessionTile(
         key: tile.key,

@@ -1,29 +1,29 @@
 // inventory: HERDR-CARET-MANAGER-000
-/// SSH先への herdr-caret-helper の配置（content-addressed cache）と
-/// 1回実行（snapshot取得）を担う runner interface 実装のオーケストレーター。
+/// 负责把 herdr-caret-helper 部署到 SSH 主机（content-addressed cache）并
+/// 执行一次（获取 snapshot）的 runner interface 实现的编排器。
 ///
-/// 処理フロー（Phase 3 契約）:
-/// 1. HerdrStatus.serverProtocol が allow-list（[kHerdrCaretSupportedProtocols]。
-///    現在の対応 protocol は 17/20/22）に無ければ実行しない（unsupportedProtocol）。
-/// 2. HerdrStatus.socket を `derive_client_socket_from_api_socket` と同じ規則で
-///    `*-client.sock` へ導出（null なら unsupported）。
-/// 3. paneId / frame size の形式検証（不正は invalidOutput）。
-/// 4. installer に helper 配置を依頼（connection 単位 memoize・sha256sum
-///    照合・SFTP upload・chmod は installer の責務）。
-/// 5. executor に helper を 1 回実行させ、stdout（最大 64KB で打ち切り）を
-///    返す。
+/// 处理流程（Phase 3 约定）:
+/// 1. HerdrStatus.serverProtocol 不在 allow-list（[kHerdrCaretSupportedProtocols]。
+///    当前支持的 protocol 为 17/20/22）中则不执行（unsupportedProtocol）。
+/// 2. 按与 `derive_client_socket_from_api_socket` 相同的规则把 HerdrStatus.socket
+///    推导为 `*-client.sock`（为 null 则 unsupported）。
+/// 3. paneId / frame size 的格式校验（不合法为 invalidOutput）。
+/// 4. 委托 installer 部署 helper（按 connection 缓存、sha256sum
+///    校验、SFTP upload、chmod 属于 installer 的职责）。
+/// 5. 让 executor 执行一次 helper，返回 stdout
+///    （超过最大 64KB 即截断）。
 ///
-/// 本クラスは検証と順序制御のみを行い、install は [HerdrCaretInstaller]、
-/// 実行は [HerdrCaretHelperExecutor]、SSH 実行基盤は [HerdrCaretSshRunner]
-/// へ委譲する。installer は既定では Manager と 1:1 で生成され、SshClient
-/// 差し替え時も memo は `_ssh` identity で自動追従する（接続単位を
-/// 「インスタンス単位」に読み替えない・同一インスタンスへの再 install を
-/// 防ぐだけ）。呼び出し側が既存 installer を渡した場合はそれを共有する
-/// （herdr OSC 8 ハイパーリンク実験機能: caret とリンク読取
-/// 2種で 1 インスタンスを共有し、配置確認の SSH 実行を機能ごとに重複させない）。
+/// 本类只做校验与顺序控制，install 委托给 [HerdrCaretInstaller]、
+/// 执行委托给 [HerdrCaretHelperExecutor]、SSH 执行基础设施委托给
+/// [HerdrCaretSshRunner]。installer 默认与 Manager 按 1:1 创建，SshClient
+/// 替换时 memo 也会通过 `_ssh` identity 自动跟随（不要把按连接
+/// 理解成「按实例」，只是防止对同一实例重复 install）。调用方
+/// 传入已有 installer 时则共享它
+/// （herdr OSC 8 超链接实验功能: caret 与两种链接读取
+/// 共用 1 个实例，部署确认的 SSH 执行不会按功能重复）。
 ///
-/// セキュリティ規則（L1）: socket path・pane 本文・helper 出力の未検証内容を
-/// 例外メッセージ・ログへ残さない。失敗分類だけを伝える。
+/// 安全规则（L1）: 不要把 socket path、pane 正文、helper 输出中未校验的内容
+/// 写进异常消息或日志。只传达失败分类。
 library;
 
 import 'package:flutter/foundation.dart';
@@ -41,24 +41,24 @@ import 'herdr_caret_ssh.dart';
 
 export 'herdr_caret_helper_types.dart';
 
-/// SSH/SFTP 経由で helper を配置・実行する manager。
+/// 通过 SSH/SFTP 部署并执行 helper 的 manager。
 ///
-/// テストでは [SshClient]（[FakeSshClient]）・[SftpClient]・
-/// [HerdrCaretBinaryLoader] を差し替えて挙動を検証する。
+/// 测试中替换 [SshClient]（[FakeSshClient]）、[SftpClient]、
+/// [HerdrCaretBinaryLoader] 来验证行为。
 class HerdrCaretHelperManager implements HerdrCaretHelperRunner {
-  /// helper stdout の最大長（これを超えた分は打ち切り）。
+  /// helper stdout 的最大长度（超出部分截断）。
   static const int maxStdoutBytes = HerdrCaretHelperExecutor.maxStdoutBytes;
 
-  /// 既定の helper 実行タイムアウト。
+  /// 默认的 helper 执行超时。
   static const Duration defaultRunTimeout = Duration(milliseconds: 1000);
 
   late final HerdrCaretSshRunner _sshRunner;
   late final HerdrCaretInstaller _installer;
   late final HerdrCaretHelperExecutor _executor;
 
-  /// [installer] が非 null ならそれを使う（[binaryLoader] / [sftpService] は
-  /// 無視される。呼び出し側が既にそれらを反映して installer を構築済みの
-  /// ため）。null（既定）なら現行どおり内部生成する。
+  /// [installer] 非 null 时使用它（此时 [binaryLoader] / [sftpService]
+  /// 被忽略，因为调用方已经用它们构建好 installer）。
+  /// 为 null（默认）时仍像现在一样在内部创建。
   HerdrCaretHelperManager({
     required SshClient ssh,
     required HerdrCaretHelperManifest manifest,
@@ -82,9 +82,9 @@ class HerdrCaretHelperManager implements HerdrCaretHelperRunner {
     );
   }
 
-  /// 構築済み installer（外部注入時はそのまま、未指定時は内部生成した
-  /// もの）。他の manager（hyperlinks・scrollback-links）へ共有する
-  /// ために公開する。
+  /// 已构建的 installer（外部注入时原样使用，未指定时为内部创建的
+  /// 实例）。为了共享给其他 manager（hyperlinks、scrollback-links）
+  /// 而公开。
   HerdrCaretInstaller get installer => _installer;
 
   @override
@@ -97,8 +97,8 @@ class HerdrCaretHelperManager implements HerdrCaretHelperRunner {
   }) async {
     final execTimeout = timeout ?? defaultRunTimeout;
 
-    // protocol は helper 実行前に判定（allow-list 外は配置・実行しない。
-    // 現在の対応 protocol は 17/20/22）。
+    // protocol 在执行 helper 之前判定（不在 allow-list 内则不部署、不执行。
+    // 当前支持的 protocol 为 17/20/22）。
     if (!isHerdrCaretProtocolSupported(status.serverProtocol)) {
       _fail(
         HerdrCaretHelperFailure.unsupportedProtocol,
@@ -106,7 +106,7 @@ class HerdrCaretHelperManager implements HerdrCaretHelperRunner {
       );
     }
 
-    // API socket が無ければ非対応扱い。
+    // 没有 API socket 时视为不支持。
     final apiSocket = status.socket;
     if (apiSocket == null || apiSocket.trim().isEmpty) {
       _fail(
@@ -115,7 +115,7 @@ class HerdrCaretHelperManager implements HerdrCaretHelperRunner {
       );
     }
 
-    // pane ID は検証を通った値だけを shell 引数へ流す。
+    // 只有通过校验的 pane ID 才会传给 shell 参数。
     if (!HerdrCaretShellArgs.isValidPaneId(paneId)) {
       _fail(HerdrCaretHelperFailure.invalidOutput, 'Invalid pane id format');
     }

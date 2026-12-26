@@ -22,14 +22,14 @@ import 'herdr_link_composer.dart';
 
 export 'herdr_caret_host.dart';
 
-/// caret reader / frame reader / status / executablePath の合成ファクトリ。
+/// caret reader / frame reader / status / executablePath 的组合工厂。
 class HerdrCaretComposer {
   HerdrCaretComposer(this._host);
 
   final HerdrCaretHost _host;
 
-  /// 通常リンク・スクロールリンクの準備を担う協調クラス。配置確認・status・
-  /// frame reader の共有状態は持たせず、このクラスのメソッドをコールバックで渡す。
+  /// 负责普通链接与滚动链接准备的协作类。不持有部署确认、status、
+  /// frame reader 的共享状态，而是把本类的方法以回调形式传出去。
   late final HerdrLinkComposer _links = HerdrLinkComposer(
     host: _host,
     ensureInstaller: ensureInstaller,
@@ -38,27 +38,27 @@ class HerdrCaretComposer {
     buildFrameReader: buildFrameReader,
   );
 
-  /// [ensureStatus] の single-flight 用 in-flight future。
+  /// [ensureStatus] 做 single-flight 用的 in-flight future。
   Future<HerdrStatus>? _statusInFlight;
 
-  /// [ensureInstaller] の memo と single-flight 用 in-flight future
-  /// （caret と 2 つのリンク読取で 1 インスタンスを共有し、配置確認の SSH
-  /// 実行（uname・sha256sum 等）を機能ごとに重複させない）。
+  /// [ensureInstaller] 的 memo 与 single-flight 用的 in-flight future
+  /// （caret 与两个链接读取共用 1 个实例，部署确认的 SSH
+  /// 执行（uname、sha256sum 等）不会按功能重复）。
   ///
-  /// memo は接続単位。`_installerSshClient` /
-  /// `_installerInFlightSshClient` で紐づく [SshClient] を記録し、
-  /// [ensureInstaller] 呼び出し時の client と `identical` でなければ
-  /// 作り直す（再接続で新しい [SshClient] に差し替わっても memo が古い
-  /// client を握ったままだと、helper 配置確認が切断済み client 上で行われ
-  /// 失敗し続けるため。caret は従来から再接続のたびに installer を作り直す）。
+  /// memo 以连接为单位。用 `_installerSshClient` /
+  /// `_installerInFlightSshClient` 记录关联的 [SshClient]，
+  /// 调用 [ensureInstaller] 时若与当时的 client 不是 `identical`
+  /// 就重新创建（重连后换成新的 [SshClient] 时，如果 memo 仍握着旧的
+  /// client，helper 部署确认就会在已断开的 client 上执行
+  /// 并持续失败。caret 原本就是每次重连都重建 installer）。
   HerdrCaretInstaller? _installer;
   SshClient? _installerSshClient;
   Future<HerdrCaretInstaller>? _installerInFlight;
   SshClient? _installerInFlightSshClient;
 
-  /// 注入 reader（テスト用）を設定ゲート付きで解決する。
+  /// 在设置开关约束下解析注入的 reader（测试用）。
   ///
-  /// 設定 OFF / カーソル表示 OFF のときは null（呼び出し・副作用なし）。
+  /// 设置关闭 / 光标显示关闭时返回 null（不调用、无副作用）。
   HerdrCaretSnapshotReader? resolveInjected() {
     final settings = _host.ref.read(settingsProvider);
     if (!settings.experimentalHerdrCaretPositionEnabled ||
@@ -68,19 +68,19 @@ class HerdrCaretComposer {
     return _host.injectedReader;
   }
 
-  /// 注入 hyperlink reader（テスト用）を設定ゲート付きで解決する。
-  /// 本体は [HerdrLinkComposer.resolveInjectedHyperlink]。
+  /// 在设置开关约束下解析注入的 hyperlink reader（测试用）。
+  /// 主体在 [HerdrLinkComposer.resolveInjectedHyperlink]。
   HerdrHyperlinkReader? resolveInjectedHyperlink() =>
       _links.resolveInjectedHyperlink();
 
-  /// 現在の caret reader を合成した herdr frame reader を構築する。
+  /// 构建合成当前 caret reader 的 herdr frame reader。
   ///
-  /// caret reader 差し替え（production 構築完了・設定変化・再接続）のたびに
-  /// 呼び、ポーリングループが使う frame reader へ反映する。
+  /// 每次替换 caret reader（production 构建完成、设置变化、重连）时
+  /// 调用，并反映到轮询循环使用的 frame reader 上。
   HerdrPaneFrameReader buildFrameReader() {
     final adapter = _host.frameAdapter;
     final cache = _host.snapshotCache;
-    assert(adapter != null && cache != null, 'herdr frame reader 構築時は必須');
+    assert(adapter != null && cache != null, 'herdr frame reader 构造时必须提供');
     return HerdrPaneFrameReader(
       adapter!,
       HerdrPaneLayoutResolver(cache!),
@@ -89,33 +89,33 @@ class HerdrCaretComposer {
     );
   }
 
-  /// caret reader の enabled ゲート（設定 ON && カーソル表示 ON）。
+  /// caret reader 的 enabled 开关（设置开启 && 光标显示开启）。
   bool isEnabled() =>
       !_host.isDisposed &&
       _host.ref.read(settingsProvider).experimentalHerdrCaretPositionEnabled &&
       _host.ref.read(settingsProvider).showTerminalCursor;
 
-  /// 現在の herdr server status（protocol / socket）。未取得（null）は既定値。
+  /// 当前 herdr server status（protocol / socket）。未获取（null）时用默认值。
   HerdrStatus readStatus() => _host.caretStatus ?? const HerdrStatus();
 
-  /// caret 構成まわりの状態分類ログ（理由文字列のみ・機密なし）。
+  /// caret 构建相关的状态分类日志（只有原因字符串，不含敏感信息）。
   void logCaretState(String state, String reason) {
     if (kDebugMode) {
       debugPrint('[herdr-caret] $state: $reason');
     }
   }
 
-  /// `herdr status --json` を取得して memoize する。失敗は caret 無効のまま継続。
+  /// 获取并缓存 `herdr status --json`。失败时保持 caret 关闭继续运行。
   ///
-  /// 失敗時は memo しない（[_host.caretStatus] は未設定のまま）。既存の
-  /// best-effort 契約どおり、次回呼び出しで再取得を試みる
-  /// （この catch ブロックは失敗を memo しない）。
+  /// 失败时不缓存（[_host.caretStatus] 保持未设置）。与既有的
+  /// best-effort 约定一致，下次调用时会重新获取
+  /// （这个 catch 块不缓存失败）。
   Future<void> refreshStatus(SshClient sshClient) async {
     try {
       final status = await HerdrAdapter(sshClient).status();
       if (_host.isDisposed) return;
-      // 取得中に再接続（client 差し替え）が起きていたら、古い client の
-      // status を書き戻さない。
+      // 获取过程中若发生重连（client 被替换），不要把旧 client 的
+      // status 写回去。
       if (!identical(_host.ref.read(sshProvider.notifier).client, sshClient)) {
         return;
       }
@@ -125,13 +125,13 @@ class HerdrCaretComposer {
     }
   }
 
-  /// Herdr status を single-flight で確実に取得する（herdr OSC 8
-  /// ハイパーリンク実験機能）。
+  /// 用 single-flight 可靠地获取 Herdr status（herdr OSC 8
+  /// 超链接实验功能）。
   ///
-  /// caret・hyperlinks・scrollback-links のどの機能から呼ばれても共有される
-  /// （未取得ならその場で1回取得する single-flight）。既に取得済みなら即時返し、取得中なら合流する。
-  /// 取得失敗時は [readStatus] の既定値（`const HerdrStatus()`）を返す
-  /// （caret の既存 `refreshStatus` と同じ best-effort 契約。throw しない）。
+  /// 无论从 caret、hyperlinks、scrollback-links 哪个功能调用都共用
+  /// （未获取时就地获取一次的 single-flight）。已获取则立即返回，获取中则并入。
+  /// 获取失败时返回 [readStatus] 的默认值（`const HerdrStatus()`）
+  /// （与 caret 既有的 `refreshStatus` 同样是 best-effort 约定，不 throw）。
   Future<HerdrStatus> ensureStatus(SshClient sshClient) {
     final current = _host.caretStatus;
     if (current != null) return Future.value(current);
@@ -150,14 +150,14 @@ class HerdrCaretComposer {
     return readStatus();
   }
 
-  /// helper installer を single-flight で確実に取得する
-  /// （caret と 2 つのリンク読取で 1 インスタンスを共有し、配置確認の SSH
-  /// 実行（uname・sha256sum 等）を機能ごとに重複させない）。
+  /// 用 single-flight 可靠地获取 helper installer
+  /// （caret 与两个链接读取共用 1 个实例，部署确认的 SSH
+  /// 执行（uname、sha256sum 等）不会按功能重复）。
   ///
-  /// 既に構築済み（同一 [SshClient]）なら即時返し、構築中（同一 client）なら
-  /// 合流する。client が変わっていれば（再接続）作り直す。失敗時は memo
-  /// しない（次の要求で再試行できる。[HerdrCaretInstaller] 自体のコンスト
-  /// ラクタは SSH を呼ばないため、ここで失敗するのは通常起きない）。
+  /// 已构建（同一 [SshClient]）则立即返回，构建中（同一 client）则
+  /// 并入。client 变了（重连）就重建。失败时不做 memo
+  /// （下次请求可重试。[HerdrCaretInstaller] 自身的构造
+  /// 函数不调用 SSH，因此这里通常不会失败）。
   Future<HerdrCaretInstaller> ensureInstaller(
     SshClient sshClient,
     HerdrCaretHelperManifest manifest,
@@ -170,11 +170,11 @@ class HerdrCaretComposer {
     if (inFlight != null && identical(_installerInFlightSshClient, sshClient)) {
       return inFlight;
     }
-    // `Future(() {...})`（Timer.run ベース・マクロタスク）は使わない。
-    // testWidgets の FakeAsync 環境ではマクロタスクは明示的に時間を進め
-    // ないと発火せず await がハングする（実測: 300 秒超でも完了しない）。
-    // async 関数（マイクロタスクベース）にすることで ensureStatus/
-    // _fetchStatus と同様に自動で完了する。
+    // 不使用 `Future(() {...})`（基于 Timer.run 的宏任务）。
+    // 在 testWidgets 的 FakeAsync 环境中，宏任务必须显式推进时间
+    // 才会触发，否则 await 会挂住（实测: 超过 300 秒也不完成）。
+    // 改成 async 函数（基于微任务），就能和 ensureStatus/
+    // _fetchStatus 一样自动完成。
     final future = _buildInstaller(sshClient, manifest);
     _installerInFlight = future;
     _installerInFlightSshClient = sshClient;
@@ -204,31 +204,31 @@ class HerdrCaretComposer {
     return installer;
   }
 
-  /// hyperlink reader の enabled ゲート。本体は [HerdrLinkComposer.isHyperlinkEnabled]。
+  /// hyperlink reader 的 enabled 开关。主体在 [HerdrLinkComposer.isHyperlinkEnabled]。
   bool isHyperlinkEnabled() => _links.isHyperlinkEnabled();
 
-  /// production の通常表示ハイパーリンク reader を非同期で構築する。
-  /// 本体は [HerdrLinkComposer.setupHyperlinkProduction]。
+  /// 异步构建 production 的普通显示超链接 reader。
+  /// 主体在 [HerdrLinkComposer.setupHyperlinkProduction]。
   Future<void> setupHyperlinkProduction(SshClient sshClient) =>
       _links.setupHyperlinkProduction(sshClient);
 
-  /// 注入 scrollback-links helper runner（テスト用）を設定ゲート付きで解決する。
-  /// 本体は [HerdrLinkComposer.resolveInjectedScrollbackLinkRunner]。
+  /// 在设置开关约束下解析注入的 scrollback-links helper runner（测试用）。
+  /// 主体在 [HerdrLinkComposer.resolveInjectedScrollbackLinkRunner]。
   HerdrScrollbackLinkHelperRunner? resolveInjectedScrollbackLinkRunner() =>
       _links.resolveInjectedScrollbackLinkRunner();
 
-  /// スクロールモードの現在対象 pane。本体は
+  /// 滚动模式下当前的目标 pane。主体在
   /// [HerdrLinkComposer.currentScrollbackLinkPane]。
   HerdrScrollbackLinkCurrentPane? currentScrollbackLinkPane() =>
       _links.currentScrollbackLinkPane();
 
-  /// [HerdrScrollbackLinkReader] を [runner] から構築する。本体は
+  /// 由 [runner] 构建 [HerdrScrollbackLinkReader]。主体在
   /// [HerdrLinkComposer.buildScrollbackLinkReader]。
   HerdrScrollbackLinkReader buildScrollbackLinkReader(
     HerdrScrollbackLinkHelperRunner runner,
   ) => _links.buildScrollbackLinkReader(runner);
 
-  /// root の viewport 確定配線から呼ぶ。本体は
+  /// 由 root 的 viewport 确定接线调用。主体在
   /// [HerdrLinkComposer.notifyViewportSettled]。
   void notifyViewportSettled(
     ({Object? identity, int generation}) snapshotIdentity,
@@ -236,25 +236,25 @@ class HerdrCaretComposer {
     ({int top, int bottom}) visibleRange,
   ) => _links.notifyViewportSettled(snapshotIdentity, lineCount, visibleRange);
 
-  /// reader 代入直後に呼ぶ。本体は
+  /// 在赋值 reader 之后立即调用。主体在
   /// [HerdrLinkComposer.onScrollbackLinkReaderAssigned]。
   void onScrollbackLinkReaderAssigned() =>
       _links.onScrollbackLinkReaderAssigned();
 
-  /// エンジン再構築時に保持中の viewport 確定引数を捨てる。本体は
+  /// 引擎重建时丢弃持有的 viewport 确定参数。主体在
   /// [HerdrLinkComposer.clearPendingViewportSettle]。
   void clearPendingViewportSettle() => _links.clearPendingViewportSettle();
 
-  /// production のスクロールモードのリンク読取を非同期で構築する。
-  /// 本体は [HerdrLinkComposer.setupScrollbackLinkReader]。
+  /// 异步构建 production 的滚动模式链接读取。
+  /// 主体在 [HerdrLinkComposer.setupScrollbackLinkReader]。
   Future<void> setupScrollbackLinkReader(SshClient sshClient) =>
       _links.setupScrollbackLinkReader(sshClient);
 
-  /// production の herdr caret reader を非同期で構築する。
+  /// 异步构建 production 的 herdr caret reader。
   ///
-  /// - 設定 OFF / カーソル表示 OFF の間は何もしない（wire 呼び出し 0 回）。
-  /// - manifest 読込失敗等は caret 無しで続行。await 中に再接続（cache 差し替え）
-  ///   が起きたら構築結果を破棄する。
+  /// - 设置关闭 / 光标显示关闭期间不做任何事（wire 调用 0 次）。
+  /// - manifest 读取失败等情况下不带 caret 继续。await 过程中若发生重连（cache 替换）
+  ///   则丢弃构建结果。
   Future<void> setupProduction(SshClient sshClient) async {
     if (_host.injectedReader != null) return;
     final cache = _host.snapshotCache;
@@ -293,20 +293,20 @@ class HerdrCaretComposer {
       if (_host.isDisposed || !identical(_host.snapshotCache, cache)) return;
       _host.caretReader = reader;
       _host.setFrameReader(buildFrameReader());
-      // ensureStatus 経由にする: hyperlinks
-      // 側も同じ single-flight を通るため、両方 ON でも `herdr status` の
-      // SSH 実行は 1 回にまとまる（`refreshStatus` を直接呼ぶと合流しない）。
+      // 走 ensureStatus: hyperlinks
+      // 侧也经过同一个 single-flight，两者都开启时 `herdr status` 的
+      // SSH 执行也合并为 1 次（直接调用 `refreshStatus` 则不会并入）。
       unawaited(ensureStatus(sshClient));
     } catch (_) {
       _host.caretReader = null;
     }
   }
 
-  /// 設定・カーソル表示の変化で caret reader を再構成する。
+  /// 设置或光标显示变化时重新构建 caret reader。
   ///
-  /// - OFF への遷移: 保持 caret を破棄し、reader を除去する。
-  /// - ON への遷移: 注入 reader があればそれを差し込み、無ければ production
-  ///   構築を再開する。
+  /// - 切换到关闭: 丢弃持有的 caret 并移除 reader。
+  /// - 切换到开启: 若有注入的 reader 则插入它，否则恢复 production
+  ///   构建。
   void reconfigure() {
     if (!_host.isMounted || _host.isDisposed) return;
     if (_host.backendKind != MultiplexerBackendKind.herdr) return;
@@ -336,11 +336,11 @@ class HerdrCaretComposer {
     unawaited(setupProduction(sshClient));
   }
 
-  /// hidden herdr TUI の起動コマンド用 executablePath を POSIX shell quote する。
+  /// 为启动 hidden herdr TUI 的命令对 executablePath 做 POSIX shell quote。
   ///
-  /// 接続設定（[SshClient.userExecutablePath]）が無ければ `herdr`（PATH 依存）。
-  /// SSH exec はリモートシェル経由のため、スペースやシングルクォートを含む
-  /// パスを安全に渡す。
+  /// 若连接设置（[SshClient.userExecutablePath]）为空则用 `herdr`（依赖 PATH）。
+  /// SSH exec 经由远程 shell，因此含空格或单引号的
+  /// 路径也能安全传入。
   String executablePath(SshClient sshClient) {
     final raw = sshClient.userExecutablePath?.trim();
     final path = (raw == null || raw.isEmpty) ? 'herdr' : raw;

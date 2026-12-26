@@ -1,12 +1,12 @@
 // inventory: TMUX-SSH-EXEC-000
-/// SSH 接続をラップした `TmuxCommandExecutor` 実装。
+/// 封装 SSH 连接的 `TmuxCommandExecutor` 实现。
 ///
-/// tmux 実行ファイルの検出・パス解決・入力専用シェル・restore trap など、
-/// Tmux 固有の責務を SSH 層から分離して担う。
+/// 涵盖 tmux 可执行文件检测、路径解析、输入专用 shell、restore trap 等，
+/// 从 SSH 层剥离并承担 Tmux 特有职责。
 ///
-/// 具象の [SshClient] ではなく [BackendAdapter] 抽象に依存し、
-/// [BackendInputTransport] / [TmuxInputTransport] を使用して入力シェルと
-/// 通信を行う。
+/// 不依赖具体的 [SshClient]，而依赖 [BackendAdapter] 抽象，
+/// 使用 [BackendInputTransport] / [TmuxInputTransport] 与输入 shell
+/// 负责网络通信。
 library;
 
 import 'dart:async';
@@ -64,15 +64,15 @@ class SshTmuxCommandExecutor implements TmuxCommandExecutor {
   // inventory: TMUX-SSH-EXEC-005
   String? get tmuxPath => _resolver.tmuxPath;
 
-  /// 内部で使用している [TmuxShellLifecycle]（テスト用）。
+  /// 内部使用的 [TmuxShellLifecycle]（供测试访问）。
   TmuxShellLifecycle get lifecycle => _lifecycle;
 
   @override
   // inventory: TMUX-SSH-EXEC-016
-  /// [CommandExecutor] 実装。
+  /// [CommandExecutor] 实现。
   ///
-  /// tmux executable の検出後、command を resolver で置換し、transport /
-  /// timeout / output 要件は変えずに [_backend] へ委譲する。
+  /// 检测到 tmux 可执行文件后，用 resolver 替换命令并交由 transport /
+  /// 保持 timeout 与输出要求不变，直接委托给 [_backend]。
   Future<CommandResult> execute(CommandRequest request) async {
     await _ensureDetected();
     final resolved = _resolver.resolve(request.command);
@@ -169,7 +169,7 @@ class SshTmuxCommandExecutor implements TmuxCommandExecutor {
   }
 
   // inventory: TMUX-SSH-EXEC-013
-  /// 入力シェルが再起動した際、最後に設定した restore trap を再適用する。
+  /// 输入 shell 重启时重新应用上次设置的 restore trap。
   void _reapplyLastRestoreTrap() {
     final cmd = _lastRestoreTrapCommand;
     final input = _backend.inputTransport;
@@ -177,17 +177,17 @@ class SshTmuxCommandExecutor implements TmuxCommandExecutor {
     try {
       input.sendNoWait(cmd);
     } on TmuxTransportException catch (e) {
-      // 再起動直後の送信失敗は無視
+      // 忽略重启刚完成时的发送失败
       debugPrint('[_reapplyLastRestoreTrap] send failed: $e');
     }
   }
 }
 
 // inventory: TMUX-SSH-EXEC-016
-/// [BackendAdapter] を [TmuxPathDetector] として利用する薄いラッパー。
+/// 将 [BackendAdapter] 当作 [TmuxPathDetector] 使用的轻量包装。
 ///
-/// [SshTmuxCommandExecutor] 自身を渡すと `_ensureDetected` が再帰するため、
-/// 検出中はこのラッパー経由で raw transport のみを使う。
+/// 若直接传入 [SshTmuxCommandExecutor] 自身会导致 `_ensureDetected` 递归，因此
+/// 路径探测期间通过本包装只走原始底层传输通道。
 class _BackendAdapterPathDetector implements TmuxPathDetector {
   final BackendAdapter _backend;
 
@@ -231,13 +231,13 @@ class _BackendAdapterPathDetector implements TmuxPathDetector {
 }
 
 // inventory: TMUX-SSH-EXEC-014
-/// [BackendAdapter] から [TmuxCommandExecutor] を取得する拡張。
+/// 从 [BackendAdapter] 获取 [TmuxCommandExecutor] 的扩展。
 ///
-/// 同一の backend インスタンスに対しては [Expando] で
-/// [SshTmuxCommandExecutor] を共有可能化し、Tmux パス検出や
-/// restore trap 状態を再利用する。
-/// [BackendAdapter] 自体が [TmuxCommandExecutor] を実装している場合
-/// （テスト用の [FakeSshClient] など）はラップせずそのまま返す。
+/// 对同一个 backend 实例使用 [Expando]
+/// 使 [SshTmuxCommandExecutor] 支持共享，从而让 tmux 路径检测等
+/// 复用 restore trap 状态。
+/// [BackendAdapter] 自身实现了 [TmuxCommandExecutor] 时
+/// （如测试用的 [FakeSshClient]）不做二次包装直接返回。
 final _sshExecutors = Expando<SshTmuxCommandExecutor>();
 
 // inventory: TMUX-SSH-EXEC-015

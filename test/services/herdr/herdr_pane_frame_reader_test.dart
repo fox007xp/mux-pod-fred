@@ -1,9 +1,9 @@
-/// herdr_pane_frame_reader.dart のテスト（herdr OSC 8 ハイパーリンク実験
-/// 機能）。
+/// herdr_pane_frame_reader.dart 的测试（herdr OSC 8 超链接实验
+/// 功能）。
 ///
-/// [HerdrHyperlinkReader] の fake を注入し、`PaneReadPurpose.live` の読込
-/// でのみ呼ばれること（`PaneReadPurpose.scrollback` では呼ばれないこと）、
-/// best-effort（例外は caret / content / geometry に影響させない）を検証する。
+/// 注入 [HerdrHyperlinkReader] 的 fake，验证只在 `PaneReadPurpose.live` 读取时
+/// 被调用（`PaneReadPurpose.scrollback` 下不被调用）、
+/// 以及 best-effort（异常不影响 caret / content / geometry）。
 library;
 
 import 'package:flutter_muxpod/services/backend/domain/pane_content_reader.dart';
@@ -17,7 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_ssh_client.dart';
 
-/// [HerdrAdapter.paneRead] の応答を差し込む fake。
+/// 注入 [HerdrAdapter.paneRead] 响应的 fake。
 class _FakeAdapter extends HerdrAdapter {
   _FakeAdapter() : super(FakeSshClient());
 
@@ -38,7 +38,7 @@ class _FakeAdapter extends HerdrAdapter {
   }) async => content;
 }
 
-/// geometry を固定で返す fake（layout 解決は本テストの対象外）。
+/// 返回固定 geometry 的 fake（layout 解析不在本测试范围内）。
 class _FakeLayoutResolver implements PaneLayoutResolver {
   PaneGeometry? geometry = const PaneGeometry(width: 100, height: 30);
 
@@ -46,8 +46,8 @@ class _FakeLayoutResolver implements PaneLayoutResolver {
   Future<PaneGeometry?> resolve(String paneId) async => geometry;
 }
 
-/// [HerdrHyperlinkReader] の fake。呼び出し回数・引数・戻り値・例外を
-/// 差し替えられる。
+/// [HerdrHyperlinkReader] 的 fake。调用次数、参数、返回值、异常
+/// 都可以替换。
 class _FakeHyperlinkReader implements HerdrHyperlinkReader {
   int calls = 0;
   final List<String> paneIds = [];
@@ -76,8 +76,8 @@ class _FakeHyperlinkReader implements HerdrHyperlinkReader {
 }
 
 void main() {
-  group('通常表示のハイパーリンク', () {
-    test('purpose == live のときだけ hyperlinkReader を呼ぶ', () async {
+  group('常规显示的超链接', () {
+    test('仅在 purpose == live 时调用 hyperlinkReader', () async {
       final adapter = _FakeAdapter();
       final layout = _FakeLayoutResolver();
       final hyperlinkReader = _FakeHyperlinkReader();
@@ -105,7 +105,7 @@ void main() {
       expect(frame.hyperlinks!.frameWidth, 100);
     });
 
-    test('purpose == scrollback では hyperlinkReader を呼ばない', () async {
+    test('purpose == scrollback 时不调用 hyperlinkReader', () async {
       final adapter = _FakeAdapter();
       final layout = _FakeLayoutResolver();
       final hyperlinkReader = _FakeHyperlinkReader();
@@ -130,7 +130,7 @@ void main() {
     });
 
     test(
-      'hyperlinkReader 未注入では hyperlinks は null のまま（content/geometry は影響なし）',
+      '未注入 hyperlinkReader 时 hyperlinks 保持 null（content/geometry 不受影响）',
       () async {
         final adapter = _FakeAdapter();
         final layout = _FakeLayoutResolver();
@@ -152,7 +152,7 @@ void main() {
     );
 
     test(
-      'hyperlinkReader が例外を投げても content/geometry/caret には影響しない（best-effort）',
+      'hyperlinkReader 抛异常也不影响 content/geometry/caret（best-effort）',
       () async {
         final adapter = _FakeAdapter();
         final layout = _FakeLayoutResolver();
@@ -180,7 +180,7 @@ void main() {
       },
     );
 
-    test('geometry 未解決時は既定サイズ（80x24）で hyperlinkReader を呼ぶ', () async {
+    test('geometry 未解析时以默认尺寸（80x24）调用 hyperlinkReader', () async {
       final adapter = _FakeAdapter();
       final layout = _FakeLayoutResolver()..geometry = null;
       final hyperlinkReader = _FakeHyperlinkReader();
@@ -204,8 +204,8 @@ void main() {
       expect(hyperlinkReader.rowsSeen, [24]);
     });
 
-    test('geometry.width が 80 未満のときは 80 へ引き上げて hyperlinkReader を呼ぶ'
-        '（caret の _fetchCaret と同じ下限を適用する）', () async {
+    test('geometry.width 小于 80 时抬到 80 再调用 hyperlinkReader'
+        '（套用与 caret 的 _fetchCaret 相同的下限）', () async {
       final adapter = _FakeAdapter();
       final layout = _FakeLayoutResolver()
         ..geometry = const PaneGeometry(width: 54, height: 30);
@@ -229,9 +229,9 @@ void main() {
       expect(hyperlinkReader.colsSeen, [80]);
     });
 
-    test('geometry の width・height がともに 0 のときは hyperlinkReader を呼ばない'
-        '（v0.7.5 で client が一度も attach していない間は rect/area が'
-        '0x0 になる）', () async {
+    test('geometry 的 width 与 height 都为 0 时不调用 hyperlinkReader'
+        '（v0.7.5 中 client 从未 attach 期间 rect/area 为'
+        '0x0）', () async {
       final adapter = _FakeAdapter();
       final layout = _FakeLayoutResolver()
         ..geometry = const PaneGeometry(width: 0, height: 0);
@@ -255,7 +255,7 @@ void main() {
       expect(
         hyperlinkReader.calls,
         0,
-        reason: '0x0 の geometry では helper を呼ばないこと（下限適用でマスクしない）',
+        reason: '0x0 的 geometry 下不应调用 helper（不被下限套用掩盖）',
       );
     });
   });

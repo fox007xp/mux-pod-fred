@@ -3,16 +3,16 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../theme/design_colors.dart';
 
-/// フォーム入力フィールドの共有クローム。
+/// 表单输入框共用的外观装饰。
 ///
-/// 入力欄 8 箇所に現れていた重複する [InputDecoration] をパラメータ化して
-/// 1 箇所に集約する。パラメータ→InputDecoration のマッピングは
-/// HEAD（connection_form_screen.dart の各フィールド実装）と 1:1 である。
+/// 将 8 处输入框重复出现的 [InputDecoration] 参数化提取。
+/// 收敛到一处。参数到 InputDecoration 的映射与原实现
+/// （connection_form_screen.dart 中各字段的写法）一一对应。
 class ConnectionInputStyle {
   const ConnectionInputStyle._();
 
-  /// 通常フィールド（name / host / port / username / path / deepLinkId）の
-  /// 枠: 角丸 12・filled・outline 罫線（enabled/focused あり）。
+  /// 普通字段（name / host / port / username / path / deepLinkId）的
+  /// 边框样式：圆角 12、filled、描边（含 enabled/focused 两种状态）。
   static InputDecoration decoration({
     required String hintText,
     required TextStyle hintStyle,
@@ -45,10 +45,10 @@ class ConnectionInputStyle {
     );
   }
 
-  /// 枠なし（実線なし）フィールド（password / key dropdown）。
+  /// 无边框（无实线）字段（password / 密钥下拉框）。
   ///
-  /// [showFocusedBorder] が false のとき [InputDecoration.focusedBorder] を
-  /// 設定しない（key dropdown が該当）。
+  /// 当 [showFocusedBorder] 为 false 时不设置 [InputDecoration.focusedBorder]
+  /// （密钥下拉框属于这种情况）。
   static InputDecoration borderlessDecoration({
     String? hintText,
     TextStyle? hintStyle,
@@ -80,7 +80,7 @@ class ConnectionInputStyle {
   }
 }
 
-/// セクション見出し（大文字・スペーシング付き）。
+/// 分组标题（大写、带字间距）。
 class ConnectionSectionHeader extends StatelessWidget {
   const ConnectionSectionHeader({super.key, required this.title});
 
@@ -107,7 +107,7 @@ class ConnectionSectionHeader extends StatelessWidget {
   }
 }
 
-/// 入力フィールドのラベル（大文字・小さめ）。
+/// 输入字段标签（大写、字号偏小）。
 class ConnectionFieldLabel extends StatelessWidget {
   const ConnectionFieldLabel({super.key, required this.label});
 

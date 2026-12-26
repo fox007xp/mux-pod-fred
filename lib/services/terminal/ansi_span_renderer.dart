@@ -5,7 +5,7 @@ import 'package:flutter_muxpod/theme/terminal_colors.dart';
 import 'ansi_models.dart';
 import 'terminal_font_styles.dart';
 
-/// 行→TextSpan の描画キャッシュエントリ（[AnsiSpanRenderer] 内部で使用）。
+/// 行 → TextSpan 渲染缓存条目（供 [AnsiSpanRenderer] 内部使用）。
 class _LineSpan {
   final TextSpan span;
   final double fontSize;
@@ -13,25 +13,24 @@ class _LineSpan {
   const _LineSpan(this.span, this.fontSize, this.fontFamily);
 }
 
-/// リンク recognizer 解決器: URL → タップ recognizer。
+/// 链接 recognizer 解析器：URL → 点击手势识别器。
 ///
-/// null を返した URL は recognizer 無し（装飾のみ・タップ不可 — 非識別 URL
-/// の仕様）。recognizer の所有・dispose は解決器を渡した呼び出し側
-/// （行ウィジェットの State）の責務であり、renderer / スパンキャッシュは
-/// recognizer を一切保持しない（resolver 付き構築はキャッシュ迂回）。
+/// 返回 null 的 URL 不附带 recognizer（只保留下划线样式但不可点击——不可识别
+/// URL 的设计如此）。recognizer 的所有权与释放归传入解析器的调用方
+///（行组件的 State）负责；renderer 与 span 缓存绝不持有 recognizer
+///（带 resolver 构建时绕过缓存）。
 typedef LinkTapResolver = TapGestureRecognizer? Function(String url);
 
-/// ParsedLine / セグメント列から TextSpan を構築する。
+/// 从 ParsedLine / 片段序列构建 TextSpan。
 ///
-/// 行→TextSpan の弱参照キャッシュ（[_spanCache]）を所有する。
-/// キャッシュのキーは [ParsedLine] インスタンスの同一性に依存するため、
-/// [AnsiLineParser] が生成・再利用したインスタンスをそのまま渡すこと
-/// （ファサードが委譲時に assert で検証する）。
+/// 持有「行 → TextSpan」的弱引用缓存（[_spanCache]）。缓存键依赖
+/// [ParsedLine] 实例身份，因此必须原样传入由 [AnsiLineParser] 生成并复用的
+/// 实例（门面在委托调用时会用 assert 校验这一点）。
 class AnsiSpanRenderer {
-  /// デフォルトの前景色
+  /// 默认前景色
   final Color defaultForeground;
 
-  /// デフォルトの背景色
+  /// 默认背景色
   final Color defaultBackground;
 
   AnsiSpanRenderer({
@@ -39,12 +38,12 @@ class AnsiSpanRenderer {
     this.defaultBackground = const Color(0xFF1E1E1E),
   });
 
-  /// 行→TextSpan の描画キャッシュ（弱参照キー = ParsedLine）。
-  /// ParsedLineがGCされればエントリも消えるためリークしない。
-  /// スクロールや再ビルドで可視行のTextSpanを毎フレーム作り直すのを防ぐ。
+  /// 行 → TextSpan 的渲染缓存（弱引用键为 ParsedLine）。
+  /// ParsedLine 被 GC 回收后对应条目也随之消失，不会泄漏。
+  /// 避免滚动或重建时每帧都为可见行重新创建 TextSpan。
   final Expando<_LineSpan> _spanCache = Expando<_LineSpan>('lineSpan');
 
-  /// セグメントをTextSpanに変換
+  /// 将片段转换为 TextSpan
   TextSpan toTextSpan(
     List<AnsiSegment> segments, {
     required double fontSize,
@@ -65,16 +64,15 @@ class AnsiSpanRenderer {
     );
   }
 
-  /// 1セグメントを描画スタイル適用済みのTextSpanに変換
+  /// 将单个片段转换为应用了渲染样式的 TextSpan
   ///
-  /// 背景色は opaque（不透明）で常時設定する（HYP-4 opaque 化）。これは
-  /// 「途中にデフォルト区間を持ち、かつ行末まで色が埋まって末尾リセットが無い」
-  /// 行（endStyle=色 → 全幅レイヤー有色）で、途中デフォルト span が透明のまま
-  /// 下層の色を透かすのを防ぐ保険。デフォルト背景 span は
-  /// defaultBackground（= 親コンテナ背景と同一）を不透明塗りするため、
-  /// 通常描画の見た目は変わらない。inverse・実色背景も従来どおり塗られる。
-  /// [resolvePaintColors] の paintBackground 判定は行背景レイヤー
-  /// （[effectiveLineBackgroundColor]）用に維持する。
+  /// 背景色始终以不透明方式设置（HYP-4 不透明化）。这是为了防止出现
+  ///「中间含默认样式区间、且行尾颜色填满整行导致没有末尾重置」的行
+  ///（endStyle=某颜色 → 全宽背景层带色）时，中间默认 span 保持透明透出
+  /// 下层颜色的情况。默认背景 span 会填充不透明的 defaultBackground
+  ///（与父容器背景一致），因此正常视觉效果不变。反色与实际背景色也照常填充。
+  /// [resolvePaintColors] 中的 paintBackground 判断则保留给行背景层
+  ///（[effectiveLineBackgroundColor]）使用。
   TextSpan _segmentToTextSpan(
     AnsiSegment segment, {
     required double fontSize,
@@ -89,18 +87,18 @@ class AnsiSpanRenderer {
     var fg = foreground;
     final bg = background;
 
-    // リンク色: SGR で明示前景色がない場合のみ適用（SGR 色を壊さない）。
-    // 適用位置は resolvePaintColors 後・dim 前 に pin（テスト期待値で固定）。
+    // 链接颜色：仅在 SGR 未显式设置前景色时应用（不覆盖 SGR 颜色）。
+    // 应用时机固定在 resolvePaintColors 之后、dim 之前（测试期望值已固定）。
     if (url != null && style.foreground == null) {
       fg = TerminalColors.brightBlue;
     }
 
-    // 薄暗い
+    // 暗色（dim）
     if (style.dim) {
       fg = fg.withValues(alpha: 0.5);
     }
 
-    // 反転時のスペースは背景色が描画されないことがあるため、No-Break Spaceに置換
+    // 反色时空格可能不绘制背景，因此替换为不换行空格（No-Break Space）
     String text = segment.text;
     if (style.inverse) {
       text = text.replaceAll(' ', '\u00A0');
@@ -118,24 +116,23 @@ class AnsiSpanRenderer {
         decoration: TextDecoration.combine([
           if (style.underline) TextDecoration.underline,
           if (style.strikethrough) TextDecoration.lineThrough,
-          // リンク下線は SGR 装飾に「追加合成」する（上書きしない）。
+          // 链接下划线「叠加」到 SGR 装饰上，而不是直接覆盖。
           if (url != null) TextDecoration.underline,
         ]),
       ),
-      // recognizer は resolver があるときのみ付与（resolver == null の
-      // キャッシュ済み span に recognizer が入る経路は存在しない）。
+      // recognizer 只在存在 resolver 时附带（resolver == null 的
+      // 已缓存 span 不会混入 recognizer）。
       recognizer: url != null && linkTapResolver != null
           ? linkTapResolver(url)
           : null,
     );
   }
 
-  /// セグメント/行スタイルから描画用の前景色・背景色と「背景を描くか」を決定する。
+  /// 根据片段/行样式决定渲染前景色、背景色以及「是否绘制背景」。
   ///
-  /// inverse 時は前背景を入れ替える。`paintBackground`（`inverse || 背景≠default`）
-  /// は行背景レイヤー（[effectiveLineBackgroundColor]）の要否判定に使う単一ソース
-  /// （R3）であり、[_segmentToTextSpan] 側は opaque 化により背景色を常時設定する
-  /// （HYP-4 opaque）。
+  /// inverse（反色）时交换前后景颜色。`paintBackground`（`inverse || 背景 != default`）
+  /// 是行背景层（[effectiveLineBackgroundColor]）是否需要绘制的统一判定来源（R3）；
+  /// 而 [_segmentToTextSpan] 侧因做了不透明处理始终设置背景色（HYP-4）。
   ({Color foreground, Color background, bool paintBackground})
   resolvePaintColors(AnsiStyle style) {
     var fg = style.foreground ?? defaultForeground;
@@ -152,25 +149,25 @@ class AnsiSpanRenderer {
     );
   }
 
-  /// 行全体の有効背景色（行末まで延長・空行背景用）を返す。
+  /// 返回整行有效背景色（延伸至行末，用于空行背景层）。
   ///
-  /// tmux capture-pane は「デフォルト背景の末尾空セル」を出力せず、行が有色で
-  /// 終わる場合に合成 `\x1b[49m` を付加する（skeptic ライブ実験・EV-LOG-006）。
-  /// したがって行末セルの真のスタイルは「行内最後の SGR 適用後」= [ParsedLine.endStyle]
-  /// であり、非空行も endStyle から導出する（旧「最終セグメントと同じ」前提は FALSE）。
+  /// tmux capture-pane 不会输出「行末默认背景的空单元格」，并在行以有色样式结束时
+  /// 补一个合成的 `\x1b[49m`（skeptic 线上实验，EV-LOG-006）。因此行尾单元格
+  /// 的真实样式是「行内最后一次 SGR 生效后的样式」即 [ParsedLine.endStyle]，
+  /// 非空行也应从 endStyle 推导（旧的「与最后一个片段相同」假设是错误的）。
   ///
-  /// 例外: 最終セグメントが**背景付きで空白で終わる**行（例: アプリが明示的に書いた
-  /// 色付きスペース列 EV-LOG-006 型）は、その空白が実在の色付きセルであり、実機の
-  /// Flutter は span 末尾の空白背景を描画しない（EV-LOG-003 before: blue x=8..158 で
-  /// 終端）ため、最終セグメント色で全幅レイヤーを残す（PR#98 の「行末まで色埋め」を
-  /// 回帰させない）。末尾空白でない最終セグメントの行（S1/S3/S4）は余白=endStyle。
+  /// 例外：最后一个片段**以带背景的空白结尾**的行（例如应用显式绘制的有色空格列，
+  /// EV-LOG-006 型），这些空白是真实的有色单元格；而真机 Flutter 不会绘制 span
+  /// 末尾空白的背景（EV-LOG-003 中原本蓝色只画到 x=8..158），此时保留最后片段颜色的
+  /// 全宽背景层（避免 PR#98「颜色填至行末」修复回退）。末尾不是空白的行（S1/S3/S4）
+  /// 余白处使用 endStyle。
   ///
-  /// デフォルト背景と等しい場合は null（背景レイヤー不要）を返す。
+  /// 若结果等于默认背景色则返回 null（无需额外背景层）。
   Color? effectiveLineBackgroundColor(ParsedLine line) {
     if (line.segments.isNotEmpty) {
       final last = line.segments.last;
       final lastResolved = resolvePaintColors(last.style);
-      // 最終セグメントが背景付き＆末尾空白 → 実色スペース列（EV-LOG-006 型）を最優先
+      // 最后片段带背景且以空白结尾 → 优先按真实有色空格列处理（EV-LOG-006 型）
       if (lastResolved.paintBackground && _endsWithWhitespace(last.text)) {
         return lastResolved.background;
       }
@@ -179,7 +176,7 @@ class AnsiSpanRenderer {
     return endResolved.paintBackground ? endResolved.background : null;
   }
 
-  /// テキストが空白文字で終わるか（全角空白・タブも含む）。
+  /// 判断文本是否以空白字符结尾（含全角空格和 Tab）。
   static bool _endsWithWhitespace(String text) {
     if (text.isEmpty) return false;
     final lastRun = text.codeUnits.last;
@@ -189,14 +186,12 @@ class AnsiSpanRenderer {
         lastRun == 0x3000;
   }
 
-  /// ParsedLineをTextSpanに変換
+  /// 将 ParsedLine 转换为 TextSpan
   ///
-  /// [linkTapResolver] が null の場合はキャッシュ経路（既存規約どおり同一
-  /// ParsedLine → 同一 TextSpan）。非 null の場合は recognizer 付き span を
-  /// 都度構築し、スパンキャッシュを**読みも書きもしない**（recognizer を
-  /// キャッシュ済み span の使い回しにしないため・設計 D5）。装飾（下線・色）
-  /// は [ParsedLine] から決定論的に導出されるため、resolver の有無で
-  /// 見た目が変わることはない。
+  /// [linkTapResolver] 为 null 时走缓存路径（遵循原有约定：同一 ParsedLine 对应同一
+  /// TextSpan）。非 null 时每次构建带 recognizer 的 span，且**既不读也不写**
+  /// span 缓存（避免把带 recognizer 的 span 留在缓存中被复用，设计 D5）。装饰效果
+  ///（下划线、颜色）由 [ParsedLine] 确定性地导出，因此有无 resolver 外观完全一致。
   TextSpan lineToTextSpan(
     ParsedLine line, {
     required double fontSize,
@@ -226,21 +221,20 @@ class AnsiSpanRenderer {
     return span;
   }
 
-  /// キャレット（任意のインライン要素）を指定文字位置に直接挿入した行スパンを構築する。
+  /// 构建在指定字符位置直接嵌入光标（任意内联组件）的行 span。
   ///
-  /// テキストレイアウト中の正確な位置にキャレットを「合成（Stack+Positioned）」
-  /// せず直接埋め込むための API（Issue #70 根本対応）。
+  /// 用于把光标直接嵌入文本布局的精确位置，而不是用 Stack + Positioned
+  /// 盖在上面（针对 Issue #70 根因的修复方案）。
   ///
-  /// - [caretCharOffset]: キャレットを挿入するコードユニットオフセット。
-  ///   セグメント境界・行末・空行のいずれでもよい（クランプされる）。
-  /// - [padColumns]: 行テキスト終端よりさらに右のカラムにキャレットを置く場合の
-  ///   埋めセル数（No-Break Space で埋める）。
-  /// - [caret]: 挿入するインライン要素。null の場合は [linkTapResolver] を
-  ///   透過した通常行スパンを返す（blink off 相のリンクタップ対応・H2）。
-  /// - [linkTapResolver]: リンク断片に recognizer を注入する解決器。
-  ///   キャレットの substring 分割でリンク断片が両断片に分かれても url は
-  ///   引き継がれる。キャレット行はスパンキャッシュ対象外のため
-  ///   キャッシュ迂回の考慮は不要。
+  /// - [caretCharOffset]：插入光标的代码单元偏移，可以在片段边界、行末或空行
+  ///   （会自动夹在有效范围内）。
+  /// - [padColumns]：当光标需要放在行文本末尾右侧若干列时的填充单元格数
+  ///   （用不换行空格补齐）。
+  /// - [caret]：要插入的内联组件；为 null 时返回透传了 [linkTapResolver] 的普通行 span
+  ///  （支持光标闪烁关闭相下仍能点击链接，H2）。
+  /// - [linkTapResolver]：向链接片段注入 recognizer 的解析器。
+  ///   即使光标按 substring 切开链接片段，两半也都会保留原 url。
+  ///   含光标的行本就不进 span 缓存，因此无需额外考虑绕过缓存。
   TextSpan lineToTextSpanWithCaret(
     ParsedLine line, {
     required double fontSize,
@@ -251,8 +245,8 @@ class AnsiSpanRenderer {
     LinkTapResolver? linkTapResolver,
   }) {
     if (caret == null) {
-      // blink off 相（H2）: 通常行スパン経路にも resolver を透過し、
-      // 点滅の両相でリンクタップが成立するようにする。
+      // 光标熄灭相（H2）：普通行 span 路径也透传 resolver，
+      // 保证光标闪烁的两个相位都能正常点击链接。
       return lineToTextSpan(
         line,
         fontSize: fontSize,
@@ -275,7 +269,7 @@ class AnsiSpanRenderer {
               AnsiSegment(
                 segment.text.substring(0, local),
                 segment.style,
-                // キャレット分割でも url を落とさない（リンク断片の継続）。
+                // 光标切分也不丢失 url（延续原链接片段属性）。
                 url: segment.url,
               ),
               fontSize: fontSize,
@@ -314,7 +308,7 @@ class AnsiSpanRenderer {
     }
 
     if (!inserted) {
-      // キャレットが行テキスト終端より先にある場合: 埋めセルで位置を再現してから挿入
+      // 光标位于行文本末尾右侧时：先用填充单元格把位置补齐再插入
       if (padColumns > 0) {
         spans.add(TextSpan(text: '\u00A0' * padColumns));
       }

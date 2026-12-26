@@ -1,20 +1,20 @@
-/// マルチプレクサ backend の共通種別。
+/// 多路复用后端的通用类型。
 ///
-/// 表示側で操作能力（`_can`）分岐などに使う。herdr も tmux と同等に
-/// 全 mutation 操作が可能（G6 合意#3 改訂・公開済み）。`bool?` による
-/// 3 状態（null/false/true）の混乱を避けるため非 nullable 3 値化している
+/// 供显示层区分操作能力（`_can` 分支）等使用。herdr 与 tmux 一样
+/// 支持全部变更操作（G6 共识 #3 修订，已发布）。为避免 `bool?`
+/// 三态（null/false/true）带来的混乱，定义为非空的三值枚举
 /// （A9 / L0-b-14）。
 enum MultiplexerBackendKind {
-  /// 接続前の初期値（backend 未確定）。
+  /// 连接前的初始值（后端尚未确定）。
   ///
-  /// 画面ローカルの初期値としてのみ使う。永続化・JSON 化はしない
-  /// （A7: 外部契約を変えない。既存の接続設定 JSON / ActiveSession の
-  /// シリアライズ形式には影響しない）。
+  /// 只作为界面本地初始值使用，不做持久化、不写入 JSON
+  ///（A7：不改变外部契约，不影响已有连接配置 JSON 及 ActiveSession 的
+  /// 序列化格式）。
   unknown,
 
   /// tmux backend
   tmux,
 
-  /// herdr backend（全 mutation 操作対応・公開済み）
+  /// herdr 后端（支持全部变更操作，已发布）
   herdr,
 }

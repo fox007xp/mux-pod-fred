@@ -1,53 +1,53 @@
 import 'dart:typed_data';
 
-/// ダウンロード先へ 1 ファイル分を書き込むためのストリーム（契約）。
+/// 用于向保存目标写入单个文件的字节流接口（契约）。
 ///
-/// 端末固有の保存実装（ローカルファイル・SAF・iOS スコープ）を隠蔽する。
-/// 呼び出し側（転送タスク層）は [add] をチャンク単位で呼び、完了時に [close] を、
-/// キャンセル/失敗時は [deletePartial] を呼ぶ。
+/// 屏蔽各平台特有的保存实现（本地文件、SAF、iOS 安全作用域目录）差异。
+/// 调用方（传输任务层）按分块调用 [add]，完成时调用 [close]，
+/// 取消或失败时调用 [deletePartial]。
 ///
 /// 契約:
-/// - [add] はチャンク境界ごとに呼ぶ（実装は逐次 flush し、メモリに残さない）。
-/// - [close] は正常終了時の flush 兼 close。以後の [add] は呼ばない。
-/// - [deletePartial] はベストエフォート。**throw しない**（cleanup 失敗は握りつぶす）。
+/// - [add] 在每个分块边界调用（实现应顺序 flush，不在内存中积攒数据）。
+/// - [close] 在成功完成时做最后一次 flush 并关闭；之后不再调用 [add]。
+/// - [deletePartial] 为尽力而为操作，**绝不抛异常**（清理失败静默忽略）。
 abstract class DownloadSink {
-  /// [bytes] を追加で書き込む。
+  /// 追加写入 [bytes] 字节数据。
   ///
-  /// 実装によっては各呼び出しで flush する（メモリ使用量を一定に保つ）。
+  /// 实现上可在每次调用时 flush（保持内存占用稳定）。
   Future<void> add(Uint8List bytes);
 
-  /// flush して閉じる。
+  /// flush 并关闭写入流。
   Future<void> close();
 
-  /// 部分ファイルを削除する（ベストエフォート・throw しない）。
+  /// 删除部分写入的文件（尽力而为，不抛异常）。
   ///
-  /// キャンセル/失敗時に呼び出す。実装はまだ閉じていなければ flush を試行し、
-  /// その後削除を試行する。いずれも失敗は握りつぶす。
+  /// 在取消或失败时调用。实现上若尚未关闭则先尝试 flush，再尝试删除；
+  /// 两者失败均静默忽略。
   Future<void> deletePartial();
 }
 
-/// ダウンロード先ディレクトリの抽象。
+/// 下载目标目录的抽象。
 ///
-/// プラットフォーム別の保存先（ローカルディレクトリ / Android SAF tree /
-/// iOS security-scoped フォルダ）を共通化する。バッチダウンロードは 1 つの
-/// [DownloadDestination] に複数ファイルを [open] する。
+/// 统一各平台的保存目录（本地目录 / Android SAF 目录树 /
+/// iOS 安全作用域文件夹）。批量下载在同一个 [DownloadDestination] 上多次 [open] 写入多个文件。
+/// [DownloadDestination] 上多次 [open] 写入多个文件。
 ///
 /// 契約:
-/// - [exists] は同名ファイルの存在確認（上書き衝突の事前スキャン用）。
-/// - [open] は保存名 [name] で書込ストリームを開く。`overwrite:true` は既存を
-///   切り詰めて上書き、`false` は**新規作成**（保存先実装により採番される場合あり）。
-/// - [dispose] は保存先のリソース解放。iOS スコープ解除用で、他プラットフォーム
-///   （Android SAF・ローカル）は no-op。複数ファイルの書込後に 1 回だけ呼ぶ。
+/// - [exists] 检查同名文件是否存在（用于覆盖冲突预扫描）。
+/// - [open] 以保存名 [name] 打开写入流。`overwrite:true` 截断覆盖已有文件，
+/// `false` 则**新建文件**（可能由保存目标实现自动编号命名）。
+/// - [dispose] 释放目标目录资源（用于 iOS 作用域解除，其它平台
+/// （Android SAF、本地目录）为 no-op）。在写完多个文件后仅调用一次。
 abstract class DownloadDestination {
-  /// [name] のファイルが保存先に存在するか。
+  /// 保存目录中是否存在名为 [name] 的文件。
   Future<bool> exists(String name);
 
-  /// [name] で書込ストリームを開く。
+  /// 以名称 [name] 打开写入流。
   ///
-  /// - [overwrite]: `true` で既存ファイルを切り詰めて再利用、`false` で新規作成
-  ///   （SAF は自動採番、ローカルは呼び出し側が [exists] で非存在を保証済みであること）。
+  /// - [overwrite]：为 `true` 时截断复用已有文件，为 `false` 时新建文件
+  /// （SAF 会自动编号；本地存储则由调用方已通过 [exists] 确认不存在同名文件）。
   Future<DownloadSink> open(String name, {required bool overwrite});
 
-  /// 保存先のリソースを解放する（iOS スコープ解除用。他は no-op）。
+  /// 释放保存目标的资源（用于 iOS 目录权限解除，其它平台为 no-op）。
   Future<void> dispose();
 }

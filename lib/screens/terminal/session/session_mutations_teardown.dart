@@ -1,6 +1,6 @@
-// tmux の破壊的 mutation（session-mutations-teardown・移設元 L5600-6375 /
-// L6804-6866）。killPane/killWindow/renameWindow の実行と確認 UI の配線。
-// 確認 UI の表示本体は [SessionConfirmDialogs] が担う。
+// tmux 破坏性变更操作（session-mutations-teardown，迁移自原文件 L5600-6375 /
+// L6804-6866），负责 killPane/killWindow/renameWindow 的执行与确认弹窗接线。
+// 确认弹窗的具体 UI 由 [SessionConfirmDialogs] 提供。
 import 'package:flutter/material.dart';
 
 import '../../../../providers/ssh_provider.dart';
@@ -18,7 +18,7 @@ import 'session_env.dart';
 import 'session_mutations.dart';
 import 'session_runtime.dart';
 
-/// ペイン/ウィンドウ kill・リネーム の実行と確認配線。
+/// 窗格/窗口的结束、重命名执行逻辑与确认接线。
 class TmuxSessionTeardown {
   TmuxSessionTeardown(
     this.env,
@@ -238,7 +238,7 @@ class TmuxSessionTeardown {
   }
 
   // ---------------------------------------------------------------------------
-  // リネーム（`_showRenameWindowDialog` / `_renameWindow`）
+  // 重命名（`_showRenameWindowDialog` / `_renameWindow`）
   // ---------------------------------------------------------------------------
 
   void showRenameWindowDialog(Object sessionObject, Object windowObject) {

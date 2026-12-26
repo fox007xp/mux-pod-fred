@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
 
-/// 画面向き選択ダイアログ。
+/// 屏幕方向选择对话框。
 Future<void> showOrientationPicker(
   BuildContext context,
   WidgetRef ref,

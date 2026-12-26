@@ -4,15 +4,15 @@ import 'package:flutter/widgets.dart';
 import 'ansi_key_composer.dart';
 import 'ansi_terminal_model.dart';
 
-/// キーイベント処理の状態機械（P3-2）。
+/// 按键事件处理的状态机（P3-2）。
 ///
-/// 修飾キー 4 状態（Ctrl / Alt / Shift / Meta）の唯一の所有者。
-/// KeyDown/KeyRepeat でキー入力を加工し、KeyUp で修飾キーを解除する。
-/// 特殊キーの分岐（Esc/Enter/Tab/矢印/F1-F12 …）と Consume 順（Shift→Ctrl→Alt）
-/// は従来の `AnsiTextViewState._handleKeyEvent` と同一。
+/// 4 个修饰键状态（Ctrl / Alt / Shift / Meta）的唯一所有者。
+/// KeyDown/KeyRepeat 时加工按键输入，KeyUp 时解除修饰键。
+/// 特殊键分支（Esc/Enter/Tab/方向键/F1-F12 …）与 Consume 顺序（Shift→Ctrl→Alt）
+/// 与原有的 `AnsiTextViewState._handleKeyEvent` 相同。
 ///
-/// 実行時プロパティ（[onKeyInput] コールバック）はキャッシュせず、
-/// [handleKeyEvent] の毎呼び出し引数で与える（ライブ参照・P2 critique §1.1）。
+/// 运行时属性（[onKeyInput] 回调）不做缓存，
+/// 由 [handleKeyEvent] 每次调用的参数传入（实时引用、P2 critique §1.1）。
 class AnsiKeyInputEngine {
   bool _ctrlPressed = false;
   bool _altPressed = false;
@@ -23,32 +23,32 @@ class AnsiKeyInputEngine {
   bool get altPressed => _altPressed;
   bool get shiftPressed => _shiftPressed;
 
-  /// Ctrl トグル（外部制御用）
+  /// Ctrl 开关（供外部控制）
   void toggleCtrl() {
     _ctrlPressed = !_ctrlPressed;
   }
 
-  /// Alt トグル（外部制御用）
+  /// Alt 开关（供外部控制）
   void toggleAlt() {
     _altPressed = !_altPressed;
   }
 
-  /// Shift トグル（外部制御用）
+  /// Shift 开关（供外部控制）
   void toggleShift() {
     _shiftPressed = !_shiftPressed;
   }
 
-  /// 修飾キー（Ctrl/Alt/Shift）をリセット（Meta は遷移専用のため対象外・従来どおり）
+  /// 重置修饰键（Ctrl/Alt/Shift）（Meta 仅用于切换，不在重置范围，沿用原有行为）
   void resetModifiers() {
     _ctrlPressed = false;
     _altPressed = false;
     _shiftPressed = false;
   }
 
-  /// キーイベントをハンドリング。
+  /// 处理按键事件。
   ///
-  /// [node] は Focus の onKeyEvent シグネチャ互換のための引数（未使用）。
-  /// [onKeyInput] が null の間は何も送らず ignored を返す（従来どおり）。
+  /// [node] 是为兼容 Focus 的 onKeyEvent 签名而保留的参数（未使用）。
+  /// [onKeyInput] 为 null 期间不发送任何内容并返回 ignored（沿用原有行为）。
   KeyEventResult handleKeyEvent(
     FocusNode node,
     KeyEvent event, {
@@ -59,7 +59,7 @@ class AnsiKeyInputEngine {
     if (event is KeyDownEvent || event is KeyRepeatEvent) {
       final key = event.logicalKey;
 
-      // 修飾キーの状態を更新
+      // 更新修饰键状态
       if (key == LogicalKeyboardKey.controlLeft ||
           key == LogicalKeyboardKey.controlRight) {
         _ctrlPressed = true;
@@ -81,7 +81,7 @@ class AnsiKeyInputEngine {
         return KeyEventResult.handled;
       }
 
-      // 特殊キーの処理
+      // 特殊键处理
       String? data;
       bool isSpecialKey = false;
       String? tmuxKeyName;
@@ -91,7 +91,7 @@ class AnsiKeyInputEngine {
         isSpecialKey = true;
         tmuxKeyName = 'Escape';
       } else if (key == LogicalKeyboardKey.enter) {
-        // Shift+Enterの場合は別のキー名で送信
+        // Shift+Enter 时用另一个键名发送
         if (_shiftPressed) {
           data = '\x1b[27;2;13~'; // xterm拡張: Shift+Enter
           isSpecialKey = true;
@@ -204,11 +204,11 @@ class AnsiKeyInputEngine {
         // 通常文字
         data = event.character!;
 
-        // Alt/Meta(Cmd)押下時: OS が合成した非 ASCII 文字
-        // (例: iPadOS の Option+O → 'ø' U+00F8) をそのまま使うと ESC+ø (1b c3 b8)
-        // になりリモートの Meta キー(ESC+o)として解釈されない (Issue #116)。
-        // logicalKey から ASCII 文字を導出する。ASCII 文字の場合は従来どおり
-        // character を使用（Linux/Windows/通常キーは挙動不変）。
+        // 按下 Alt/Meta(Cmd) 时：OS 合成的非 ASCII 字符
+        // （例：iPadOS 的 Option+O → 'ø' U+00F8）若直接使用，会变成 ESC+ø (1b c3 b8)，
+        // 不会被远端解释为 Meta 键（ESC+o）（Issue #116）。
+        // 从 logicalKey 推导 ASCII 字符。属于 ASCII 字符时仍按原有方式
+        // 使用 character（Linux/Windows/普通按键行为不变）。
         if ((_altPressed || _metaPressed) &&
             !AnsiKeyComposer.isAsciiPrintable(data)) {
           final derived = AnsiKeyComposer.deriveBaseChar(
@@ -220,7 +220,7 @@ class AnsiKeyInputEngine {
           }
         }
 
-        // Ctrl+文字の処理
+        // 处理 Ctrl+字符
         if (_ctrlPressed && data.length == 1) {
           final code = data.codeUnitAt(0);
           if ((code >= 0x61 && code <= 0x7a) ||
@@ -229,12 +229,12 @@ class AnsiKeyInputEngine {
           }
         }
 
-        // Alt+文字の処理
+        // 处理 Alt+字符
         if (_altPressed) {
           data = '\x1b$data';
         }
 
-        // Meta(Cmd)+文字の処理（xterm の ESC 前置・ユーザー要望）
+        // 处理 Meta(Cmd)+字符（xterm 的 ESC 前缀，用户需求）
         if (_metaPressed) {
           data = '\x1b$data';
         }
@@ -253,7 +253,7 @@ class AnsiKeyInputEngine {
     } else if (event is KeyUpEvent) {
       final key = event.logicalKey;
 
-      // 修飾キーの解除
+      // 解除修饰键
       if (key == LogicalKeyboardKey.controlLeft ||
           key == LogicalKeyboardKey.controlRight) {
         _ctrlPressed = false;
@@ -272,7 +272,7 @@ class AnsiKeyInputEngine {
     return KeyEventResult.ignored;
   }
 
-  // === シーケンス合成（AnsiKeyComposer への委譲ヘルパ） ===
+  // === 序列合成（委托给 AnsiKeyComposer 的辅助方法） ===
 
   String _arrowSequence(String code) {
     return AnsiKeyComposer.arrowSequence(
@@ -292,7 +292,7 @@ class AnsiKeyInputEngine {
     );
   }
 
-  /// 修飾子付き tmux キー名を取得（汎用）し、使った修飾子フラグを消費する。
+  /// 获取带修饰符的 tmux 键名（通用），并消费掉用过的修饰符标志。
   String _modifiedTmuxKey(String baseKey) {
     final result = AnsiKeyComposer.modifiedTmuxKey(
       baseKey,

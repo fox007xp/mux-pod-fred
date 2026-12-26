@@ -4,9 +4,9 @@ import 'package:flutter_muxpod/services/herdr/hyperlink/herdr_hyperlink_alignmen
 import 'package:flutter_muxpod/services/terminal/ansi_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// テスト用: 本文の行フィンガープリントを本番実装（[HerdrRowFingerprint]）で
-/// そのまま計算する（アルゴリズムの再実装ではなく、テストの意図を
-/// 読みやすくするための薄いラッパー）。
+/// 测试用: 直接用生产实现（[HerdrRowFingerprint]）计算正文的行指纹
+/// （不是重新实现算法，而是为了让测试意图
+/// 更易读的一层薄封装）。
 String _fingerprintOf(String displayText) {
   final fp = HerdrRowFingerprint.rowFingerprint(displayText);
   if (fp == null) {
@@ -15,16 +15,16 @@ String _fingerprintOf(String displayText) {
   return fp;
 }
 
-/// テスト用: 複数行テキストを実際の [AnsiParser.parseLines] でパースして
-/// 返す（[reconcileHerdrHyperlinks] は overlay 経路で "AnsiLineParser が
-/// 返した既知の行" である前提を置く。手組みの `ParsedLine` を直接
-/// 渡すと `overlayLineLinks` 内の `contains(line)` assert に落ちる）。
+/// 测试用: 用真实的 [AnsiParser.parseLines] 解析多行文本并返回
+/// （[reconcileHerdrHyperlinks] 在 overlay 路径上假定传入的是 "AnsiLineParser
+/// 返回的已知行"。若直接传手工构造的 `ParsedLine`，
+/// 会触发 `overlayLineLinks` 里的 `contains(line)` assert）。
 List<ParsedLine> _linesOf(AnsiParser parser, List<String> texts) =>
     parser.parseLines(texts.join('\n'));
 
 void main() {
   group('reconcileHerdrHyperlinks', () {
-    test('hyperlinks が null のときは本文をそのまま返す', () {
+    test('hyperlinks 为 null 时原样返回正文', () {
       final parser = AnsiParser();
       final body = _linesOf(parser, ['hello world']);
       final result = reconcileHerdrHyperlinks(
@@ -36,7 +36,7 @@ void main() {
       expect(identical(result, body), isTrue);
     });
 
-    test('links が空のときは本文をそのまま返す', () {
+    test('links 为空时原样返回正文', () {
       final parser = AnsiParser();
       final body = _linesOf(parser, ['hello world']);
       final hyperlinks = PaneHyperlinks(frameWidth: 80, frameHeight: 1);
@@ -49,9 +49,9 @@ void main() {
       expect(identical(result, body), isTrue);
     });
 
-    test('frameWidth が 0 以下（壊れたデータ）の窓は全リンク抑制'
-        '（helper が実 pty サイズを優先するため、依頼幅との一致は見ず、'
-        'frameWidth の妥当性チェックのみ行う）', () {
+    test('frameWidth 为 0 以下（损坏数据）的窗口抑制全部链接'
+        '（helper 优先使用真实 pty 尺寸，所以不看与请求宽度是否一致，'
+        '只检查 frameWidth 是否合理）', () {
       final parser = AnsiParser();
       final body = _linesOf(parser, ['click here now']);
       final hyperlinks = PaneHyperlinks(
@@ -76,13 +76,13 @@ void main() {
       expect(identical(result, body), isTrue);
     });
 
-    test('frameWidth が依頼幅（max(paneWidth,80)）と違っても、fingerprint が '
-        '一致していればリンクは出る（helper が実 pty サイズを優先するため、'
-        '依頼幅との不一致自体は抑制理由にならない）', () {
+    test('frameWidth 与请求宽度（max(paneWidth,80)）不同时，只要 fingerprint '
+        '一致就会输出链接（helper 优先使用真实 pty 尺寸，'
+        '与请求宽度不一致本身不构成抑制理由）', () {
       final parser = AnsiParser();
       final body = _linesOf(parser, ['click here now']);
       final hyperlinks = PaneHyperlinks(
-        frameWidth: 100, // paneWidth=80 → 依頼幅 80 とは不一致
+        frameWidth: 100, // paneWidth=80 → 与请求宽度 80 不一致
         frameHeight: 1,
         links: const [
           PaneHyperlink(
@@ -106,12 +106,12 @@ void main() {
       expect(linked.single.url, 'https://example.com/');
     });
 
-    test('paneWidth=54・frameWidth=80 は抑制されない'
-        '（fingerprint が一致していれば幅の値自体は問わない）', () {
+    test('paneWidth=54、frameWidth=80 不会被抑制'
+        '（只要 fingerprint 一致，宽度数值本身无关）', () {
       final parser = AnsiParser();
       final body = _linesOf(parser, ['click here now']);
       final hyperlinks = PaneHyperlinks(
-        frameWidth: 80, // max(54,80)=80 と一致
+        frameWidth: 80, // 与 max(54,80)=80 一致
         frameHeight: 1,
         links: const [
           PaneHyperlink(
@@ -136,13 +136,13 @@ void main() {
       expect(linked.single.url, 'https://example.com/');
     });
 
-    test('paneWidth=54・frameWidth=54 は抑制されない（対照。依頼幅 '
-        'max(54,80)=80 と不一致でも、fingerprint が一致していれば、'
-        'helper が実 pty サイズ（54）で返してきても問題ない）', () {
+    test('paneWidth=54、frameWidth=54 不会被抑制（对照。即使与请求宽度 '
+        'max(54,80)=80 不一致，只要 fingerprint 一致，'
+        'helper 用真实 pty 尺寸（54）返回也没问题）', () {
       final parser = AnsiParser();
       final body = _linesOf(parser, ['click here now']);
       final hyperlinks = PaneHyperlinks(
-        frameWidth: 54, // 実 pty サイズ（helper が優先して使った幅）
+        frameWidth: 54, // 真实 pty 尺寸（helper 优先使用的宽度）
         frameHeight: 1,
         links: const [
           PaneHyperlink(
@@ -166,15 +166,15 @@ void main() {
       expect(linked.single.url, 'https://example.com/');
     });
 
-    test('paneWidth=54・frameWidth=54 でも、実際に折り返しが異なり本文と '
-        'frame の内容が食い違う行だけ行単位で抑制される（helper が実 pty '
-        'サイズ（狭い幅）を優先する動機そのもの: 幅が違えば '
-        '同じ論理行でも折り返しが変わり、行の内容が本文と一致しなくなる。'
-        '幅の不一致そのものではなく、結果として現れる fingerprint の不一致を '
-        '通してフェイルセーフに抑制されることを確認する。行の整列自体は '
-        'row0-2 の一致（min(3,4)=3 票）で成立させ、row3 だけの除外である '
-        'こと＝窓全体の抑制ではなく行単位の抑制であることを、row0 の '
-        'リンクが生き残ることで示す）', () {
+    test('paneWidth=54、frameWidth=54 时，只有实际换行不同、正文与 '
+        'frame 内容不一致的行才按行抑制（helper 优先使用真实 pty '
+        '尺寸（较窄宽度）的动机本身: 宽度不同，'
+        '同一逻辑行的换行也会变化，行内容就不再与正文一致。'
+        '这里确认的是：通过结果上出现的 fingerprint 不一致来 '
+        '做故障安全抑制，而不是宽度不一致本身。行对齐本身靠 '
+        'row0-2 的一致（min(3,4)=3 票）成立，只有 row3 被排除，'
+        '也就是说这是按行抑制而非整窗抑制，用 row0 的 '
+        '链接仍然保留来证明）', () {
       final parser = AnsiParser();
       final body = _linesOf(parser, [
         'anchor0 unchanged',
@@ -199,8 +199,8 @@ void main() {
           0: _fingerprintOf('anchor0 unchanged'),
           1: _fingerprintOf('anchor1 unchanged'),
           2: _fingerprintOf('anchor2 unchanged'),
-          // row3 は実際には別の幅で折り返された内容（本文の row3 とは
-          // 一致しない。幅不一致が折り返し差として現れたことの模擬）。
+          // row3 实际上是按另一个宽度换行后的内容（与正文的 row3
+          // 不一致。模拟宽度不一致体现为换行差异）。
           3: _fingerprintOf('click here now for more info and beyond'),
         },
       );
@@ -212,9 +212,9 @@ void main() {
         paneWidth: 54,
       );
 
-      // 整列（k=0）は row0-2 の一致（3票・min(3,4)=3 を満たす）で成立する
-      // （窓全体の抑制ではない）。row3 はリンクを持つがフィンガープリント
-      // 不一致のため行単位で除外される。row0 のリンクは生き残る。
+      // 对齐（k=0）靠 row0-2 的一致（3 票、满足 min(3,4)=3）成立
+      // （不是整窗抑制）。row3 有链接，但因指纹
+      // 不一致而被按行排除。row0 的链接仍然保留。
       expect(identical(result, body), isFalse);
       final linkedRow0 = result[0].segments
           .where((s) => s.url != null)
@@ -227,7 +227,7 @@ void main() {
       expect(linkedRow3, isEmpty);
     });
 
-    test('整列できない（フィンガープリントが一致しない）窓は全リンク抑制', () {
+    test('无法对齐（指纹不一致）的窗口抑制全部链接', () {
       final parser = AnsiParser();
       final body = _linesOf(parser, ['completely different content here']);
       final hyperlinks = PaneHyperlinks(
@@ -239,7 +239,7 @@ void main() {
             ranges: [PaneHyperlinkRange(row: 0, startCol: 0, endCol: 4)],
           ),
         ],
-        rowFingerprints: {0: 'deadbeefdeadbeef'}, // 本文と一致しないハッシュ
+        rowFingerprints: {0: 'deadbeefdeadbeef'}, // 与正文不一致的哈希
       );
 
       final result = reconcileHerdrHyperlinks(
@@ -252,7 +252,7 @@ void main() {
       expect(identical(result, body), isTrue);
     });
 
-    test('整列成功時、対応する行にリンクが重ね合わされる', () {
+    test('对齐成功时，链接会叠加到对应的行上', () {
       final parser = AnsiParser();
       final body = _linesOf(parser, ['click here for more']);
       final hyperlinks = PaneHyperlinks(
@@ -281,10 +281,10 @@ void main() {
       expect(linked.single.url, 'https://example.com/');
     });
 
-    test('整列後に行単位でフィンガープリントが不一致ならその行だけ抑制する', () {
-      // body 2 行。frame も 2 行で全体としては整列（k=0）が成立するが、
-      // リンクのある行 (row 1) のフィンガープリントだけ本文と食い違う
-      // ケース（その間に該当行だけ書き換わった想定）。
+    test('对齐后若某行指纹不一致，只抑制该行', () {
+      // body 2 行。frame 也是 2 行，整体上对齐（k=0）成立，但
+      // 带链接的那一行 (row 1) 的指纹与正文不一致，
+      // 属于这种情况（模拟期间只有该行被改写）。
       final parser = AnsiParser();
       final body = _linesOf(parser, [
         'anchor line unchanged',
@@ -301,7 +301,7 @@ void main() {
         ],
         rowFingerprints: {
           0: _fingerprintOf('anchor line unchanged'),
-          1: 'deadbeefdeadbeef', // 本文の row1 とは不一致
+          1: 'deadbeefdeadbeef', // 与正文的 row1 不一致
         },
       );
 
@@ -312,9 +312,9 @@ void main() {
         paneWidth: 80,
       );
 
-      // row0 は整列の多数決に使われるが、リンクを持たないため見た目上は
-      // 変化しない。row1 はリンクを持つがフィンガープリント不一致のため
-      // 抑制される。結果として本文全体が無変更（同一インスタンス）。
+      // row0 参与对齐的多数表决，但它没有链接，所以外观上
+      // 不变。row1 有链接，但因指纹不一致
+      // 被抑制。结果是整段正文没有变化（同一实例）。
       expect(identical(result, body), isTrue);
     });
   });

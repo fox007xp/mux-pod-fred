@@ -3,9 +3,9 @@ import '../backend/domain/multiplexer_session.dart';
 import '../backend/domain/multiplexer_window.dart';
 import 'tmux_models.dart';
 
-/// [TmuxSession] を共通 domain の [MultiplexerSession] に変換する。
+/// 将 [TmuxSession] 转换为通用 domain 的 [MultiplexerSession]。
 ///
-/// 既存の tmux モデルは変更しない（変換はこの拡張側で吸収する）。
+/// 不改动原有 tmux 模型类（类型转换全部在此扩展中完成）。
 extension TmuxSessionDomainMapping on TmuxSession {
   MultiplexerSession toDomain() => MultiplexerSession(
     name: name,
@@ -16,7 +16,7 @@ extension TmuxSessionDomainMapping on TmuxSession {
   );
 }
 
-/// [TmuxWindow] を共通 domain の [MultiplexerWindow] に変換する。
+/// 将 [TmuxWindow] 转换为通用 domain 的 [MultiplexerWindow]。
 extension TmuxWindowDomainMapping on TmuxWindow {
   MultiplexerWindow toDomain() => MultiplexerWindow(
     index: index,
@@ -28,7 +28,7 @@ extension TmuxWindowDomainMapping on TmuxWindow {
   );
 }
 
-/// [TmuxPane] を共通 domain の [MultiplexerPane] に変換する。
+/// 将 [TmuxPane] 转换为通用 domain 的 [MultiplexerPane]。
 extension TmuxPaneDomainMapping on TmuxPane {
   MultiplexerPane toDomain() => MultiplexerPane(
     index: index,

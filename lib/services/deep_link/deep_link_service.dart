@@ -4,7 +4,7 @@ import 'dart:developer' as developer;
 import 'package:flutter/services.dart';
 
 // inventory: DEEPLINK-001
-/// ディープリンクのパース結果
+/// 深链接的解析结果
 final class DeepLinkData {
   // inventory: DEEPLINK-002
   // inventory: LEGACY-0093
@@ -33,7 +33,7 @@ final class DeepLinkData {
 }
 
 // inventory: DEEPLINK-008
-/// `muxpod://` URLスキームのディープリンクを処理するサービス
+/// 处理 `muxpod://` URL scheme 深链接的服务
 ///
 /// URL形式: `muxpod://connect?server=id&session=name&window=name&pane=index`
 final class DeepLinkService {
@@ -56,16 +56,16 @@ final class DeepLinkService {
 
   // inventory: DEEPLINK-012
   // inventory: LEGACY-0101
-  /// 初期化。コールドスタート時のリンクとホットリンクの両方を処理する。
+  /// 初始化。同时处理冷启动时的链接与热链接。
   Future<void> initialize() async {
     if (_initialized) return;
     _initialized = true;
 
-    // MethodChannelでネイティブからのディープリンクを受信
+    // 通过 MethodChannel 接收来自原生的深链接
     // inventory: DEEPLINK-013
     _channel.setMethodCallHandler(_handleMethodCall);
 
-    // コールドスタート時の初期リンクを取得
+    // 获取冷启动时的初始链接
     try {
       final initialUri = await _channel.invokeMethod<String>('getInitialLink');
       if (initialUri != null) {
@@ -76,7 +76,7 @@ final class DeepLinkService {
         }
       }
     } on MissingPluginException {
-      // プラットフォームチャネル未実装（テスト時など）
+      // 平台通道未实现（测试时等）
       developer.log('Deep link channel not available', name: _tag);
     } catch (e) {
       developer.log('Error getting initial link: $e', name: _tag);
@@ -98,12 +98,12 @@ final class DeepLinkService {
 
   // inventory: DEEPLINK-014
   // inventory: LEGACY-0102
-  /// URI文字列をDeepLinkDataにパース
+  /// 把 URI 字符串解析成 DeepLinkData
   static DeepLinkData parseUri(String uriString) {
     try {
       final uri = Uri.parse(uriString);
 
-      // muxpod://connect?... の形式のみ受け付け
+      // 只接受 muxpod://connect?... 形式
       if (uri.scheme != 'muxpod') {
         return const DeepLinkData();
       }

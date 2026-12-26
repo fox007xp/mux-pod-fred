@@ -8,10 +8,10 @@ import 'package:flutter_muxpod/screens/terminal/widgets/ansi_text_view.dart';
 
 import '../../helpers/fake_settings_notifier.dart';
 
-/// Issue #116: iPadOS で Option+O が OS 合成文字 'ø' (U+00F8) として
-/// event.character に届くため、ESC+ø (1b c3 b8) が送信されていた。
-/// 修正後は Alt/Meta 押下かつ非 ASCII character の場合に
-/// logicalKey から ASCII 文字を導出して ESC+base-char を送る。
+/// Issue #116：在 iPadOS 上 Option+O 作为系统合成字符 'ø' (U+00F8)
+/// 进入 event.character，导致发送 ESC+ø (1b c3 b8)。
+/// 修复后在按下 Alt/Meta 且 character 非 ASCII 时，
+/// 从 logicalKey 推导出 ASCII 字符并发送 ESC+base-char。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -219,8 +219,8 @@ void main() {
         await tester.pumpAndSettle();
 
         await pressKey(tester, LogicalKeyboardKey.altLeft);
-        // 極端な IME 状態等で複数文字 character が来ても、
-        // 導出結果は必ず単一 ASCII 文字になる契約。
+        // 即使在极端 IME 状态下收到多字符 character，
+        // 推导结果也必须始终是单个 ASCII 字符（契约要求）。
         await pressKey(tester, LogicalKeyboardKey.keyO, character: 'øø');
 
         expect(lastData(), '\x1bo');

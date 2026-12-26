@@ -15,14 +15,14 @@ import 'herdr_navigation.dart';
 import 'herdr_sync.dart';
 import 'herdr_types.dart';
 
-/// herdr の resize（C4: pane 選択モーダル・絶対値→相対換算・ターミナル全体）。
+/// herdr 的 resize（C4：pane 选择弹窗、绝对值→相对值换算、整个终端）。
 class HerdrResizeFlow {
   HerdrResizeFlow(this._host, this._sync);
 
   final HerdrHost _host;
   final HerdrSyncFlow _sync;
 
-  /// リサイズ対象 pane 選択モーダル（条件2/3/10/11・ユーザー決定①〜③）。
+  /// 选择待调整大小的 pane 的弹窗（条件 2/3/10/11，用户决定①~③）。
   void showResizePaneChooser(
     List<MultiplexerSession> sessions,
     MultiplexerWindow window,
@@ -56,7 +56,7 @@ class HerdrResizeFlow {
     );
   }
 
-  /// herdr ペインを絶対値（Cols/Rows）でリサイズする（絶対値→相対換算）。
+  /// 用绝对值（Cols/Rows）调整 herdr pane 大小（绝对值→相对值换算）。
   Future<void> handleResizePane(
     MultiplexerPane pane, {
     List<MultiplexerPane> panes = const [],
@@ -120,7 +120,7 @@ class HerdrResizeFlow {
     }
   }
 
-  /// ターミナル全体 resize（Select Session の Resize 導線・ユーザー指示）。
+  /// 调整整个终端大小（Select Session 的 Resize 入口，用户要求）。
   Future<void> handleResizeTerminal() async {
     if (_host.isResizing) return;
 
@@ -178,7 +178,7 @@ class HerdrResizeFlow {
     }
   }
 
-  /// コンテナ（ウィンドウ）のセル数を panes の rect から計算する。
+  /// 根据各 pane 的 rect 计算容器（窗口）的单元格数。
   int _containerCells(List<MultiplexerPane> panes, {required bool horizontal}) {
     if (panes.isEmpty) return 0;
     var min = horizontal ? panes.first.left : panes.first.top;
@@ -192,7 +192,7 @@ class HerdrResizeFlow {
     return max - min;
   }
 
-  /// 1 軸（横 = Cols / 縦 = Rows）の絶対値変更を相対量へ換算して送信する。
+  /// 把单个轴向（横 = Cols / 纵 = Rows）的绝对值变化换算成相对量后发送。
   Future<void> _resizeOneAxis(
     PaneWriter writer, {
     required MultiplexerPane pane,
@@ -236,7 +236,7 @@ class HerdrResizeFlow {
     }
   }
 
-  /// [direction] の位置に隣接する pane を rect の重なりから特定して返す。
+  /// 根据 rect 重叠关系定位并返回 [direction] 方向上相邻的 pane。
   MultiplexerPane? _adjacentPane(
     List<MultiplexerPane> panes,
     String paneId,

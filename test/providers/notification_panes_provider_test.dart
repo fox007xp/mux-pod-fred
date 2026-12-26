@@ -14,7 +14,7 @@ import 'package:flutter_muxpod/services/tmux/tmux_models.dart';
 
 import '../helpers/fake_ssh_client.dart';
 
-/// 空の接続一覧を提供する stub。
+/// 提供空连接列表的 stub。
 class _EmptyConnectionsNotifier extends ConnectionsNotifier {
   @override
   ConnectionsState build() => const ConnectionsState();
@@ -29,7 +29,7 @@ class _FixedConnectionsNotifier extends ConnectionsNotifier {
   ConnectionsState build() => ConnectionsState(connections: connections);
 }
 
-/// settingsProvider の stub（SharedPreferences 不要・既定値固定）。
+/// settingsProvider 的 stub（无需 SharedPreferences，固定为默认值）。
 class _DefaultSettingsNotifier extends SettingsNotifier {
   @override
   AppSettings build() => const AppSettings();
@@ -454,8 +454,8 @@ void main() {
     test(
       'H2: resolver failure on one connection skips it and keeps scanning',
       () async {
-        // 接続 A: jump パスワード未保存 → resolver が throw。
-        // 接続 B: 正常 → 走査は続行し、アラートは拾われる。
+        // // 连接 A：跳板机密码未保存 → resolver 抛异常。
+        //         // 连接 B：正常 → 扫描继续并找到告警 pane。
         final brokenProxy = Connection(
           id: 'broken',
           name: 'Broken Jump',
@@ -507,16 +507,16 @@ void main() {
         await container.read(alertPanesProvider.notifier).refresh();
 
         final state = container.read(alertPanesProvider);
-        // isLoading が回復し、正常接続のアラートは拾われている。
+        // // isLoading 已恢复，且正常连接的告警已被收集。
         expect(state.isLoading, isFalse);
         expect(state.error, isNull);
         expect(state.alertPanes, hasLength(1));
         expect(state.alertPanes.first.connectionId, 'ok');
-        // 破損接続は resolver で fail-fast され connect されない
-        // （同一の注入 client が 1 回だけ connect される）。
+        // // 异常连接在 resolver 处 fail-fast，不会执行 connect
+        //         // （同一注入 client 只 connect 一次）。
         expect(sshClient.connectCalls, 1);
         expect(sshClient.connectedHost, 'healthy.example');
-        // 破損接続も finally disconnect は走る（生成された client の掃除）。
+        // // 异常连接也会在 finally 执行 disconnect（清理已创建的 client）。
         expect(sshClient.disconnectCalls, 2);
       },
     );
@@ -564,13 +564,13 @@ void main() {
         expect(state.isLoading, isFalse);
         expect(sshClient.connectCalls, 1);
         final options = sshClient.options!;
-        // resolver が runtime 形に解決している（M3: 転送先非 null）。
+        // // resolver 已解析为运行时形态（M3：转发目标非空）。
         final proxy = options.proxy!;
         expect(proxy.hops, hasLength(1));
         expect(proxy.hops[0].password, 'jumppw');
         expect(proxy.forwardHost, '10.0.0.5');
         expect(proxy.forwardPort, connection.port);
-        // keepalive 上書き値（接続個別）が options に載る。
+        // // keepalive 覆盖值（连接级）已放入 options。
         expect(options.keepAliveTimeoutSeconds, 60);
       },
     );

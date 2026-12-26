@@ -1,37 +1,37 @@
 // inventory: HERDR-MODELS-000
-/// herdr DTO（表示 + mutation 応答用）。
+/// herdr DTO（展示 + mutation 响应用）。
 ///
-/// ID 形式: workspace=`wN` / tab=`wN:tN` / pane=`wN:tN:pN`（G4 実測）。
-/// mutation 対応（send-text / send-keys / focus / split / close / zoom /
-/// resize / rename / tab・workspace CRUD 等）は実装・公開済み
-/// （G6 合意#3 改訂・Q-01: 全 mutation 解禁の 1 回リリース）。
+/// ID 形式：workspace=`wN` / tab=`wN:tN` / pane=`wN:tN:pN`（G4 实测）。
+/// mutation 支持（send-text / send-keys / focus / split / close / zoom /
+/// resize / rename / tab、workspace CRUD 等）已实现并公开
+/// （G6 约定#3 修订、Q-01：放开全部 mutation 的一次发布）。
 library;
 
 // inventory: HERDR-MODELS-STATUS-001
-/// `herdr status --json` の結果。
+/// `herdr status --json` 的结果。
 class HerdrStatus {
-  /// CLI（client）のバージョン。
+  /// CLI（client）的版本。
   final String? clientVersion;
 
-  /// CLI（client）の protocol 番号。
+  /// CLI（client）的 protocol 编号。
   final int clientProtocol;
 
-  /// サーバのバージョン。
+  /// 服务端版本。
   final String? serverVersion;
 
-  /// サーバの protocol 番号。
+  /// 服务端 protocol 编号。
   final int serverProtocol;
 
-  /// サーバの状態文字列（"running" 等）。
+  /// 服务端状态字符串（"running" 等）。
   final String? serverStatus;
 
-  /// サーバが稼働中かどうか。
+  /// 服务端是否在运行。
   final bool running;
 
-  /// client/server が互換かどうか。
+  /// client/server 是否兼容。
   final bool compatible;
 
-  /// サーバの socket パス。
+  /// 服务端 socket 路径。
   final String? socket;
 
   const HerdrStatus({
@@ -47,30 +47,30 @@ class HerdrStatus {
 }
 
 // inventory: HERDR-MODELS-WS-001
-/// herdr workspace（tmux session 相当）。
+/// herdr workspace（相当于 tmux session）。
 class HerdrWorkspace {
-  /// workspace ID（例: "w1"）。
+  /// workspace ID（例如 "w1"）。
   final String id;
 
-  /// 表示ラベル（例: "lab-ws1"）。
+  /// 显示标签（例如 "lab-ws1"）。
   final String label;
 
-  /// 1 始まりの番号。
+  /// 从 1 开始的编号。
   final int number;
 
-  /// フォーカス中かどうか。
+  /// 是否处于焦点。
   final bool focused;
 
-  /// agent 状態（"unknown" 等）。
+  /// agent 状态（"unknown" 等）。
   final String agentStatus;
 
-  /// 配下の pane 数。
+  /// 下属 pane 数。
   final int paneCount;
 
-  /// 配下の tab 数。
+  /// 下属 tab 数。
   final int tabCount;
 
-  /// アクティブな tab ID（例: "w1:t1"）。
+  /// 活动的 tab ID（例如 "w1:t1"）。
   final String? activeTabId;
 
   const HerdrWorkspace({
@@ -86,27 +86,27 @@ class HerdrWorkspace {
 }
 
 // inventory: HERDR-MODELS-TAB-001
-/// herdr tab（tmux window 相当）。
+/// herdr tab（相当于 tmux window）。
 class HerdrTab {
-  /// tab ID（例: "w1:t1"）。
+  /// tab ID（例如 "w1:t1"）。
   final String id;
 
-  /// 属する workspace ID（例: "w1"）。
+  /// 所属 workspace ID（例如 "w1"）。
   final String workspaceId;
 
-  /// 表示ラベル（snapshot では番号の文字列 "1" 等）。
+  /// 显示标签（snapshot 中是编号字符串，如 "1"）。
   final String? label;
 
-  /// 1 始まりの番号。
+  /// 从 1 开始的编号。
   final int number;
 
-  /// フォーカス中かどうか。
+  /// 是否处于焦点。
   final bool focused;
 
-  /// agent 状態（"unknown" 等）。
+  /// agent 状态（"unknown" 等）。
   final String agentStatus;
 
-  /// 配下の pane 数。
+  /// 下属 pane 数。
   final int paneCount;
 
   const HerdrTab({
@@ -121,41 +121,41 @@ class HerdrTab {
 }
 
 // inventory: HERDR-MODELS-PANE-001
-/// herdr pane（tmux pane 相当）。
+/// herdr pane（相当于 tmux pane）。
 class HerdrPane {
-  /// pane ID（例: "w1:p1"）。
+  /// pane ID（例如 "w1:p1"）。
   final String id;
 
-  /// 属する workspace ID（例: "w1"）。
+  /// 所属 workspace ID（例如 "w1"）。
   final String workspaceId;
 
-  /// 属する tab ID（例: "w1:t1"）。
+  /// 所属 tab ID（例如 "w1:t1"）。
   final String tabId;
 
-  /// フォーカス中かどうか。
+  /// 是否处于焦点。
   final bool focused;
 
-  /// agent 状態（"unknown" 等）。
+  /// agent 状态（"unknown" 等）。
   final String agentStatus;
 
-  /// プロセスのカレントディレクトリ。
+  /// 进程的当前目录。
   final String? cwd;
 
-  /// フォアグラウンドプロセスのカレントディレクトリ。
+  /// 前台进程的当前目录。
   final String? foregroundCwd;
 
-  /// 内容のリビジョン（layout 用。内容変更では増えないため競合検出には使えない）。
+  /// 内容修订号（layout 用。内容变化不会递增，不能用于冲突检测）。
   final int revision;
 
-  /// 内部ターミナル ID。
+  /// 内部终端 ID。
   final String? terminalId;
 
-  /// pane の viewport 行数（`scroll.viewport_rows`。herdr OSC 8 ハイパーリンク
-  /// 実験機能）。
+  /// pane 的 viewport 行数（`scroll.viewport_rows`。herdr OSC 8 超链接
+  /// 实验功能）。
   ///
-  /// `scroll` キーが無い・`viewport_rows` が無い・型が不正（整数以外）の
-  /// いずれでも null（欠損値。例外は投げない・フォールバックとしてのみ
-  /// 使う。値 0 は欠損ではなく「0」として null と区別する）。
+  /// `scroll` 键缺失、`viewport_rows` 缺失、类型非法（非整数）
+  /// 任一情况都返回 null（缺失值。不抛异常、只作为回退
+  /// 使用。值 0 不算缺失，按「0」处理，与 null 区分）。
   final int? viewportRows;
 
   const HerdrPane({
@@ -173,36 +173,36 @@ class HerdrPane {
 }
 
 // inventory: HERDR-MODELS-RECT-001
-/// 矩形（絶対座標）。
+/// 矩形（绝对坐标）。
 ///
-/// layout の `area` / pane の `rect` / split の `rect` に共通。座標・サイズは
-/// 文字セル単位（T0 実測⑥）。
+/// layout 的 `area` / pane 的 `rect` / split 的 `rect` 共用。坐标与尺寸
+/// 以字符单元格为单位（T0 实测⑥）。
 class HerdrRect {
-  /// 左端 X（0 始まり）。
+  /// 左边缘 X（从 0 开始）。
   final int x;
 
-  /// 上端 Y（0 始まり）。
+  /// 上边缘 Y（从 0 开始）。
   final int y;
 
-  /// 幅（文字セル数）。
+  /// 宽度（字符单元格数）。
   final int width;
 
-  /// 高さ（文字セル数）。
+  /// 高度（字符单元格数）。
   final int height;
 
   const HerdrRect({this.x = 0, this.y = 0, this.width = 0, this.height = 0});
 }
 
 // inventory: HERDR-MODELS-LAYOUT-PANE-001
-/// layout 内の pane エントリ。
+/// layout 中的 pane 条目。
 class HerdrLayoutPane {
-  /// pane ID（例: "w1:p1"）。
+  /// pane ID（例如 "w1:p1"）。
   final String paneId;
 
-  /// フォーカス中かどうか。
+  /// 是否处于焦点。
   final bool focused;
 
-  /// 表示領域（絶対座標）。
+  /// 显示区域（绝对坐标）。
   final HerdrRect rect;
 
   const HerdrLayoutPane({
@@ -213,18 +213,18 @@ class HerdrLayoutPane {
 }
 
 // inventory: HERDR-MODELS-LAYOUT-SPLIT-001
-/// layout 内の split ノード。
+/// layout 中的 split 节点。
 class HerdrLayoutSplit {
   /// 分割方向（`'right'` / `'down'`）。
   final String direction;
 
-  /// split ID（例: "split_0_root" / "split_1_0"）。
+  /// split ID（例如 "split_0_root" / "split_1_0"）。
   final String id;
 
-  /// 分割比（0.0-1.0。浮動小数のまま保持）。
+  /// 分割比例（0.0-1.0，保持浮点原值）。
   final double ratio;
 
-  /// 分割領域（絶対座標）。
+  /// 分割区域（绝对坐标）。
   final HerdrRect rect;
 
   const HerdrLayoutSplit({
@@ -236,31 +236,31 @@ class HerdrLayoutSplit {
 }
 
 // inventory: HERDR-MODELS-LAYOUT-001
-/// タブ単位のレイアウト。
+/// 以 tab 为单位的布局。
 ///
-/// `herdr api snapshot` の `layouts[]` と、resize/zoom/focus/edges の mutation
-/// 応答内 `layout` に共通で現れる（T0 実測⑥）。zoom on 時は `zoomed` が true に
-/// なるが pane の `rect` 自体は非 zoom 時の値のまま（T0 実測 6-b）。
+/// `herdr api snapshot` 的 `layouts[]`，与 resize/zoom/focus/edges 的 mutation
+/// 响应里的 `layout` 都会出现（T0 实测⑥）。zoom on 时 `zoomed` 为 true，
+/// 但 pane 的 `rect` 本身仍是非 zoom 时的值（T0 实测 6-b）。
 class HerdrLayout {
-  /// タブ全体の表示領域。
+  /// 整个 tab 的显示区域。
   final HerdrRect area;
 
-  /// 当該タブのフォーカス pane ID。
+  /// 该 tab 的焦点 pane ID。
   final String? focusedPaneId;
 
-  /// pane 一覧（各 pane の絶対座標 rect）。
+  /// pane 列表（各 pane 的绝对坐标 rect）。
   final List<HerdrLayoutPane> panes;
 
-  /// split ツリー。
+  /// split 树。
   final List<HerdrLayoutSplit> splits;
 
-  /// 属する tab ID（例: "w1:t1"）。
+  /// 所属 tab ID（例如 "w1:t1"）。
   final String? tabId;
 
-  /// 属する workspace ID（例: "w1"）。
+  /// 所属 workspace ID（例如 "w1"）。
   final String? workspaceId;
 
-  /// zoom 状態。
+  /// zoom 状态。
   final bool zoomed;
 
   const HerdrLayout({
@@ -274,7 +274,7 @@ class HerdrLayout {
   });
 
   // inventory: HERDR-MODELS-LAYOUT-002
-  /// [paneId] の表示領域（無ければ null）。
+  /// [paneId] 的显示区域（没有则为 null）。
   HerdrRect? rectFor(String paneId) {
     for (final pane in panes) {
       if (pane.paneId == paneId) return pane.rect;
@@ -284,33 +284,33 @@ class HerdrLayout {
 }
 
 // inventory: HERDR-MODELS-SNAPSHOT-001
-/// `herdr api snapshot` の結果（全階層）。
+/// `herdr api snapshot` 的结果（全层级）。
 class HerdrSnapshot {
-  /// protocol 番号（17 以上がサポート対象）。
+  /// protocol 编号（17 及以上才受支持）。
   final int protocol;
 
-  /// herdr のバージョン（例: "0.7.5"）。
+  /// herdr 版本（例如 "0.7.5"）。
   final String version;
 
-  /// フォーカス中の workspace ID。
+  /// 处于焦点的 workspace ID。
   final String? focusedWorkspaceId;
 
-  /// フォーカス中の tab ID。
+  /// 处于焦点的 tab ID。
   final String? focusedTabId;
 
-  /// フォーカス中の pane ID。
+  /// 处于焦点的 pane ID。
   final String? focusedPaneId;
 
-  /// workspace 一覧。
+  /// workspace 列表。
   final List<HerdrWorkspace> workspaces;
 
-  /// tab 一覧。
+  /// tab 列表。
   final List<HerdrTab> tabs;
 
-  /// pane 一覧。
+  /// pane 列表。
   final List<HerdrPane> panes;
 
-  /// tab 単位のレイアウト一覧。
+  /// 以 tab 为单位的布局列表。
   final List<HerdrLayout> layouts;
 
   const HerdrSnapshot({
@@ -326,17 +326,17 @@ class HerdrSnapshot {
   });
 
   // inventory: HERDR-MODELS-SNAPSHOT-002
-  /// [workspace] に属する tab を返す。
+  /// 返回属于 [workspace] 的 tab。
   List<HerdrTab> tabsFor(HerdrWorkspace workspace) =>
       tabs.where((t) => t.workspaceId == workspace.id).toList();
 
   // inventory: HERDR-MODELS-SNAPSHOT-003
-  /// [tab] に属する pane を返す。
+  /// 返回属于 [tab] 的 pane。
   List<HerdrPane> panesFor(HerdrTab tab) =>
       panes.where((p) => p.tabId == tab.id).toList();
 
-  /// [id] の pane（無ければ null）。[HerdrLayout.rectFor] と対称
-  /// （herdr OSC 8 ハイパーリンク実験機能・viewport_rows 参照用）。
+  /// [id] 对应的 pane（没有则为 null）。与 [HerdrLayout.rectFor] 对称
+  /// （herdr OSC 8 超链接实验功能、读取 viewport_rows 用）。
   HerdrPane? paneFor(String id) {
     for (final pane in panes) {
       if (pane.id == id) return pane;
@@ -346,18 +346,18 @@ class HerdrSnapshot {
 }
 
 // inventory: HERDR-MODELS-PANE-CONTENT-001
-/// `herdr pane read` の結果。
+/// `herdr pane read` 的结果。
 ///
-/// 出力はプレーンテキスト（`--source visible|recent`）または ANSI エスケープ
-/// 付き（`--raw`）のいずれも、行分割と生文字列の両方を保持する。
+/// 输出是纯文本（`--source visible|recent`）或带 ANSI 转义
+/// （`--raw`）两种形式，都同时保留分行结果和原始字符串。
 class HerdrPaneContent {
-  /// 行ごとの内容（末尾の改行は除去済み）。
+  /// 每行的内容（已去掉末尾换行）。
   final List<String> lines;
 
-  /// 生のテキスト（ANSI エスケープを含む場合あり）。
+  /// 原始文本（可能含 ANSI 转义）。
   final String rawText;
 
-  /// ANSI エスケープを含むかどうか。
+  /// 是否包含 ANSI 转义。
   final bool hasAnsi;
 
   const HerdrPaneContent({
@@ -366,7 +366,7 @@ class HerdrPaneContent {
     this.hasAnsi = false,
   });
 
-  /// 空かどうか。
+  /// 是否为空。
   bool get isEmpty =>
       lines.isEmpty || lines.every((line) => line.trim().isEmpty);
 

@@ -11,14 +11,14 @@ import 'terminal_input_ports.dart'
         TerminalTargetIdentityValidator;
 import 'terminal_viewport_port.dart' show TerminalViewportPort;
 
-/// Scroll 追従・深い履歴ロードの単一所有者（TERM-SCROLL-001〜004・
-/// TERM-LIFE-020・C1）。
+/// Scroll 跟随与深层历史加载的唯一所有者（TERM-SCROLL-001~004、
+/// TERM-LIFE-020、C1）。
 ///
-/// 最下部ピン留め 4 フラグと・深い履歴ロード中フラグを所有する。
-/// `_scrollToCaret`（C1・100ms 遅延 + mounted/disposed ガード）もここが持つ。
-/// 表示内容の読み書きは [TerminalScrollbackPort]、viewport 操作は
-/// [TerminalViewportPort]、表示対象照合は [TerminalTargetIdentityValidator]
-/// を通す。
+/// 持有底部钉住的 4 个标志位，以及深层历史加载中标志位。
+/// `_scrollToCaret`（C1、100ms 延迟 + mounted/disposed 守卫）也由这里持有。
+/// 显示内容的读写经 [TerminalScrollbackPort]，viewport 操作经
+/// [TerminalViewportPort]，显示目标核对经
+/// [TerminalTargetIdentityValidator]。
 class TerminalScrollFollowController {
   TerminalScrollFollowController({
     required this.scrollback,
@@ -36,17 +36,17 @@ class TerminalScrollFollowController {
   final TerminalTargetIdentityValidator validator;
   final TerminalMode Function() _mode;
 
-  /// 上端オーバースクロール時の select 遷移（coordinator が設定。HEAD の
-  /// `_loadDeepHistoryOnScroll` の setState 相当: mode.applySelectForHistory +
-  /// markNeedsBuild。深い履歴ロード前に同期適用する必要がある）。
+  /// 顶部过度滚动时切换到 select（由 coordinator 设置。相当于 HEAD 的
+  /// `_loadDeepHistoryOnScroll` 里的 setState：mode.applySelectForHistory +
+  /// markNeedsBuild。必须在加载深层历史之前同步应用）。
   void Function()? onEnterSelectForHistory;
 
-  /// herdr OSC 8 ハイパーリンク・スクロールモードのリンク読取への
-  /// 通知。スクロール停止時（[onScrollNotification] の
-  /// ScrollEndNotification 分岐）とスナップショット確定時（
-  /// [loadHistoryForScroll] 成功後）にそのまま呼ぶ（debounce はしない。
-  /// の reader 側が 400ms debounce・2 秒 trailing-edge を持つ）。
-  /// select モード中だけ呼ぶ。引数 null 不可。throw しない。sync。
+  /// 通知 herdr OSC 8 超链接滚动模式的链接读取。
+  /// 在滚动停止时（[onScrollNotification] 的
+  /// ScrollEndNotification 分支）与快照确定时（
+  /// [loadHistoryForScroll] 成功后）直接调用（不做 debounce；
+  /// reader 侧自带 400ms debounce 与 2 秒 trailing-edge）。
+  /// 仅在 select 模式下调用。参数不可为 null。不抛异常。同步。
   void Function(
     ({Object? identity, int generation}) snapshotIdentity,
     int lineCount,
@@ -54,22 +54,22 @@ class TerminalScrollFollowController {
   )?
   onViewportSettled;
 
-  /// [onViewportSettled] に渡すスナップショット世代。
+  /// 传给 [onViewportSettled] 的快照代次。
   ///
-  /// [loadHistoryForScroll] が select モードで内容確定に成功する都度
-  /// インクリメントする（同じ pane・epoch でも
-  /// スナップショットが差し替わったことを区別するため。基底の
-  /// pane/epoch/adapter identity は [scrollback.captureTargetIdentity] が
-  /// 別に担う）。
+  /// [loadHistoryForScroll] 在 select 模式下成功确定内容时
+  /// 每次自增（即使 pane、epoch 相同，
+  /// 也用于区分快照已被替换。底层的
+  /// pane/epoch/adapter identity 由 [scrollback.captureTargetIdentity]
+  /// 另外负责）。
   int _snapshotGeneration = 0;
 
-  /// 現在のスナップショットの identity。
+  /// 当前快照的 identity。
   ///
-  /// スナップショットが一度も確定していなければ `null`（[_snapshotGeneration]
-  /// が 0）。リンクの重ね合わせが、`ScrollbackLinkCache` の世代とここを
-  /// 照合し、一致しない（新しいスナップショットに切り替わった後、
-  /// 古い世代の結果しかキャッシュに無い）ときは重ねないために使う
-  /// （スナップショット差し替え後の結果を表示に混ぜない）。
+  /// 快照一次都没确定过时为 `null`（[_snapshotGeneration]
+  /// 为 0）。链接叠加会把它与 `ScrollbackLinkCache` 的代次
+  /// 核对，不一致时（切换到新快照后、
+  /// 缓存里只有旧代次的结果）就不叠加，
+  /// 以免把快照替换后的结果混进显示。
   ({Object? identity, int generation})? get currentSnapshotIdentity {
     if (_snapshotGeneration == 0) return null;
     return (
@@ -78,41 +78,41 @@ class TerminalScrollFollowController {
     );
   }
 
-  /// 最下部との距離がこの値以下なら「最下部表示中」とみなす（float 誤差対策）。
+  /// 与底部的距离小于等于该值即视为「正在显示最底部」（float 误差对策）。
   static const double _bottomFollowEpsilon = 1.0;
 
-  /// 最下部表示中（ピン留め）。true の間はコンテンツ更新に追従する。
+  /// 正在显示最底部（钉住）。为 true 期间跟随内容更新。
   bool _isPinnedToBottom = true;
 
-  /// FAB 長押しによる最下部ロック。
+  /// 长按 FAB 触发的底部锁定。
   bool _isBottomLock = false;
 
-  /// ユーザーがドラッグ中かどうか（追従を一時停止する・ドラッグ完了で解除）。
+  /// 用户是否正在拖动（暂停跟随，拖动结束后解除）。
   bool _isUserScrollDragging = false;
 
-  /// FAB タップ等のプログラマティックスクロール中かどうか。
+  /// 是否正处于点击 FAB 等程序化滚动中。
   bool _isProgrammaticScroll = false;
 
-  /// 深い履歴（全スクロールバック）の自動ロード中フラグ。
+  /// 深层历史（全部 scrollback）自动加载中标志位。
   bool _isLoadingDeepHistory = false;
 
-  /// 所有する ScrollController（root の `_terminalScrollController` を受け、listener 登録する）。
+  /// 持有的 ScrollController（接收 root 的 `_terminalScrollController` 并注册 listener）。
   ScrollController? _attachedController;
 
-  /// [detach] 済みか（detach 後は [onViewportSettled] を呼ばない。
-  /// `onScrollNotification` は widget の `NotificationListener` から直接
-  /// 呼ばれ `attach`/`detach` の対象外のため、このフラグで別途ガードする）。
+  /// 是否已 [detach]（detach 后不再调用 [onViewportSettled]。
+  /// `onScrollNotification` 由 widget 的 `NotificationListener` 直接
+  /// 调用，不属于 `attach`/`detach` 的作用范围，因此用该标志位单独守卫）。
   bool _isDetached = false;
 
-  // ----（が読む）----
+  // ----（被读取）----
   bool get isPinnedToBottom => _isPinnedToBottom;
   bool get isBottomLock => _isBottomLock;
   bool get isUserScrollDragging => _isUserScrollDragging;
 
-  /// コンテンツ更新に追従すべきか（ピン留め or ロック）。
+  /// 是否应跟随内容更新（钉住或锁定）。
   bool get shouldFollowBottom => _isPinnedToBottom || _isBottomLock;
 
-  // ----（root が attach/detach する）----
+  // ----（root 执行 attach/detach）----
   void attach(ScrollController controller) {
     _attachedController = controller;
     controller.addListener(onScroll);
@@ -125,26 +125,26 @@ class TerminalScrollFollowController {
     _isDetached = true;
   }
 
-  // ---- FAB 操作 / ドラッグ / スクロール ----
+  // ---- FAB 操作 / 拖动 / 滚动 ----
 
-  /// ロックの ON/OFF（ui の FAB 長押し）。ロック中は FAB 常時表示 + 追従。
+  /// 锁定的 ON/OFF（ui 的 FAB 长按）。锁定期间 FAB 常驻显示并跟随。
   void toggleBottomLock(bool value) {
     if (_isBottomLock == value) return;
     _isBottomLock = value;
     host.markNeedsBuild();
   }
 
-  /// モード遷移時の follow フラグ 3 種のリセット（HEAD の各遷移 setState と同一）。
+  /// 模式切换时重置 3 个 follow 标志位（与 HEAD 各处切换的 setState 相同）。
   void resetFollowFlags() {
     _isBottomLock = false;
     _isUserScrollDragging = false;
     _isProgrammaticScroll = false;
   }
 
-  /// スクロール時にスクロールボタンを表示（HEAD `_onTerminalScroll` と同一）。
+  /// 滚动时显示滚动按钮（与 HEAD 的 `_onTerminalScroll` 相同）。
   void onScroll() {
     final controller = _attachedController;
-    // プログラマティックスクロール中は中間通知でピン留め判定を false 化しない。
+    // 程序化滚动期间，不因中间通知把钉住判定置为 false。
     if (controller != null && controller.hasClients && !_isProgrammaticScroll) {
       _isPinnedToBottom =
           controller.position.extentAfter <= _bottomFollowEpsilon;
@@ -153,9 +153,9 @@ class TerminalScrollFollowController {
     host.showScrollToBottomButton();
   }
 
-  /// スクロール通知の入口（`NotificationListener<ScrollNotification>`）。
+  /// 滚动通知入口（`NotificationListener<ScrollNotification>`）。
   bool onScrollNotification(ScrollNotification n) {
-    // 横スクロール（AnsiTextView 内 horizontal ScrollView）は対象外。
+    // 横向滚动（AnsiTextView 内的 horizontal ScrollView）不在处理范围。
     if (n.metrics.axis != Axis.vertical) return false;
     if (n is ScrollStartNotification) {
       handleUserScrollDrag(n.dragDetails != null);
@@ -163,7 +163,7 @@ class TerminalScrollFollowController {
       handleUserScrollDrag(n.dragDetails != null);
     } else if (n is ScrollEndNotification) {
       _isUserScrollDragging = false;
-      // スクロール停止の通知（debounce なし。reader 側が持つ）。
+      // 滚动停止通知（不做 debounce，由 reader 侧负责）。
       if (_mode() == TerminalMode.select) {
         _notifyViewportSettled();
       }
@@ -174,7 +174,7 @@ class TerminalScrollFollowController {
     return false;
   }
 
-  /// ユーザードラッグ開始/更新通知の共通処理。
+  /// 用户拖动开始/更新通知的公共处理。
   void handleUserScrollDrag(bool isUserDrag) {
     if (!isUserDrag) return;
     _isUserScrollDragging = true;
@@ -184,7 +184,7 @@ class TerminalScrollFollowController {
     }
   }
 
-  /// FAB 操作由来の最下部スクロール（タップ・長押し共用）。
+  /// 由 FAB 操作触发的滚到底部（点击与长按共用）。
   void scrollToBottomFollowing() {
     _isPinnedToBottom = true;
     _isProgrammaticScroll = true;
@@ -196,7 +196,7 @@ class TerminalScrollFollowController {
     );
   }
 
-  /// 上端でのオーバースクロール → 深い履歴ロード（select 専用・D12）。
+  /// 顶部过度滚动 → 加载深层历史（仅 select、D12）。
   bool onTerminalOverscroll(OverscrollNotification n) {
     if (n.metrics.axis == Axis.vertical &&
         n.overscroll < 0 &&
@@ -209,12 +209,12 @@ class TerminalScrollFollowController {
     return false;
   }
 
-  /// スクロール上端到達時に深い履歴を自動ロードする（遷移先 = select・D12）。
+  /// 滚动到顶部时自动加载深层历史（切换到 select、D12）。
   Future<void> loadDeepHistoryOnScroll() async {
     if (_isLoadingDeepHistory) return;
     _isLoadingDeepHistory = true;
     if (_mode() != TerminalMode.select) {
-      // HEAD の `_loadDeepHistoryOnScroll` の setState と同一の代入集合。
+      // 与 HEAD 的 `_loadDeepHistoryOnScroll` 中 setState 相同的赋值集合。
       onEnterSelectForHistory?.call();
       resetFollowFlagsFromHistoryEntry();
     }
@@ -225,7 +225,7 @@ class TerminalScrollFollowController {
     }
   }
 
-  /// select 突入（履歴ロード用）時の follow フラグ 3 種のリセット。
+  /// 进入 select（用于加载历史）时重置 3 个 follow 标志位。
   void resetFollowFlagsFromHistoryEntry() {
     _isBottomLock = false;
     _isUserScrollDragging = false;
@@ -233,21 +233,21 @@ class TerminalScrollFollowController {
   }
 
   // inventory: TERM-LIFE-020
-  /// select モード開始時の履歴取得（HEAD `_loadHistoryForScroll` と同一）。
+  /// select 模式开始时获取历史（与 HEAD 的 `_loadHistoryForScroll` 相同）。
   Future<void> loadHistoryForScroll({bool preservePosition = false}) async {
-    // A3改: 深い履歴 read 開始前に表示対象同一性を記録（完了時に照合）。
+    // A3改：开始读取深层历史前记录显示目标同一性（完成时核对）。
     final identity = scrollback.captureTargetIdentity();
     final content = await scrollback.readScrollbackContent();
     if (!host.isMounted || host.isDisposed) return;
-    // A3改: await 完了後に表示対象を照合。不一致なら破棄。
+    // A3改：await 完成后核对显示目标，不一致则丢弃。
     if (!validator.isCurrent(identity)) return;
-    // select 専用（4 経路分離・D12）: await 後のモードガード。
+    // 仅 select（4 条路径分离、D12）：await 之后的模式守卫。
     if (_mode() != TerminalMode.select) return;
     if (content == null) return;
 
     if (preservePosition) {
-      // スクロール上端からの自動ロード: プリペンドされた行数ぶん位置を補正し、
-      // 直前に最上部だった行を同じ位置に留める（真ん中へ飛ばないように）。
+      // 从滚动顶部自动加载：按前置新增的行数校正位置，
+      // 让原本位于最顶部的行留在同一位置（避免跳到中间）。
       final oldContent = scrollback.displayedContent;
       final oldLines = oldContent.isEmpty
           ? 0
@@ -273,7 +273,7 @@ class TerminalScrollFollowController {
     } else {
       scrollback.setDisplayedContent(content);
       _snapshotGeneration++;
-      // ライブ位置（末尾）に合わせ、そこから上へ履歴を遡れるようにする。
+      // 对齐到实时位置（末尾），并可由此向上回溯历史。
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (host.isMounted && !host.isDisposed) {
           viewport.scrollToBottom();
@@ -283,21 +283,21 @@ class TerminalScrollFollowController {
     }
   }
 
-  /// mounted/disposed ガードを通してから [_notifyViewportSettled] を呼ぶ
-  /// （post-frame コールバック共通のガード）。
+  /// 先过 mounted/disposed 守卫再调用 [_notifyViewportSettled]
+  /// （post-frame 回调共用的守卫）。
   void _notifyViewportSettledIfActive() {
     if (!host.isMounted || host.isDisposed) return;
     if (_isDetached) return;
-    // select 専用（4 経路分離・D12 と同じ規律）: この時点でモードが
-    // select でなくなっていれば呼ばない。
+    // 仅 select（与 D12 的 4 条路径分离同一纪律）：此时若模式
+    // 已不是 select 就不调用。
     if (_mode() != TerminalMode.select) return;
     _notifyViewportSettled();
   }
 
-  /// [onViewportSettled] へ現在の viewport 状態を通知する。
+  /// 向 [onViewportSettled] 通知当前 viewport 状态。
   ///
-  /// [viewport.visibleLineRange] が `null`（レイアウト未確定）のときは
-  /// 次フレームで 1 回だけ再試行する（それ以上はリトライしない）。
+  /// [viewport.visibleLineRange] 为 `null`（布局未确定）时，
+  /// 在下一帧只重试一次（不再做更多重试）。
   void _notifyViewportSettled([int attempt = 0]) {
     final callback = onViewportSettled;
     if (callback == null) return;
@@ -311,9 +311,9 @@ class TerminalScrollFollowController {
         if (_mode() != TerminalMode.select) return;
         _notifyViewportSettled(attempt + 1);
       });
-      // このコールバックだけではフレームが予約されるとは
-      // 限らない（他に予約要因が無いと発火が遅れる）。ここで明示的に
-      // 予約する。
+      // 仅靠这个回调不一定会预约下一帧
+      // （没有其他预约来源时触发会延迟）。这里显式
+      // 预约一帧。
       WidgetsBinding.instance.scheduleFrame();
       return;
     }
@@ -327,21 +327,21 @@ class TerminalScrollFollowController {
     );
   }
 
-  /// [scrollback.displayedContent] の行数（[loadHistoryForScroll] の
-  /// `prepended` 計算と同じ数え方）。
+  /// [scrollback.displayedContent] 的行数（与 [loadHistoryForScroll] 的
+  /// `prepended` 计算方式一致）。
   int _currentLineCount() {
     final content = scrollback.displayedContent;
     return content.isEmpty ? 0 : '\n'.allMatches(content).length + 1;
   }
 
   // inventory: TERM-SCROLL-004
-  /// キャレット位置にスクロール（C1・100ms 遅延 + mounted/_isDisposed ガード維持）。
+  /// 滚动到 caret 位置（C1，保持 100ms 延迟 + mounted/_isDisposed 守卫）。
   void scrollToCaret() {
     Future.delayed(const Duration(milliseconds: 100), () {
       if (!host.isMounted || host.isDisposed) return;
-      // Phase 4: herdr は有効な caret snapshot（位置既知 x/y non-null）を
-      // 保持している場合のみ scrollToCaret を使う。それ以外は末尾アライン。
-      // tmux は実カーソル位置があるため従来どおり中央寄せを維持。
+      // Phase 4：herdr 只有在持有有效 caret snapshot（位置已知，x/y 非 null）时
+      // 才使用 scrollToCaret，否则对齐末尾。
+      // tmux 有真实光标位置，因此仍按原有方式居中。
       if (nav.isHerdr) {
         final caret = scrollback.displayedCaret;
         if (caret != null && caret.visible && caret.hasPosition) {
@@ -355,7 +355,7 @@ class TerminalScrollFollowController {
     });
   }
 
-  /// テストフック: 履歴ロード（root が転送・TERM-LIFE-020 検証用）。
+  /// 测试钩子：加载历史（由 root 转发，用于验证 TERM-LIFE-020）。
   Future<void> loadHistoryForScrollForTesting({bool preservePosition = false}) {
     return loadHistoryForScroll(preservePosition: preservePosition);
   }

@@ -172,7 +172,7 @@ void main() {
         expect(options.hops[1].port, 2222);
         expect(options.hops[1].privateKey, 'PEM');
         expect(options.hops[1].passphrase, 'phrase');
-        // M3: 転送先は target 座標で解決済み非 null。
+        // M3: 转发目标已按 target 坐标解析，非 null。
         expect(options.forwardHost, 'target.example.com');
         expect(options.forwardPort, 22);
       },

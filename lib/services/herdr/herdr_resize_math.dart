@@ -2,56 +2,56 @@ import 'dart:math' as math;
 
 import '../backend/domain/multiplexer_pane.dart';
 
-/// herdr リサイズの backend 同式計算を提供する純関数群。
+/// 提供 herdr resize 与后端同公式计算的纯函数集合。
 ///
-/// **herdr CLI 0.7.5 実測契約（resize_conversion_notes.md）ベース**。
-/// このクラスは herdr 専用契約であり、tmux 等の他バックエンドの仕様を
-/// 表すものではない（E8: 配置を lib/services/herdr/ に置く理由）。
+/// **基于 herdr CLI 0.7.5 实测契约（resize_conversion_notes.md）**。
+/// 本类为 herdr 专用契约，不代表 tmux 等其它后端的规格
+/// 不代表 tmux 的契约（E8：放在 lib/services/herdr/ 目录的原因）。
 ///
-/// 実測契約の要点（notes §A/C/D/E・C-2）:
-/// - amount は現在 ratio への**加算**（対象 share は常に成長・縮小方向は存在しない。
-///   負値は絶対値扱いのため、UI に負値を出さない契約と併せて本クラスは
-///   amount <= 0 を変化なしとして扱う）。
-/// - 1 回の delta 上限は 0.5、結果 ratio は [0.1, 0.9] にクランプ。
-/// - セル換算は round(ratio × コンテナ)。
-/// - 境界外（[0.1,0.9] を外れる操作）は changed:false となり実質 noop。
+/// 实测契约要点（notes §A/C/D/E·C-2）：
+/// - amount 是**加到**当前 ratio 上（目标 share 始终增大，不存在缩小方向。
+///   负值按绝对值处理，加上不向 UI 输出负值的约定，本类
+///   将 amount <= 0 视为无变化）。
+/// - 单次 delta 上限为 0.5，结果 ratio 钳制在 [0.1, 0.9]。
+/// - 换算成格数用 round(ratio × 容器宽度)。
+/// - 越界操作（超出 [0.1,0.9]）返回 changed:false，实际为 noop。
 ///
-/// 全メソッドは純関数: **throw せず return・sync・副作用なし**。
-/// サイズ不明・引数不正は例外にせず null / false で表現する。
+/// 所有方法均为纯函数：**不抛异常、同步返回、无副作用**。
+/// 尺寸未知或参数非法时不抛异常，用 null / false 表示。
 class PaneResizeMath {
   PaneResizeMath._();
 
-  /// 対象 pane の share を amount だけ成長させた結果を返す。
+  /// 返回目标 pane 份额按比例 amount 增加后的结果。
   ///
-  /// - 対象は常に成長（縮小方向なし・C-2）: `ratio + delta`
-  /// - delta = `min(amount, 0.5)`（1 回の上限 0.5・notes §D）
-  /// - 結果は [0.1, 0.9] にクランプ（notes §C）
-  /// - [amount] <= 0 は delta 0（変化なし）として扱う。herdr CLI は負値を
-  ///   絶対値扱いする実測があるが、UI は正値のみを送出する契約のため、
-  ///   ここで負値クォーク（符号誤りによる逆拡大・R1）を構造的に排除する。
+  /// - 目标始终增大（无缩小方向·C-2）：`ratio + delta`
+  /// - delta = `min(amount, 0.5)`（单次上限 0.5·notes §D）
+  /// - 结果钳制在 [0.1, 0.9]（notes §C）
+  /// - [amount] <= 0 按 delta 0（无变化）处理。herdr CLI 对负值
+  ///   实测中存在按绝对值处理的情况，但 UI 约定只发送正值，
+  ///   在此处从结构上排除负值异常（符号错误导致的反向扩大·R1）。
   static double applyDelta(double ratio, double amount) {
     final delta = amount > 0 ? math.min(amount, 0.5) : 0.0;
     return (ratio + delta).clamp(0.1, 0.9).toDouble();
   }
 
-  /// ratio をコンテナサイズのセル数へ換算する。
+  /// 将 ratio 换算为容器尺寸的格数。
   ///
-  /// 実測契約: `round(ratio × container)`（notes §A）。
-  /// [container] <= 0 は 0 除算になるため null を返す（ガード）。
+  /// 实测契约: `round(ratio × container)`（notes §A）。
+  /// [container] <= 0 会导致除零，因此返回 null（守卫）。
   static int? cellsFor(double ratio, int container) {
     if (container <= 0) return null;
     return (ratio * container).round();
   }
 
-  /// 0 起点正規化した rect から対象 pane のシェア比率を概算推定する。
+  /// 根据归一化到 0 起点的 rect 粗略估算目标 pane 的份额比例。
   ///
-  /// `MultiplexerPane` は ratio を持たない（F6）ため、プレビューでは rect から
-  /// 概算推定した比率を用いる（ユーザー決定8・「概算(estimated)」表示）。
+  /// `MultiplexerPane` 不携带 ratio（F6），因此预览中需从 rect
+  /// 使用估算出的比例（用户决策 8：界面标注「估算(estimated)」字样）。
   ///
-  /// - 横分割（左右に並ぶ）: pane の幅がコンテナ幅より狭い → 幅比率
-  /// - 縦分割（上下に並ぶ）: 上記以外 → 高さ比率
-  /// - サイズ不明（[pane] または [panes] 内の width/height <= 0・コンテナ
-  ///   サイズが 0 以下）は null（0 除算しない・E1）
+  /// - 横向分割（左右排列）：pane 宽度小于容器宽度 → 宽度比例
+  /// - 纵向分割（上下排列）：上述以外情况 → 高度比例
+  /// - 尺寸未知（[pane] 或 [panes] 内 width/height <= 0、容器
+  ///   尺寸 <= 0）返回 null（不除零·E1）
   static double? estimateRatio(
     MultiplexerPane pane,
     List<MultiplexerPane> panes,
@@ -59,7 +59,7 @@ class PaneResizeMath {
     if (panes.isEmpty) return null;
     if (pane.width <= 0 || pane.height <= 0) return null;
 
-    // 0 起点へ正規化（全 pane の min を引く・L6527-6547 と同方式）。
+    // 归一化到 0 起点（减去所有 pane 的最小值，与 L6527-6547 方式相同）。
     var minLeft = panes.first.left;
     var minTop = panes.first.top;
     var maxRight = 0;
@@ -85,19 +85,19 @@ class PaneResizeMath {
     return (pane.height.toDouble() / containerHeight).clamp(0.0, 1.0);
   }
 
-  /// 絶対セル数（Cols/Rows）の変更量を相対量（amount）へ換算する。
+  /// 将绝对格数（Cols/Rows）的变化量换算成比例量（amount）。
   ///
-  /// [currentCells]（現在のセル数）から [targetCells]（目標セル数）への変化を、
-  /// コンテナサイズ [containerCells] に対する ratio 差として返す。
+  /// 将 [currentCells]（当前格数）到 [targetCells]（目标格数）的变化，
+  /// 返回相对于容器格数 [containerCells] 的比例差值。
   ///
   /// - 換算式: `delta = targetCells/containerCells - currentCells/containerCells`
-  /// - 1 回の呼び出しあたりの delta 上限 0.5 を適用（notes §D）:
-  ///   `clamp(-0.5, 0.5)`（**符号付き**: 正 = 成長・負 = 縮小）
-  /// - [containerCells] <= 0 は 0 除算になるため null（ガード）
-  /// - throw せず return・sync・副作用なし
+  /// - 应用单次调用的 delta 上限 0.5（notes §D）：
+  ///   `clamp(-0.5, 0.5)`（**带符号**：正 = 增大，负 = 缩小）
+  /// - [containerCells] <= 0 会导致除零，因此返回 null（守卫）
+  /// - 不抛异常直接返回，同步且无副作用
   ///
-  /// この delta を [PaneResizeMath.resolveDirection] で決めた方向に沿って
-  /// `pane resize --amount <|delta|>` として送る（バックエンド契約不変・Q-04）。
+  /// 将这个 delta 按 [PaneResizeMath.resolveDirection] 决定的方向
+  /// 作为 `pane resize --amount <|delta|>` 发送（后端契约不变·Q-04）。
   static double? absoluteToDelta({
     required int currentCells,
     required int targetCells,
@@ -110,27 +110,27 @@ class PaneResizeMath {
     return delta.clamp(-0.5, 0.5).toDouble();
   }
 
-  /// 対象 pane の share を増減させるために操作する隣接側の方向を返す。
+  /// 返回为了增减目标 pane 份额需要调整的相邻 pane 方向。
   ///
-  /// 戻り値の意味（呼び出し側の送信先・方向の決定に使う）:
-  /// - [grow] = true: [target] を**成長させる方向**。右（下）隣があれば
-  ///   `'right'`（`'down'`）、左（上）隣があれば `'left'`（`'up'`）。
-  ///   呼び出し側は `writer.resizePane(target.id, 戻り値, |delta|)` を送る。
-  /// - [grow] = false: [target] を**縮小させる側**。右（下）隣があれば
-  ///   `'right'`（`'down'`）= その隣接 pane を成長させて target を縮める。
-  ///   呼び出し側はその隣接 pane を特定し、隣接から見て target 側
-  ///   （戻り値の反対方向）へ `|delta|` を送る。
-  /// - 両方向に隣接がある場合は [grow] で優先方向を選ぶ（true → 右/下・
+  /// 返回值含义（供调用方决定发送方向）：
+  /// - [grow] = true：[target] 为**增大的方向**。若右（下）相邻存在
+  ///   `'right'`（`'down'`），若左（上）相邻 pane 存在则 `'left'`（`'up'`）。
+  ///   调用方发送 `writer.resizePane(target.id, 返回值, |delta|)`。
+  /// - [grow] = false：[target] 为**被缩小的一方**。若右（下）相邻存在
+  ///   `'right'`（`'down'`）= 增大该相邻 pane 并缩小 target。
+  ///   调用方定位该相邻 pane，并确定从相邻侧看向 target 的
+  ///   （返回方向的相反方向）发送 `|delta|`。
+  /// - 两侧都有相邻 pane 时按 [grow] 选择优先方向（true → 右/下，
   ///   false → 左/上）。
-  /// - 隣接が無い場合は null（送信しない・backend が noop を返す経路と同等）。
+  /// - 无相邻 pane 时返回 null（不发送，等同于 backend 返回 noop 的路径）。
   ///
-  /// 隣接判定は rect の重なり（絶対座標のまま）:
-  /// - 横方向（[horizontal] = true）: 縦範囲が重なり、かつ target の右端より
-  ///   左端が右にある pane = 右隣 / target の左端より右端が左にある pane = 左隣
-  /// - 縦方向（[horizontal] = false）: 横範囲が重なり、かつ下/上に同様に判定
-  /// - サイズ不明（width/height <= 0）の pane は判定対象外（E1）
+  /// 相邻关系按矩形重叠判断（保持绝对坐标）：
+  /// - 水平方向（[horizontal] = true）：垂直范围重叠，且右端在 target 右端之
+  ///   左端在右邻左侧的 pane = 右邻 / 右端在 target 左端左侧的 pane = 左邻
+  /// - 垂直方向（[horizontal] = false）：水平范围重叠，上下方向同理判断
+  /// - 尺寸未知（width/height <= 0）的 pane 不参与判定（E1）
   ///
-  /// throw せず return・sync・副作用なし。
+  /// 不抛异常直接返回，同步且无副作用。
   static String? resolveDirection({
     required MultiplexerPane target,
     required List<MultiplexerPane> panes,

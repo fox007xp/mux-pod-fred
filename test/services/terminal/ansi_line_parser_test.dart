@@ -3,28 +3,28 @@ import 'package:flutter_muxpod/services/terminal/ansi_line_parser.dart';
 import 'package:flutter_muxpod/services/terminal/ansi_parser.dart';
 import 'package:flutter_muxpod/services/terminal/ansi_sgr_parser.dart';
 
-/// [AnsiLineParser.overlayLineLinks]（herdr OSC 8 ハイパーリンクの
-/// 重ね合わせ）のメモ化・既知集合（[AnsiLineParser.contains]）・区間処理
-/// （clamp・空区間・重なり）の単体テスト。
+/// [AnsiLineParser.overlayLineLinks]（herdr OSC 8 超链接
+/// 叠加）的记忆化缓存、已知名单（[AnsiLineParser.contains]）与区间
+/// 裁剪、空区间、重叠处理）的单元测试。
 ///
-/// [AnsiParser] 経由（委譲のみ）で呼ぶ。実際の重ね合わせ結果の内容（列変換・
-/// 既存 url の優先等）は widget 層のテスト（`herdr_hyperlink_overlay_test.dart`）で
-/// 検証済みのため、ここでは契約（メモ化・既知集合・
-/// 決定的な区間処理規則）だけを対象にする。
-/// [AnsiLineParser] を直接使う（[AnsiParser.lineToTextSpan] 経由だと
-/// GoogleFonts のフォント読み込み（非同期・アセット依存）が絡み、ここで
-/// 検証したい contains()/メモ化の契約と無関係な失敗要因が混ざるため避ける）。
+/// 测试中通过 [AnsiParser] 委托调用，叠加后的具体呈现细节（列换算、
+/// 已有链接优先规则等）已由 widget 层测试（`herdr_hyperlink_overlay_test.dart`）
+/// 覆盖，因此本文件只测本类契约（缓存、已知名单与
+/// 确定性的区间处理规则）。
+/// 这里直接使用 [AnsiLineParser]，不走 [AnsiParser.lineToTextSpan]，因为后者会牵涉
+/// GoogleFonts 字体加载（异步且依赖 assets），给这里要测的
+/// contains()/缓存契约引入无关的字体资源失败因素。
 AnsiLineParser newLineParser() => AnsiLineParser(sgr: AnsiSgrParser());
 
 void main() {
-  group('overlayLineLinks のメモ化', () {
-    test('同じ line（identical）・同じ ranges の内容なら同一インスタンスを返す', () {
+  group('overlayLineLinks 的记忆化缓存', () {
+    test('相同 line 实例（identical）且 ranges 内容一致时返回同一个实例', () {
       final parser = AnsiParser();
       final line = parser.parseLines('click here')[0];
       const ranges = [CharLinkRange(start: 6, end: 10, url: 'https://a/')];
 
       final first = parser.overlayLineLinks(line, ranges: ranges);
-      // 内容が同じ別インスタンスの ranges（値の等価性で判定されること）。
+      // 传入另一个内容相同但实例不同的 ranges（应按值相等判断）。
       final second = parser.overlayLineLinks(
         line,
         ranges: const [CharLinkRange(start: 6, end: 10, url: 'https://a/')],
@@ -33,7 +33,7 @@ void main() {
       expect(identical(first, second), isTrue);
     });
 
-    test('ranges の内容が変わると新しいインスタンスを返す（直近1件だけ保持）', () {
+    test('ranges 内容改变时返回新实例（只缓存最近一次结果）', () {
       final parser = AnsiParser();
       final line = parser.parseLines('click here')[0];
 
@@ -53,7 +53,7 @@ void main() {
       );
     });
 
-    test('ranges が空なら line そのものを返す（新しいインスタンスを作らない）', () {
+    test('ranges 为空时原样返回原 line（不新建实例）', () {
       final parser = AnsiParser();
       final line = parser.parseLines('plain text')[0];
 
@@ -62,11 +62,11 @@ void main() {
       expect(identical(result, line), isTrue);
     });
 
-    test('渡された ranges を呼び出し後に変更しても、メモの判定は汚染されない（防御的コピー）', () {
-      // メモが呼び出し側の ranges リストをそのまま（参照で）持っていると、
-      // 呼び出し後に呼び出し側がそのリストを別用途で書き換えたとき、
-      // 次回呼び出しの _sameRanges 判定が誤ってヒットし、古い行を返して
-      // しまう。List.unmodifiable によるコピーでこれを防ぐ。
+    test('调用后修改传入的 ranges 也不会污染缓存判断（防御性拷贝）', () {
+      // 如果缓存直接保存了调用方的 ranges 列表引用，
+      // 那么调用方事后把这个列表改作它用时，
+      // 下次调用时 _sameRanges 就会误判相等并返回过期旧行，
+      // 通过 List.unmodifiable 拷贝副本可以避免这个问题。
       final lineParser = newLineParser();
       final line = lineParser.parseLines('click here')[0];
 
@@ -79,14 +79,14 @@ void main() {
         'https://a/',
       );
 
-      // 呼び出し後に、呼び出し側が同じリストを別の用途で書き換える
-      // （バッファ再利用を想定）。
+      // 调用完成后，调用方把同一个列表对象修改成其它用途的内容
+      // （模拟缓冲区复用场景）。
       ranges.clear();
       ranges.add(const CharLinkRange(start: 6, end: 10, url: 'https://b/'));
 
-      // 新しい（別インスタンスの）ranges で、書き換え後の内容と同じ値を
-      // 渡す。メモが元の ranges への参照を保持していたら、書き換え後の
-      // 内容と一致してしまい、誤って古い行（'https://a/'）を返してしまう。
+      // 再传一个新的（不同实例）ranges，其值等于刚才修改后的内容，
+      // 若缓存保存的是原列表引用，就会与修改后的值误判一致，
+      // 从而错误返回旧行（如带 'https://a/' 链接的行）。
       final second = lineParser.overlayLineLinks(
         line,
         ranges: [const CharLinkRange(start: 6, end: 10, url: 'https://b/')],
@@ -99,8 +99,8 @@ void main() {
     });
   });
 
-  group('contains() の意味（直近の parseLines が返した行か）', () {
-    test('overlayLineLinks が生成した行は contains() が true を返す', () {
+  group('contains() 的含义（是否为最近一次 parseLines 产出的行实例）', () {
+    test('overlayLineLinks 产出的行调用 contains() 返回 true', () {
       final lineParser = newLineParser();
       final line = lineParser.parseLines('click here')[0];
       final overlaid = lineParser.overlayLineLinks(
@@ -112,7 +112,7 @@ void main() {
       expect(lineParser.contains(overlaid), isTrue);
     });
 
-    test('元の行が次の parseLines でキャッシュから外れたら、重ねた行も既知でなくなる', () {
+    test('原行在下次 parseLines 中被清出缓存后，叠加出来的行也不再算已知', () {
       final lineParser = newLineParser();
       final line = lineParser.parseLines('click here')[0];
       final overlaid = lineParser.overlayLineLinks(
@@ -120,25 +120,25 @@ void main() {
         ranges: const [CharLinkRange(start: 6, end: 10, url: 'https://a/')],
       );
 
-      // 事前に既知の状態であることを確認する。
+      // 先确认当前处于已知的初始状态。
       expect(lineParser.contains(overlaid), isTrue);
 
-      // 全く異なる内容で parseLines を呼び、行キャッシュを入れ替える
-      // （元の 'click here' 行はどのキーにも一致せず _lineCache から外れる）。
+      // 用完全不同的文本调用 parseLines 替换行缓存内容
+      // （原来的 'click here' 行匹配不到新 key，被逐出 _lineCache）。
       lineParser.parseLines('completely different content that never repeats');
 
-      // 重ねた行は、元の行が直近の行キャッシュに無くなったため既知でなくなる。
+      // 叠加行因为其原行已不在最新行缓存中而不再视为已知。
       expect(lineParser.contains(overlaid), isFalse);
     });
 
-    test('overlayLineLinks の戻り値を再度 line として渡すと AssertionError になる（2段目の禁止）', () {
-      // contains() は「元の行 or その直近1段の重ね合わせ結果」までしか
-      // 既知と判定しない。overlayLineLinks の戻り値を再度入力に渡すと、
-      // 2段目の結果が _overlays に元の行以外のキーで登録されてしまい、
-      // contains() の1段限定の判定から漏れて lineToTextSpan の assert を
-      // 壊す。これを防ぐため、overlayLineLinks 自身の入力検証は
-      // 「parseLines が返したインスタンスそのもの」だけを受け付ける
-      // （contains() より厳しい）。
+    test('把 overlayLineLinks 的返回值再次作为 line 传入会触发 AssertionError（禁止叠加第二层）', () {
+      // contains() 只认「原始行或其最近一层叠加结果」，
+      // 不会把更深层叠加结果算作已知。若把 overlayLineLinks 的输出再传回去，
+      // 第二层结果会用非原行的 key 注册进 _overlays，
+      // 导致 contains() 的一层校验漏判，进而让 lineToTextSpan 的 assert 失效。
+      // 为防止这种情况，overlayLineLinks 自身的输入断言比 contains()
+      // 更严格，只接受「parseLines 直接返回的那个实例本身」
+      // 。
       final lineParser = newLineParser();
       final line = lineParser.parseLines('click here')[0];
       final overlaid = lineParser.overlayLineLinks(
@@ -156,12 +156,12 @@ void main() {
     });
   });
 
-  group('overlayLineLinks の区間処理（clamp・空区間・重なり）', () {
-    test('start >= end（clamp 後を含む）の区間は捨てる', () {
+  group('overlayLineLinks 的区间处理（边界裁剪、空区间、区间重叠）', () {
+    test('丢弃 start >= end 的区间（包含裁剪后变成空区间的情形）', () {
       final parser = AnsiParser();
       final line = parser.parseLines('abcdef')[0];
 
-      // end が start 以下（無効な区間）は無視され、有効な区間だけが残る。
+      // end ≤ start 的无效区间被忽略，只保留有效区间。
       final result = parser.overlayLineLinks(
         line,
         ranges: const [
@@ -177,7 +177,7 @@ void main() {
       expect(linked.single.url, 'https://valid/');
     });
 
-    test('end が行の文字列長を超える区間は行末で clamp される', () {
+    test('end 超出该行字符串长度的区间会被截断到行尾位置', () {
       final parser = AnsiParser();
       final line = parser.parseLines('abc')[0];
 
@@ -191,7 +191,7 @@ void main() {
       expect(result.segments.single.url, 'https://tail/');
     });
 
-    test('区間が重なる場合は ranges に先に現れたものを優先する（決定的規則）', () {
+    test('区间发生重叠时优先采用 ranges 中排在前面的区间（规则确定）', () {
       final parser = AnsiParser();
       final line = parser.parseLines('abcdef')[0];
 
@@ -203,14 +203,14 @@ void main() {
         ],
       );
 
-      // 0-3 は first、4-5 は first に取られていない残りとして second。
+      // 0–3 列归第一个区间，4–5 列作为未被覆盖的剩余部分归第二个区间。
       final linked = result.segments.where((s) => s.url != null).toList();
       expect(linked.map((s) => s.text).toList(), ['abcd', 'ef']);
       expect(linked[0].url, 'https://first/');
       expect(linked[1].url, 'https://second/');
     });
 
-    test('既存 url のある位置は上書きしない（防御的確認・overlay と同じく既存 url を優先する規則）', () {
+    test('已有链接的位置不被覆盖（防御性确认，与叠加逻辑一样优先保留已有 url）', () {
       final parser = AnsiParser();
       final line = parser.parseLines(
         '\x1b]8;;https://existing/\x07linked\x1b]8;;\x07',
@@ -222,7 +222,7 @@ void main() {
         ranges: const [CharLinkRange(start: 0, end: 6, url: 'https://new/')],
       );
 
-      // 変化なし＝同一インスタンス（既存 url を上書きしなかった）。
+      // 内容未变即返回同一实例（证明已有 url 未被覆盖）。
       expect(identical(result, line), isTrue);
       expect(result.segments.single.url, 'https://existing/');
     });

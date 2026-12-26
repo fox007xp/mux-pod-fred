@@ -29,10 +29,10 @@ import 'connection_sessions_panel.dart' show ExpandedSessionsPanel;
 import '../settings/category_detail_screen.dart';
 import '../settings/settings_category.dart';
 
-/// 接続カード（展開可能、tmux セッション / herdr workspace 表示）。
+/// 连接卡片（可展开，展示 tmux 会话 / herdr workspace）。
 ///
-/// P3 分割: private `_ConnectionCard` から素の public に昇格
-/// （feature 内部利用。分割に伴う公開化）。
+/// P3 拆分：由私有 `_ConnectionCard` 直接提升为公开类
+/// （供功能内部使用，随拆分公开）。
 class ConnectionCard extends ConsumerStatefulWidget {
   final Connection connection;
   final Future<SshClient> Function(Connection connection)? sshClientFactory;
@@ -54,7 +54,7 @@ class ConnectionCard extends ConsumerStatefulWidget {
 }
 
 class ConnectionCardState extends ConsumerState<ConnectionCard> {
-  /// セッション操作の協調オブジェクト（ref 非依存・戻り値受領）。
+  /// 会话操作协调对象（不依赖 ref，通过返回值接收结果）。
   final ConnectionSessionOperations _operations = ConnectionSessionOperations();
 
   bool _isExpanded = false;
@@ -64,7 +64,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
   String? _sessionError;
   bool _hostKeyError = false;
 
-  /// herdr 接続のスナップショット（T16/Q-05: workspace 一覧表示 + mutation 後同期用）。
+  /// herdr 连接快照（T16/Q-05：用于 workspace 列表展示及 mutation 后同步）。
   HerdrSnapshot? _herdrSnapshot;
 
   @override
@@ -100,18 +100,18 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     );
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    // アクティブセッションからこの接続のセッション情報を取得
+    // 从活跃会话中获取该连接的会话信息
     final activeSessionsState = ref.watch(activeSessionsProvider);
     final activeSessions = activeSessionsState.getSessionsForConnection(
       widget.connection.id,
     );
     final hasActiveSessions = activeSessions.isNotEmpty;
 
-    // 破損キー（秘密鍵を読み出せない鍵）を参照している接続かどうか
+    // 是否引用了损坏密钥（无法读取出私钥的密钥）的连接
     final keysState = ref.watch(keysProvider);
     final hasDamagedKey = isKeyDamaged(keysState, widget.connection.keyId);
 
-    // 接続状態の判定（アクティブセッションがあるか、lastConnectedAtがあるか）
+    // 判断连接状态（是否有活跃会话、是否有 lastConnectedAt）
     final isConnected =
         hasActiveSessions || widget.connection.lastConnectedAt != null;
     final statusColor = hasActiveSessions
@@ -155,7 +155,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     );
   }
 
-  /// 接続の backend 種別（表示側の backend 固有分岐用）。
+  /// 连接的后端类型（供展示层按后端分支处理）。
   MultiplexerBackendKind get _backendKind {
     return switch (widget.connection.multiplexer.backend) {
       BackendType.tmux => MultiplexerBackendKind.tmux,
@@ -167,8 +167,8 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     setState(() {
       _isExpanded = !_isExpanded;
     });
-    // 展開時には毎回最新のセッション/スナップショットを取得する
-    // （ローカルキャッシュの古いエラー・一覧を表示したままにしない）。
+    // 每次展开时重新拉取最新的会话/快照
+    // （避免继续展示本地缓存的旧错误或旧列表）。
     if (!_isExpanded || _isLoadingSessions) return;
     _fetchSessions();
   }
@@ -220,11 +220,11 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     return entries.join('|');
   }
 
-  /// セッション一覧を取得し、状態と provider へ反映する。
+  /// 拉取会话列表并同步到本地状态与 provider。
   ///
-  /// 接続（[ConnectionSessionOperations.connect]）は呼び出し時に行い、
-  /// 戻り値（snapshot / raw sessions）をこの State が受領して
-  /// `updateSessionsFromDomain` へ渡す（operations は ref 非依存）。
+  /// 连接（[ConnectionSessionOperations.connect]）在调用时发起，
+  /// 返回值（snapshot / raw sessions）由本 State 接收后
+  /// `updateSessionsFromDomain`（operations 不依赖 ref）。
   Future<void> _fetchSessions() async {
     setState(() {
       _isLoadingSessions = true;
@@ -238,20 +238,20 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
         connection: widget.connection,
         factory: widget.sshClientFactory,
         l10n: context.l10n,
-        // 経路②の keepalive 上書き値（接続個別 > 全体設定・🤝3）。
+        // 路径②的 keepalive 覆盖值（连接单独设置 > 全局设置 · 🤝3）。
         globalKeepAliveTimeoutSeconds: ref
             .read(settingsProvider)
             .keepAliveTimeoutSeconds,
       );
       if (_backendKind == MultiplexerBackendKind.herdr) {
-        // herdr: スナップショットを取得して共通 domain に変換する。
+        // herdr：获取快照并转换为通用 domain 模型。
         final snapshot = await _operations.fetchHerdrSnapshot(client);
         if (!mounted) return;
         setState(() {
           _herdrSnapshot = snapshot;
           _isLoadingSessions = false;
         });
-        // アクティブセッションへも共通 domain 経由で登録する。
+        // 同时通过通用 domain 接口同步到活跃会话。
         _writeActiveSessions(
           connectionId: widget.connection.id,
           connectionName: widget.connection.name,
@@ -274,7 +274,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     }
   }
 
-  /// 接続済みクライアントでセッション一覧を取得し、状態とproviderへ反映する。
+  /// 用已连接客户端拉取会话列表，并同步到状态与 provider。
   Future<void> _reloadSessions(SshClient client) async {
     final sessions = await _operations.fetchTmuxSessions(client);
     if (!mounted) return;
@@ -291,10 +291,10 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     );
   }
 
-  /// セッション / workspace を kill する（確認ダイアログ付き）。
+  /// 结束会话 / workspace（带确认对话框）。
   ///
-  /// tmux: `kill-session` / herdr: `workspace close`（連鎖 close の警告）。
-  /// kill と一覧再取得を同一接続で行い、SSH往復を1回に抑える。
+  /// tmux：`kill-session` / herdr：`workspace close`（含级联关闭警告）。
+  /// kill 与列表重新拉取在同一连接内完成，减少一次 SSH 往返。
   Future<void> _killSession(MultiplexerSession session) async {
     if (_backendKind == MultiplexerBackendKind.herdr) {
       await _killHerdrWorkspace(session);
@@ -335,12 +335,12 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
         connection: widget.connection,
         factory: widget.sshClientFactory,
         l10n: context.l10n,
-        // 経路②の keepalive 上書き値（接続個別 > 全体設定・🤝3）。
+        // 路径②的 keepalive 覆盖值（连接单独设置 > 全局设置 · 🤝3）。
         globalKeepAliveTimeoutSeconds: ref
             .read(settingsProvider)
             .keepAliveTimeoutSeconds,
       );
-      // 同一接続でそのまま一覧を再取得（kill → reload の await 順序を維持）
+      // 在同一连接上直接重拉列表（保持 kill → reload 的 await 顺序）
       final sessions = await _operations.killSessionAndReload(
         client,
         sessionName,
@@ -374,11 +374,11 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     }
   }
 
-  /// herdr workspace を閉じる（Q-05: `herdr workspace close`）。
+  /// 关闭 herdr workspace（Q-05：`herdr workspace close`）。
   ///
-  /// workspace 内の全 tab / pane が連鎖終了するため、確認ダイアログで
-  /// 明示した上で実行する（R2: 連鎖 close の破壊）。閉鎖後の一覧は
-  /// スナップショット再取得で同期する。
+  /// workspace 内所有 tab / pane 会被级联关闭，因此先通过确认对话框
+  /// 向用户明示后再执行（R2：级联关闭的破坏性）。关闭后的列表通过
+  /// 重新拉取快照同步。
   Future<void> _killHerdrWorkspace(MultiplexerSession workspace) async {
     final workspaceId = workspace.id;
     if (workspaceId == null || workspaceId.isEmpty) {
@@ -423,7 +423,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
         connection: widget.connection,
         factory: widget.sshClientFactory,
         l10n: context.l10n,
-        // 経路②の keepalive 上書き値（接続個別 > 全体設定・🤝3）。
+        // 路径②的 keepalive 覆盖值（连接单独设置 > 全局设置 · 🤝3）。
         globalKeepAliveTimeoutSeconds: ref
             .read(settingsProvider)
             .keepAliveTimeoutSeconds,
@@ -460,8 +460,8 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     }
   }
 
-  /// ホストキー不一致時のショートカット：設定の「接続と転送」内の
-  /// 「SSHホストキーをクリア」項目へ直接遷移する。
+  /// 主机密钥不一致时的快捷入口：直接跳转到设置「连接与传输」内的
+  /// 「清除 SSH 主机密钥」设置项。
   void _openHostKeySettings() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -474,16 +474,16 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
   }
 
   Widget _buildExpandedContent(List<ActiveSession> activeSessions) {
-    // Tmux/Herdr を共通 domain モデル（MultiplexerSession）で表示する。
-    // T16（Q-05）: herdr も workspace 操作（New/Kill）を有効化する。
+    // 统一用通用 domain 模型（MultiplexerSession）展示 tmux / herdr。
+    // T16（Q-05）：herdr 同样启用 workspace 操作（新建/结束）。
     final sessions = _backendKind == MultiplexerBackendKind.herdr
         ? (_herdrSnapshot?.toDomainSessions() ?? const <MultiplexerSession>[])
         : _sessions.map((s) => s.toDomain()).toList();
 
-    // tmux / herdr とも provider の最新ウィンドウ数を優先（ターミナルでの
-    // ウィンドウ作成/削除後もカウンタが追従するようにする）。
-    // キーは sessionId ?? sessionName（ID 優先）で、同名ラベル（herdr の
-    // "tmp" w3/w4）によるカウント混線を防ぐ。
+    // tmux / herdr 都优先使用 provider 中最新的窗口数（使终端内
+    // 创建/删除窗口后计数器能同步刷新）。
+    // 键取 sessionId ?? sessionName（ID 优先），防止同名标签（如 herdr 的
+    // "tmp" w3/w4）导致计数串扰。
     final liveWindowCounts = {
       for (final a in activeSessions)
         a.sessionId ?? a.sessionName: a.windowCount,
@@ -509,7 +509,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
   }
 
   Future<void> _showNewSessionDialog() async {
-    // tmux: セッション名 / herdr: workspace 名。既存名で重複チェックする。
+    // tmux：会话名 / herdr：workspace 名。按已有名字做重复检查。
     final existingSessionNames = _backendKind == MultiplexerBackendKind.herdr
         ? (_herdrSnapshot?.toDomainSessions() ?? const <MultiplexerSession>[])
               .map((s) => s.name)
@@ -524,17 +524,17 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
 
     if (sessionName == null || sessionName.isEmpty) return;
     if (_backendKind == MultiplexerBackendKind.herdr) {
-      // Q-05: herdr は workspace を作成する。
+      // Q-05：herdr 创建 workspace。
       await _createHerdrWorkspace(sessionName);
     } else {
       widget.onConnect(sessionName);
     }
   }
 
-  /// herdr workspace を作成する（Q-05: `herdr workspace create`）。
+  /// 创建 herdr workspace（Q-05：`herdr workspace create`）。
   ///
-  /// 作成とスナップショット再取得を同一 SSH 接続で行い、一覧と
-  /// アクティブセッションを更新する。
+  /// 在同一 SSH 连接内完成创建与重新拉取快照，并更新列表与
+  /// 活跃会话。
   Future<void> _createHerdrWorkspace(String label) async {
     setState(() {
       _isLoadingSessions = true;
@@ -548,7 +548,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
         connection: widget.connection,
         factory: widget.sshClientFactory,
         l10n: context.l10n,
-        // 経路②の keepalive 上書き値（接続個別 > 全体設定・🤝3）。
+        // 路径②的 keepalive 覆盖值（连接单独设置 > 全局设置 · 🤝3）。
         globalKeepAliveTimeoutSeconds: ref
             .read(settingsProvider)
             .keepAliveTimeoutSeconds,

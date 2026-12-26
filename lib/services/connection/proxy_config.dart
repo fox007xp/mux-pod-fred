@@ -1,40 +1,40 @@
-/// ジャンプホスト（SSH 踏み台）経由接続の設定。
+/// 经由跳板机（SSH 跳板）连接的配置。
 ///
-/// 接続設定（`Connection.proxy`）として永続化される persisted 形。
-/// 実行時に認証情報を解決した runtime 形は `ssh_models.dart` の
-/// `SshProxyOptions` が担う（層の規約: persisted / runtime 分離）。
+/// 作为连接配置持久化字段（`Connection.proxy`）落盘的存储态结构。
+/// 运行时解析好凭据的运行态结构定义在 `ssh_models.dart` 中
+/// 由 `SshProxyOptions` 承担（分层约定：persisted 与 runtime 分离）。
 ///
-/// 値オブジェクトの規約（`MultiplexerConfig` パターン）に従う:
-/// const コンストラクタ / toJson / fromJson（FormatException）/ == / copyWith。
-/// 未知の JSON 形式は破損データとして `Connection.fromJson` 側で
-/// null フォールバック（M2）できるよう `FormatException` で拒否する。
+/// 遵循值对象约定（`MultiplexerConfig` 模式）：
+/// const 构造器 / toJson / fromJson（FormatException）/ == / copyWith。
+/// 未知 JSON 结构视为损坏数据，交由 `Connection.fromJson`
+/// 抛 `FormatException` 拒绝解析，以便走 null 回退（M2）。
 library;
 
-/// ジャンプホストチェーンの最大ホップ数。
+/// 跳板机链允许的最大跳数。
 ///
-/// connector の validate と UI の「ホップを追加」停止の両方で強制する
-/// （OQ-5）。上限により最悪レイテンシ（hops × timeout × 2）が機械的に
-/// bounded され、設定爆発（循環チェーン等）も構造的に防止される。
+/// 在 connector 的 validate 与 UI 的「添加 hop」禁用两处同时强制约束
+/// （OQ-5）。由跳数上限保证最坏延迟（hops × timeout × 2）有机械上界
+/// 有上界约束，从结构上防止配置爆炸（如循环跳转链）。
 const int maxProxyHops = 5;
 
-/// ジャンプホスト 1 ホップの設定。
+/// 单跳跳板机的配置。
 class ProxyHop {
-  /// 踏み台ホスト。
+  /// 跳板机主机地址。
   final String host;
 
-  /// 踏み台ポート。
+  /// 跳板机端口号。
   final int port;
 
-  /// 踏み台のユーザー名。
+  /// 跳板机的登录用户名。
   final String username;
 
-  /// 認証方式（`'password'` | `'key'`）。
+  /// 认证方式（`'password'` | `'key'`）。
   final String authMethod;
 
-  /// 鍵認証時に使う保存済み SSH 鍵の ID（password 認証時は null）。
+  /// 密钥认证时要使用的已保存密钥 ID（密码认证时为 null）。
   final String? keyId;
 
-  /// copyWith のクリア用センチネル。
+  /// copyWith 的清空标记 sentinel。
   static const _kClearSentinel = Object();
 
   const ProxyHop({
@@ -45,9 +45,9 @@ class ProxyHop {
     this.keyId,
   });
 
-  /// 部分的に値を更新したコピーを返す。
+  /// 返回部分字段更新后的新对象副本。
   ///
-  /// [keyId] に `null` を渡すと `keyId` をクリアできる。
+  /// 向 [keyId] 传入 `null` 可清空 `keyId`。
   ProxyHop copyWith({
     String? host,
     int? port,
@@ -74,10 +74,10 @@ class ProxyHop {
     };
   }
 
-  /// JSON から復元する。
+  /// 从 JSON 恢复对象。
   ///
-  /// 型が壊れている場合は [FormatException] を投げる（破損データ耐性 M2 の
-  /// ため TypeError を漏らさない）。
+  /// 字段类型错误时抛 [FormatException]（损坏数据防护 M2 的
+  /// 因此不会漏出 TypeError）。
   factory ProxyHop.fromJson(Map<String, dynamic> json) {
     final host = json['host'];
     final port = json['port'];
@@ -128,29 +128,29 @@ class ProxyHop {
       'authMethod: $authMethod, keyId: $keyId)';
 }
 
-/// ジャンプホスト経由接続の設定。
+/// 通过跳板机连接的完整配置。
 ///
-/// [hops] はチェーン順（hop 0 が最初にダイヤルされる踏み台）。hop i は
-/// hop i-1 経由で到達し、最終 hop から [forwardHost]:[forwardPort]
-/// （未指定時は接続先座標）へ転送される。
+/// [hops] 按链顺序排列（hop 0 为最先拨号的跳板机）。hop i
+/// 经由 hop i-1 到达，最后从最终 hop 连接到 [forwardHost]:[forwardPort]
+/// （未指定时默认取连接目标主机端口）转发。
 class ProxyConfig {
-  /// 踏み台チェーン（チェーン順・1 ホップ以上）。
+  /// 跳板机链（按连接顺序排列，至少 1 跳）。
   final List<ProxyHop> hops;
 
-  /// 転送先ホスト（null なら接続先の host で解決）。
+  /// 目标转发主机（null 时使用连接配置的 host）。
   final String? forwardHost;
 
-  /// 転送先ポート（null なら接続先の port で解決）。
+  /// 目标转发端口（null 时使用连接配置的 port）。
   final int? forwardPort;
 
-  /// copyWith のクリア用センチネル。
+  /// copyWith 的清空标记 sentinel。
   static const _kClearSentinel = Object();
 
   const ProxyConfig({required this.hops, this.forwardHost, this.forwardPort});
 
-  /// 部分的に値を更新したコピーを返す。
+  /// 返回部分字段更新后的新对象副本。
   ///
-  /// [forwardHost] / [forwardPort] に `null` を渡すとそれぞれクリアできる。
+  /// 向 [forwardHost] / [forwardPort] 传入 `null` 可分别清空对应值。
   ProxyConfig copyWith({
     List<ProxyHop>? hops,
     Object? forwardHost = _kClearSentinel,
@@ -175,10 +175,10 @@ class ProxyConfig {
     };
   }
 
-  /// JSON から復元する。
+  /// 从 JSON 恢复对象。
   ///
-  /// 型が壊れている場合は [FormatException] を投げる（破損データ耐性 M2 の
-  /// ため TypeError を漏らさない）。
+  /// 字段类型错误时抛 [FormatException]（损坏数据防护 M2 的
+  /// 因此不会漏出 TypeError）。
   factory ProxyConfig.fromJson(Map<String, dynamic> json) {
     final hopsJson = json['hops'];
     if (hopsJson is! List) {
@@ -204,7 +204,7 @@ class ProxyConfig {
     );
   }
 
-  /// hops を含む deep 等価（L1）。要素は [ProxyHop.==] で比較する。
+  /// 包含 hops 的深度相等判断（L1）。元素按 [ProxyHop.==] 比较。
   bool hopsEqual(ProxyConfig other) {
     if (hops.length != other.hops.length) return false;
     for (var i = 0; i < hops.length; i++) {

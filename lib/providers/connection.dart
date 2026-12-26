@@ -3,22 +3,22 @@ import '../services/backend/multiplexer_config.dart';
 import '../services/connection/connection_storage_schema.dart';
 import '../services/connection/proxy_config.dart';
 
-/// 接続設定
+/// 连接配置
 class Connection {
-  /// 現在の永続化スキーマバージョン（このアプリが書き込む新形式）。
+  /// 当前持久化 schema 版本（本应用写入的新格式）。
   ///
-  /// 旧 JSON（schemaVersion なし・tmuxPath 形式）は [legacyStorageSchemaVersion]
-  /// として読み込む。新旧 JSON を共存させ、ダウングレード時に旧アプリが
-  /// 読めるよう tmux backend では旧 `tmuxPath` フィールドも書き出す
-  /// （G6 合意#4: schema 番号で新旧共存）。
+  /// 旧 JSON（无 schemaVersion、tmuxPath 格式）按 [legacyStorageSchemaVersion]
+  /// 读取。让新旧 JSON 共存，降级时旧应用
+  /// 也能读到，tmux backend 额外写出旧的 `tmuxPath` 字段
+  /// （G6 约定#4：用 schema 号让新旧共存）。
   ///
-  /// 実値は service 層（[ConnectionMigration]）と共有するため
-  /// [ConnectionStorageSchema] に集約している。provider 層から import すると
-  /// 循環依存になるため、このエイリアス経由で参照する。
+  /// 实际值要与 service 层（[ConnectionMigration]）共享，
+  /// 因此集中在 [ConnectionStorageSchema]。从 provider 层 import 会
+  /// 造成循环依赖，所以通过这个别名引用。
   static const int currentStorageSchemaVersion =
       ConnectionStorageSchema.current;
 
-  /// 旧 JSON（schemaVersion なし・tmuxPath 形式）のバージョン。
+  /// 旧 JSON（无 schemaVersion、tmuxPath 格式）的版本。
   static const int legacyStorageSchemaVersion = ConnectionStorageSchema.legacy;
 
   final String id;
@@ -29,25 +29,25 @@ class Connection {
   final String authMethod; // 'password' | 'key'
   final String? keyId;
 
-  /// 使用する multiplexer の設定。
+  /// 使用的 multiplexer 配置。
   final MultiplexerConfig multiplexer;
 
-  /// 永続化スキーマのバージョン（JSON 上の形式を表す）。
+  /// 持久化 schema 版本（表示 JSON 中的格式）。
   final int storageSchemaVersion;
 
   final DateTime createdAt;
   final DateTime? lastConnectedAt;
 
-  /// ディープリンク用の識別子（外部スクリプトと共有可能）
+  /// 深链接用的标识符（可与外部脚本共享）
   final String? deepLinkId;
 
-  /// ジャンプホスト経由接続の設定（null なら直接接続）。
+  /// 经跳板机连接的配置（null 表示直连）。
   final ProxyConfig? proxy;
 
-  /// keepalive プローブのタイムアウト秒（null = 未設定・自動）。
+  /// keepalive 探测超时秒数（null = 未设置、自动）。
   ///
-  /// null の場合は全体設定（SharedPreferences）→ 自動式
-  /// （10 秒 + proxy hops × 5 秒 / 直接 10 秒）の順で解決される。
+  /// null 时按 全局设置（SharedPreferences）→ 自动公式
+  /// （10 秒 + proxy hops × 5 秒 / 直连 10 秒）的顺序解析。
   final int? keepAliveTimeoutSeconds;
 
   Connection({
@@ -118,9 +118,9 @@ class Connection {
       'authMethod': authMethod,
       'keyId': keyId,
       'multiplexer': multiplexer.toJson(),
-      // ダウングレード互換: 旧アプリ（tmuxPath のみ読む）向けに tmux の
-      // 実行ファイルパスも書き出す。自動検出（null）の場合は旧アプリ側で
-      // 自動検出になるため省略してよい（G6 合意#4）。
+      // 降级兼容：给旧应用（只读 tmuxPath）也写出 tmux 的
+      // 可执行文件路径。自动探测（null）时旧应用自己会
+      // 自动探测，可以省略（G6 约定#4）。
       if (multiplexer.backend == BackendType.tmux &&
           multiplexer.executablePath != null)
         'tmuxPath': multiplexer.executablePath,
@@ -128,8 +128,8 @@ class Connection {
       'createdAt': createdAt.toIso8601String(),
       'lastConnectedAt': lastConnectedAt?.toIso8601String(),
       'deepLinkId': deepLinkId,
-      // optional 追加フィールド（schema v2 維持・非 null 時のみ書く）。
-      // 旧アプリは未知キーを無視して読める（OQ-1: bump しない根拠）。
+      // optional 新增字段（保持 schema v2、仅非 null 时写入）。
+      // 旧应用会忽略未知键照常读取（OQ-1：不 bump 的依据）。
       if (proxy != null) 'proxy': proxy!.toJson(),
       if (keepAliveTimeoutSeconds != null)
         'keepAliveTimeoutSeconds': keepAliveTimeoutSeconds,
@@ -157,7 +157,7 @@ class Connection {
       authMethod: json['authMethod'] as String? ?? 'password',
       keyId: json['keyId'] as String?,
       multiplexer: multiplexer,
-      // schemaVersion なしの旧 JSON は v1 として扱う。
+      // 无 schemaVersion 的旧 JSON 按 v1 处理。
       storageSchemaVersion:
           json['storageSchemaVersion'] as int? ?? legacyStorageSchemaVersion,
       createdAt: DateTime.parse(json['createdAt'] as String),
@@ -170,11 +170,11 @@ class Connection {
     );
   }
 
-  /// proxy JSON をパースする（破損データ耐性 M2）。
+  /// 解析 proxy JSON（损坏数据容错 M2）。
   ///
-  /// proxy は optional フィールドのため、破損時はレコード全体を
-  /// corruptedRecords 行きにするのではなく `null` にフォールバックし、
-  /// レコードは一覧に残す（端末アクセス断を避ける）。
+  /// proxy 是 optional 字段，损坏时不把整条记录
+  /// 丢进 corruptedRecords，而是回退为 `null`，
+  /// 记录仍留在列表里（避免终端访问中断）。
   static ProxyConfig? _parseProxy(Object? proxyJson) {
     if (proxyJson == null) return null;
     if (proxyJson is! Map) return null;
@@ -186,15 +186,15 @@ class Connection {
   }
 }
 
-/// 読み込めなかった破損レコードの情報。
+/// 读取失败的损坏记录信息。
 class CorruptedConnection {
-  /// 読み込めた ID（ない場合もある）。
+  /// 读到的 ID（也可能没有）。
   final String? id;
 
-  /// 破損理由（非機密）。
+  /// 损坏原因（非机密）。
   final String reason;
 
-  /// 元の JSON レコード（デバッグ・回復用）。
+  /// 原始 JSON 记录（调试与恢复用）。
   final Map<String, dynamic>? rawJson;
 
   const CorruptedConnection({this.id, required this.reason, this.rawJson});

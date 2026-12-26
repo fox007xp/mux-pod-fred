@@ -43,7 +43,7 @@ void main() {
     });
 
     test('checkint is random, not clock-derived', () async {
-      // OpenSSH秘密鍵形式をデコードしてcheckint(同一PEM内に2回出現)を抽出する
+      // 解码 OpenSSH 私钥格式并提取 checkint（同一 PEM 内出现两次）
       (int, int) extractCheckints(String pem) {
         final b64 = pem
             .replaceAll('-----BEGIN OPENSSH PRIVATE KEY-----', '')
@@ -70,7 +70,7 @@ void main() {
           return s;
         }
 
-        offset += 'openssh-key-v1'.length + 1; // AUTH_MAGIC + NUL終端
+        offset += 'openssh-key-v1'.length + 1; // AUTH_MAGIC + NUL 结尾
         readString(); // ciphername
         readString(); // kdfname
         readString(); // kdfoptions
@@ -86,11 +86,11 @@ void main() {
       final (check1a, check1b) = extractCheckints(keyPair1.privatePem);
       final (check2a, check2b) = extractCheckints(keyPair2.privatePem);
 
-      // 同一PEM内の2つのcheckintは一致する(整合性チェック用ペア)
+      // 同一 PEM 内的两个 checkint 应一致（完整性校验用的一对）
       expect(check1a, equals(check1b));
       expect(check2a, equals(check2b));
-      // 連続生成でもcheckintは異なる(乱数由来)。
-      // 旧実装は壁時計由来のため同一ミリ秒内の連続生成で同一値になった
+      // 连续生成时 checkint 也不同（来自随机数）。
+      // 旧实现取自系统时钟，因此同一毫秒内连续生成会得到相同值
       expect(check1a, isNot(equals(check2a)));
     });
   });
@@ -139,14 +139,14 @@ void main() {
     test('Ed25519 PEM is parseable by dartssh2', () async {
       final keyPair = await service.generateEd25519();
 
-      // PEMが正しい形式であることを確認
+      // 确认 PEM 格式正确
       expect(
         keyPair.privatePem,
         contains('-----BEGIN OPENSSH PRIVATE KEY-----'),
       );
       expect(keyPair.privatePem, contains('-----END OPENSSH PRIVATE KEY-----'));
 
-      // dartssh2で再パース可能か確認
+      // 确认可被 dartssh2 重新解析
       final parsed = await service.parseFromPem(keyPair.privatePem);
       expect(parsed.type, equals('ed25519'));
       expect(parsed.fingerprint, equals(keyPair.fingerprint));
@@ -158,7 +158,7 @@ void main() {
       expect(keyPair.privatePem, contains('-----BEGIN RSA PRIVATE KEY-----'));
       expect(keyPair.privatePem, contains('-----END RSA PRIVATE KEY-----'));
 
-      // dartssh2で再パース可能か確認
+      // 确认可被 dartssh2 重新解析
       final parsed = await service.parseFromPem(keyPair.privatePem);
       expect(parsed.fingerprint, equals(keyPair.fingerprint));
     });
@@ -187,7 +187,7 @@ void main() {
       final keyPair = await service.generateEd25519();
 
       expect(keyPair.fingerprint, startsWith('SHA256:'));
-      // Base64文字列（=なし）
+      // Base64 字符串（不含 =）
       final base64Part = keyPair.fingerprint.substring(7);
       expect(base64Part, isNot(contains('=')));
       expect(base64Part.length, greaterThan(0));
@@ -220,7 +220,7 @@ void main() {
   // User Story 2 Tests (T026-T028)
   group('PEM Parsing (T026)', () {
     test('parses valid Ed25519 PEM', () async {
-      // 生成した鍵のPEMをパースできることを確認
+      // 确认生成的密钥 PEM 可被解析
       final original = await service.generateEd25519(comment: 'test');
       final parsed = await service.parseFromPem(original.privatePem);
 
@@ -234,7 +234,7 @@ void main() {
       final parsed = await service.parseFromPem(original.privatePem);
 
       expect(parsed.fingerprint, equals(original.fingerprint));
-      // dartssh2はRSA鍵を'rsa-sha2-256'として報告することがある
+      // dartssh2 有时会把 RSA 密钥报告为 'rsa-sha2-256'
       expect(
         parsed.publicKeyString,
         anyOf(

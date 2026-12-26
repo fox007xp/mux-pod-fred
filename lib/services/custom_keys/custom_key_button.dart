@@ -83,7 +83,7 @@ class CustomKeyRows {
   /// Bucket id for the "Unused" shelf.
   static const int shelfRow = -1;
 
-  /// 縦方向のスペースは有限なので、トークン行はこの本数までとする。
+  /// 纵向空间有限，因此 token 行最多这么几行。
   static const int maxRows = 6;
 
   static const List<String> standardRow1 = [
@@ -119,7 +119,7 @@ class CustomKeyRows {
     'num4',
   ];
 
-  /// 既定レイアウト（上から下）: 空のカスタム行、修飾キー行、ナビゲーション行。
+  /// 默认布局（自上而下）：空的自定义行、修饰键行、导航行。
   static const List<List<String>> defaultRows = [
     <String>[],
     standardRow1,

@@ -4,7 +4,7 @@ import 'package:flutter_muxpod/services/herdr/herdr_models.dart';
 import 'package:flutter_muxpod/services/herdr/herdr_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// G4 実測の証跡フィクスチャ（byte-for-byte）:
+// G4 实测证据 fixture（逐字节原样）：
 //   /tmp/herdr-lab/work/evidence/read/12_api_snapshot.json
 //   /tmp/herdr-lab/work/evidence/compat/status_client_server.json
 const kSnapshotFixture =
@@ -34,7 +34,7 @@ const kStatusFixture =
     '"compatible":true,"socket":"/home/lab/.config/herdr/herdr.sock",'
     '"session":null,"restart_needed":false},"update":{"restart_needed":false}}';
 
-// 実測: server 非稼働時の `herdr status --json`（`server.protocol` が null）。
+// 实测样本：服务未运行时 `herdr status --json` 的输出（`server.protocol` 为 null）。
 const kStatusNotRunningFixture =
     '{"client":{"version":"0.7.5","channel":"stable","protocol":17,'
     '"binary":"/lab/herdr","session":null},"server":{"status":"not_running",'
@@ -42,8 +42,8 @@ const kStatusNotRunningFixture =
     '"compatible":null,"socket":"/home/lab/.config/herdr/herdr.sock",'
     '"session":null,"restart_needed":false},"update":{"restart_needed":false}}';
 
-// T0 実測⑥の layout JSON（5-pane / rect / splits 実測形）。
-// 元データ: tool/herdr-mutation-baseline/mutation-baseline-report.md §⑥
+// T0 实测⑥的 layout JSON（5 个 pane / rect / splits 实测结构）。
+// 数据来源：tool/herdr-mutation-baseline/mutation-baseline-report.md §⑥
 const kLayoutFixture =
     '{"area":{"height":59,"width":78,"x":26,"y":1},'
     '"focused_pane_id":"w5:p1","panes":['
@@ -56,7 +56,7 @@ const kLayoutFixture =
     '"rect":{"height":59,"width":39,"x":26,"y":1}}],'
     '"tab_id":"w5:t1","workspace_id":"w5","zoomed":false}';
 
-/// [kLayoutFixture] を 1 件含む snapshot JSON（layout パース専用）。
+/// 包含 1 个 [kLayoutFixture] 的 snapshot JSON（专用于测试 layout 解析）。
 final String kLayoutSnapshotJson =
     '{"id":"cli:api:snapshot","result":{"snapshot":{'
     '"protocol":17,"version":"0.7.5","focused_workspace_id":"w5",'
@@ -140,44 +140,44 @@ void main() {
       return HerdrSnapshotParser.parse(json).panes.single;
     }
 
-    test('present: scroll.viewport_rows が整数なら値を返す', () {
+    test('present：scroll.viewport_rows 为整数时返回值', () {
       expect(paneWithScroll('{"viewport_rows":23}').viewportRows, 23);
     });
 
-    test('absent: scroll キー自体が無ければ null', () {
+    test('absent：没有 scroll 键时返回 null', () {
       expect(paneWithScroll(null).viewportRows, isNull);
     });
 
-    test('0: 値 0 は欠損ではなく 0 として返す（null と区別する）', () {
+    test('0：值 0 不是缺失而是作为 0 返回（与 null 区分）', () {
       expect(paneWithScroll('{"viewport_rows":0}').viewportRows, 0);
     });
 
-    test('異常値（viewport_rows が文字列）: 例外を投げず null になり、'
-        '他フィールドのパースも成功する', () {
+    test('异常值（viewport_rows 为字符串）：不抛异常而返回 null，'
+        '其它字段也能解析成功', () {
       final pane = paneWithScroll('{"viewport_rows":"23"}');
       expect(pane.viewportRows, isNull);
       expect(pane.id, 'w1:p1');
     });
 
-    test('異常値（scroll 自体がオブジェクトでない）: 例外を投げず null になり、'
-        'snapshot 全体のパースも成功する', () {
+    test('异常值（scroll 本身不是对象）：不抛异常而返回 null，'
+        '整个 snapshot 也能解析成功', () {
       expect(() => paneWithScroll('"not-an-object"'), returnsNormally);
       expect(paneWithScroll('"not-an-object"').viewportRows, isNull);
     });
 
-    test('負値: ドメイン検証はせず、そのまま int として返す', () {
+    test('负值：不做范围校验，直接作为 int 返回', () {
       expect(paneWithScroll('{"viewport_rows":-1}').viewportRows, -1);
     });
 
-    test('非有限 double（1e400 相当。JSON は指数表記で届く）: 例外を投げず null になる'
-        '（num.toInt() は Infinity/NaN で '
-        'UnsupportedError を投げるため int 以外は受け入れない）', () {
+    test('非有限 double（相当于 1e400，JSON 以指数表示传来）：不抛异常返回 null'
+        '（num.toInt() 在 Infinity/NaN 时 '
+        '会抛 UnsupportedError，因此不接受 int 以外的类型）', () {
       final pane = paneWithScroll('{"viewport_rows":1e400}');
       expect(pane.viewportRows, isNull);
       expect(pane.id, 'w1:p1');
     });
 
-    test('小数（5.7）: 整数以外は null（黙って切り捨てない）', () {
+    test('小数（5.7）：非整数返回 null（不静默截断）', () {
       expect(paneWithScroll('{"viewport_rows":5.7}').viewportRows, isNull);
     });
   });
@@ -319,7 +319,7 @@ void main() {
       expect(layout.panes, hasLength(2));
     });
 
-    test('parses a zoomed layout (T0 実測 6-b)', () {
+    test('parses a zoomed layout (T0 实测 6-b)', () {
       final zoomed = jsonDecode(kLayoutFixture) as Map<String, dynamic>;
       zoomed['zoomed'] = true;
       final layout = HerdrSnapshotParser.parseLayoutMap(zoomed);
@@ -351,8 +351,8 @@ void main() {
 
     test('parses server-not-running status (protocol null -> 0)', () {
       final status = HerdrStatusParser.parse(kStatusNotRunningFixture);
-      // server.protocol が null でも _asInt のフォールバックで 0 になる。
-      // server 未稼働の判定は running == false が正信号。
+      // 即使 server.protocol 为 null 也会经 _asInt 回退为 0。
+      // 服务未运行的判定以 running == false 为准。
       expect(status.serverProtocol, 0);
       expect(status.clientProtocol, 17);
       expect(status.running, isFalse);

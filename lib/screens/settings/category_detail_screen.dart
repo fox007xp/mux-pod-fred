@@ -5,11 +5,11 @@ import 'categories/settings_category_body.dart';
 import 'settings_category.dart';
 import 'widgets/settings_app_bar_title.dart';
 
-/// スマホのカテゴリ詳細画面（root Navigator.push 先）。
+/// 手机端设置分类详情页（由 root Navigator push 打开）。
 ///
-/// 中身は [SettingsCategoryBody] と同一ウィジェットを流用する
-/// （レスポンシブ差分は「並べるか push で分けるか」のみ）。
-/// ボトムナビは覆われる（🤝A3・既存 CustomKeys / Licenses と同挙動）。
+/// 内容复用与 [SettingsCategoryBody] 相同的组件
+/// （响应式差异仅在于并排展示还是 push 新页面）。
+/// 底部导航会被覆盖（🤝A3，与现有自定义按键 / 许可证页一致）。
 ///
 /// [initialItemId]：从搜索结果进入时要定位的设置项（`SettingsSearchItem.id`）。
 /// 传入时在首帧之后滚动到该项（带 `ValueKey(id)` 的 widget）可见的位置。

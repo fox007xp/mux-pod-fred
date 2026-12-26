@@ -14,7 +14,7 @@ import 'package:flutter_muxpod/widgets/special_keys_bar.dart';
 import '../../helpers/terminal_test_scaffold.dart';
 
 void main() {
-  // 単一カスタムボタン + row1 トークンのシード（長押し削除・ダイアログ入力用）。
+  // 种子数据：单个自定义按钮 + row1 的 token（用于长按删除和对话框输入测试）。
   Map<String, Object> singleSeedPrefs() => {
     'custom_key_buttons_v1': jsonEncode([
       {
@@ -32,9 +32,8 @@ void main() {
     ]),
   };
 
-  // 標準 row1 + 多数のカスタムボタンで行を溢れさせ、末尾への自動スクロールを
-  // 検証するシード。行がビューポート（1080px）を超えると、新規ボタンはスクロール
-  // しない限り画面外になる。
+  // 种子数据：标准 row1 加大量自定义按钮使行内容溢出，用于验证自动滚到末尾。
+  // 当行宽超过视口（1080px）时，新加的按钮若不滚动就会落在屏幕外。
   Map<String, Object> crowdedSeedPrefs() {
     final buttons = <Map<String, Object>>[];
     final row1 = <String>[
@@ -65,8 +64,8 @@ void main() {
     };
   }
 
-  // pumpTerminalScreen は SharedPreferences を空にリセットしてから pump するため、
-  // 再シードして notifier を invalidate し、シードを再読み込みさせる。
+  // pumpTerminalScreen 会先把 SharedPreferences 清空再 pump，因此需要重新写入
+  // 种子数据并让 notifier invalidate 以重新加载。
   Future<ProviderContainer> seedAndReload(
     WidgetTester tester,
     Map<String, Object> prefs,
@@ -87,7 +86,7 @@ void main() {
       await TerminalTestScaffold.pumpTerminalScreen(tester);
       final container = await seedAndReload(tester, crowdedSeedPrefs());
 
-      // 鉛筆（管理）ボタンで CustomKeysScreen を開く。
+      // 点击铅笔（管理）按钮打开 CustomKeysScreen。
       await tester.tap(
         find.descendant(
           of: find.byType(SpecialKeysBar),
@@ -97,7 +96,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Custom Buttons'), findsOneWidget);
 
-      // エディタダイアログで新規ボタンを追加。
+      // 在编辑对话框中添加新按钮。
       await tester.tap(find.text('+ Add button'));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -108,7 +107,7 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
-      // ボタン一覧と Layout Custom Row チップの両方に出現し、row0 先頭に配置される。
+      // 同时出现在按钮列表与 Layout Custom Row 标签中，并被放到 row0 首位。
       final state = container.read(customKeysProvider);
       final added = state.buttons.firstWhere((b) => b.label == 'Fresh Button');
       final token = 'ck:${added.id.substring(3)}';
@@ -119,11 +118,11 @@ void main() {
       // Custom Row strip (Key('chip-$row-$token')), not the removed `+` ActionChip.
       expect(find.byKey(Key('chip-0-$token')), findsOneWidget);
 
-      // ターミナルへ戻る。
+      // 返回终端页。
       await tester.pageBack();
       await tester.pumpAndSettle();
 
-      // 新規ボタンがトップバー行に可視・ヒット可能（自動スクロールで先頭が出現）。
+      // 新按钮在顶栏行内可见且可点击（因自动滚动到最前面而露出）。
       final inBar = find.descendant(
         of: find.byType(SpecialKeysBar),
         matching: find.text('Fresh Button'),
@@ -153,13 +152,13 @@ void main() {
       await tester.enterText(inputField, 'models');
       await tester.pump();
 
-      // (a) 入力したテキストが欄に残って可視（クリアされない）。
+      // (a) 输入的文本留在输入框里可见（未被清空）。
       final editable = tester.widget<EditableText>(
         find.descendant(of: inputField, matching: find.byType(EditableText)),
       );
       expect(editable.controller.text, contains('models'));
 
-      // (b) 'models' がターミナルへちょうど1回だけ送信される（リテラル送信）。
+      // (b) 'models' 恰好向终端发送了一次（按字面量发送）。
       final sent = client.sendKeysCommands
           .where((c) => c.contains('models'))
           .toList();
@@ -178,7 +177,7 @@ void main() {
       await tester.longPress(find.text('Del Me'));
       await tester.pumpAndSettle();
 
-      // エディタダイアログ: 削除 → 確認。
+      // 编辑对话框：点击删除 → 确认。
       expect(find.byKey(const Key('dialog-delete')), findsOneWidget);
       await tester.tap(find.byKey(const Key('dialog-delete')));
       await tester.pumpAndSettle();
@@ -205,7 +204,7 @@ void main() {
       await TerminalTestScaffold.pumpTerminalScreen(tester);
       await seedAndReload(tester, singleSeedPrefs());
 
-      // バーのカスタムボタン長押しでエディタダイアログを開く。
+      // 长按工具栏上的自定义按钮打开编辑对话框。
       await tester.longPress(find.text('Del Me'));
       await tester.pumpAndSettle();
 
@@ -213,7 +212,7 @@ void main() {
       await tester.enterText(find.byKey(const Key('step-value-0')), 'typed');
       await tester.pump();
 
-      // テーマの onSurface（ライト/ダーク両対応）と比較し、可視テキスト色を検証。
+      // 与主题的 onSurface（兼容明暗两套主题）对比，验证文本颜色可见。
       final onSurface = Theme.of(
         tester.element(find.byKey(const Key('label-field'))),
       ).colorScheme.onSurface;

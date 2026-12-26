@@ -9,25 +9,25 @@ import '../services/keychain/secure_storage.dart';
 import 'connection.dart';
 import 'connections_state.dart';
 
-/// 接続レコードの永続化。
+/// 连接配置的持久化读写。
 ///
-/// SecureStorage 読み書き、SharedPreferences からの引継ぎコピー、
-/// ConnectionMigration 実行、破損レコード収集・警告文言の組み立てを担う。
-/// JSON 変換・永続化の詳細だけを知る。アプリ内専用（internal）。
+/// SecureStorage 读写、从 SharedPreferences 迁移复制、
+/// 负责执行 ConnectionMigration、收集损坏记录并组装警告文案。
+/// 仅负责 JSON 转换与持久化细节。应用内部专用（internal）。
 class ConnectionStorage {
   static const String storageKey = 'connections';
 
-  /// 接続一覧を読み込み、ロード結果の [ConnectionsState] を返す。
+  /// 读取连接列表并返回加载后的 [ConnectionsState]。
   ///
-  /// l10n はロード時点で解決した [AppLocalizations] を渡す（移譲元が
-  /// [lookupL10n] の結果を resolve する現行挙動を維持）。
+  /// l10n 传入加载时已解析好的 [AppLocalizations]（委托来源
+  /// 保持解析 [lookupL10n] 结果的现有行为）。
   Future<ConnectionsState> load(AppLocalizations l10n) async {
     developer.log('_loadConnections() started', name: 'ConnectionsProvider');
     try {
       final secure = SecureStorageService();
       String? jsonString = await secure.readValue(storageKey);
 
-      // 古いSharedPreferencesからの移行
+      // 从旧版 SharedPreferences 迁移数据
       SharedPreferences? prefs;
       var fromSharedPreferences = false;
       if (jsonString == null) {
@@ -49,14 +49,14 @@ class ConnectionStorage {
         name: 'ConnectionsProvider',
       );
 
-      // 旧 tmuxPath から multiplexer へのマイグレーション
+      // 从旧 tmuxPath 字段迁移到 multiplexer 配置
       final migrationResult = await ConnectionMigration.migrate(
         secure: secure,
         sourceJson: jsonString,
         l10n: l10n,
       );
 
-      // SharedPreferences コピーは schema migration が成功してから削除
+      // SharedPreferences 的副本在 schema 迁移成功后再删除
       if (fromSharedPreferences &&
           migrationResult.error == null &&
           migrationResult.json != null) {
@@ -116,7 +116,7 @@ class ConnectionStorage {
           name: 'ConnectionsProvider',
         );
 
-        // 最終接続日時で並び替え（降順）
+        // 按最后连接时间降序排列
         connections.sort((a, b) {
           final aTime = a.lastConnectedAt ?? a.createdAt;
           final bTime = b.lastConnectedAt ?? b.createdAt;
@@ -161,7 +161,7 @@ class ConnectionStorage {
     }
   }
 
-  /// 接続一覧を SecureStorage へ保存する。
+  /// 将连接列表保存到安全存储 SecureStorage。
   Future<void> save(List<Connection> connections) async {
     final secure = SecureStorageService();
     final jsonList = connections.map((c) => c.toJson()).toList();

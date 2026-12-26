@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
 
-/// 最大リフレッシュレート選択ダイアログ。
+/// 最大刷新率选择对话框。
 Future<void> showRefreshRatePicker(
   BuildContext context,
   WidgetRef ref,

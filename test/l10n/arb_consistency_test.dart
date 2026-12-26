@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// 三个语言包（en / ja / zh）的键集合与占位符必须一致。
+/// 两个语言包（en / zh）的键集合与占位符必须一致。
 void main() {
   const arbDir = 'lib/l10n';
-  const locales = ['en', 'ja', 'zh'];
+  const locales = ['en', 'zh'];
   const newKeys = [
     'languageChinese',
     'termVoiceInput',

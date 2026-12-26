@@ -6,7 +6,7 @@ import 'resize_previews.dart';
 import 'resize_result.dart';
 import 'resize_shared.dart';
 
-/// ウィンドウリサイズ用ダイアログ
+/// 调整窗口大小对话框
 class ResizeWindowDialog extends StatefulWidget {
   final TmuxWindow window;
   final List<TmuxPane> panes;

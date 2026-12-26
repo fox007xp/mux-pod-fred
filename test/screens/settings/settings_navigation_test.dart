@@ -27,13 +27,13 @@ void main() {
 
       await openCategory(tester, 'Display');
 
-      // 詳細 AppBar + body ヘッダの2箇所に表示される
+      // 在详情 AppBar 与 body 头部两处显示
       expect(find.text('Display'), findsWidgets);
 
       await tester.pageBack();
       await tester.pumpAndSettle();
 
-      // 一覧へ復帰
+      // 返回列表
       expect(find.text('Display'), findsOneWidget);
       expect(find.text('Behavior'), findsOneWidget);
       expect(find.text('Connection & Transfer'), findsOneWidget);
@@ -43,7 +43,7 @@ void main() {
     testWidgets('keeps the list scroll position after push and back', (
       tester,
     ) async {
-      // 短いビューポートで一覧を強制スクロールさせる
+      // 用较短的视口强制列表滚动
       await buildSettingsApp(tester, size: const Size(390, 350));
 
       final listScrollable = find.byType(Scrollable).first;
@@ -59,11 +59,11 @@ void main() {
       final scrolledPixels = position.pixels;
       expect(scrolledPixels, greaterThan(0));
 
-      // 詳細へ push
+      // push 到详情
       await openCategory(tester, 'About');
       expect(find.text('Version'), findsOneWidget);
 
-      // 戻る → 一覧ルートが生存しているためスクロール位置が保持される
+      // 返回 → 因列表路由仍存活，滚动位置被保留
       await tester.pageBack();
       await tester.pumpAndSettle();
 
@@ -73,13 +73,13 @@ void main() {
       expect(after.pixels, scrolledPixels);
     });
 
-    testWidgets('displays ja category names', (tester) async {
-      await buildSettingsApp(tester, locale: const Locale('ja'));
+    testWidgets('displays Chinese category names', (tester) async {
+      await buildSettingsApp(tester, locale: const Locale('zh'));
 
-      expect(find.text('表示'), findsOneWidget);
-      expect(find.text('操作'), findsOneWidget);
-      expect(find.text('接続と転送'), findsOneWidget);
-      expect(find.text('このアプリについて'), findsOneWidget);
+      expect(find.text('显示'), findsOneWidget);
+      expect(find.text('行为'), findsOneWidget);
+      expect(find.text('连接与传输'), findsOneWidget);
+      expect(find.text('关于'), findsOneWidget);
     });
   });
 }

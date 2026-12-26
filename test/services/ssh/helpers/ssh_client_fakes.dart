@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_muxpod/services/ssh/persistent_shell.dart';
 
-/// ssh_client_test の fake 群（元ファイルから verbatim 抽出し private→public 化）。
+/// ssh_client_test 的 fake 集合（从原文件原样抽取，并将 private 改为 public）。
 class FakeSocket implements SSHSocket {
   final _stream = StreamController<Uint8List>();
   final _sink = StreamController<List<int>>();
@@ -89,13 +89,13 @@ class FakeRawSshClient implements SSHClient {
   bool closed = false;
   SSHPtyConfig? lastPty;
 
-  /// 転送層の close（対端 close / RST）をテストから起こす。
+  /// 在测试中触发传输层关闭（对端 close / RST）。
   final Completer<void> _transportDone = Completer<void>();
 
   @override
   Future<void> get done => _transportDone.future;
 
-  /// 転送層が閉じた状態にする（接続中の SshClient はこれを検知して切断扱いにする）。
+  /// 将传输层置为已关闭状态（连接中的 SshClient 会检测到并视为断开）。
   void finishTransport() {
     if (!_transportDone.isCompleted) _transportDone.complete();
   }

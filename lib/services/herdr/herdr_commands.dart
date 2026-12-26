@@ -1,8 +1,8 @@
 // inventory: HERDR-CMD-000
-/// herdr CLI コマンド文字列の生成と preflight 検証。
+/// herdr CLI 命令字符串拼装与 preflight 检查。
 ///
-/// 実装方式は CLI 先行方式（socket 直結は次の milestone）。コマンドは
-/// [BackendAdapter.execWithExitCode] 経由で実行される。
+/// 实现采用 CLI 优先方案（直连 socket 留到后续里程碑）。命令通过
+/// [BackendAdapter.execWithExitCode] 执行。
 library;
 
 import '../../l10n/app_localizations.dart';
@@ -11,27 +11,27 @@ import 'herdr_models.dart';
 import 'herdr_version.dart';
 
 // inventory: HERDR-CMD-001
-/// herdr CLI コマンド文字列を構築するヘルパー。
+/// 拼装 herdr CLI 命令字符串的辅助工具。
 class HerdrCommands {
   HerdrCommands._();
 
   // inventory: HERDR-CMD-002
-  /// 全階層（workspace/tab/pane/layout）のスナップショットを JSON で返す。
+  /// 返回完整层级（workspace/tab/pane/layout）的 JSON 快照。
   static String snapshot() => 'herdr api snapshot';
 
   // inventory: HERDR-CMD-004
-  /// protocol 確認用の status コマンド（JSON 出力）。
+  /// 用于检查协议版本的 status 命令（JSON 输出）。
   static String preflightCommand() => 'herdr status --json';
 
   // inventory: HERDR-CMD-005
-  /// pane の内容を読み取る（表示用）。
+  /// 读取窗格内容（用于显示）。
   ///
-  /// コマンド形式:
+  /// 命令形式：
   /// `herdr pane read <pane_id> --source <source> [--lines N] [--raw]`
-  /// - [paneId]: 読み取り対象の pane ID（例: "w1:p1"。先頭に配置）。
-  /// - [source]: `'visible'`（可視領域）または `'recent'`（履歴含む）。
-  /// - [lines]: 読み取る行数（null なら全量）。
-  /// - [ansi]: true なら `--raw` を付与し ANSI エスケープ付きで取得する。
+  /// - [paneId]：要读取的窗格 ID（如 "w1:p1"，放在命令首位）。
+  /// - [source]：`'visible'`（可见区域）或 `'recent'`（含历史缓冲）。
+  /// - [lines]：读取行数（null 表示全部）。
+  /// - [ansi]：为 true 时附加 `--raw`，返回带 ANSI 转义的文本。
   static String paneRead(
     String paneId, {
     String source = 'recent',
@@ -44,95 +44,94 @@ class HerdrCommands {
     return parts.join(' ');
   }
 
-  // ===== mutation コマンド（Q-02/Q-03/Q-06/Q-07。T0 実測の CLI 形式）=====
+  // ===== 变更类命令（Q-02/Q-03/Q-06/Q-07，CLI 形式来自 T0 实测）=====
 
   // inventory: HERDR-CMD-100
-  /// pane へテキストを送信する（Q-06: paste/copy-mode/画像パスの送信基盤）。
+  /// 向窗格发送文本（Q-06：粘贴、copy-mode、图片路径发送的基础能力）。
   ///
-  /// コマンド形式: `herdr pane send-text <pane_id> <text>`
-  /// 成功時 stdout は空（R7）。[text] はシェル引用符で括る（複数行・unicode
-  /// 対応。`send-text` はバイナリ素通し・G4 実測）。
+  /// 命令形式：`herdr pane send-text <pane_id> <text>`
+  /// 成功时 stdout 为空（R7）。[text] 用 shell 引号包裹（支持多行与 Unicode；
+  /// `send-text` 原样透传字节，G4 实测）。
   static String paneSendText(String paneId, String text) {
     return 'herdr pane send-text $paneId ${_shellQuote(text)}';
   }
 
   // inventory: HERDR-CMD-101
-  /// pane へキーを送信する（Q-07: `PaneKeyMap` の送信経路で変換済みキー名）。
+  /// 向窗格发送按键（Q-07：使用经 `PaneKeyMap` 映射后的发送路径与键名）。
   ///
-  /// コマンド形式: `herdr pane send-keys <pane_id> <key>`
-  /// 受理キーは F1-F12 / 基本 / 矢印 / C-c（T0 実測 1-a）。拒否キーは
-  /// `paneSendText` でエスケープシーケンス / 制御文字を送る。
+  /// 命令形式：`herdr pane send-keys <pane_id> <key>`
+  /// 原生支持的按键为 F1-F12、基础键、方向键、C-c（T0 实测 1-a）。被拒按键通过
+  /// `paneSendText` 发送转义序列或控制字符。
   static String paneSendKeys(String paneId, String keyName) {
     return 'herdr pane send-keys $paneId $keyName';
   }
 
   // inventory: HERDR-CMD-102
-  /// 方向 focus（`--pane` 指定）。
+  /// 按方向切换焦点（指定 `--pane`）。
   ///
-  /// コマンド形式: `herdr pane focus --direction <dir> --pane <pane_id>`
-  /// [direction]: `'up'` / `'down'` / `'left'` / `'right'`。
-  /// 隣接なしはエラーではなく `reason:"no_neighbor"` + `changed:false`
-  /// （T0 実測 5-b・soft 失敗）。
+  /// 命令形式：`herdr pane focus --direction <dir> --pane <pane_id>`
+  /// [direction]：`'up'` / `'down'` / `'left'` / `'right'`。
+  /// 无相邻窗格时不报错，而是返回 `reason:"no_neighbor"` + `changed:false`
+  ///（T0 实测 5-b，视为软失败）。
   static String paneFocus(String paneId, String direction) {
     return 'herdr pane focus --direction $direction --pane $paneId';
   }
 
   // inventory: HERDR-CMD-103
-  /// 隣接方向の有無を返す。
+  /// 返回各方向是否存在相邻窗格。
   ///
-  /// コマンド形式: `herdr pane edges --pane <pane_id>`
-  /// 応答は `{up,down,left,right}` の bool + layout（T0 実測 5-a）。
+  /// 命令形式：`herdr pane edges --pane <pane_id>`
+  /// 响应包含 `{up,down,left,right}` 布尔值和布局信息（T0 实测 5-a）。
   static String paneEdges(String paneId) {
     return 'herdr pane edges --pane $paneId';
   }
 
   // inventory: HERDR-CMD-104
-  /// 相対分数 resize（Q-04）。
+  /// 相对分数调整窗格尺寸（Q-04）。
   ///
-  /// コマンド形式:
+  /// 命令形式：
   /// `herdr pane resize --direction <dir> --amount <FLOAT> --pane <pane_id>`
-  /// [amount] は現在 ratio への加算・結果は [0.1, 0.9] にクランプ・
-  /// 1 回の delta 上限 0.5（T0 実測 4-b）。
+  /// [amount] 是叠加到当前比例上的增量，结果夹在 [0.1, 0.9] 之间，
+  /// 单次 delta 上限为 0.5（T0 实测 4-b）。
   static String paneResize(String paneId, String direction, double amount) {
     return 'herdr pane resize --direction $direction '
         '--amount ${amount.toString()} --pane $paneId';
   }
 
   // inventory: HERDR-CMD-105
-  /// zoom。
+  /// 窗格缩放切换。
   ///
-  /// コマンド形式: `herdr pane zoom --pane <pane_id> --<mode>`
-  /// [mode]: `'toggle'` / `'on'` / `'off'`（既定 `'toggle'`）。
+  /// 命令形式：`herdr pane zoom --pane <pane_id> --<mode>`
+  /// [mode]：`'toggle'` / `'on'` / `'off'`（默认 `'toggle'`）。
   static String paneZoom(String paneId, {String mode = 'toggle'}) {
     return 'herdr pane zoom --pane $paneId --$mode';
   }
 
   // inventory: HERDR-CMD-106
-  /// ラベル変更。
+  /// 修改窗格标签。
   ///
-  /// コマンド形式: `herdr pane rename <pane_id> <label>...`
+  /// 命令形式：`herdr pane rename <pane_id> <label>...`
   static String paneRename(String paneId, String label) {
     return 'herdr pane rename $paneId ${_shellQuote(label)}';
   }
 
   // inventory: HERDR-CMD-107
-  /// pane を閉じる（**破壊的 close の唯一経路**・Q-03）。
+  /// 关闭窗格（**破坏性关闭的唯一入口**，Q-03）。
   ///
-  /// コマンド形式: `herdr pane close <pane_id>`
-  /// 最後の pane を閉じると tab → workspace が連鎖終了する（lifecycle 実測・
-  /// R2）。対象不在は `pane_not_found`（`isHerdrTargetNotFound`）。
+  /// 命令形式：`herdr pane close <pane_id>`
+  /// 关闭最后一个窗格会连锁结束 tab → workspace（生命周期实测，R2）。
+  /// 目标不存在时返回 `pane_not_found`（`isHerdrTargetNotFound`）。
   static String paneClose(String paneId) {
     return 'herdr pane close $paneId';
   }
 
   // inventory: HERDR-CMD-108
-  /// pane を分割する。
+  /// 分割窗格。
   ///
-  /// コマンド形式:
+  /// 命令形式：
   /// `herdr pane split <pane_id> --direction <dir> [--ratio <FLOAT>] [--cwd <path>]`
-  /// [direction]: `'right'` / `'down'`。
-  /// 応答は layout を含まない（`pane_info`。T0 実測 6-a）。layout 反映は
-  /// 別途 `api snapshot` が必要。
+  /// [direction]：`'right'` / `'down'`。
+  /// 响应不包含布局（返回 `pane_info`，T0 实测 6-a），刷新布局需另外请求 `api snapshot`。
   static String paneSplit(
     String paneId,
     String direction, {
@@ -148,14 +147,14 @@ class HerdrCommands {
   }
 
   // inventory: HERDR-CMD-109
-  /// tab を作成する（Q-05）。
+  /// 创建标签页（Q-05）。
   ///
-  /// コマンド形式:
+  /// 命令形式：
   /// `herdr tab create --workspace <workspace_id> [--cwd <path>] [--label <label>] [--focus|--no-focus]`
-  /// 応答は layout を含まない（`.result.tab.tab_id` / `.result.root_pane.pane_id`。
-  /// herdr 0.7.5 CLI reference）。layout 反映は別途 `api snapshot` が必要。
-  /// [focus]: null なら省略（herdr 既定: フォーカス不変）・true で `--focus`・
-  /// false で `--no-focus`（既定を明示）。
+  /// 响应不含布局（返回 `.result.tab.tab_id` / `.result.root_pane.pane_id`，见 herdr 0.7.5 CLI 参考）。
+  /// 更新布局需另外请求 `api snapshot`。
+  /// [focus]：null 时省略该参数（herdr 默认行为：焦点不变），true 传 `--focus`，
+  /// false 传 `--no-focus`（显式声明不移动焦点）。
   static String tabCreate(
     String workspaceId, {
     String? label,
@@ -178,42 +177,42 @@ class HerdrCommands {
   }
 
   // inventory: HERDR-CMD-110
-  /// tab を閉じる。
+  /// 关闭标签页。
   ///
-  /// コマンド形式: `herdr tab close <tab_id>`
-  /// workspace の最後の tab を閉じると workspace も連鎖終了する
-  /// （herdr 0.7.5 CLI reference）。対象不在は `tab_not_found`
-  /// （`isHerdrTargetNotFound`）。
+  /// 命令形式：`herdr tab close <tab_id>`
+  /// 关闭 workspace 中最后一个标签页会连锁关闭该 workspace
+  ///（herdr 0.7.5 CLI 参考）。目标不存在时返回 `tab_not_found`
+  ///（`isHerdrTargetNotFound`）。
   static String tabClose(String tabId) {
     return 'herdr tab close $tabId';
   }
 
   // inventory: HERDR-CMD-111
-  /// tab のラベルを変更する。
+  /// 修改标签页名称。
   ///
-  /// コマンド形式: `herdr tab rename <tab_id> <label>`
+  /// 命令形式：`herdr tab rename <tab_id> <label>`
   static String tabRename(String tabId, String label) {
     return 'herdr tab rename $tabId ${_shellQuote(label)}';
   }
 
   // inventory: HERDR-CMD-112
-  /// tab へフォーカスする。
+  /// 聚焦标签页。
   ///
-  /// コマンド形式: `herdr tab focus <tab_id>`
+  /// 命令形式：`herdr tab focus <tab_id>`
   static String tabFocus(String tabId) {
     return 'herdr tab focus $tabId';
   }
 
   // inventory: HERDR-CMD-113
-  /// workspace を作成する（Q-05）。
+  /// 创建工作区（Q-05）。
   ///
-  /// コマンド形式:
+  /// 命令形式：
   /// `herdr workspace create [--cwd <path>] [--label <label>] [--focus|--no-focus]`
-  /// workspace 作成と同時に最初の tab と root pane も作られる。応答は layout
-  /// を含まない（`.result.workspace.workspace_id` / `.result.tab.tab_id` /
-  /// `.result.root_pane.pane_id`。herdr 0.7.5 CLI reference）。
-  /// [focus]: null なら省略（herdr 既定: フォーカス不変）・true で `--focus`・
-  /// false で `--no-focus`（既定を明示）。
+  /// 创建工作区时会同时创建首个 tab 与 root pane。响应不含布局（返回
+  /// `.result.workspace.workspace_id` / `.result.tab.tab_id` /
+  /// `.result.root_pane.pane_id`，见 herdr 0.7.5 CLI 参考）。
+  /// [focus]：null 时省略该参数（herdr 默认：焦点不变），true 传 `--focus`，
+  /// false 传 `--no-focus`（显式声明）。
   static String workspaceCreate({String? label, String? cwd, bool? focus}) {
     final parts = ['herdr', 'workspace', 'create'];
     if (cwd != null && cwd.isNotEmpty) {
@@ -231,41 +230,40 @@ class HerdrCommands {
   }
 
   // inventory: HERDR-CMD-114
-  /// workspace を閉じる。
+  /// 关闭工作区。
   ///
-  /// コマンド形式: `herdr workspace close <workspace_id>`
-  /// 対象不在は `workspace_not_found`（`isHerdrTargetNotFound`）。
+  /// 命令形式：`herdr workspace close <workspace_id>`
+  /// 目标不存在时返回 `workspace_not_found`（`isHerdrTargetNotFound`）。
   static String workspaceClose(String workspaceId) {
     return 'herdr workspace close $workspaceId';
   }
 
   // inventory: HERDR-CMD-115
-  /// workspace のラベルを変更する。
+  /// 修改工作区标签。
   ///
-  /// コマンド形式: `herdr workspace rename <workspace_id> <label>`
+  /// 命令形式：`herdr workspace rename <workspace_id> <label>`
   static String workspaceRename(String workspaceId, String label) {
     return 'herdr workspace rename $workspaceId ${_shellQuote(label)}';
   }
 
   // inventory: HERDR-CMD-116
-  /// workspace へフォーカスする。
+  /// 聚焦工作区。
   ///
-  /// コマンド形式: `herdr workspace focus <workspace_id>`
+  /// 命令形式：`herdr workspace focus <workspace_id>`
   static String workspaceFocus(String workspaceId) {
     return 'herdr workspace focus $workspaceId';
   }
 
-  /// シェル引用符で囲む。`'` は `'\''` にエスケープする。
+  /// 用 shell 引号包裹字符串，内部的 `'` 转义为 `'\''`。
   ///
-  /// コマンドは SSH 経由でシェルに渡るため、空白・改行・unicode を含む
-  /// テキスト（send-text / rename label / split cwd）を安全に転送する。
+  /// 命令经 SSH 交给 shell 执行，通过引用保证包含空格、换行、Unicode
+  /// 的文本（send-text / 重命名标签 / split cwd）能安全传输。
   ///
-  /// **制御文字（0x00-0x1F / 0x7F）を含む場合は bash の ANSI-C quoting
-  /// （`$'...'`）で送る**。通常の単一引用符で囲むと、コマンドライン内の
-  /// 制御文字（Ctrl+A = 行頭移動、Ctrl+O = 履歴操作、Ctrl+E = 行末移動等）
-  /// を、対話シェルの readline が解釈して失うため。`$'...'` 形式なら
-  /// 制御文字を `\xHH` のリテラル表現で送り、実行時に bash が制御文字へ
-  /// 復元する（readline に吸われない）。
+  /// **含控制字符（0x00-0x1F / 0x7F）时改用 bash 的 ANSI-C 引用语法（`$'...'`）**。
+  /// 若只用普通单引号包裹，命令行里的控制字符（Ctrl+A 移到行首、Ctrl+O 历史操作、
+  /// Ctrl+E 移到行尾等）会被交互式 shell 的 readline 当作按键解释掉。
+  /// 用 `$'...'` 则把控制字符以 `\xHH` 字面形式发送，执行时由 bash 还原为控制字节，
+  /// 不会被 readline 吞掉。
   static String _shellQuote(String value) {
     if (value.codeUnits.any((c) => c < 0x20 || c == 0x7f)) {
       final buffer = StringBuffer("\$'");
@@ -290,25 +288,24 @@ class HerdrCommands {
 }
 
 // inventory: HERDR-ERR-001
-/// herdr CLI 実行の失敗を表す例外。
+/// 表示 herdr CLI 执行失败的异常。
 ///
-/// コマンドが非 0 で終了した場合や、出力が期待した形式でない場合に投げる。
+/// 当命令非零退出或输出格式不符合预期时抛出。
 class HerdrCommandException implements Exception {
-  /// エラーメッセージ。
+  /// 错误消息。
   final String message;
 
-  /// コマンドの終了コード（不明な場合は null）。
+  /// 命令退出码（未知时为 null）。
   final int? exitCode;
 
-  /// 構造化エラー JSON の `error.code`（machine-readable）。
+  /// 结构化错误 JSON 中的 `error.code`（机器可读）。
   ///
-  /// stdout/stderr のいずれかが
-  /// `{"error":{"code":"...","message":"..."}}` 形式のとき抽出される
-  /// （無ければ null）。`isServerDownException` / `isHerdrTargetNotFound`
-  /// （herdr_errors.dart）の分類に使う。
+  /// 当 stdout 或 stderr 之一符合 `{"error":{"code":"...","message":"..."}}`
+  /// 格式时提取（没有则为 null）。供 `isServerDownException` /
+  /// `isHerdrTargetNotFound`（herdr_errors.dart）分类使用。
   final String? errorCode;
 
-  /// 元の例外（任意）。
+  /// 原始异常（可选）。
   final Object? cause;
 
   HerdrCommandException(
@@ -323,7 +320,7 @@ class HerdrCommandException implements Exception {
 }
 
 // inventory: HERDR-ERR-004
-/// 対象（pane/tab/workspace）が存在しないことの種別。
+/// 目标（pane/tab/workspace）不存在的类型枚举。
 enum HerdrTargetNotFoundKind {
   /// pane 不在（errorCode: `pane_not_found`）
   pane,
@@ -336,28 +333,28 @@ enum HerdrTargetNotFoundKind {
 }
 
 // inventory: HERDR-ERR-005
-/// 対象 pane/tab/workspace が存在しないことを表す例外。
+/// 表示目标 pane/tab/workspace 不存在的异常。
 ///
-/// target-not-found 系 errorCode（`pane_not_found` / `tab_not_found` /
-/// `workspace_not_found`）を [HerdrAdapter] が検出したときに送出する。
+/// 当 [HerdrAdapter] 检测到 target-not-found 类 errorCode（`pane_not_found` /
+/// `tab_not_found` / `workspace_not_found`）时抛出。
 ///
-/// [HerdrCommandException] は継承しない（既存例外の継承関係を変えない。
-/// catch 順序で server-down と誤判定されるのを防ぐため例外の「種別」を
-/// 分離する）。判定は `isHerdrTargetNotFound`（herdr_errors.dart）が行う。
+/// 不继承 [HerdrCommandException]（不改变既有异常继承体系；把异常「类型」分开，
+/// 避免 catch 顺序不当被误判成 server-down）。判定由 `isHerdrTargetNotFound`
+///（herdr_errors.dart）完成。
 class HerdrTargetNotFoundException implements Exception {
-  /// 不在だった対象の種別。
+  /// 不存在的目标类型。
   final HerdrTargetNotFoundKind kind;
 
-  /// エラーメッセージ（stdout/stderr 由来）。
+  /// 错误消息（来自 stdout/stderr）。
   final String message;
 
-  /// 構造化エラー JSON の `error.code`（例: `pane_not_found`）。
+  /// 结构化错误 JSON 的 `error.code`（如 `pane_not_found`）。
   final String? errorCode;
 
-  /// コマンドの終了コード（不明な場合は null）。
+  /// 命令退出码（未知时为 null）。
   final int? exitCode;
 
-  /// 元の例外（任意）。
+  /// 原始异常（可选）。
   final Object? cause;
 
   const HerdrTargetNotFoundException({
@@ -373,12 +370,12 @@ class HerdrTargetNotFoundException implements Exception {
 }
 
 // inventory: HERDR-ERR-002
-/// preflight で protocol が非対応（17 未満）の場合に投げる例外。
+/// preflight 发现协议版本不受支持（低于 17）时抛出的异常。
 class HerdrProtocolMismatchException implements Exception {
-  /// サポートする protocol の最小番号（17）。
+  /// 支持的最低协议版本号（17）。
   final int supported;
 
-  /// 実測された protocol 番号。
+  /// 实际检测到的协议版本号。
   final int actual;
 
   HerdrProtocolMismatchException({
@@ -393,21 +390,20 @@ class HerdrProtocolMismatchException implements Exception {
 }
 
 // inventory: HERDR-ERR-003
-/// preflight で herdr server が稼働していない場合に投げる例外。
+/// preflight 发现 herdr 服务端未运行时抛出的异常。
 ///
-/// protocol 不整合（[HerdrProtocolMismatchException]）とは区別し、ユーザーに
-/// 「サーバ未起動」であることを明示する。実測では未稼働時に
-/// `server.protocol` が null となりパーサが 0 へ変換するため、protocol
-/// 判定だけでは原因を誤報告する（`HerdrServerNotRunningException` で解決）。
+/// 与协议不匹配（[HerdrProtocolMismatchException]）区分开，明确告诉用户
+/// 「服务端未启动」。实测未运行时 `server.protocol` 为 null，解析器会转成 0，
+/// 若只做协议号判断会误报成版本不支持（通过 `HerdrServerNotRunningException` 解决）。
 ///
-/// 既存の `HerdrCommandException` を継承しない（接続画面の catch 順序で
-/// 「herdr not found」と誤表示されるのを防ぐため）。
+/// 不继承既有的 `HerdrCommandException`（避免在连接页的 catch 顺序中被
+/// 误显示为「未找到 herdr」）。
 class HerdrServerNotRunningException implements Exception {
-  /// ユーザー向けの案内文。
+  /// 面向用户的提示文案。
   final String message;
 
-  /// [l10n] は任意。null の場合は [lookupL10n]（設定言語キャッシュ）で解決する。
-  /// キャッシュ未設定時は端末ロケール（テストでは en）となるため英語互換。
+  /// [l10n] 可选，为 null 时通过 [lookupL10n]（语言缓存）解析。
+  /// 缓存未设置时使用系统语言环境（测试环境为 en），保持英文兼容。
   HerdrServerNotRunningException({AppLocalizations? l10n})
     : message = (l10n ?? lookupL10n()).connHerdrServerNotRunning;
 
@@ -416,31 +412,30 @@ class HerdrServerNotRunningException implements Exception {
 }
 
 // inventory: HERDR-PREFLIGHT-001
-/// `herdr status --json` の結果から protocol（最小 17）を検証する preflight。
+/// preflight 校验：从 `herdr status --json` 结果验证协议版本（最低 17）。
 ///
-/// コマンド実行は [HerdrAdapter.preflight] が行い、このクラスは検証のみを
-/// 担当する。server 未稼働の場合は [HerdrServerNotRunningException]、
-/// protocol が 17 未満の場合は [HerdrProtocolMismatchException] を投げる
-/// （G6 合意#2・#6: 最小 17（17 以上））。
+/// 命令执行由 [HerdrAdapter.preflight] 完成，本类只负责校验。服务端未运行时
+/// 抛 [HerdrServerNotRunningException]，协议号低于 17 时抛
+/// [HerdrProtocolMismatchException]（G6 共识 #2、#6：最低 17，即 17 及以上）。
 class HerdrPreflight {
   HerdrPreflight._();
 
-  /// サポートする protocol 番号。
+  /// 支持的协议版本号。
   static const int supportedProtocol = kHerdrMinSupportedProtocol;
 
   // inventory: HERDR-PREFLIGHT-002
-  /// [status] の client/server protocol が 17 以上であることを検証する。
+  /// 校验 [status] 的客户端/服务端协议号均不低于 17。
   ///
-  /// 検証順序:
-  /// 1. server 未稼働（[HerdrStatus.running] == false）なら
-  ///    [HerdrServerNotRunningException] を投げる（protocol 判定より先）。
-  /// 2. client/server protocol が 17 未満なら [HerdrProtocolMismatchException]。
+  /// 校验顺序：
+  /// 1. 服务端未运行（[HerdrStatus.running] == false）时抛
+  ///    [HerdrServerNotRunningException]（先于协议版本检查）。
+  /// 2. 客户端或服务端协议号低于 17 时抛 [HerdrProtocolMismatchException]。
   ///
-  /// 検証に成功した場合は [status] をそのまま返す。
+  /// 校验通过后原样返回 [status]。
   static HerdrStatus validate(HerdrStatus status, {AppLocalizations? l10n}) {
-    // server 未稼働は protocol 不整合より先に専用例外で報告する。
-    // 実測では未稼働時に `server.protocol` が null となり `_asInt` が 0 へ
-    // 変換されるため、protocol 判定だけでは「protocol 0 が非対応」と誤報告する。
+    // 服务端未运行要用专属异常报告，优先于协议不匹配。
+    // 实测未运行时 `server.protocol` 为 null，`_asInt` 会转成 0，
+    // 只看协议号会误报为「协议版本 0 不受支持」。
     if (!status.running) {
       throw HerdrServerNotRunningException(l10n: l10n);
     }
@@ -448,7 +443,7 @@ class HerdrPreflight {
     final server = status.serverProtocol;
     if (!isHerdrProtocolSupported(client) ||
         !isHerdrProtocolSupported(server)) {
-      // より具体的な方（server 優先）を actual として報告する。
+      // 以更具体的一方（优先取 server）作为实际版本号上报。
       final actual = !isHerdrProtocolSupported(server) ? server : client;
       throw HerdrProtocolMismatchException(
         supported: supportedProtocol,

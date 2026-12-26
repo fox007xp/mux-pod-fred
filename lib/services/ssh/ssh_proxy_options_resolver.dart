@@ -4,31 +4,29 @@ import '../keychain/secure_storage.dart';
 import 'ssh_models.dart';
 import 'ssh_proxy_connection_error.dart';
 
-/// 保存済み接続のジャンプホスト設定（[ProxyConfig]）を runtime 形
-/// （[SshProxyOptions]）へ解決する resolver（保存済み接続経路 ①②③ 用）。
+/// 将已保存连接中的跳板机配置（[ProxyConfig]）解析为运行时结构
+///（[SshProxyOptions]）的解析器（供已保存连接的 ①②③ 路径使用）。
 ///
-/// MR-8 契約:
-/// - `null` 返却は [proxy] == null（直接接続）の**み**。
-/// - 解決失敗（パスワード未保存・鍵 unavailable）は hop 座標付き
-///   [SshProxyConnectionError] を throw して fail-fast する
-///   （部分的に解決された options は返さない）。
+/// MR-8 约定：
+/// - 仅在 [proxy] == null（直连）时返回 `null`。
+/// - 解析失败（密码未保存或密钥不可用）立即抛出带跳点坐标的
+///   [SshProxyConnectionError]（fail-fast，不返回只解析了一半的 options）。
 ///
-/// persisted 形の keyId をストレージで解決した平文認証情報のみを runtime 形
-/// に載せる（transport 層にストレージ命名規約を漏らさない）。
-/// 接続テスト（④ 経路）は resolver を通さずフォーム値から直接構築する
-/// （MR-3・未保存の jump password でもテスト可能にするため）。
+/// 运行时结构只携带从存储中解析出的明文认证凭据（不把存储层的 keyId
+/// 命名规则泄漏给传输层）。连接测试（④ 路径）绕过 resolver，直接从表单值
+/// 构建（MR-3：未保存的跳板机密码也能测试）。
 class SshProxyOptionsResolver {
   const SshProxyOptionsResolver();
 
-  /// [proxy] を runtime 形へ解決する。
+  /// 将 [proxy] 解析为运行时结构。
   ///
-  /// [targetHost] / [targetPort] は接続先（`Connection.host` / `port`）の
-  /// 座標で、転送先未指定時に [SshProxyOptions.forwardHost] /
-  /// [forwardPort] を埋めるのに使う（M3: runtime 形の転送先は常に非 null）。
+  /// [targetHost] / [targetPort] 是目标机（`Connection.host` / `port`）的坐标，
+  /// 在未指定转发目标时用于填充 [SshProxyOptions.forwardHost] / [forwardPort]
+  ///（M3：运行时结构的转发目标恒为非 null）。
   ///
-  /// 転送先の正規化（M6）: [ProxyConfig.forwardHost] の空文字は未指定扱い。
-  /// forwardHost 未指定時に [ProxyConfig.forwardPort] のみの入力は無視して
-  /// [targetPort] を使う（転送先ホストなしの転送先ポートは意味を持たない）。
+  /// 转发目标归一化（M6）：[ProxyConfig.forwardHost] 为空串视为未指定；
+  /// forwardHost 未指定时若只填了 [ProxyConfig.forwardPort]，则忽略端口并使用
+  /// [targetPort]（没有目标主机的转发端口没有意义）。
   Future<SshProxyOptions?> resolve(
     ProxyConfig? proxy, {
     required String connectionId,
@@ -121,7 +119,7 @@ class SshProxyOptionsResolver {
   int _resolvedForwardPort(ProxyConfig proxy, int targetPort) {
     final explicit = proxy.forwardHost?.trim();
     if (explicit == null || explicit.isEmpty) {
-      // 転送先ホストが未指定なら forwardPort のみの入力は無視する（M6）。
+      // 未指定目标主机时忽略只填了 forwardPort 的输入（M6）。
       return targetPort;
     }
     return proxy.forwardPort ?? targetPort;

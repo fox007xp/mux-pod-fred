@@ -10,24 +10,24 @@ import 'active_sessions_state.dart';
 import 'active_sessions_storage.dart';
 
 // inventory: PROV-ACTIVE-022
-/// アクティブセッションを管理するNotifier
+/// 管理当前活跃会话的 Notifier
 class ActiveSessionsNotifier extends Notifier<ActiveSessionsState> {
-  /// セッションリストの永続化（保存直列キューは storage が保有）。
+  /// 会话列表持久化（串行保存队列由 storage 持有）。
   late final ActiveSessionsStorage _storage = ActiveSessionsStorage();
 
-  /// 接続単位のセッション差分マージ（純関数）。
+  /// 按连接维度合并会话差异列表（纯函数）。
   late final ActiveSessionsMerger _merger = ActiveSessionsMerger();
 
   @override
   // inventory: PROV-ACTIVE-023
   // inventory: LEGACY-0018
   ActiveSessionsState build() {
-    // 初期化時にストレージから読み込み
+    // 初始化时从持久化存储加载
     _loadFromStorage();
     return const ActiveSessionsState();
   }
 
-  /// ストレージからセッション情報を読み込み
+  /// 从持久化存储读取会话信息
   Future<void> _loadFromStorage() async {
     final sessions = await _storage.load();
     if (sessions != null) {
@@ -37,7 +37,7 @@ class ActiveSessionsNotifier extends Notifier<ActiveSessionsState> {
 
   // inventory: PROV-ACTIVE-026
   // inventory: LEGACY-0019
-  /// セッションを追加または更新
+  /// 新增或更新会话
   void addOrUpdateSession({
     required String connectionId,
     required String connectionName,
@@ -84,7 +84,7 @@ class ActiveSessionsNotifier extends Notifier<ActiveSessionsState> {
 
   // inventory: PROV-ACTIVE-027
   // inventory: LEGACY-0020
-  /// セッションの最後に開いていたペイン情報を更新
+  /// 更新会话最后停留的窗格信息
   void updateLastPane({
     required String connectionId,
     required String sessionName,
@@ -109,7 +109,7 @@ class ActiveSessionsNotifier extends Notifier<ActiveSessionsState> {
 
   // inventory: PROV-ACTIVE-028
   // inventory: LEGACY-0021
-  /// セッションのウィンドウ数を更新（ウィンドウ作成/削除後の同期用）
+  /// 更新会话窗口数（用于新建/删除窗口后的同步）
   void updateWindowCount(
     String connectionId,
     String sessionName,
@@ -130,7 +130,7 @@ class ActiveSessionsNotifier extends Notifier<ActiveSessionsState> {
 
   // inventory: PROV-ACTIVE-029
   // inventory: LEGACY-0022
-  /// セッションを開いた時に最終アクセス日時を更新
+  /// 打开会话时更新最后访问时间
   void touchSession(
     String connectionId,
     String sessionName, {
@@ -151,8 +151,8 @@ class ActiveSessionsNotifier extends Notifier<ActiveSessionsState> {
 
   // inventory: PROV-ACTIVE-030
   // inventory: LEGACY-0023
-  /// 接続のセッション一覧を更新（tmuxセッションリストから）
-  /// 既存のセッションの lastWindowIndex/lastPaneId/lastAccessedAt は保持する
+  /// 更新指定连接的会话列表（由 tmux 会话列表同步）
+  /// 保留已有会话的 lastWindowIndex/lastPaneId/lastAccessedAt 字段
   void updateSessionsForConnection({
     required String connectionId,
     required String connectionName,
@@ -167,11 +167,11 @@ class ActiveSessionsNotifier extends Notifier<ActiveSessionsState> {
     );
   }
 
-  /// 接続のセッション一覧を共通 domain モデルから更新する。
+  /// 从通用 domain 模型更新某连接下的会话列表。
   ///
-  /// tmux/herdr どちらの backend も [MultiplexerSession] 経由で登録できる。
-  /// 既存のセッションの lastWindowIndex/lastPaneId/lastAccessedAt は保持する。
-  /// マージ本体は [ActiveSessionsMerger]（純関数）が担う。
+  /// tmux 和 herdr 后端都能通过 [MultiplexerSession] 注册。
+  /// 保留已有会话的 lastWindowIndex/lastPaneId/lastAccessedAt 字段。
+  /// 具体合并逻辑由 [ActiveSessionsMerger]（纯函数）承担。
   void updateSessionsFromDomain({
     required String connectionId,
     required String connectionName,
@@ -194,7 +194,7 @@ class ActiveSessionsNotifier extends Notifier<ActiveSessionsState> {
 
   // inventory: PROV-ACTIVE-031
   // inventory: LEGACY-0024
-  /// 現在のセッションを設定
+  /// 设置当前选中的会话
   void setCurrentSession(
     String connectionId,
     String sessionName, {
@@ -206,14 +206,14 @@ class ActiveSessionsNotifier extends Notifier<ActiveSessionsState> {
   }
 
   // inventory: PROV-ACTIVE-032
-  /// 現在のセッションをクリア
+  /// 清空当前选中的会话
   void clearCurrentSession() {
     state = state.copyWith(clearCurrentSession: true);
   }
 
   // inventory: PROV-ACTIVE-033
   // inventory: LEGACY-0026
-  /// セッションを明示的に閉じる（削除）
+  /// 显式关闭会话（删除记录）
   void closeSession(
     String connectionId,
     String sessionName, {
@@ -227,7 +227,7 @@ class ActiveSessionsNotifier extends Notifier<ActiveSessionsState> {
 
   // inventory: PROV-ACTIVE-034
   // inventory: LEGACY-0027
-  /// セッションを削除（closeSessionのエイリアス）
+  /// 删除会话（closeSession 的别名）
   void removeSession(
     String connectionId,
     String sessionName, {
@@ -238,7 +238,7 @@ class ActiveSessionsNotifier extends Notifier<ActiveSessionsState> {
 
   // inventory: PROV-ACTIVE-035
   // inventory: LEGACY-0028
-  /// 接続の全セッションを削除
+  /// 删除指定连接下的所有会话记录
   void removeSessionsForConnection(String connectionId) {
     final sessions = state.sessions
         .where((s) => s.connectionId != connectionId)
@@ -249,7 +249,7 @@ class ActiveSessionsNotifier extends Notifier<ActiveSessionsState> {
 
   // inventory: PROV-ACTIVE-036
   // inventory: LEGACY-0029
-  /// 全セッションをクリア
+  /// 清空全部会话记录
   void clear() {
     state = const ActiveSessionsState();
     _storage.save(state.sessions);
@@ -257,7 +257,7 @@ class ActiveSessionsNotifier extends Notifier<ActiveSessionsState> {
 }
 
 // inventory: PROV-ACTIVE-037
-/// アクティブセッションプロバイダー
+/// 活跃会话 Provider
 final activeSessionsProvider =
     NotifierProvider<ActiveSessionsNotifier, ActiveSessionsState>(() {
       return ActiveSessionsNotifier();

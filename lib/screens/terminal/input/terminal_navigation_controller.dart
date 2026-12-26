@@ -5,12 +5,12 @@ import '../../../services/tmux/pane_navigator.dart' show SwipeDirection;
 import 'terminal_input_ports.dart'
     show TerminalInputCapabilities, TerminalNavigationPort;
 
-/// 2 本指スワイプのディスパッチと `navigableDirections` の計算（V5）。
+/// 双指滑动的分发与 `navigableDirections` 计算（V5）。
 ///
-/// ヘッド（`_handleTwoFingerSwipe` / `_getNavigableDirections`）の tmux / herdr
-/// 分岐を [TerminalNavigationPort] 越しに維持する。herdr 固有の番号解決
-/// （`pane focus --direction` / レイアウト矩形の隣接判定）は port の実装側
-/// （herdr navigation API）が行う。自領域の state は持たない（純ディスパッチャ）。
+/// 原 root 中的（`_handleTwoFingerSwipe` / `_getNavigableDirections`）tmux / herdr
+/// 分支通过 [TerminalNavigationPort] 保留。herdr 特有的编号解析
+/// （`pane focus --direction` / 布局矩形相邻判断）由 port 实现侧
+/// （herdr navigation API）完成。自身不持有状态（纯分发器）。
 class TerminalNavigationController {
   TerminalNavigationController({
     required this.ref,
@@ -22,9 +22,9 @@ class TerminalNavigationController {
   final TerminalInputCapabilities caps;
   final TerminalNavigationPort nav;
 
-  /// 2 本指スワイプによるペイン切り替え（TERM-NAV-003）。
+  /// 通过双指滑动切换窗格（TERM-NAV-003）。
   void handleTwoFingerSwipe(SwipeDirection direction) {
-    // 方向フォーカス不可時は送信しない（R3: herdr で tmuxProvider を読まない）。
+    // 不支持方向聚焦时不发送（R3：herdr 下不读取 tmuxProvider）。
     if (!caps.canFocusDirection) return;
     if (nav.isHerdr) {
       // ignore: unawaited_futures
@@ -36,7 +36,7 @@ class TerminalNavigationController {
     nav.selectAdjacentPane(direction, invert: settings.invertPaneNavigation);
   }
 
-  /// 現在のペインからナビゲーション可能な方向（TERM-NAV-007）。
+  /// 从当前窗格可导航的方向（TERM-NAV-007）。
   Map<SwipeDirection, bool>? navigableDirections() {
     if (!caps.canFocusDirection) return null;
     final settings = ref.read(settingsProvider);

@@ -1,28 +1,28 @@
 import 'backend_type.dart';
 
-/// マルチプレクサ（backend）の接続設定。
+/// 多路复用器（后端）的连接配置。
 ///
-/// どの backend を使うか（[backend]）と、必要に応じてその実行ファイルの
-/// 絶対パス（[executablePath]）を保持する。
+/// 持有使用哪个后端（[backend]）以及可选的可执行文件
+/// 绝对路径（[executablePath]）。
 class MultiplexerConfig {
-  /// 使用する backend。
+  /// 所使用的后端。
   final BackendType backend;
 
-  /// ユーザー指定の実行ファイルパス（null なら自動検出）。
+  /// 用户指定的可执行文件路径（为 null 时自动探测）。
   final String? executablePath;
 
-  /// copyWith のクリア用センチネル。
+  /// copyWith 清除字段用的哨兵值。
   static const _kClearSentinel = Object();
 
   const MultiplexerConfig({required this.backend, this.executablePath});
 
-  /// tmux backend 用の簡易コンストラクタ。
+  /// 针对 tmux 后端的便捷构造函数。
   const MultiplexerConfig.tmux([String? executablePath])
     : this(backend: BackendType.tmux, executablePath: executablePath);
 
-  /// 部分的に値を更新したコピーを返す。
+  /// 返回部分字段更新后的副本。
   ///
-  /// [executablePath] に `null` を渡すと `executablePath` をクリアできる。
+  /// 向 [executablePath] 显式传 `null` 可清除 `executablePath`。
   MultiplexerConfig copyWith({
     BackendType? backend,
     Object? executablePath = _kClearSentinel,
@@ -35,14 +35,14 @@ class MultiplexerConfig {
     );
   }
 
-  /// JSON としてシリアライズする。
+  /// 序列化为 JSON。
   Map<String, dynamic> toJson() {
     return {'backend': backend.toJson(), 'executablePath': executablePath};
   }
 
-  /// JSON から復元する。
+  /// 从 JSON 恢复。
   ///
-  /// 未知の backend 文字列が与えられた場合は [FormatException] を投げる。
+  /// 当给定的后端字符串未知时抛出 [FormatException]。
   factory MultiplexerConfig.fromJson(Map<String, dynamic> json) {
     final backendValue = json['backend'];
     if (backendValue is! String) {

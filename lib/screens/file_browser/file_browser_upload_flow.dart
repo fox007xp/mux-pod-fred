@@ -13,11 +13,11 @@ import '../../theme/design_colors.dart';
 import '../../widgets/dialogs/overwrite_confirm_dialog.dart';
 import '../../widgets/file_transfer/transfer_progress_row.dart';
 
-/// アップロード導線（#41）: file_picker 複数選択 → 衝突確認 → 並列転送。
+/// 上传流程入口（#41）：file_picker 多选 → 冲突确认 → 并发传输。
 ///
-/// root State から `WidgetRef` と `BuildContext`（保存先・完了後の SnackBar /
-/// 一覧 refresh 用）を引数で受ける。`State.mounted` の相当判定は
-/// `context.mounted` で行う（4 箇所）。
+/// 由 root State 传入 `WidgetRef` 和 `BuildContext`（用于目标目录、完成后的 SnackBar 等
+/// 用于刷新列表）作为参数接收。`State.mounted` 的等效存活判断
+/// 通过 `context.mounted` 检查（共 4 处）。
 Future<void> runFileBrowserUpload(
   BuildContext context,
   WidgetRef ref,
@@ -49,8 +49,8 @@ Future<void> runFileBrowserUpload(
     return;
   }
 
-  // 衝突確認（基盤 showOverwriteConfirmDialog・single モード）。
-  // dismiss(null) と cancel はどちらも全体中止（基盤契約 C-8）。
+  // 冲突确认（调用基础层 showOverwriteConfirmDialog，单文件模式）。
+  // dismiss(null) 与 cancel 均为整体中止（基础契约 C-8）。
   while (ref.read(fileTransferProvider).hasConflicts) {
     final index = ref.read(fileTransferProvider).conflictIndexes.first;
     final item = ref.read(fileTransferProvider).items[index];
@@ -82,7 +82,7 @@ Future<void> runFileBrowserUpload(
   if (!context.mounted) return;
   transferState = ref.read(fileTransferProvider);
 
-  // 結果フィードバック（アップロード先パス付き）
+  // 结果反馈提示（附上传目标路径）
   final doneItems = transferState.items
       .where((item) => item.status == FileTransferItemStatus.done)
       .toList();
@@ -138,13 +138,13 @@ Future<void> runFileBrowserUpload(
   }
 
   if (doneItems.isNotEmpty) {
-    // アップロード済みファイルを一覧へ反映
+    // 将已上传完成的文件刷新回列表
     await ref.read(fileBrowserProvider.notifier).refresh();
   }
 }
 
-/// 転送中パネル（upload 専用・基盤 TransferProgressRow × アクティブ行 +
-/// 全体カウンタ）。ダウンロードの進捗は showTransferProgressSheet の別経路。
+/// 传输中进度面板（上传专用，含 TransferProgressRow 条目行 +
+/// 全局计数器）。下载进度另有 showTransferProgressSheet 专用路径。
 class FileBrowserUploadPanel extends ConsumerWidget {
   const FileBrowserUploadPanel({super.key});
 

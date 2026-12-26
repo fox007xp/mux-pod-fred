@@ -1,12 +1,11 @@
-/// `HerdrScrollbackLinkReader` のテストで共有する fixture。
+/// `HerdrScrollbackLinkReader` 测试共享的 fixture。
 ///
-/// `HerdrScrollbackLinkReader` の既定 `clock`（`DateTime.now`）は生の壁時計
-/// で、FakeAsync は素の `DateTime.now()` を仮想化しない。そのため開始間隔の
-/// 判定を検証するテストでは、`clock:` に手動で進める [now] を注入する。
-/// [advance] は [now] と仮想タイマーの両方を同じ量だけ進める。
+/// `HerdrScrollbackLinkReader` 默认的 `clock`（`DateTime.now`）读取真实墙钟，
+/// 而 FakeAsync 不会虚拟化裸 `DateTime.now()`。因此验证请求间隔判断的测试
+/// 会通过 `clock:` 注入可手动推进的 [now]。
+/// [advance] 同时把 [now] 与虚拟定时器推进相同的时长。
 ///
-/// 各テストファイルは `setUp(setUpScrollbackLinkReaderFixture)` で状態を
-/// 初期化する。
+/// 各测试文件在 `setUp(setUpScrollbackLinkReaderFixture)` 中初始化共享状态。
 library;
 
 import 'dart:async';
@@ -18,15 +17,15 @@ import 'package:flutter_muxpod/services/herdr/hyperlink/herdr_scrollback_link_re
 import 'package:flutter_muxpod/services/herdr/hyperlink/scrollback_link_cache.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// [HerdrScrollbackLinkHelperRunner] の fake。
+/// [HerdrScrollbackLinkHelperRunner] 的 fake。
 class FakeScrollbackLinkRunner implements HerdrScrollbackLinkHelperRunner {
   int calls = 0;
   final List<List<int>> offsetsPerCall = [];
 
-  /// 呼び出しごとに返す結果を差し替えられる（デフォルトは空の窓）。
+  /// 每次调用可替换返回的结果（默认返回空窗口）。
   ScrollbackLinksResult Function(List<int> offsets)? onRun;
 
-  /// 設定時は [run] がこの完了まで待機する（in-flight 状態を作る）。
+  /// 设置后 [run] 会等待该 future 完成才返回（用于制造 in-flight 挂起状态）。
   Completer<void>? gate;
 
   @override
@@ -97,9 +96,8 @@ HerdrScrollbackLinkReader makeReader({
       }
     },
     isActive: () => active,
-    // await 後の identity/generation 再照合用。`identity`/`liveGeneration` は
-    // テストが往復中に書き換えて再接続を模擬する（`paneId` を使った
-    // 既存の pane 切替テストと同じ手法）。
+    // 供 await 结束后重新核对 identity/generation。`identity`/`liveGeneration`
+    // 由测试在往返途中改写来模拟重连（与现有用 `paneId` 测试切换窗格的手法相同）。
     currentSnapshotIdentity: () => liveGeneration == 0
         ? null
         : (identity: identity, generation: liveGeneration),
@@ -110,7 +108,7 @@ HerdrScrollbackLinkReader makeReader({
   );
 }
 
-/// 各テストの前に呼び、共有する状態を既定値へ戻す。
+/// 每个测试开始前调用，把共享状态重置为默认值。
 void setUpScrollbackLinkReaderFixture() {
   runner = FakeScrollbackLinkRunner();
   cache = ScrollbackLinkCache();
@@ -118,11 +116,10 @@ void setUpScrollbackLinkReaderFixture() {
   active = true;
   paneId = 'w1:t1:p1';
   cols = 80;
-  // pane の viewport 行数（R）。既存テストの多くは
-  // 表示範囲の行数と同じ 20 を既定にして、単一窓（表示範囲が R を
-  // 超えない）のケースを基本形にする。
+  // 窗格视口行数（R）。现有许多测试默认设为与显示范围相同的 20，
+  // 使「单窗口（显示范围不超过 R）」成为基准场景。
   rows = 20;
-  // viewportRows は既定 null（未設定時の既存挙動の回帰確認用）。個別テストで上書きする。
+  // viewportRows 默认 null（用于回归验证未设置时的原有行为），各测试可按需覆盖。
   viewportRows = null;
   identity = Object();
   liveGeneration = 1;
@@ -133,8 +130,7 @@ void setUpScrollbackLinkReaderFixture() {
 ({Object? identity, int generation}) snap(int generation) =>
     (identity: identity, generation: generation);
 
-/// `now`（reader へ注入した clock）と FakeAsync の仮想タイマーを同じ量
-/// だけ進める。
+/// 把 `now`（注入 reader 的 clock）和 FakeAsync 的虚拟定时器推进相同的时间量。
 Future<void> advance(WidgetTester tester, Duration d) async {
   now = now.add(d);
   await tester.pump(d);

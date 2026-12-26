@@ -1,8 +1,8 @@
-/// ビルド時に注入されるバージョン情報を提供する。
+/// 提供构建时注入的版本信息。
 ///
-/// 優先順位:
-/// 1. APP_VERSION (CIがリリースタグから設定)
-/// 2. GIT_REF (ブランチ名@コミットハッシュ)
+/// 优先级：
+/// 1. APP_VERSION（CI 从发布标签设置）
+/// 2. GIT_REF（分支名@提交哈希）
 /// 3. 'UNKNOWN'
 class VersionInfo {
   static const String _appVersion = String.fromEnvironment('APP_VERSION');

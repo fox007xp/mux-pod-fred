@@ -5,9 +5,9 @@ import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/services/custom_keys/custom_key_button.dart';
 import 'package:flutter_muxpod/widgets/special_keys_bar.dart';
 
-// P5: SpecialKeysBar テストの pump ヘルパー（main() なし・テスト対象外）。
-// 旧 test/widgets/special_keys_bar_test.dart L11-142 からの行コピー。
-// group4/5 のローカル重複（directInputField / visibleText）もここに一本化。
+// P5：SpecialKeysBar 测试的 pump 辅助（无 main()，非测试目标）。
+// 复制自原 test/widgets/special_keys_bar_test.dart L11-142。
+// group4/5 中重复的局部工具（directInputField / visibleText）也统一收拢到这里。
 
 /// Narrow-phone harness (#63): assert the toolbar does not overflow at a real
 /// phone width and that page-navigation keys are present.
@@ -144,10 +144,10 @@ Widget customHarness({
   );
 }
 
-/// 直接入力フィールドの Finder（旧 group4/5 のローカル重複から一本化）。
+/// 直接输入输入框的 Finder（由原 group4/5 重复的局部函数统一而来）。
 Finder directInputField() => find.byType(TextField);
 
-/// 入力欄からゼロ幅 sentinel（\u200B）を除いた可視テキストを返す。
+/// 返回输入框去掉零宽哨兵（\u200B）后的可见文本。
 String visibleText(WidgetTester tester) {
   final field = tester.widget<TextField>(directInputField());
   return field.controller!.text.replaceAll('\u200B', '');

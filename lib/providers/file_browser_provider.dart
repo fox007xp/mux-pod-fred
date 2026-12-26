@@ -13,7 +13,7 @@ import 'ssh_provider.dart';
 import 'tmux_provider.dart';
 
 // inventory: FILE-001
-/// ファイルブラウザの状態
+/// 文件浏览器的状态
 class FileBrowserState {
   // inventory: FILE-002
   // inventory: LEGACY-0030
@@ -70,7 +70,7 @@ class FileBrowserState {
   }
 
   // inventory: FILE-010
-  /// ソート・フィルタ適用済みのエントリ一覧
+  /// 已应用排序与过滤的条目列表
   List<FileEntry> get displayEntries {
     final service = _cachedBrowserService;
     final filtered = service.filterHidden(entries, showHidden);
@@ -81,19 +81,19 @@ class FileBrowserState {
 }
 
 // inventory: FILE-011
-/// ファイルブラウザのNotifier
+/// 文件浏览器的 Notifier
 ///
-/// tmuxペインに1:1で紐づき、ペインのCWDを初期ディレクトリとして使用する。
-/// AutoDisposeNotifier を使用し、画面を閉じたら自動的に破棄される。
+/// 与 tmux pane 一一对应，使用该 pane 的 CWD 作为初始目录。
+/// 使用 AutoDisposeNotifier，关闭页面时自动销毁。
 class FileBrowserNotifier extends Notifier<FileBrowserState> {
   // inventory: FILE-012
   final SftpBrowserService _browserService = SftpBrowserService();
 
   // inventory: FILE-013
-  /// 並走対策用バージョン番号
+  /// 防并发用的版本号
   int _listVersion = 0;
 
-  /// SSH接続状態監視
+  /// SSH 连接状态监视
   StreamSubscription<SshConnectionState>? _connectionSub;
 
   @override
@@ -108,12 +108,12 @@ class FileBrowserNotifier extends Notifier<FileBrowserState> {
 
   // inventory: FILE-015
   // inventory: LEGACY-0039
-  /// ファイルブラウザを初期化
+  /// 初始化文件浏览器
   ///
-  /// [paneId] に紐づくペインのCWDを初期ディレクトリとして使用する。
-  /// CWDが取得できない場合はホームディレクトリにフォールバック。
+  /// 使用 [paneId] 对应 pane 的 CWD 作为初始目录。
+  /// 取不到 CWD 时回退到主目录。
   Future<void> initialize(String? paneId) async {
-    // 前回のエラー状態をクリア
+    // 清除上次的错误状态
     _log('initialize START (paneId=$paneId)');
     state = const FileBrowserState();
 
@@ -121,29 +121,29 @@ class FileBrowserNotifier extends Notifier<FileBrowserState> {
     // inventory: LEGACY-0040
     String? initialPath;
 
-    // ペインのCWDを取得
+    // 获取 pane 的 CWD
     if (paneId != null) {
       final pane = _findPaneById(tmuxState, paneId);
       initialPath = pane?.currentPath;
     }
 
-    // SSH接続状態を監視
+    // 监听 SSH 连接状态
     // inventory: FILE-026
     _startConnectionMonitoring();
 
-    // 初期ディレクトリを決定
+    // 确定初始目录
     if (initialPath != null && initialPath.isNotEmpty) {
       // inventory: FILE-016
       // inventory: LEGACY-0041
       await loadDirectory(initialPath);
     } else {
-      // ホームディレクトリにフォールバック
+      // 回退到主目录
       // inventory: FILE-025
       await _loadHomeDirectory();
     }
   }
 
-  /// ディレクトリを読み込み
+  /// 读取目录
   Future<void> loadDirectory(String path) async {
     final version = ++_listVersion;
     _log('loadDirectory START (path=$path, version=$version)');
@@ -163,7 +163,7 @@ class FileBrowserNotifier extends Notifier<FileBrowserState> {
       final entries = await _browserService.listDirectory(sftp, path);
       _log('loadDirectory listDirectory OK (entries=${entries.length})');
 
-      // 並走対策: 古いリクエストの結果は破棄
+      // 防并发：丢弃旧请求的结果
       if (version != _listVersion) {
         _log('loadDirectory STALE (version=$version, current=$_listVersion)');
         return;
@@ -187,14 +187,14 @@ class FileBrowserNotifier extends Notifier<FileBrowserState> {
 
   // inventory: FILE-017
   // inventory: LEGACY-0042
-  /// 子ディレクトリに遷移
+  /// 进入子目录
   Future<void> navigateToDirectory(String path) async {
     await loadDirectory(path);
   }
 
   // inventory: FILE-018
   // inventory: LEGACY-0043
-  /// 親ディレクトリに遷移
+  /// 返回上级目录
   Future<void> navigateUp() async {
     final parent = _getParentPath(state.currentPath);
     if (parent != state.currentPath) {
@@ -204,7 +204,7 @@ class FileBrowserNotifier extends Notifier<FileBrowserState> {
 
   // inventory: FILE-019
   // inventory: LEGACY-0044
-  /// ソートオプションを変更
+  /// 修改排序选项
   void setSort(SortOption option, {bool? ascending}) {
     if (option == state.sortOption && ascending == null) {
       state = state.copyWith(sortAscending: !state.sortAscending);
@@ -218,14 +218,14 @@ class FileBrowserNotifier extends Notifier<FileBrowserState> {
 
   // inventory: FILE-020
   // inventory: LEGACY-0045
-  /// 隠しファイル表示を切り替え
+  /// 切换隐藏文件显示
   void toggleShowHidden() {
     state = state.copyWith(showHidden: !state.showHidden);
   }
 
   // inventory: FILE-021
   // inventory: LEGACY-0046
-  /// ファイルまたはディレクトリを削除
+  /// 删除文件或目录
   Future<bool> delete(FileEntry entry) async {
     _log('delete START (path=${entry.fullPath})');
     try {
@@ -254,7 +254,7 @@ class FileBrowserNotifier extends Notifier<FileBrowserState> {
 
   // inventory: FILE-022
   // inventory: LEGACY-0047
-  /// ファイルまたはディレクトリの名前を変更
+  /// 重命名文件或目录
   Future<bool> rename(FileEntry entry, String newName) async {
     _log('rename START (path=${entry.fullPath}, newName=$newName)');
     try {
@@ -284,7 +284,7 @@ class FileBrowserNotifier extends Notifier<FileBrowserState> {
 
   // inventory: FILE-023
   // inventory: LEGACY-0048
-  /// 新規フォルダを作成
+  /// 新建文件夹
   Future<bool> createDirectory(String name) async {
     _log('createDirectory START (name=$name)');
     try {
@@ -313,7 +313,7 @@ class FileBrowserNotifier extends Notifier<FileBrowserState> {
 
   // inventory: FILE-024
   // inventory: LEGACY-0049
-  /// 現在のディレクトリをリロード
+  /// 重新加载当前目录
   Future<void> refresh() async {
     await loadDirectory(state.currentPath);
   }
@@ -405,7 +405,7 @@ class FileBrowserNotifier extends Notifier<FileBrowserState> {
 }
 
 // inventory: FILE-029
-/// ファイルブラウザ Provider
+/// 文件浏览器 Provider
 final fileBrowserProvider =
     NotifierProvider<FileBrowserNotifier, FileBrowserState>(
       FileBrowserNotifier.new,

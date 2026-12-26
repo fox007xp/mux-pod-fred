@@ -234,7 +234,7 @@ void main() {
         client.execOutputs['herdr status --json'] = kHerdrStatusOk;
         final harness = await _pumpForm(tester, client: client);
 
-        // 名前入力前にトグルを選択（名前欄とトグルで 'Herdr' が重複しないように）
+        // 在输入名称前先选择开关（避免名称栏与开关出现重复的 'Herdr'）
         await tester.tap(find.text('Herdr'));
         await tester.pumpAndSettle();
 
@@ -272,7 +272,7 @@ void main() {
       tester,
     ) async {
       final client = _TestSshClient();
-      // running な server が protocol 16 を報告する mismatch シナリオ。
+      // 正在运行的 server 报告 protocol 16 的 mismatch 场景。
       client.execOutputs['herdr status --json'] =
           '{"client":{"protocol":17},"server":{"status":"running","running":true,"protocol":16}}';
       await _pumpForm(tester, client: client);
@@ -449,7 +449,7 @@ void main() {
     testWidgets('connection test with unreadable key shows re-import error', (
       tester,
     ) async {
-      // 鍵メタデータはあるが秘密鍵が読めない（破損鍵）状態を用意
+      // 准备有密钥元数据但读不到私钥（损坏密钥）的状态
       SharedPreferences.setMockInitialValues({
         'ssh_keys_meta': jsonEncode([
           {
@@ -460,7 +460,7 @@ void main() {
           },
         ]),
       });
-      // 秘密鍵なし → getPrivateKey が null（破損鍵）
+      // 无私钥 → getPrivateKey 返回 null（损坏密钥）
       SecureStorageService.setTestValues({});
 
       await _pumpForm(tester);
@@ -470,21 +470,21 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(3), 'user');
       await tester.pump();
 
-      // 認証方式を Private Key に切り替え
+      // 把认证方式切换为 Private Key
       await tester.tap(find.text('Private Key'));
       await tester.pumpAndSettle();
 
-      // 鍵を選択（破損鍵）
+      // 选择密钥（损坏密钥）
       await tester.tap(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('broken-key').last);
       await tester.pumpAndSettle();
 
-      // 接続テスト
+      // 连接测试
       await tester.tap(find.text('TEST CONNECTION'));
       await tester.pumpAndSettle();
 
-      // 統一エラーが表示される（生の Keystore エラーではなく再インポート案内）
+      // 显示统一错误（不是原始 Keystore 错误，而是重新导入提示）
       expect(
         find.textContaining('Private key is not readable'),
         findsOneWidget,
@@ -505,7 +505,7 @@ void main() {
           },
         ]),
       });
-      // 秘密鍵なし → 破損キーとして検出される
+      // 无私钥 → 被识别为损坏密钥
       SecureStorageService.setTestValues({});
 
       await _pumpForm(tester);
@@ -515,17 +515,17 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(3), 'user');
       await tester.pump();
 
-      // 認証方式を Private Key に切り替え
+      // 把认证方式切换为 Private Key
       await tester.tap(find.text('Private Key'));
       await tester.pumpAndSettle();
 
-      // 破損キーを選択
+      // 选择损坏密钥
       await tester.tap(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('broken-key').last);
       await tester.pumpAndSettle();
 
-      // 破損キー選択中の警告が表示される
+      // 显示损坏密钥被选中时的警告
       expect(
         find.textContaining('The selected key is damaged'),
         findsOneWidget,
@@ -591,7 +591,7 @@ void main() {
         await tester.tap(find.text('TEST CONNECTION'));
         await tester.pumpAndSettle();
 
-        // 未保存の jump password でもテストが通る（MR-3）。
+        // 未保存的 jump password 也能通过测试（MR-3）。
         expect(
           find.text('Connection successful! tmux is available.'),
           findsOneWidget,
@@ -603,7 +603,7 @@ void main() {
         expect(proxy.hops[0].port, 2200);
         expect(proxy.hops[0].username, 'jumpuser');
         expect(proxy.hops[0].password, 'jumppw');
-        // M3: 転送先は target 座標で解決済み。
+        // M3: 转发目标已按 target 坐标解析。
         expect(proxy.forwardHost, '192.168.1.1');
         expect(proxy.forwardPort, 22);
       },
@@ -639,7 +639,7 @@ void main() {
         initialConnections: [existing],
       );
 
-      // スイッチが on で hop 2 行が復元される。
+      // 开关为 on 时恢复 hop 的 2 行。
       final switchWidget = tester.widget<Switch>(
         find.byKey(const Key('proxy_enable_switch')),
       );
@@ -682,7 +682,7 @@ void main() {
             .text,
         '2222',
       );
-      // keepalive の逆流。
+      // keepalive 的回流。
       expect(
         tester
             .widget<TextFormField>(
@@ -711,7 +711,7 @@ void main() {
         username: 'u2',
         password: 'pw2',
       );
-      // M6: 転送先ホスト空欄のまま転送先ポートのみ入力 쳌 転送先は未指定扱い。
+      // M6: 转发目标主机留空、只填转发目标端口时，转发目标视为未指定。
       await tester.enterText(
         find.byKey(const Key('proxy_forward_port')),
         '9090',
@@ -733,12 +733,12 @@ void main() {
       expect(proxy.hops[0].host, 'jump1.example.com');
       expect(proxy.hops[1].host, 'jump2.example.com');
       expect(proxy.hops[1].port, 2222);
-      // M6: 転送先ホスト未指定なら forwardPort のみ入力は無視。
+      // M6: 未指定转发目标主机时，仅填写的 forwardPort 被忽略。
       expect(proxy.forwardHost, isNull);
       expect(proxy.forwardPort, isNull);
       // keepalive。
       expect(saved.keepAliveTimeoutSeconds, 60);
-      // 認証情報は secure storage のみ（JSON 混入禁止）。
+      // 认证信息只存 secure storage（禁止混入 JSON）。
       expect(
         await SecureStorageService().getProxyPassword(saved.id, 0),
         'jumppw',
@@ -814,7 +814,7 @@ void main() {
         initialConnections: [existing],
       );
 
-      // hop 3（index 2）を削除 → hop 2（index 1）を削除。
+      // 删除 hop 3（index 2）→ 删除 hop 2（index 1）。
       await tester.tap(find.byKey(const Key('proxy_hop_remove_2')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('proxy_hop_remove_1')));
@@ -825,9 +825,9 @@ void main() {
       expect(harness.connections.updated, hasLength(1));
       expect(harness.connections.updated.first.proxy!.hops, hasLength(1));
       final storage = SecureStorageService();
-      // index 0 は維持（空欄 = 既存値維持）。
+      // index 0 保留（留空 = 保持既有值）。
       expect(await storage.getProxyPassword('c1', 0), 'old0');
-      // orphan（index 1, 2）は削除される。
+      // orphan（index 1, 2）被删除。
       expect(await storage.getProxyPassword('c1', 1), isNull);
       expect(await storage.getProxyPassword('c1', 2), isNull);
     });
@@ -838,7 +838,7 @@ void main() {
 
       expect(find.byKey(const Key('proxy_hop_host_0')), findsOneWidget);
 
-      // フォームが長くなるため、追加前にボタンを可視化する。
+      // 表单会变长，所以添加前先让按钮可见。
       for (var i = 0; i < 4; i++) {
         await tester.ensureVisible(find.byKey(const Key('proxy_add_hop')));
         await tester.pumpAndSettle();
@@ -847,14 +847,14 @@ void main() {
       }
       expect(find.byKey(const Key('proxy_hop_host_4')), findsOneWidget);
 
-      // 上限 5: 追加ボタンは無効化される。
+      // 上限 5: 添加按钮被禁用。
       final addButton = tester.widget<OutlinedButton>(
         find.byKey(const Key('proxy_add_hop')),
       );
       expect(addButton.onPressed, isNull);
       expect(find.byKey(const Key('proxy_hop_host_5')), findsNothing);
 
-      // 削除で減る（最小 1 は維持）・残り行は index が詰め直される。
+      // 删除后减少（至少保留 1 行），其余行的 index 重新紧凑排列。
       await tester.ensureVisible(find.byKey(const Key('proxy_hop_remove_0')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('proxy_hop_remove_0')));
@@ -884,7 +884,7 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
-      // 両方の重複行でエラーが表示される。
+      // 两个重复行都显示错误。
       expect(
         find.textContaining('jump1.example.com:2200 is already in the chain'),
         findsNWidgets(2),

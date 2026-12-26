@@ -8,7 +8,7 @@ Modified principles:
 - V. Single Responsibility → V. SOLID (expanded to cover all SOLID principles)
 
 Added sections:
-- Prohibited Naming (utils, helpers, common 禁止)
+- Prohibited Naming (禁止 utils, helpers, common)
 - DRY principle integrated into SOLID section
 
 Templates requiring updates:
@@ -17,178 +17,169 @@ Templates requiring updates:
 - .specify/templates/tasks-template.md: ✅ Compatible
 
 Follow-up TODOs:
-- docs/coding-conventions.md: utils参照の更新が必要
-- docs/tmux-mobile-design-v2.md: src/utils/ 参照の更新が必要
+- 早期文档中的 utils 引用已随历史文档移除
 -->
 
-# MuxPod Constitution
+# MuxPod 设计原则（历史 Spec-Kit 模板）
 
-## Core Principles
+> 注：本文件是早期 TypeScript / React Native 阶段留下的 Spec-Kit 原则模板，保留作历史参考。
+> 当前 Flutter 实现的工程约定以根目录 `CLAUDE.md` 为准。
 
-### I. Type Safety
+## 核心原则
 
-TypeScriptの型システムを最大限に活用し、コンパイル時にバグを防止する。
+### I. 类型安全
 
-- `strict: true` を必ず維持する
-- `any` 型の使用は原則禁止（やむを得ない場合は eslint-disable コメントで理由を明記）
-- 外部入力（SSH応答、ユーザー入力）は必ず型ガードまたはバリデーションを通す
-- 共通型は `src/types/` に集約し、重複定義を避ける
+充分利用类型系统，在编译期防止缺陷。
 
-**根拠**: モバイルアプリはクラッシュがUX劣化に直結する。型安全性によりランタイムエラーを最小化する。
+- 始终开启严格类型检查
+- 原则上禁止滥用弱类型（确有必要时须用注释写明理由）
+- 外部输入（SSH 响应、用户输入）必须经过校验
+- 公共类型集中管理，避免重复定义
 
-### II. KISS & YAGNI
+**理由**：移动应用的崩溃会直接损害体验，类型安全能尽量减少运行时错误。
 
-**Keep It Simple, Stupid** - シンプルな解決策を選び、不要な複雑さを排除する。
-**You Aren't Gonna Need It** - 今必要な機能のみを実装する。
+### II. KISS 与 YAGNI
 
-- 1つの問題に対して最もシンプルな解決策を選ぶ
-- 抽象化は3回以上の重複が発生してから検討する（Rule of Three）
-- 設定可能性やプラグイン機構は具体的な要件が出てから追加する
-- 「後で必要になるかも」は実装の理由にならない
-- 複雑なパターンより明快な直接実装を優先する
+**Keep It Simple, Stupid**：选择简单的解决方案，排除不必要的复杂性。
+**You Aren't Gonna Need It**：只实现当前真正需要的功能。
 
-**根拠**: モバイルアプリはバンドルサイズとパフォーマンスが重要。不要なコードは負債となる。
+- 对同一个问题选择最简单的解决方案
+- 出现三次以上重复后再考虑抽象（Rule of Three）
+- 可配置性或插件机制在出现明确需求后再添加
+- 「以后可能需要」不能作为实现的理由
+- 相比复杂模式，优先选择直白清晰的实现
 
-### III. Test-First (TDD)
+**理由**：移动应用重视包体积与运行性能，多余代码会成为负担。
 
-**Test-Driven Development** - テストを先に書き、実装はテストを通過させるために行う。
+### III. 测试先行（TDD）
 
-- 新機能: Red（テスト作成・失敗）→ Green（実装・通過）→ Refactor の順序を守る
-- バグ修正: 再現テスト作成 → 修正 → テスト通過 の順序を守る
-- SSHコマンド実行やtmux操作は必ずモック/スタブでテスト可能にする
-- カバレッジ目標よりもクリティカルパスのテストを優先する
+**Test-Driven Development**：先写测试，再写实现让测试通过。
 
-**根拠**: TDDにより設計が洗練され、リグレッションを防止できる。
+- 新功能遵循：Red（写测试并失败）→ Green（实现并通过）→ Refactor 的顺序
+- 修 bug 遵循：写复现测试 → 修复 → 测试通过 的顺序
+- SSH 命令执行与 tmux 操作必须可通过 mock/stub 进行测试
+- 相比覆盖率数字，优先保证关键路径的测试覆盖
 
-### IV. Security-First
+**理由**：TDD 能打磨设计并防止回归。
 
-SSH鍵や認証情報の取り扱いにおいて、セキュリティを最優先する。
+### IV. 安全优先
 
-- SSH秘密鍵は Android Keystore / Secure Enclave に保存（平文保存禁止）
-- パスワードは `expo-secure-store` で暗号化保存
-- コマンドインジェクションを防ぐため、シェルエスケープは `TmuxCommands.escape()` を必ず使用
-- ログ出力に認証情報や鍵データを含めない
-- 生体認証オプションを提供する
+处理 SSH 密钥与认证信息时，安全永远排第一。
 
-**根拠**: SSH接続アプリは攻撃対象となりやすく、鍵漏洩は深刻なセキュリティインシデントにつながる。
+- SSH 私钥保存在 Android Keystore / Secure Enclave（禁止明文落盘）
+- 密码加密存储
+- 为防命令注入，shell 转义必须统一使用专用转义函数
+- 日志中绝不输出认证信息或密钥内容
+- 提供系统安全能力支持
+
+**理由**：SSH 连接应用容易成为攻击目标，密钥泄露会造成严重的安全事件。
 
 ### V. SOLID
 
-オブジェクト指向設計の5原則を遵守する。
+遵循面向对象设计的五个原则。
 
-#### S - Single Responsibility Principle (SRP)
-- 1つのモジュール・クラス・関数は1つの責務のみを持つ
-- 変更理由が複数ある場合は分割を検討する
+#### S - 单一职责原则（SRP）
+- 一个模块/类/函数只承担一项职责
+- 当有多个变更理由时考虑拆分
 
-#### O - Open/Closed Principle (OCP)
-- 拡張に対して開いており、修正に対して閉じている設計を目指す
-- 既存コードを変更せずに新機能を追加できる構造を優先する
+#### O - 开闭原则（OCP）
+- 对扩展开放，对修改关闭
+- 优先选择无需修改既有代码即可添加新功能的结构
 
-#### L - Liskov Substitution Principle (LSP)
-- 派生型は基底型と置換可能でなければならない
-- インターフェースの契約を破る実装をしない
+#### L - 里氏替换原则（LSP）
+- 子类型必须能替换其基类型
+- 不做破坏接口契约的实现
 
-#### I - Interface Segregation Principle (ISP)
-- クライアントが使用しないメソッドへの依存を強制しない
-- 大きなインターフェースより小さな専用インターフェースを優先する
+#### I - 接口隔离原则（ISP）
+- 不强迫调用方依赖其不使用的方法
+- 相比大接口，优先使用职责单一的小接口
 
-#### D - Dependency Inversion Principle (DIP)
-- 上位モジュールは下位モジュールに依存しない（両者とも抽象に依存する）
-- テスト容易性のため、依存性注入を活用する
+#### D - 依赖倒置原则（DIP）
+- 高层模块不依赖低层模块（两者都依赖抽象）
+- 善用依赖注入提升可测试性
 
-**根拠**: SOLIDにより保守性・拡張性・テスト容易性が向上する。
+**理由**：SOLID 能提升可维护性、可扩展性与可测试性。
 
 ### VI. DRY
 
-**Don't Repeat Yourself** - 知識の重複を排除する。
+**Don't Repeat Yourself**：消除知识重复。
 
-- 同一ロジックの2回目の出現で共通化を検討、3回目で必須
-- ただし、過度な抽象化よりも明確な重複を許容する場合もある（KISS優先）
-- 設定値・マジックナンバーは定数として一元管理する
+- 同一逻辑第二次出现时考虑抽取，第三次必须抽取
+- 但在过度抽象与适度重复之间，有时允许清晰的重复（KISS 优先）
+- 配置值与魔法数字集中定义为常量管理
 
-**根拠**: 重複は変更時の修正漏れとバグの温床となる。
+**理由**：重复是修改遗漏与缺陷的温床。
 
-## Development Standards
+## 开发规范
 
-MuxPod固有の開発標準を定める。
+### 禁止的命名
 
-### Prohibited Naming (命名禁止)
+以下含义模糊的命名**禁止使用**，应使用能清楚表达意图的名称。
 
-以下の曖昧な命名は**禁止**。目的を明確に表す名前を使用すること。
+| 禁止 | 原因 | 替代示例 |
+|------|------|----------|
+| `utils/` | 职责含糊 | 按具体领域放到对应目录 |
+| `helpers/` | 不清楚在帮什么忙 | 使用具体功能命名 |
+| `common/` | 不清楚「公共」指什么 | 使用具体的领域名称 |
+| `misc/` | 杂物堆放说明设计失控 | 归入恰当的模块 |
+| 无意义目录名 | 不清楚里面放什么 | 明确领域目录 |
 
-| 禁止 | 理由 | 代替例 |
-|------|------|--------|
-| `utils/` | 責務が曖昧 | `src/services/ansi/parser.ts` |
-| `helpers/` | 何を助けるか不明 | `src/services/terminal/formatter.ts` |
-| `common/` | 共通とは何か不明 | 具体的なドメイン名を使用 |
-| `misc/` | 雑多は設計の敗北 | 適切なモジュールに分類 |
-| `lib/` | ライブラリとは何か不明 | `src/services/` または `src/domain/` |
+**正确命名原则**：
+- 从文件名能推断出职责
+- 目录结构反映领域划分
+- 能用一句话说清「这个文件是干什么的」
 
-**正しい命名の原則**:
-- ファイル名から責務が推測できること
-- ディレクトリ構造がドメインを反映すること
-- 「このファイルは何をするか」を一言で説明できること
+### 移动端体验
 
-### Mobile UX
+- 考虑离线状态，连接错误要明确提示用户
+- 终端操作响应目标为体感 100ms 以内
+- 适配折叠屏与平板的尺寸变化
+- 特殊键（ESC、CTRL、ALT）始终便于触达
 
-- オフライン状態を考慮し、接続エラーは明確にユーザーに通知する
-- ターミナル操作のレスポンスは体感100ms以下を目指す（ポーリング間隔100ms）
-- 折りたたみデバイス・タブレットの画面サイズ変化に対応する
-- 特殊キー（ESC, CTRL, ALT）は常にアクセス可能にする
+### 命名约定
 
-### SSH/tmux Protocol
+| 对象 | 规则 | 示例 |
+|------|------|------|
+| 类 / 组件 | PascalCase | `TerminalView` |
+| 函数 / 变量 | camelCase | `sendKey` |
+| 常量 | SCREAMING_SNAKE_CASE | `DEFAULT_PORT` |
+| 类型定义 | PascalCase | `TmuxSession` |
 
-- tmuxコマンドは `TmuxCommands` クラスを経由して実行する
-- SSH接続状態は `connectionStore` で一元管理する
-- ANSIエスケープシーケンスは `src/services/ansi/parser.ts` で処理する
+## 质量门禁
 
-### Naming Conventions
+代码合入前需满足的条件。
 
-| 対象 | 規則 | 例 |
-|------|------|-----|
-| コンポーネント | PascalCase | `TerminalView.tsx` |
-| hooks | camelCase + `use` prefix | `useTerminal.ts` |
-| stores | camelCase + `Store` suffix | `connectionStore.ts` |
-| services | camelCase（責務を明示） | `sshClient.ts`, `ansiParser.ts` |
-| 型定義 | PascalCase | `TmuxSession` |
-| 定数 | SCREAMING_SNAKE_CASE | `DEFAULT_PORT` |
+### 必选项
 
-## Quality Gates
+- [ ] 静态分析通过、无错误
+- [ ] 新功能有对应测试
+- [ ] 未违反安全原则（原则 IV）
+- [ ] 未使用模糊禁止的命名
 
-コードがマージされる前に満たすべき条件。
+### 推荐项
 
-### Mandatory (必須)
+- [ ] 相关文档已同步更新
+- [ ] 变更符合 `CLAUDE.md` 约定
+- [ ] UI 变更符合现有设计色板与导航规范
+- [ ] 未违反 SOLID 原则
 
-- [ ] `pnpm typecheck` が通過する
-- [ ] `pnpm lint` がエラーなしで通過する
-- [ ] 新機能にはテストが存在する
-- [ ] セキュリティ原則（Principle IV）に違反していない
-- [ ] 禁止命名（utils, helpers等）を使用していない
+## 治理
 
-### Recommended (推奨)
+本原则的维护规则。
 
-- [ ] 関連するドキュメントが更新されている
-- [ ] 変更がCLAUDE.mdの規約に従っている
-- [ ] UI変更の場合、ui-guidelines.mdに準拠している
-- [ ] SOLID原則に違反していない
+### 修订流程
 
-## Governance
+1. 修订通过 PR 提出并写明影响范围
+2. 原则变更需经项目负责人批准
+3. 修订时按语义更新版本号：
+   - MAJOR：删除原则或根本性变更
+   - MINOR：新增原则或章节
+   - PATCH：措辞澄清或错别字修正
 
-この Constitution の運用ルールを定める。
+### 合规
 
-### Amendment Process
-
-1. 変更提案はPRで行い、影響範囲を明示する
-2. Constitution変更はプロジェクトオーナーの承認が必要
-3. 変更時はバージョン番号を適切に更新する:
-   - MAJOR: 原則の削除・根本的変更
-   - MINOR: 新規原則・セクションの追加
-   - PATCH: 文言の明確化・誤字修正
-
-### Compliance
-
-- 全てのPR/レビューはConstitution準拠を確認する
-- 原則違反が必要な場合は、Complexity Tracking（plan-template.md）で理由を文書化する
-- ランタイム開発ガイダンスは `CLAUDE.md` および `docs/` 配下のドキュメントを参照する
+- 评审时核对是否符合本原则与当前工程规范
+- 确需偏离原则时，须在方案文档中写明理由
+- 日常开发约定以 `CLAUDE.md` 为准
 
 **Version**: 1.1.1 | **Ratified**: 2026-01-10 | **Last Amended**: 2026-01-10

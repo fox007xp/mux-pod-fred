@@ -46,7 +46,7 @@ void main() {
   testWidgets('shows damaged key badge for connection using a broken key', (
     tester,
   ) async {
-    // 鍵メタデータはあるが秘密鍵が読めない（破損鍵）状態を用意
+    // 构造有密钥元数据但私钥文件读取失败（损坏密钥）的状态
     SharedPreferences.setMockInitialValues({
       'ssh_keys_meta': jsonEncode([
         {
@@ -57,7 +57,7 @@ void main() {
         },
       ]),
     });
-    // 秘密鍵なし → 破損鍵として検出される
+    // 无私钥 → 被判定为损坏密钥
     SecureStorageService.setTestValues(const {});
 
     final connection = Connection(
@@ -92,7 +92,7 @@ void main() {
           ),
         ],
         child: MaterialApp(
-          locale: const Locale('ja'),
+          locale: const Locale('zh'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: ConnectionsScreen(sshClientFactory: (_) async => client),
@@ -101,8 +101,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 破損キー使用中のバッジと警告アイコンが表示される
-    expect(find.text('破損した鍵を使用中'), findsOneWidget);
+    // 显示「正在使用损坏密钥」徽标与警告图标
+    expect(find.text('正在使用损坏的密钥'), findsOneWidget);
     expect(find.byIcon(Icons.warning_amber), findsWidgets);
   });
 
@@ -153,7 +153,7 @@ void main() {
           ),
         ],
         child: MaterialApp(
-          locale: const Locale('ja'),
+          locale: const Locale('zh'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: ConnectionsScreen(sshClientFactory: (_) async => client),
@@ -162,6 +162,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('破損した鍵を使用中'), findsNothing);
+    expect(find.text('正在使用损坏的密钥'), findsNothing);
   });
 }

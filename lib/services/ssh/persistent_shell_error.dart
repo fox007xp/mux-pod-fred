@@ -1,5 +1,5 @@
 // inventory: SHELL-ERR-001
-/// PersistentShell のエラー
+/// PersistentShell 的错误
 class PersistentShellError implements Exception {
   // inventory: LEGACY-0057
   final String message;

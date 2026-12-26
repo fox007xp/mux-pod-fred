@@ -6,11 +6,11 @@ import 'search/settings_search_content_switcher.dart';
 import 'widgets/settings_search_field.dart';
 import 'widgets/settings_app_bar_title.dart';
 
-/// スマホ（<600dp）のカテゴリ一覧画面。
+/// 手机（<600dp）分类列表页面。
 ///
-/// SliverAppBar（floating/pinned/expandedHeight 100・Surface 0.95）の直下に
-/// 検索フィールドを SliverPersistentHeader(pinned) としてピン留めする（R-8）。
-/// クエリ非空のときは一覧コンテンツを検索結果ビューに置換する。
+/// 在 SliverAppBar（floating/pinned/expandedHeight 100、Surface 0.95）正下方
+/// 用 SliverPersistentHeader(pinned) 固定搜索框（R-8）。
+/// 查询非空时用搜索结果视图替换列表内容。
 class SettingsCategoryListView extends StatelessWidget {
   const SettingsCategoryListView({super.key});
 
@@ -32,7 +32,7 @@ class SettingsCategoryListView extends StatelessWidget {
               title: SettingsAppBarTitle(text: l10n.settingsTitle),
             ),
           ),
-          // 検索フィールド（ピン留め・クエリ空でも常設）
+          // 搜索框（固定置顶，查询为空时也常驻）
           SliverPersistentHeader(
             pinned: true,
             delegate: _SearchFieldHeaderDelegate(
@@ -71,11 +71,11 @@ class SettingsCategoryListView extends StatelessWidget {
   }
 }
 
-/// 検索フィールドのピン留めヘッダデリゲート。
+/// 搜索框固定吸顶 Header 的 Delegate。
 ///
-/// 高さは実測（TextField kMinInteractiveDimension 48 + padding 16 = 64）。
-/// min/max を等しくしないと pinned ヘッダーの paintExtent と layoutExtent が
-/// 食い違い SliverGeometry 検証に失敗するため、実高さに一致させる。
+/// 高度取实测值（TextField kMinInteractiveDimension 48 + padding 16 = 64）。
+/// 若 min/max 不相等，pinned header 的 paintExtent 与 layoutExtent 会
+/// 不一致导致 SliverGeometry 断言失败，因此与真实高度保持一致。
 class _SearchFieldHeaderDelegate extends SliverPersistentHeaderDelegate {
   final Widget child;
 

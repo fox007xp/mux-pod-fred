@@ -8,16 +8,16 @@ import '../../services/ssh/ssh_proxy_connection_error.dart';
 import 'connection_provider.dart';
 import 'ssh_state.dart';
 
-/// SSH 接続のオーケストレーション（協調オブジェクト）
+/// SSH 连接的编排（协作对象）
 ///
-/// `ssh_provider.dart`（[SshNotifier]）からのみ生成・保有される。
-/// SSH クライアントの生成・破棄・保有、接続状態ストリーム購読と切断検知、
-/// write / resize / checkConnection を担う。再接続の必須内部状態
-/// （`_lastConnection` / `_lastOptions`）の保有者でもある。
+/// 只由 `ssh_provider.dart`（[SshNotifier]）创建和持有。
+/// 负责 SSH 客户端的创建、销毁、持有，连接状态流订阅与断线检测，
+/// 以及 write / resize / checkConnection。同时也是重连必需内部状态
+/// （`_lastConnection` / `_lastOptions`）的持有者。
 ///
-/// 再接続ポリシー（[SshReconnectPolicy]）とはクロージャ注入のみで結合し、
-/// クラス参照を持たない（非循環）。状態の読み書きはすべて注入された
-/// `getState` / `updateState` 経由で行う。
+/// 与重连策略（[SshReconnectPolicy]）只通过闭包注入耦合，
+/// 不持有类引用（无循环）。状态读写全部经由注入的
+/// `getState` / `updateState`。
 class SshConnectionOrchestrator {
   final SshState Function() _getState;
   final void Function(SshState Function(SshState)) _updateState;
@@ -40,7 +40,7 @@ class SshConnectionOrchestrator {
   /// 通知权限是否已授予（只查询，不弹系统请求）。
   final Future<bool> Function() _hasNotificationPermission;
 
-  /// SshClient 生成の注入（テスト用・未注入時は実物）。
+  /// 注入 SshClient 的创建（测试用，未注入时用真实实现）。
   final SshClient Function() _clientFactory;
 
   SshClient? _client;
@@ -50,22 +50,22 @@ class SshConnectionOrchestrator {
     _client?.setMaintenanceEnabled(enabled);
   }
 
-  // 再接続用のキャッシュ
+  // 重连用的缓存
   Connection? _lastConnection;
   SshConnectOptions? _lastOptions;
 
-  // 接続状態監視用
+  // 连接状态监听用
   StreamSubscription<SshConnectionState>? _connectionStateSubscription;
 
-  // 再接続の single-flight（Codex B3）: timer callback と reconnectNow の同時
-  // 実行を防ぎ、進行中の結果を共有する。
+  // 重连的 single-flight（Codex B3）：防止 timer callback 与 reconnectNow 同时
+  // 执行，并共享进行中的结果。
   bool _reconnectInFlight = false;
   Completer<bool>? _reconnectInFlightResult;
 
-  /// 切断検知コールバック（外部から設定可能・ハンドラの単一所有者）
+  /// 断线检测回调（可从外部设置、回调的唯一持有者）
   void Function()? onDisconnectDetected;
 
-  /// 再接続成功コールバック（外部から設定可能・ハンドラの単一所有者）
+  /// 重连成功回调（可从外部设置、回调的唯一持有者）
   void Function()? onReconnectSuccess;
 
   SshConnectionOrchestrator({
@@ -93,27 +93,27 @@ class SshConnectionOrchestrator {
        _stopForeground = stopForeground,
        _currentBackgroundMode = currentBackgroundMode,
        _hasNotificationPermission = hasNotificationPermission,
-       // テスト用注入（未注入時は実物。実装計画 §L4 テスト10: 再接続時に
-       // fake SshClient が受ける options の振る舞いで検証するための注入点）。
+       // 测试用注入（未注入时用真实实现。实现计划 §L4 测试10：重连时
+       // 用 fake SshClient 收到的 options 行为来验证的注入点）。
        _clientFactory = clientFactory ?? SshClient.new;
 
-  /// 設定言語から解決したローカライズ文字列。
+  /// 按设置语言解析出的本地化字符串。
   AppLocalizations get _l10n => lookupL10n();
 
-  /// SSHクライアントを取得
+  /// 获取 SSH 客户端
   SshClient? get client => _client;
 
-  /// 最後の接続情報
+  /// 最近的连接信息
   Connection? get lastConnection => _lastConnection;
 
-  /// 最後の接続オプション
+  /// 最近的连接选项
   SshConnectOptions? get lastOptions => _lastOptions;
 
-  /// 再接続可能な接続情報がキャッシュ済みか
+  /// 是否已缓存可重连的连接信息
   bool get hasCachedConnection =>
       _lastConnection != null && _lastOptions != null;
 
-  /// SSH接続を確立（シェル付き - 従来方式）
+  /// 建立 SSH 连接（带 shell、传统方式）
   Future<void> connect(Connection connection, SshConnectOptions options) async {
     _updateState(
       (s) => s.copyWith(
@@ -140,10 +140,10 @@ class SshConnectionOrchestrator {
         (s) => s.copyWith(connectionState: SshConnectionState.connected),
       );
 
-      // 最終接続日時を更新
+      // 更新最近连接时间
       _onLastConnected(connection.id);
 
-      // Foreground Serviceを開始してバックグラウンドでも接続を維持
+      // 启动前台服务，在后台也保持连接
       final serviceStarted = await _startForeground(
         connection.name,
         connection.host,
@@ -182,18 +182,18 @@ class SshConnectionOrchestrator {
     }
   }
 
-  /// SSH接続を確立（シェルなし - tmuxコマンド方式用）
+  /// 建立 SSH 连接（无 shell，用于 tmux 命令方式）
   ///
-  /// exec()のみ使用するため、シェルは起動しない。
+  /// 只使用 exec()，不启动 shell。
   Future<void> connectWithoutShell(
     Connection connection,
     SshConnectOptions options,
   ) async {
-    // 再接続用にキャッシュ
+    // 缓存供重连使用
     _lastConnection = connection;
     _lastOptions = options;
 
-    // 既存の接続状態監視をキャンセル
+    // 取消已有的连接状态监听
     await _connectionStateSubscription?.cancel();
     _connectionStateSubscription = null;
 
@@ -210,7 +210,7 @@ class SshConnectionOrchestrator {
     try {
       _client = _clientFactory()..setMaintenanceEnabled(_maintenanceEnabled);
 
-      // 接続状態のストリームを監視（切断検知の高速化）
+      // 监听连接状态流（加快断线检测）
       _connectionStateSubscription = _client!.connectionStateStream.listen(
         _onConnectionStateChanged,
       );
@@ -223,7 +223,7 @@ class SshConnectionOrchestrator {
         l10n: _l10n,
       );
 
-      // シェルは起動しない（exec専用）
+      // 不启动 shell（仅 exec）
 
       _updateState(
         (s) => s.copyWith(
@@ -233,10 +233,10 @@ class SshConnectionOrchestrator {
         ),
       );
 
-      // 最終接続日時を更新
+      // 更新最近连接时间
       _onLastConnected(connection.id);
 
-      // Foreground Serviceを開始してバックグラウンドでも接続を維持
+      // 启动前台服务，在后台也保持连接
       final serviceStarted = await _startForeground(
         connection.name,
         connection.host,
@@ -315,15 +315,15 @@ class SshConnectionOrchestrator {
     }
   }
 
-  /// 接続状態変化のハンドラ
+  /// 连接状态变化的处理函数
   ///
-  /// Keep-aliveやソケットからの切断検知を即座に処理する。
+  /// 立即处理来自 keepalive 和 socket 的断线检测。
   void _onConnectionStateChanged(SshConnectionState newState) {
-    // 接続中の状態から切断/エラーになった場合
+    // 从已连接状态变为断开/出错时
     if (_getState().isConnected &&
         (newState == SshConnectionState.error ||
             newState == SshConnectionState.disconnected)) {
-      // 状態を更新
+      // 更新状态
       _updateState(
         (s) => s.copyWith(
           connectionState: newState,
@@ -333,21 +333,21 @@ class SshConnectionOrchestrator {
         ),
       );
 
-      // 切断検知コールバックを呼び出し
+      // 调用断线检测回调
       onDisconnectDetected?.call();
 
-      // 自動再接続を試みる（すでに再接続中でなければ）
+      // 尝试自动重连（如果尚未在重连中）
       if (!_getState().isReconnecting) {
         _requestReconnect();
       }
     }
   }
 
-  /// 実際の再接続処理
+  /// 实际的重连处理
   ///
-  /// **single-flight（Codex B3）**: timer callback（[reconnect]）と
-  /// [reconnectNow] の両方から同時に呼ばれ得るため、実行中は重複実行せず
-  /// 進行中の結果を共有する（古い完了結果による state 上書きも発生しない）。
+  /// **single-flight（Codex B3）**：timer callback（[reconnect]）和
+  /// [reconnectNow] 都可能同时调用，因此执行期间不重复执行，
+  /// 并共享进行中的结果（也不会被旧的完成结果覆盖 state）。
   Future<bool> reconnectConnection() async {
     if (_reconnectInFlight) {
       return _reconnectInFlightResult?.future ?? false;
@@ -361,25 +361,25 @@ class SshConnectionOrchestrator {
         return false;
       }
 
-      // ネットワークがオフラインの場合は中断。再接続中・一時停止の両方を立てて
-      // おき、online 復帰時（_onNetworkStatusChanged は isPaused && isReconnecting
-      // のみ再開する）に自動再開できるようにする。
+      // 网络离线时中断。同时置起重连中与暂停两个标志，
+      // 以便恢复 online 时（_onNetworkStatusChanged 只在 isPaused && isReconnecting
+      // 时才恢复）能够自动恢复。
       if (!_getState().isNetworkAvailable) {
         _updateState((s) => s.copyWith(isReconnecting: true, isPaused: true));
         completer.complete(false);
         return false;
       }
 
-      // 既存の接続状態監視をキャンセル
+      // 取消已有的连接状态监听
       await _connectionStateSubscription?.cancel();
       _connectionStateSubscription = null;
 
-      // 古いクライアントをクリーンアップ（await: 旧 managed PTY / TUI が
-      // 閉じる前に新クライアントで起動しないことを保証・Codex B3）。
+      // 清理旧客户端（await：保证旧 managed PTY / TUI
+      // 关闭之前不会用新客户端启动，Codex B3）。
       await _client?.dispose();
       _client = _clientFactory()..setMaintenanceEnabled(_maintenanceEnabled);
 
-      // 接続状態のストリームを監視（切断検知の高速化）
+      // 监听连接状态流（加快断线检测）
       _connectionStateSubscription = _client!.connectionStateStream.listen(
         _onConnectionStateChanged,
       );
@@ -403,13 +403,13 @@ class SshConnectionOrchestrator {
         ),
       );
 
-      // 再接続成功コールバック
+      // 重连成功回调
       onReconnectSuccess?.call();
 
       completer.complete(true);
       return true;
     } catch (e) {
-      // 再接続失敗、次の試行をスケジュール
+      // 重连失败，安排下一次尝试
       _updateState(
         (s) => s.copyWith(
           connectionState: SshConnectionState.error,
@@ -417,9 +417,9 @@ class SshConnectionOrchestrator {
         ),
       );
 
-      // 自動で次の試行をスケジュール（無制限リトライの場合）
+      // 自动安排下一次尝试（无限重试时）
       if (_shouldScheduleNextAttempt()) {
-        // 非同期で次の再接続をスケジュール
+        // 异步安排下一次重连
         Future.microtask(() => _requestReconnect());
       }
 
@@ -431,18 +431,18 @@ class SshConnectionOrchestrator {
     }
   }
 
-  /// 接続がアクティブかチェック
+  /// 检查连接是否活跃
   bool checkConnection() {
     return _client != null && _client!.isConnected;
   }
 
-  /// 切断（接続状態監視のキャンセル以降）
+  /// 断开（从取消连接状态监听开始）
   Future<void> disconnect() async {
-    // 接続状態監視をキャンセル
+    // 取消连接状态监听
     await _connectionStateSubscription?.cancel();
     _connectionStateSubscription = null;
 
-    // Foreground Serviceを停止
+    // 停止前台服务
     await _stopForeground();
 
     await _client?.disconnect();
@@ -461,17 +461,17 @@ class SshConnectionOrchestrator {
     );
   }
 
-  /// データを送信
+  /// 发送数据
   void write(String data) {
     _client?.write(data);
   }
 
-  /// ターミナルサイズを変更
+  /// 修改终端尺寸
   void resize(int cols, int rows) {
     _client?.resize(cols, rows);
   }
 
-  /// onDispose 用クリーンアップ（接続状態監視・クライアント）
+  /// onDispose 用的清理（连接状态监听、客户端）
   void dispose() {
     _connectionStateSubscription?.cancel();
     _client?.dispose();

@@ -1,9 +1,9 @@
 import 'package:dartssh2/dartssh2.dart';
 
-/// ソートオプション
+/// 排序选项
 enum SortOption { name, size, date, type }
 
-/// リモートファイルシステムのエントリ（ファイルまたはディレクトリ）
+/// 远程文件系统的条目（文件或目录）
 class FileEntry {
   final String name;
   final String fullPath;
@@ -23,11 +23,11 @@ class FileEntry {
     this.permissionString,
   });
 
-  /// SftpName から FileEntry を生成
+  /// 从 SftpName 生成 FileEntry
   factory FileEntry.fromSftpName(SftpName sftpName, String parentPath) {
     final attr = sftpName.attr;
     final isLink = attr.isSymbolicLink;
-    // シンボリックリンクの場合、longname の先頭 'd' でディレクトリリンクを判定
+    // 符号链接时，用 longname 开头的 'd' 判定是否为目录链接
     final isDir =
         attr.isDirectory ||
         (isLink && sftpName.longname.isNotEmpty && sftpName.longname[0] == 'd');
@@ -47,23 +47,23 @@ class FileEntry {
     );
   }
 
-  /// 隠しファイル（ドットファイル）かどうか
+  /// 是否为隐藏文件（点文件）
   bool get isHidden => name.startsWith('.');
 
-  /// ファイル拡張子を取得
+  /// 获取文件扩展名
   String get extension {
     final dotIndex = name.lastIndexOf('.');
     if (dotIndex <= 0 || dotIndex == name.length - 1) return '';
     return name.substring(dotIndex + 1).toLowerCase();
   }
 
-  /// 更新日時を DateTime に変換
+  /// 把更新时间转换成 DateTime
   DateTime? get modifiedDateTime {
     if (modifiedTime == null) return null;
     return DateTime.fromMillisecondsSinceEpoch(modifiedTime! * 1000);
   }
 
-  /// サイズを人間が読める形式にフォーマット
+  /// 把大小格式化成易读形式
   String get formattedSize {
     if (size == null) return '';
     if (size! < 1024) return '$size B';
@@ -74,7 +74,7 @@ class FileEntry {
     return '${(size! / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
   }
 
-  /// SftpFileMode からパーミッション文字列を生成（例: "rwxr-xr-x"）
+  /// 从 SftpFileMode 生成权限字符串（例如 "rwxr-xr-x"）
   static String? _formatPermissions(SftpFileMode? mode) {
     if (mode == null) return null;
     final raw = mode.value & 0x1FF;

@@ -5,10 +5,10 @@ import 'package:image_picker/image_picker.dart';
 import '../l10n/l10n_ext.dart';
 import '../providers/image_transfer_provider.dart';
 
-/// 画像転送ボタン
+/// 图片传输按钮
 ///
-/// SpecialKeysBar の横に配置される36x36のアイコンボタン。
-/// タップでギャラリー/カメラ選択のBottomSheetを表示する。
+/// 位于特殊键栏旁侧的 36x36 图标按钮。
+/// 点击后弹出相册或拍照选择的底部弹窗（BottomSheet）。
 class ImageTransferButton extends ConsumerWidget {
   final VoidCallback? onTransferComplete;
 

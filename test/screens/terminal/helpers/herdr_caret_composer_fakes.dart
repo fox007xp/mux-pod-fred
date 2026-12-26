@@ -1,7 +1,7 @@
-/// `HerdrCaretComposer` のテスト用 fake と補助関数。
+/// `HerdrCaretComposer` 测试用的 fake 与辅助函数。
 ///
-/// 手書き fake（[FakeHerdrCaretHost]）で `HerdrCaretHost` を実装し、
-/// [pumpRefFor] で得た本物の `WidgetRef` を `ref` に渡す。
+/// 用手写 fake（[FakeHerdrCaretHost]）实现 `HerdrCaretHost`，
+/// 把通过 [pumpRefFor] 获取的真实 `WidgetRef` 传给 `ref`。
 library;
 
 import 'dart:convert';
@@ -29,9 +29,8 @@ import '../../../helpers/fake_settings_notifier.dart';
 import '../../../helpers/fake_ssh_client.dart';
 import '../../../helpers/fake_ssh_notifier.dart';
 
-/// [HerdrCaretHelperManager]/[HerdrHyperlinkHelperManager] の配置確認と
-/// 同型の最小 manifest（`.load()`（アセットバンドル読込）を経由せずに
-/// [HerdrCaretComposer.ensureInstaller] を直接検証するため）。
+/// 与 [HerdrCaretHelperManager]/[HerdrHyperlinkHelperManager] 部署校验同构的
+/// 最小 manifest（不经过 `.load()` 读取打包资源，直接验证 [HerdrCaretComposer.ensureInstaller]）。
 HerdrCaretHelperManifest testManifest() => HerdrCaretHelperManifest.fromJson(
   jsonEncode({
     'version': 1,
@@ -56,9 +55,8 @@ class FakeHerdrCaretHost implements HerdrCaretHost {
 
   HerdrStatus? caretStatusValue;
 
-  /// null 固定ではなくテストから差し込めるようにする（
-  /// setupHyperlinkProduction / setupProduction は snapshotCache /
-  /// frameAdapter が非 null であることを要求する）。
+  /// 不固定为 null，允许测试注入（setupHyperlinkProduction / setupProduction
+  /// 要求 snapshotCache、frameAdapter 非 null）。
   HerdrSnapshotCache? snapshotCacheValue;
   HerdrAdapter? frameAdapterValue;
 
@@ -79,12 +77,12 @@ class FakeHerdrCaretHost implements HerdrCaretHost {
   @override
   HerdrAdapter? get frameAdapter => frameAdapterValue;
 
-  /// [snapshotCache] の読み出し回数。
+  /// [snapshotCache] 的读取次数。
   int snapshotCacheReads = 0;
 
-  /// 非 null なら、[snapshotCache] の [swapSnapshotCacheOnRead] 回目の読み出し
-  /// でこの cache へ差し替える（以降の読み出しも差し替え後を返す）。await
-  /// 中に再接続（cache 差し替え）が起きた状況を模す。
+  /// 非 null 时，在第 [swapSnapshotCacheOnRead] 次读取 [snapshotCache] 时
+  /// 替换为该 cache（后续读取也返回替换后的实例）。模拟 await 过程中
+  /// 发生重连（cache 实例被替换）的场景。
   HerdrSnapshotCache? swapSnapshotCacheTo;
   int swapSnapshotCacheOnRead = 0;
 
@@ -122,7 +120,7 @@ class FakeHerdrCaretHost implements HerdrCaretHost {
   @override
   void clearViewCaret() {}
 
-  // ---- スクロールモードのリンク読取用 ----
+  // ---- 滚动模式链接读取相关 ----
   String? currentPaneIdValue;
 
   @override
@@ -175,11 +173,10 @@ class FakeHerdrCaretHost implements HerdrCaretHost {
   DateTime Function()? scrollbackLinkClock;
 }
 
-/// [sshProvider] を [client] で上書きした最小の widget を pump し、その
-/// widget から得た本物の [WidgetRef] を返す（[FakeHerdrCaretHost.ref] 用）。
+/// pump 一个用 [client] 覆盖 [sshProvider] 的最小组件并返回从中取得的
+/// 真实 [WidgetRef]（供 [FakeHerdrCaretHost.ref] 使用）。
 ///
-/// [settings] が非 null なら [settingsProvider] も上書きする（
-/// `experimentalHerdrHyperlinksEnabled` の判定に使う）。
+/// 若 [settings] 非 null，同时覆盖 [settingsProvider]（供判断 `experimentalHerdrHyperlinksEnabled`）。
 Future<WidgetRef> pumpRefFor(
   WidgetTester tester,
   FakeSshClient client, {

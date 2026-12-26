@@ -7,8 +7,8 @@ import '../../helpers/terminal_test_scaffold.dart';
 import 'helpers/scroll_send_test_helpers.dart';
 
 void main() {
-  group('scrollSend P1: 合流送信・キー入力・方向反転（D6/H3/L0-a #4/#6）', () {
-    testWidgets('TERM-SCROLL-021 合流送信: 最大 8 ティックを 1 コマンドに連結し超過分は保持', (
+  group('scrollSend P1: 合并发送、按键输入、方向反转（D6/H3/L0-a #4/#6）', () {
+    testWidgets('TERM-SCROLL-021 合并发送：最多 8 个 tick 拼成 1 条命令，超出部分保留', (
       tester,
     ) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
@@ -18,36 +18,36 @@ void main() {
       await enterMode(tester, 'Scroll Send Mode');
       client.sendKeysCommands.clear();
 
-      // 10 ティック分をドラッグで累積（timer は 100ms 周期）。
+      // 拖拽累积 10 个 tick（timer 周期为 100ms）。
       await dragUpTicks(tester, 10);
-      expect(client.sendKeysCommands, isEmpty, reason: 'flush 前に送信されない');
+      expect(client.sendKeysCommands, isEmpty, reason: 'flush 前不发送');
 
-      // 1 回目の flush: 最大 8 ティックを 1 コマンドに連結、超過分（2）は保持。
+      // 第 1 次 flush：最多 8 个 tick 拼成 1 条命令，超出部分（2 个）保留。
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump();
       expect(
         client.sendKeysCommands.any((c) => c.contains(r'\x1b[5~' * 8)),
         isTrue,
-        reason: '8 ティック分が 1 コマンドに連結される（D6）',
+        reason: '8 个 tick 合并为 1 条命令（D6）',
       );
       expect(
         client.sendKeysCommands.any((c) => c.contains(r'\x1b[5~' * 9)),
         isFalse,
-        reason: '1 コマンドあたり最大 8 ティック（超過分は送らない）',
+        reason: '单条命令最多 8 个 tick（超出部分不发送）',
       );
 
-      // 2 回目の flush: 保持された 2 ティックが送信される。
+      // 第 2 次 flush：保留的 2 个 tick 被发送。
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump();
       expect(
         client.sendKeysCommands.any((c) => c.contains(r'\x1b[5~' * 2)),
         isTrue,
-        reason: '超過分は次回 flush で送信される',
+        reason: '超出部分在下次 flush 时发送',
       );
     });
 
     testWidgets(
-      'TERM-SCROLL-022 PgUp/PgDn キー → \\x1b[5~ / \\x1b[6~ を sendScroll(key) で送信',
+      'TERM-SCROLL-022 PgUp/PgDn 按键 → \x1b[5~ / \x1b[6~ 通过 sendScroll(key) 发送',
       (tester) async {
         final client = await TerminalTestScaffold.pumpTerminalScreen(
           tester,
@@ -61,7 +61,7 @@ void main() {
         expect(
           client.sendKeysCommands.any((c) => c.contains(r'\x1b[5~')),
           isTrue,
-          reason: 'PgUp で PgUp シーケンスが送信される（L2-2 #3 DoD）',
+          reason: '按 PgUp 发送 PgUp 序列（L2-2 #3 DoD）',
         );
 
         client.sendKeysCommands.clear();
@@ -70,14 +70,12 @@ void main() {
         expect(
           client.sendKeysCommands.any((c) => c.contains(r'\x1b[6~')),
           isTrue,
-          reason: 'PgDn で PgDn シーケンスが送信される',
+          reason: '按 PgDn 发送 PgDn 序列',
         );
       },
     );
 
-    testWidgets('TERM-SCROLL-023 文字キーは sendText 経由・オーバーレイなし・キューなし', (
-      tester,
-    ) async {
+    testWidgets('TERM-SCROLL-023 字符键走 sendText、无浮层、不入队', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         settings: kKeySendSettings,
@@ -85,31 +83,31 @@ void main() {
       await enterMode(tester, 'Scroll Send Mode');
       client.sendKeysCommands.clear();
 
-      // 文字キー 'a' → sendText（tmux send-keys -l）で送信される。
+      // 字符键 'a' → 通过 sendText（tmux send-keys -l）发送。
       await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA, character: 'a');
       await tester.sendKeyUpEvent(LogicalKeyboardKey.keyA);
       await tester.pump();
       expect(
         client.sendKeysCommands.any((c) => c.contains(' -- a')),
         isTrue,
-        reason: '文字キーが sendText 経由で送信される（(b) 全キー送信）',
+        reason: '字符键经 sendText 发送（(b) 全键发送）',
       );
 
-      // キーオーバーレイは表示されない（H3: _showKeyOverlay を呼ばない）。
-      // SpecialKeysBar に常時表示される 'PgUp' ボタンと区別するため、
-      // KeyOverlayWidget 配下のテキストのみを対象にする（隠れ時は shrink）。
+      // 键浮层不显示（H3：不调用 _showKeyOverlay）。
+      // 为与 SpecialKeysBar 常驻显示的 'PgUp' 按钮区分，
+      // 只查找 KeyOverlayWidget 下的文本（隐藏时返回 shrink）。
       final overlay = find.byType(KeyOverlayWidget);
       expect(
         find.descendant(of: overlay, matching: find.text('PgUp')),
         findsNothing,
-        reason: 'scrollSend 中はキーオーバーレイに PgUp が表示されない（H3）',
+        reason: 'scrollSend 中键浮层不显示 PgUp（H3）',
       );
       expect(
         find.descendant(of: overlay, matching: find.text('a')),
         findsNothing,
       );
 
-      // 未接続時はキューしない（即ドロップ・R6）。
+      // 未连接时不入队（立即丢弃、R6）。
       client.setConnected(SshConnectionState.disconnected);
       client.sendKeysCommands.clear();
       await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA, character: 'b');
@@ -117,12 +115,10 @@ void main() {
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.pageUp);
       await tester.pump();
-      expect(client.sendKeysCommands, isEmpty, reason: '未接続時は即ドロップしキューに積まない');
+      expect(client.sendKeysCommands, isEmpty, reason: '未连接时立即丢弃且不入队');
     });
 
-    testWidgets('TERM-SCROLL-024 方向反転設定 ON でドラッグ方向が反転する（L0-a #4）', (
-      tester,
-    ) async {
+    testWidgets('TERM-SCROLL-024 方向反转设置开启时拖拽方向反转（L0-a #4）', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         settings: const AppSettings(
@@ -136,14 +132,14 @@ void main() {
       await enterMode(tester, 'Scroll Send Mode');
       client.sendKeysCommands.clear();
 
-      // 上ドラッグ → 反転により「下スクロール送信」（PgDn）になる。
+      // 向上拖拽 → 反转后变为「向下滚动发送」（PgDn）。
       await dragUpTicks(tester, 1);
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump();
       expect(
         client.sendKeysCommands.any((c) => c.contains(r'\x1b[6~')),
         isTrue,
-        reason: '反転 ON: ドラッグ上 = 下スクロール送信',
+        reason: '反转开启：向上拖拽 = 向下滚动发送',
       );
       expect(
         client.sendKeysCommands.any((c) => c.contains(r'\x1b[5~')),

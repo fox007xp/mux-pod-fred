@@ -9,7 +9,7 @@ import 'package:flutter_muxpod/services/command/command_request.dart';
 import 'package:flutter_muxpod/services/ssh/ssh_client.dart';
 import 'package:flutter_muxpod/services/ssh/ssh_command_executor.dart';
 
-/// execute（= チャネル open）が永久に完了しない raw client。
+/// execute（即打开通道）永远不返回的底层模拟客户端。
 class _SilentClient implements SSHClient {
   int executeCalls = 0;
 
@@ -29,7 +29,7 @@ class _SilentClient implements SSHClient {
 }
 
 void main() {
-  test('チャネル open が返らないとき timeout で失敗し、exec ロックを解放する', () async {
+  test('通道打开一直不返回时按超时失败处理，并释放 exec 执行锁', () async {
     final raw = _SilentClient();
     final executor = SshCommandExecutor(
       l10n: () => null,
@@ -49,7 +49,7 @@ void main() {
       executor.execute(request),
       throwsA(isA<SshConnectionError>()),
     );
-    // ロックを握ったままなら 2 回目は永久に待つことになる。
+    // 若锁没释放，第二次执行就会永久卡在等待锁上。
     await expectLater(
       executor.execute(request),
       throwsA(isA<SshConnectionError>()),

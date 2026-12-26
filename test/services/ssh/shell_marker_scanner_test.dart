@@ -65,7 +65,7 @@ void main() {
 
     test('preserves multi-byte UTF-8 content between markers', () {
       final s = newScanner();
-      const payload = 'こんにちは 世界 🌐';
+      const payload = '你好世界呀 世界 🌐';
       final result = s.feed([...b(startStr), ...b(payload), ...b(endStr)]);
       expect(decode(result), payload);
     });

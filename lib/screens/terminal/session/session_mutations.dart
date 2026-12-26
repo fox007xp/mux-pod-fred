@@ -1,6 +1,6 @@
-// tmux の mutation 実行（session-mutations・移設元 L3995-4329 / L5440-5682 /
-// L6300-6375 / L6804-6866）。herdr 分岐は `SessionHerdrPort` へ委譲。
-// 確認 UI（confirmAndKill*）は [SessionConfirmDialogs] に分離。
+// tmux mutation 执行（session-mutations，原位置 L3995-4329 / L5440-5682 /
+// L6300-6375 / L6804-6866）。herdr 分支委托给 `SessionHerdrPort`。
+// 确认弹窗（confirmAndKill*）拆分到 [SessionConfirmDialogs]。
 import 'package:flutter/material.dart';
 
 import '../../../../providers/active_session_provider.dart';
@@ -19,7 +19,7 @@ import '../../../l10n/l10n_ext.dart';
 import 'session_env.dart';
 import 'session_runtime.dart';
 
-/// tmux セッション/ウィンドウ/ペインの mutation（select/create/kill/rename）。
+/// tmux 会话/窗口/窗格的变更操作（select/create/kill/rename）。
 class TmuxSessionMutations {
   TmuxSessionMutations(this.env, this.runtime);
 
@@ -27,7 +27,7 @@ class TmuxSessionMutations {
   final SessionRuntimeController runtime;
 
   // ---------------------------------------------------------------------------
-  // セッション選択（`_selectSession`）
+  // 会话选择（`_selectSession`）
   // ---------------------------------------------------------------------------
 
   Future<void> selectSession(String sessionName) async {
@@ -48,7 +48,7 @@ class TmuxSessionMutations {
   }
 
   // ---------------------------------------------------------------------------
-  // ウィンドウ選択（`_selectWindow`）
+  // 窗口选择（`_selectWindow`）
   // ---------------------------------------------------------------------------
 
   Future<void> selectWindow(String sessionName, int windowIndex) async {
@@ -86,7 +86,7 @@ class TmuxSessionMutations {
   }
 
   // ---------------------------------------------------------------------------
-  // ペイン選択（`_selectPane`・tmux 専用経路）
+  // 窗格选择（`_selectPane`，tmux 专用路径）
   // ---------------------------------------------------------------------------
 
   Future<void> selectPane(String paneId) async {
@@ -145,7 +145,7 @@ class TmuxSessionMutations {
   }
 
   // ---------------------------------------------------------------------------
-  // ウィンドウ作成（`_showCreateWindowDialog` / `_createWindow` / `_sendNewWindowCommand`）
+  // 窗口创建（`_showCreateWindowDialog` / `_createWindow` / `_sendNewWindowCommand`）
   // ---------------------------------------------------------------------------
 
   void showCreateWindowDialog(Object session) {
@@ -261,7 +261,7 @@ class TmuxSessionMutations {
   }
 
   // ---------------------------------------------------------------------------
-  // ペイン分割（`_splitPane`・tmux/herdr 分岐）
+  // 窗格分割（`_splitPane`，区分 tmux/herdr）
   // ---------------------------------------------------------------------------
 
   Future<void> splitPane(String paneId, Object directionObject) async {
@@ -308,6 +308,6 @@ class TmuxSessionMutations {
   }
 
   // ---------------------------------------------------------------------------
-  // ペイン/ウィンドウ kill（確認 UI は SessionConfirmDialogs へ委譲）
+  // 关闭窗格/窗口（确认 UI 委托给 SessionConfirmDialogs）
   // ---------------------------------------------------------------------------
 }

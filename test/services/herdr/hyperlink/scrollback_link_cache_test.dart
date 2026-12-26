@@ -1,4 +1,4 @@
-/// scrollback_link_cache.dart のテスト。
+/// scrollback_link_cache.dart 的测试。
 library;
 
 import 'package:flutter_muxpod/services/herdr/hyperlink/herdr_hyperlink_alignment.dart';
@@ -6,7 +6,7 @@ import 'package:flutter_muxpod/services/herdr/hyperlink/scrollback_link_cache.da
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('初期状態は空', () {
+  test('初始状态为空', () {
     final cache = ScrollbackLinkCache();
     expect(cache.identity, isNull);
     expect(cache.generation, isNull);
@@ -17,9 +17,9 @@ void main() {
     expect(cache.revision, 0);
   });
 
-  test('applyWindowResult の frameRows が正の値なら lastFrameRows を更新する'
-      '（helper が実 pty サイズを優先するため、次回の'
-      '窓タイリング（R）の見積りに使う。lastK と同じ仕組み）', () {
+  test('applyWindowResult 的 frameRows 为正值时更新 lastFrameRows'
+      '（helper 优先使用真实 pty 尺寸，该值用于估算下一次的'
+      '窗口平铺（R）。机制与 lastK 相同）', () {
     final cache = ScrollbackLinkCache();
     final idA = Object();
     cache.resetIfNeeded(identity: idA, generation: 1);
@@ -31,11 +31,11 @@ void main() {
       frameRows: 17,
     );
     expect(cache.lastFrameRows, 17);
-    expect(cache.revision, 2); // resetIfNeeded(1) + この更新(1)
+    expect(cache.revision, 2); // resetIfNeeded(1) + 本次更新(1)
 
-    // 同じ offsetFromBottom を使い回し、revision の増分を frameRows の
-    // 変化だけに起因させる（offset の新規追加自体も changed に寄与する
-    // ため）。0 以下や null は「分からなかった」として前回の値を保持する。
+    // 复用同一个 offsetFromBottom，让 revision 的增量只来自 frameRows 的
+    // 变化（因为新增 offset 本身也会计入 changed
+    // ）。0 以下或 null 视为「未知」，保留上一次的值。
     cache.applyWindowResult(
       generation: 1,
       offsetFromBottom: 0,
@@ -43,7 +43,7 @@ void main() {
       frameRows: 0,
     );
     expect(cache.lastFrameRows, 17);
-    expect(cache.revision, 2); // 変化なし
+    expect(cache.revision, 2); // 无变化
 
     cache.applyWindowResult(
       generation: 1,
@@ -52,9 +52,9 @@ void main() {
       frameRows: null,
     );
     expect(cache.lastFrameRows, 17);
-    expect(cache.revision, 2); // 変化なし
+    expect(cache.revision, 2); // 无变化
 
-    // 新しい値に変われば更新し revision も増える。
+    // 换成新值时更新，revision 也会增加。
     cache.applyWindowResult(
       generation: 1,
       offsetFromBottom: 0,
@@ -65,7 +65,7 @@ void main() {
     expect(cache.revision, 3);
   });
 
-  test('lastFrameRows は resetIfNeeded・clear でリセットされる', () {
+  test('lastFrameRows 会被 resetIfNeeded、clear 重置', () {
     final cache = ScrollbackLinkCache();
     final idA = Object();
     final idB = Object();
@@ -94,7 +94,7 @@ void main() {
     expect(cache.lastFrameRows, isNull);
   });
 
-  test('resetIfNeeded は identity・generation のどちらかが変わったときだけ破棄する', () {
+  test('只有 identity、generation 之一变化时 resetIfNeeded 才丢弃缓存', () {
     final cache = ScrollbackLinkCache();
     final idA = Object();
     final idB = Object();
@@ -106,8 +106,8 @@ void main() {
         0: const [HerdrHyperlinkRange(startCol: 0, endCol: 3, url: 'a')],
       },
     );
-    // generation 未設定（null）のときの applyWindowResult は無視される
-    // （resetIfNeeded を先に呼ぶのが前提のため、ここでは空のまま）。
+    // generation 未设置（null）时的 applyWindowResult 会被忽略
+    // （前提是先调用 resetIfNeeded，所以这里仍为空）。
     expect(cache.linksByBodyLine, isEmpty);
 
     cache.resetIfNeeded(identity: idA, generation: 1);
@@ -125,13 +125,13 @@ void main() {
     expect(cache.hasFetched(0), isTrue);
     expect(cache.lastK, 2);
 
-    // identity・generation とも同じなら破棄しない（冪等）。
+    // identity、generation 都相同时不丢弃（幂等）。
     cache.resetIfNeeded(identity: idA, generation: 1);
     expect(cache.linksByBodyLine[0], isNotEmpty);
 
-    // generation は同じだが identity だけが変わる
-    // （controller の作り直し・再接続で番号が偶然一致する場合）
-    // → 破棄する。
+    // generation 相同但 identity 变化
+    // （重建 controller、重连时编号偶然一致的情况）
+    // → 丢弃。
     cache.resetIfNeeded(identity: idB, generation: 1);
     expect(cache.identity, same(idB));
     expect(cache.generation, 1);
@@ -139,7 +139,7 @@ void main() {
     expect(cache.hasFetched(0), isFalse);
     expect(cache.lastK, isNull);
 
-    // identity は同じで generation だけが変わる → 破棄する。
+    // identity 相同但 generation 变化 → 丢弃。
     cache.applyWindowResult(
       generation: 1,
       offsetFromBottom: 0,
@@ -153,23 +153,22 @@ void main() {
     expect(cache.linksByBodyLine, isEmpty);
   });
 
-  test('resetIfNeeded は、別々に作られた同じ値の identity（record）では破棄しない'
-      '（本番の HerdrTargetIdentity は呼び出しの'
-      'たびに新しい record インスタンスが作られるため identical は使えない）', () {
+  test('resetIfNeeded 不会因分别创建的同值 identity（record）而丢弃缓存'
+      '（生产环境的 HerdrTargetIdentity 每次调用都会'
+      '新建 record 实例，所以不能用 identical）', () {
     final cache = ScrollbackLinkCache();
-    // 本番の HerdrTargetIdentity（herdr_types.dart）は
-    // ({HerdrSnapshotCache cache, int epoch, String? paneId}) の record で、
-    // HerdrController.captureIdentity() は呼び出しのたびに新しいインスタンス
-    // を作る（内容が同じでも identical は false）。ここでは同じ特性
-    // （内側の参照フィールド + スカラー値）を持つ record を都度新しく作って
-    // 再現する。
+    // 生产环境的 HerdrTargetIdentity（herdr_types.dart）是
+    // ({HerdrSnapshotCache cache, int epoch, String? paneId}) 形式的 record，
+    // HerdrController.captureIdentity() 每次调用都会新建实例
+    // （内容相同但 identical 为 false）。这里每次都新建具有相同特征
+    // （内部引用字段 + 标量值）的 record 来复现。
     final sharedCacheRef = Object();
     ({Object cache, int epoch}) captureIdentity() =>
         (cache: sharedCacheRef, epoch: 1);
 
     final before = captureIdentity();
     final after = captureIdentity();
-    // 別インスタンスだが値としては等しい（record の構造的等価性）。
+    // 是不同实例但值相等（record 的结构相等性）。
     expect(identical(before, after), isFalse);
     expect(before == after, isTrue);
 
@@ -183,23 +182,19 @@ void main() {
     );
     expect(cache.linksByBodyLine[0], isNotEmpty);
 
-    // 別々に作られた同じ値の identity（`after`）で resetIfNeeded を呼んでも
-    // 破棄しない（== で比較するため。identical だと本番では毎回破棄され
-    // キャッシュが機能しなくなる）。
+    // 用分别创建的同值 identity（`after`）调用 resetIfNeeded 也不会
+    // 丢弃（因为用 == 比较。若用 identical，生产环境每次都会丢弃，
+    // 缓存就失效了）。
     cache.resetIfNeeded(identity: after, generation: 1);
-    expect(
-      cache.linksByBodyLine[0],
-      isNotEmpty,
-      reason: '同じ値の identity では破棄されないこと',
-    );
+    expect(cache.linksByBodyLine[0], isNotEmpty, reason: '同值 identity 不会导致丢弃');
   });
 
-  test('revision は内容が実際に変わったときだけ増分する（表示側のメモ化キー。同じ結果の再適用では増やさない）', () {
+  test('只有内容真正变化时 revision 才增加（显示侧的 memo 键。重复应用相同结果不加）', () {
     final cache = ScrollbackLinkCache();
     final idA = Object();
     expect(cache.revision, 0);
 
-    // generation 未設定時の applyWindowResult は無視される（変化なし）。
+    // generation 未设置时的 applyWindowResult 会被忽略（无变化）。
     cache.applyWindowResult(
       generation: 1,
       offsetFromBottom: 0,
@@ -207,10 +202,10 @@ void main() {
     );
     expect(cache.revision, 0);
 
-    cache.resetIfNeeded(identity: idA, generation: 1); // 実際に切り替わった
+    cache.resetIfNeeded(identity: idA, generation: 1); // 确实发生了切换
     expect(cache.revision, 1);
 
-    // identity・generation とも同じなら変化なし（冪等）。
+    // identity、generation 都相同时无变化（幂等）。
     cache.resetIfNeeded(identity: idA, generation: 1);
     expect(cache.revision, 1);
 
@@ -224,9 +219,9 @@ void main() {
     );
     expect(cache.revision, 2);
 
-    // 同じ offset・同じ内容（値が等しい HerdrHyperlinkRange）・同じ k を
-    // 再適用しても変化なし
-    // （同じ結果を再適用したときは増やさない）。
+    // 重复应用相同 offset、相同内容（值相等的 HerdrHyperlinkRange）、相同 k
+    // 也不会有变化
+    // （重复应用相同结果时不增加）。
     cache.applyWindowResult(
       generation: 1,
       offsetFromBottom: 0,
@@ -237,7 +232,7 @@ void main() {
     );
     expect(cache.revision, 2);
 
-    // generation 不一致は無視される（変化なし）。
+    // generation 不一致时被忽略（无变化）。
     cache.applyWindowResult(
       generation: 2,
       offsetFromBottom: 1,
@@ -245,7 +240,7 @@ void main() {
     );
     expect(cache.revision, 2);
 
-    // 別の窓の結果が追加で反映される（変化あり）。
+    // 其他窗口的结果被追加进来（有变化）。
     cache.applyWindowResult(
       generation: 1,
       offsetFromBottom: 20,
@@ -256,19 +251,19 @@ void main() {
     );
     expect(cache.revision, 3);
 
-    cache.clear(); // 内容があったので変化あり
+    cache.clear(); // 之前有内容，所以有变化
     expect(cache.revision, 4);
 
-    // 空の状態での clear は変化なし。
+    // 空状态下的 clear 无变化。
     cache.clear();
     expect(cache.revision, 4);
   });
 
-  test('applyWindowResult は generation 不一致なら無視する', () {
+  test('generation 不一致时 applyWindowResult 被忽略', () {
     final cache = ScrollbackLinkCache();
     cache.resetIfNeeded(identity: Object(), generation: 1);
     cache.applyWindowResult(
-      generation: 2, // 古い/別の世代の結果
+      generation: 2, // 旧的/其他世代的结果
       offsetFromBottom: 0,
       linksByBodyLine: {
         0: const [HerdrHyperlinkRange(startCol: 0, endCol: 3, url: 'a')],
@@ -278,7 +273,7 @@ void main() {
     expect(cache.hasFetched(0), isFalse);
   });
 
-  test('clear は全内容を破棄する', () {
+  test('clear 丢弃全部内容', () {
     final cache = ScrollbackLinkCache();
     cache.resetIfNeeded(identity: Object(), generation: 1);
     cache.applyWindowResult(
@@ -299,7 +294,7 @@ void main() {
     expect(cache.lastK, isNull);
   });
 
-  test('linksByBodyLine は unmodifiable view を返す', () {
+  test('linksByBodyLine 返回 unmodifiable view', () {
     final cache = ScrollbackLinkCache();
     cache.resetIfNeeded(identity: Object(), generation: 1);
     cache.applyWindowResult(
@@ -312,7 +307,7 @@ void main() {
     expect(() => cache.linksByBodyLine[1] = const [], throwsUnsupportedError);
   });
 
-  test('truncated の窓は取得済みにしない（再取得の対象に残す）が、リンクは取り込む', () {
+  test('truncated 的窗口不标记为已获取（保留为待重新获取），但链接会被收入', () {
     final cache = ScrollbackLinkCache();
     cache.resetIfNeeded(identity: Object(), generation: 1);
     const range = HerdrHyperlinkRange(startCol: 0, endCol: 3, url: 'u');
@@ -328,7 +323,7 @@ void main() {
     expect(cache.hasFetched(5), isFalse);
     expect(cache.linksByBodyLine[2], [range]);
 
-    // 同じ offset が truncated でなく届けば取得済みになる。
+    // 同一 offset 在非 truncated 状态下到达时就标记为已获取。
     cache.applyWindowResult(
       generation: 1,
       offsetFromBottom: 5,

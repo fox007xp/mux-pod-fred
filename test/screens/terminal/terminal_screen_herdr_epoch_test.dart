@@ -13,9 +13,9 @@ import 'package:flutter_muxpod/services/herdr/herdr_commands.dart';
 
 import '../../helpers/terminal_test_scaffold.dart';
 
-// G4 実測のスナップショット fixture（workspace label は lab-ws1 / pane は w1:p1）。
-// 再解決で同じ pane（w1:p1）に解決されるため、切替コミットなしでエポックだけ
-// 増えるシナリオ（A3改・エポック照合の epoch 成分）を作れる。
+// G4 实测快照 fixture（workspace label 为 lab-ws1，pane 为 w1:p1）。
+// 重新解析仍得到同一 pane（w1:p1），因此可构造不触发切换提交、仅 epoch
+// 递增的场景（A3改、epoch 比对的 epoch 维度）。
 const kHerdrSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -49,17 +49,17 @@ List<String> _switchEvents(WidgetTester tester) {
   return List<String>.from(state.herdrSwitchEventsForTesting());
 }
 
-/// w1:p1 の read を [gate] で保留する reader（in-flight ウィンドウの再現）。
+/// 将 w1:p1 的 read 挂起在 [gate] 上的 reader（模拟 in-flight 窗口）。
 ///
-/// 保留中に表示対象が変わると、await 完了時のエポック照合で結果が破棄される
-/// ことを検証するために使う（A3改・paneId 成分）。
+/// 用于验证：挂起期间显示目标变化时，await 完成时的 epoch 比对会丢弃该结果
+///（A3改、paneId 维度）。
 class _GatedHerdrPaneContentReader implements PaneContentReader {
   _GatedHerdrPaneContentReader(this.gate);
 
-  /// w1:p1 の read はこの gate で保留される。
+  /// 对 w1:p1 的 read 会在此 gate 上挂起。
   final Completer<MultiplexerPaneSnapshot> gate;
 
-  /// read が要求された pane ID の記録（検証用）。
+  /// 请求 read 的 pane ID 记录（用于断言）。
   final List<String> requestedPaneIds = [];
 
   @override
@@ -70,14 +70,14 @@ class _GatedHerdrPaneContentReader implements PaneContentReader {
   }
 }
 
-/// ポーリング / スクロールバックの応答をスクリプト制御する reader。
+/// 可脚本化控制轮询/回滚响应的 reader。
 ///
-/// - ライブ read（[PaneReadPurpose.live]）は [pollContent] を返す。
-/// - スクロールバック read（[PaneReadPurpose.scrollback]）は [deepContent] を返す。
-/// - [gate] が非 null のとき、次のライブ read を 1 回だけ保留する
-///   （バッファ書き込みを確定させる in-flight ウィンドウ）。
-/// - [failNextPoll] が true のとき、次のライブ read を
-///   target-not-found で失敗させる（再解決 = 強制再取得 → エポック++ のトリガ）。
+/// - 实时 read（[PaneReadPurpose.live]）返回 [pollContent]。
+/// - 回滚 read（[PaneReadPurpose.scrollback]）返回 [deepContent]。
+/// - [gate] 非 null 时，仅将下一次实时 read 挂起一次
+///  （形成让缓冲区写入确定的 in-flight 窗口）。
+/// - [failNextPoll] 为 true 时，下一次实时 read
+///  以 target-not-found 失败（触发重新解析 = 强制重取 → epoch++）。
 class _ScriptedHerdrPaneContentReader implements PaneContentReader {
   String pollContent = 'live-1\n';
   String deepContent = 'deep-1\n';
@@ -86,7 +86,7 @@ class _ScriptedHerdrPaneContentReader implements PaneContentReader {
 
   @override
   Future<MultiplexerPaneSnapshot> readPane(PaneReadRequest request) async {
-    // スクロールバックはライブとは別応答（read intent で識別・バグ4 根本対応）。
+    // 回滚使用与实时不同的响应（按 read intent 区分、bug4 根本修复）。
     if (request.purpose == PaneReadPurpose.scrollback) {
       return MultiplexerPaneSnapshot(content: deepContent);
     }
@@ -108,7 +108,7 @@ class _ScriptedHerdrPaneContentReader implements PaneContentReader {
   }
 }
 
-/// スクロールバック read を [gate] で保留する reader（_loadHistoryForScroll の破棄検証用）。
+/// 将回滚 read 挂起在 [gate] 上的 reader（用于验证 _loadHistoryForScroll 丢弃结果）。
 class _GatedDeepHistoryReader implements PaneContentReader {
   _GatedDeepHistoryReader(this.gate);
 
@@ -118,7 +118,7 @@ class _GatedDeepHistoryReader implements PaneContentReader {
 
   @override
   Future<MultiplexerPaneSnapshot> readPane(PaneReadRequest request) async {
-    // スクロールバック read（read intent で識別）。
+    // 回滚 read（按 read intent 识别）。
     if (request.purpose == PaneReadPurpose.scrollback) return gate.future;
     if (failNextPoll) {
       failNextPoll = false;
@@ -133,10 +133,10 @@ class _GatedDeepHistoryReader implements PaneContentReader {
   }
 }
 
-/// 設定メニュー（設定アイコン → モード切替）で選択（select）モードへ入る。
+/// 通过设置菜单（设置图标 → 模式切换）进入选择（select）模式。
 ///
-/// ライブポーリングが動く間は pumpAndSettle が終わらないため、手動 pump で
-/// ボトムシートのアニメーションを進める。
+/// 实时轮询运行时 pumpAndSettle 不会结束，因此手动 pump 推进
+/// 底部弹窗动画。
 Future<void> _enterSelectMode(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.settings));
   await tester.pump();
@@ -165,32 +165,32 @@ void main() {
           settle: false,
         );
 
-        // 初回ポーリングが w1:p1 の read で保留されている（in-flight）。
+        // 首次轮询正挂起在 w1:p1 的 read 上（in-flight）。
         expect(reader.requestedPaneIds, contains('w1:p1'));
 
-        // 保留中に表示対象を w1:p2 へ切替（切替コミットの単一入口）。
+        // 挂起期间将显示目标切换到 w1:p2（切换提交的唯一入口）。
         final dynamic state = tester.state(find.byType(TerminalScreen));
         state.switchHerdrTargetForTesting('w1:p2');
         await tester.pump();
 
-        // 保留していた read を解放 → 照合で paneId 不一致 → 結果は破棄される。
+        // 释放之前挂起的 read → 比对发现 paneId 不一致 → 结果被丢弃。
         gate.complete(
           const MultiplexerPaneSnapshot(content: 'stale p1 content\n'),
         );
         await tester.pump();
 
-        // 次のポーリングは新しいターゲット w1:p2 を読む。
+        // 下一次轮询读取新目标 w1:p2。
         await tester.pump(const Duration(milliseconds: 150));
 
         expect(
           find.textContaining('fresh p2 content'),
           findsWidgets,
-          reason: '切替後のターゲット内容が表示されること',
+          reason: '显示切换后的目标内容',
         );
         expect(
           find.textContaining('stale p1 content'),
           findsNothing,
-          reason: 'await 中にターゲットが変わった in-flight read は破棄されること',
+          reason: 'await 期间目标发生变化的 in-flight read 应被丢弃',
         );
       },
     );
@@ -211,16 +211,16 @@ void main() {
           settle: false,
         );
 
-        // 初回ポーリングの内容が表示される。
+        // 首次轮询内容已显示。
         expect(find.textContaining('live-1'), findsWidgets);
 
-        // スクロールモードへ（深い履歴 deep-1 が適用される）。
+        // 进入滚动模式（应用深历史 deep-1）。
         await _enterSelectMode(tester);
         expect(find.textContaining('deep-1'), findsWidgets);
 
-        // 次のポーリング read を gate してから、バッファ内容へ差し替え。
-        // 2500ms は適応型ポーリングの上限（2000ms）を超えるため、必ず
-        // 1 回はポーリングが発火して read が in-flight になる。
+        // 先挂起下一次轮询 read，再替换缓冲区内容。
+        // 2500ms 超过自适应轮询上限（2000ms），因此必定
+        // 至少触发一次轮询并使 read 进入 in-flight。
         reader.pollContent = 'buffered-content\n';
         final gate = Completer<void>();
         reader.gate = gate;
@@ -228,38 +228,38 @@ void main() {
         gate.complete();
         await tester.pump();
 
-        // in-flight read が完了 → スクロールモード中なのでバッファされる
-        // （表示対象同一性はエポック 0 で記録される）。
+        // in-flight read 完成 → 因处于滚动模式而写入缓冲区
+        //（显示目标一致性以 epoch 0 记录）。
         expect(find.textContaining('buffered-content'), findsNothing);
 
-        // 次のポーリングを target-not-found で失敗 → 強制再取得 → エポック++
-        // （同 pane に再解決されるため切替は発生せず、バッファは保持される）。
-        // 間隔は 50ms（内容変化でリセット済み）のため 90ms で十分。
+        // 下一次轮询以 target-not-found 失败 → 强制重取 → epoch++
+        //（因重新解析到同一 pane，不发生切换，缓冲区保留）。
+        // 间隔已因内容变化重置为 50ms，因此推进 90ms 足够。
         reader.failNextPoll = true;
         await tester.pump(const Duration(milliseconds: 90));
         expect(
           _switchEvents(tester).any((e) => e.contains('re-resolve succeeded')),
           isTrue,
-          reason: '再解決（エポック++）が発生していること',
+          reason: '发生了重新解析（epoch++）',
         );
 
-        // 再解決後のポーリング内容を差し替え（破棄された内容の再適用を防ぐ）。
+        // 替换重新解析后的轮询内容（防止被丢弃的内容再次应用）。
         reader.pollContent = 'post-resolve\n';
 
-        // スクロールモード解除 → バッファ適用時にエポック不一致 → 破棄。
+        // 退出滚动模式 → 应用缓冲区时 epoch 不一致 → 丢弃。
         await tester.tap(find.byIcon(Icons.close));
         await tester.pump();
         expect(
           find.textContaining('buffered-content'),
           findsNothing,
-          reason: 'エポックが変わったバッファ内容は適用されないこと',
+          reason: 'epoch 已变化的缓冲内容不应被应用',
         );
 
         await tester.pump(const Duration(milliseconds: 150));
         expect(
           find.textContaining('post-resolve'),
           findsWidgets,
-          reason: '破棄後は次回ポーリングの新しい内容が表示されること',
+          reason: '丢弃后应显示下一次轮询的新内容',
         );
       },
     );
@@ -280,20 +280,20 @@ void main() {
           settle: false,
         );
 
-        // スクロールモードへ → 深い履歴 read がゲートで保留される。
+        // 进入滚动模式 → 深历史 read 在 gate 上挂起。
         await _enterSelectMode(tester);
 
-        // 保留中にポーリングを失敗させて再解決（エポック++・同 pane・切替なし）。
-        // 2500ms はポーリング間隔の上限（2000ms）を超えるため必ず発火する。
+        // 挂起期间让轮询失败以触发重新解析（epoch++、同 pane、无切换）。
+        // 2500ms 超过轮询间隔上限（2000ms），必定触发。
         reader.failNextPoll = true;
         await tester.pump(const Duration(milliseconds: 2500));
         expect(
           _switchEvents(tester).any((e) => e.contains('re-resolve succeeded')),
           isTrue,
-          reason: '再解決（エポック++）が発生していること',
+          reason: '发生了重新解析（epoch++）',
         );
 
-        // 深い履歴を解放 → 照合でエポック不一致 → 破棄される。
+        // 释放深历史 → 比对发现 epoch 不一致 → 丢弃。
         gate.complete(
           const MultiplexerPaneSnapshot(content: 'stale deep content\n'),
         );
@@ -302,12 +302,12 @@ void main() {
         expect(
           find.textContaining('stale deep content'),
           findsNothing,
-          reason: 'await 中にエポックが変わった深い履歴は適用されないこと',
+          reason: 'await 期间 epoch 变化的深历史不应被应用',
         );
         expect(
           find.textContaining('live-1'),
           findsWidgets,
-          reason: '破棄後はライブ表示が維持されること',
+          reason: '丢弃后应保持实时显示内容',
         );
       },
     );

@@ -1,22 +1,22 @@
 import 'package:flutter/widgets.dart';
 
-/// 行水平ScrollController群の所有・行数追従sync・新規トークン位置への
-/// 自動スクロール手配（postFrame＋isActiveガード）の所有者。
+/// 持有各行水平 ScrollController，同步行数变化并滚动到新按钮位置
+/// 自动滚动调度（postFrame + isActive 守卫）的负责方。
 ///
-/// ScrollController は行数に合わせて作成・破棄される。isActive は
-/// 合成ルート State の `() => mounted` を受け取り、postFrame 実行時の
-/// 生存確認に使う（現行の `mounted` ガード相当）。
+/// ScrollController 按行数创建与销毁。isActive
+/// 接收根组件 State 的 `() => mounted`，在执行 postFrame 时
+/// 用于检查组件是否仍存活（等同于现有的 `mounted` 守卫）。
 class SpecialKeysRowScrollers {
   SpecialKeysRowScrollers({required bool Function() isActive})
     : _isActive = isActive;
 
   final bool Function() _isActive;
 
-  /// 行ごとの水平スクロール制御（新規ボタン追加時にその位置へ自動スクロール）。
-  /// 行数は可変なので、行数の変化に合わせて作成・破棄する。
+  /// 每行独立的水平滚动控制（新增按钮时自动滚动到该按钮位置）。
+  /// 行数是动态的，因此根据行数变化创建与销毁控制器。
   final List<ScrollController> _controllers = [];
 
-  /// スクロール制御の本数を行数に合わせる（余った分は破棄する）。
+  /// 按行数调整 ScrollController 数量（多余的销毁）。
   void sync(int rowCount) {
     while (_controllers.length < rowCount) {
       _controllers.add(ScrollController());
@@ -28,13 +28,13 @@ class SpecialKeysRowScrollers {
 
   ScrollController controllerAt(int row) => _controllers[row];
 
-  /// 追加されたトークンが行の先頭かどうか（先頭挿入なら true）
+  /// 新增按键是否插入在该行开头（插入到开头则为 true）
   static bool grewAtStart(List<String> before, List<String> after) {
     if (before.isEmpty) return false;
     return after.first != before.first;
   }
 
-  /// 行の水平スクロールを新規ボタンの位置まで移動する
+  /// 将该行的水平滚动位置移到新按钮所在处
   void scheduleScrollToNewToken(int row, {required bool atStart}) {
     final controller = _controllers[row];
     WidgetsBinding.instance.addPostFrameCallback((_) {

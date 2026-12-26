@@ -55,7 +55,7 @@ void main() {
     test(
       'SSH-LIFE-017: host-key callback implements TOFU and rejects changes',
       () async {
-        // dartssh2 2.18.0+ は OpenSSH 形式 "SHA256:<base64>" の UTF-8 バイトを渡す
+        // dartssh2 2.18.0+ 传入 OpenSSH 格式 "SHA256:<base64>" 的 UTF-8 字节
         var fingerprint = Uint8List.fromList(
           utf8.encode('SHA256:testfingerprint123'),
         );
@@ -220,8 +220,8 @@ void main() {
       );
     });
 
-    test('SSH-LIFE-017b: 旧形式（MD5 hex）保存値は認証成功後に SHA256 形式へ移行する', () async {
-      // 旧 dartssh2（<= 2.17）で保存された MD5 hex 形式の値をシード
+    test('SSH-LIFE-017b：旧格式（MD5 hex）保存值在认证成功后迁移为 SHA256 格式', () async {
+      // 预置旧版 dartssh2（<= 2.17）保存的 MD5 hex 格式值
       SecureStorageService.setTestValues({
         'hostkey_example.test_2222_ssh-ed25519': '66:5d:56:0b:41:6a:22:c5',
       });
@@ -253,7 +253,7 @@ void main() {
         lightweight: true,
       );
       expect(client.isConnected, isTrue);
-      // 認証成功後に正規形式へ更新されている
+      // 验证认证成功后已更新为规范格式
       expect(
         await SecureStorageService().getHostKeyFingerprint(
           'example.test',
@@ -265,7 +265,7 @@ void main() {
       await client.disconnect();
     });
 
-    test('SSH-LIFE-017c: 旧形式保存値は認証失敗時には更新されない', () async {
+    test('SSH-LIFE-017c：旧格式保存值在认证失败时不更新', () async {
       SecureStorageService.setTestValues({
         'hostkey_example.test_2222_ssh-ed25519': '66:5d:56:0b:41:6a:22:c5',
       });
@@ -282,7 +282,7 @@ void main() {
       ) async {
         final accepted = await verify('ssh-ed25519', fingerprint);
         if (!accepted) throw SSHAuthFailError('host key rejected');
-        // 認証失敗: ホスト鍵検証は通るがユーザー認証が失敗する
+        // 认证失败场景：主机密钥校验通过，但用户认证失败
         throw SSHAuthFailError('auth failed');
       }
 
@@ -297,7 +297,7 @@ void main() {
         ),
         throwsA(isA<SshAuthenticationError>()),
       );
-      // 認証失敗時は保存値が更新されない（旧形式のまま）
+      // 认证失败时不更新已保存的指纹（保持旧格式不变）
       expect(
         await SecureStorageService().getHostKeyFingerprint(
           'example.test',
@@ -308,8 +308,8 @@ void main() {
       );
     });
 
-    test('SSH-LIFE-017d: 旧形式移行保留は複数件（jump 2 hop）同時に適用される（List 化）', () async {
-      // jump hop0 / hop1 の両方が旧形式（MD5 hex）で保存されている状態をシード
+    test('SSH-LIFE-017d：多条旧格式迁移暂存项（jump 2 跳）同时生效（List 存储）', () async {
+      // 预置 jump hop0 和 hop1 均按旧格式（MD5 hex）保存的状态
       SecureStorageService.setTestValues({
         'hostkey_hop0.test_2222_ssh-ed25519': '66:5d:56:0b:41:6a:22:c5',
         'hostkey_hop1.test_2200_ssh-ed25519': 'aa:bb:cc:dd:ee:ff:00:11',
@@ -327,7 +327,7 @@ void main() {
               required onVerifyHostKey,
             }) async {
               final client = FakeProxyHopClient();
-              // hop 座標で配線された検証コールバックを呼ぶ（本物のハンドシェイク相当）
+              // 调用按跳点坐标接线的校验回调（相当于真实握手过程）
               await onVerifyHostKey(
                 'ssh-ed25519',
                 Uint8List.fromList(utf8.encode('SHA256:newformat-${hop.host}')),
@@ -363,8 +363,8 @@ void main() {
       );
       expect(result.jumpClients, hasLength(2));
 
-      // facade は target 認証成功後に applyPendingMigrationOnAuthenticated を
-      // 呼ぶ — 2 件とも正規形式で保存される
+      // 门面在 target 认证成功后调用 applyPendingMigrationOnAuthenticated，
+      // 两条待迁移记录都被保存为规范格式
       await connector.applyPendingMigrationOnAuthenticated();
       expect(
         await SecureStorageService().getHostKeyFingerprint(

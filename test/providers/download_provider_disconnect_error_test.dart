@@ -1,4 +1,4 @@
-// P5: downloadProvider テスト（分割・責務: SSH 切断・部分失敗続行・切断×キャンセル競合・openSftp 失敗）。
+// P5: downloadProvider 测试（拆分、职责: SSH 断开、部分失败继续、断开×取消竞争、openSftp 失败）。
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -22,7 +22,7 @@ void main() {
   tearDown(scope.tearDown);
 
   group('downloadProvider', () {
-    test('SSH 切断: error + 部分削除 + 後続未実行（cancelled へ上書きしない）', () async {
+    test('SSH 断开: error + 部分删除 + 后续未执行（不覆盖为 cancelled）', () async {
       final gate = Completer<void>();
       final sftp = TestSftpClient(
         contentsByPath: {
@@ -60,7 +60,7 @@ void main() {
       ], dest);
       await reached100.future;
 
-      // 転送中に SSH 切断 → トークン cancel + phase=error（broadcast 配送はマイクロタスク）。
+      // 传输中 SSH 断开 → 令牌 cancel + phase=error（broadcast 投递为微任务）。
       sshClient.setConnected(SshConnectionState.disconnected);
       await pumpEventQueue();
       expect(container.read(downloadProvider).phase, DownloadPhase.error);
@@ -69,21 +69,21 @@ void main() {
 
       final state = container.read(downloadProvider);
       expect(state.phase, DownloadPhase.error);
-      // 在途 a.bin の部分削除 + 後続 b.bin 未実行。
+      // 传输中的 a.bin 部分删除 + 后续 b.bin 未执行。
       expect(File('${tmp.path}/a.bin').existsSync(), isFalse);
       expect(File('${tmp.path}/b.bin').existsSync(), isFalse);
       expect(sftp.closeCalls, 0);
       sub.close();
     });
 
-    test('順次一括・部分失敗続行 + 集計（failed/completed・closeCalls==0）', () async {
+    test('顺序批量、部分失败继续 + 汇总（failed/completed、closeCalls==0）', () async {
       final contentB = Uint8List.fromList(List.generate(50, (i) => i));
       final sftp = TestSftpClient(
         contentsByPath: {
           '/remote/a.bin': Uint8List.fromList([1, 2, 3, 4]),
           '/remote/b.bin': contentB,
         },
-        failOpenFor: {'/remote/a.bin'}, // 1 件目が open 失敗
+        failOpenFor: {'/remote/a.bin'}, // 第 1 件 open 失败
       );
       final sshClient = FakeSshClient()..sftpClient = sftp;
       final container = makeDownloadProviderContainer(sshClient: sshClient);
@@ -97,7 +97,7 @@ void main() {
       ], dest);
 
       final state = container.read(downloadProvider);
-      // 失敗は記録して続行し、最終 phase=completed（errorItems>0）。
+      // 失败记录后继续，最终 phase=completed（errorItems>0）。
       expect(state.phase, DownloadPhase.completed);
       expect(state.items[0].isError, isTrue);
       expect(state.items[0].errorMessage, isNotNull);
@@ -106,14 +106,14 @@ void main() {
       expect(state.failedCount, 1);
       expect(state.completedCount, 1);
       expect(state.skippedCount, 0);
-      expect(state.errorMessage, isNotNull); // 失敗ありの集約報告
-      // 2 件目は正常に書込済み・1 件目の残骸なし。
+      expect(state.errorMessage, isNotNull); // 有失败时的汇总报告
+      // 第 2 件已正常写入、第 1 件无残留。
       expect(File('${tmp.path}/b.bin').readAsBytesSync(), contentB);
       expect(File('${tmp.path}/a.bin').existsSync(), isFalse);
       expect(sftp.closeCalls, 0);
     });
 
-    test('切断×キャンセル競合(a): cancel 先行 → cancelled を維持', () async {
+    test('断开×取消竞争(a): cancel 先发生 → 保持 cancelled', () async {
       final gate = Completer<void>();
       final sftp = TestSftpClient(
         contentsByPath: {
@@ -149,7 +149,7 @@ void main() {
       // cancel 先行 → phase=cancelled。
       notifier.cancel();
       expect(container.read(downloadProvider).phase, DownloadPhase.cancelled);
-      // その後に切断イベント → phase ガードで no-op（cancelled へ上書きしない）。
+      // 之后发生断开事件 → phase 守卫使其 no-op（不覆盖为 cancelled）。
       sshClient.setConnected(SshConnectionState.disconnected);
       gate.complete();
       await downloadFuture;
@@ -159,7 +159,7 @@ void main() {
       sub.close();
     });
 
-    test('切断×キャンセル競合(b): 切断先行 → error を維持', () async {
+    test('断开×取消竞争(b): 断开先发生 → 保持 error', () async {
       final gate = Completer<void>();
       final sftp = TestSftpClient(
         contentsByPath: {
@@ -192,11 +192,11 @@ void main() {
       ], FakeDownloadDestination(tmp.path));
       await reached100.future;
 
-      // 切断先行 → phase=error + トークン cancel（broadcast 配送はマイクロタスク）。
+      // 断开先发生 → phase=error + 令牌 cancel（broadcast 投递为微任务）。
       sshClient.setConnected(SshConnectionState.disconnected);
       await pumpEventQueue();
       expect(container.read(downloadProvider).phase, DownloadPhase.error);
-      // その後に cancel() → phase ガード（downloading 以外）で no-op。
+      // 之后调用 cancel() → phase 守卫（非 downloading）使其 no-op。
       notifier.cancel();
       gate.complete();
       await downloadFuture;
@@ -206,7 +206,7 @@ void main() {
       sub.close();
     });
 
-    test('openSftp 失敗: 例外を投げず phase=error（MEDIUM#2 回帰）', () async {
+    test('openSftp 失败: 不抛异常且 phase=error（MEDIUM#2 回归）', () async {
       final sshClient = OpenSftpFailingSshClient();
       sshClient.sftpClient = TestSftpClient(
         contentsByPath: {
@@ -218,13 +218,13 @@ void main() {
       final notifier = container.read(downloadProvider.notifier);
       final dest = FakeDownloadDestination(tmp.path);
 
-      // 契約どおり例外を投げない（Future<void> が正常完了）。
+      // 按契约不抛异常（Future<void> 正常完成）。
       await notifier.startDownloads([entry('/remote/a.bin')], dest);
 
       final state = container.read(downloadProvider);
-      expect(state.phase, DownloadPhase.error); // 膠着（downloading のまま）しない。
-      expect(state.errorMessage, isNotNull); // state へ反映。
-      // finally に入る前に return する経路でも保存先は解放される（M2）。
+      expect(state.phase, DownloadPhase.error); // 不卡死（不停留在 downloading）。
+      expect(state.errorMessage, isNotNull); // 反映到 state。
+      // 即使走“在进入 finally 之前 return”的路径，保存位置也会被释放（M2）。
       expect(dest.disposeCalled, isTrue);
       expect(sshClient.sftpClient.closeCalls, 0);
     });

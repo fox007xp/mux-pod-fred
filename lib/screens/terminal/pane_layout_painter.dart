@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../services/backend/domain/multiplexer_pane.dart';
 
-/// ペインレイアウトを描画するCustomPainter
+/// 绘制 pane 布局的 CustomPainter
 ///
-/// 共通 domain 型（[MultiplexerPane]）の pane リストから、pane_left/pane_top を
-/// 使用して実際のレイアウトを正確に再現する（tmux / herdr 共通・クラス名維持: テスト
-/// helper `paneIndicatorPainter()` が runtimeType で判別するため）。
+/// 从通用 domain 类型（[MultiplexerPane]）的 pane 列表出发，使用 pane_left/pane_top
+/// 精确还原实际布局（tmux / herdr 通用；保持类名不变：测试
+/// helper `paneIndicatorPainter()` 靠 runtimeType 判别）。
 class _PaneLayoutPainter extends CustomPainter {
   final List<MultiplexerPane> panes;
   final String? activePaneId;
@@ -26,9 +26,9 @@ class _PaneLayoutPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (panes.isEmpty) return;
 
-    // 全 pane の min を 0 起点へ正規化する（PaneLayoutVisualizer と同一の
-    // 幾何学）。herdr の layout rect は 0 起点でないため（実測 x:26 / y:1）、
-    // min を引いて 0 起点へ揃える。tmux は 0 起点パースのため正規化は恒等。
+    // 把所有 pane 的 min 归一化到 0 起点（与 PaneLayoutVisualizer 相同的
+    // 几何）。herdr 的 layout rect 不是 0 起点（实测 x:26 / y:1），
+    // 减去 min 统一到 0 起点。tmux 按 0 起点解析，归一化是恒等变换。
     var minLeft = panes.first.left;
     var minTop = panes.first.top;
     int maxRight = 0;
@@ -44,21 +44,21 @@ class _PaneLayoutPainter extends CustomPainter {
 
     if (maxRight == 0 || maxBottom == 0) return;
 
-    // 0 起点へ正規化した全体サイズ
+    // 归一化到 0 起点后的整体尺寸
     maxRight -= minLeft;
     maxBottom -= minTop;
     if (maxRight == 0 || maxBottom == 0) return;
 
-    // スケール係数を計算
+    // 计算缩放系数
     final scaleX = size.width / maxRight;
     final scaleY = size.height / maxBottom;
     final gap = 1.0;
 
-    // ペインごとに描画
+    // 逐个 pane 绘制
     for (final pane in panes) {
       final isActive = pane.id == activePaneId;
 
-      // 実際の位置とサイズからRectを計算（0 起点へ正規化済み）
+      // 由实际位置与尺寸计算 Rect（已归一化到 0 起点）
       final left = (pane.left - minLeft) * scaleX;
       final top = (pane.top - minTop) * scaleY;
       final width = pane.width * scaleX - gap;
@@ -87,10 +87,10 @@ class _PaneLayoutPainter extends CustomPainter {
   @override
   // inventory: LEGACY-0083
   bool shouldRepaint(covariant _PaneLayoutPainter oldDelegate) {
-    // 既存 4 項目（panes/activePaneId/activeColor/isDark）を維持しつつ、
-    // panes 比較を「長さ + 各 pane の id/left/top/width/height の明示比較」
-    // へ強化する（B-2）。[MultiplexerPane.==] は id のみ比較のため、同一 id で
-    // rect だけが変化した resize でも描画更新できるようにする。
+    // 保留原有 4 项（panes/activePaneId/activeColor/isDark），同时
+    // 把 panes 比较强化为「长度 + 各 pane 的 id/left/top/width/height 显式比较」
+    // （B-2）。[MultiplexerPane.==] 只比较 id，因此同一 id 下
+    // 仅 rect 变化的 resize 也能触发重绘。
     if (activePaneId != oldDelegate.activePaneId ||
         activeColor != oldDelegate.activeColor ||
         isDark != oldDelegate.isDark) {
@@ -112,10 +112,10 @@ class _PaneLayoutPainter extends CustomPainter {
   }
 }
 
-/// ペインレイアウトのミニマップシェル（[MultiplexerPane] ベース・tmux / herdr 共通）。
+/// pane 布局小地图外壳（基于 [MultiplexerPane]，tmux / herdr 通用）。
 ///
-/// 全 pane の layout rect が 0（layout なし）の場合や pane 数が 1 以下の場合は
-/// 空ボックスを描かない（HIGH-2）。タップでセレクタ表示へ遷移する。
+/// 所有 pane 的 layout rect 为 0（无 layout），或 pane 数不超过 1 时，
+/// 不绘制空框（HIGH-2）。点击后跳转到选择器显示。
 class PaneIndicatorShell extends StatelessWidget {
   final List<MultiplexerPane> panes;
   final String? activePaneId;
@@ -132,9 +132,9 @@ class PaneIndicatorShell extends StatelessWidget {
   Widget build(BuildContext context) {
     if (panes.length <= 1) return const SizedBox.shrink();
 
-    // 全 pane の rect が 0（layout なし）の場合は空ボックスを描かない（HIGH-2）。
-    // min 正規化後の全体サイズが 0 になる場合も同様（painter の早期 return では
-    // シェルの背景ボックスが残るためシェル側でガードする）。
+    // 所有 pane 的 rect 为 0（无 layout）时不绘制空框（HIGH-2）。
+    // min 归一化后整体尺寸为 0 时同理（painter 提前 return 时
+    // 外壳的背景框仍会留下，因此在外壳侧守卫）。
     var minLeft = panes.first.left;
     var minTop = panes.first.top;
     var maxRight = 0;
@@ -154,7 +154,7 @@ class PaneIndicatorShell extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
 
-    // インジケーター全体のサイズ
+    // 指示器整体尺寸
     const double indicatorSize = 48.0;
 
     return GestureDetector(
@@ -184,7 +184,7 @@ class PaneIndicatorShell extends StatelessWidget {
   }
 }
 
-/// 右分割アイコン: 左に既存ペイン、右に新ペイン（+マーク付き）
+/// 右分割图标：左侧是既有 pane，右侧是新 pane（带 + 号）
 class SplitRightIconPainter extends CustomPainter {
   // inventory: LEGACY-0085
   final Color color;
@@ -217,7 +217,7 @@ class SplitRightIconPainter extends CustomPainter {
     // inventory: LEGACY-0087
     canvas.drawLine(Offset(mid, pad), Offset(mid, h - pad), paint);
 
-    // 右側に+マーク
+    // 右侧画 + 号
     final plusPaint = Paint()
       ..color = color
       ..strokeWidth = 2.0
@@ -242,7 +242,7 @@ class SplitRightIconPainter extends CustomPainter {
       color != oldDelegate.color;
 }
 
-/// 下分割アイコン: 上に既存ペイン、下に新ペイン（+マーク付き）
+/// 下分割图标：上方是既有 pane，下方是新 pane（带 + 号）
 class SplitDownIconPainter extends CustomPainter {
   final Color color;
 
@@ -272,7 +272,7 @@ class SplitDownIconPainter extends CustomPainter {
     // 分割線（中央横線）
     canvas.drawLine(Offset(pad, mid), Offset(w - pad, mid), paint);
 
-    // 下側に+マーク
+    // 下方画 + 号
     final plusPaint = Paint()
       ..color = color
       ..strokeWidth = 2.0

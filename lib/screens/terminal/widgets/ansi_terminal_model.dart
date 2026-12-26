@@ -1,19 +1,19 @@
-/// ターミナル入力プロトコルと操作モードの値型定義（P3-2）。
+/// 终端输入协议与操作模式的值类型定义（P3-2）。
 ///
-/// `ansi_text_view.dart` は本ファイルを re-export するため、外部（terminal_screen
-/// やテスト）の import パスは変更されない。
+/// `ansi_text_view.dart` 会 re-export 本文件，所以外部（terminal_screen
+/// 和测试）的 import 路径不变。
 library;
 
-/// キー入力イベント
+/// 按键输入事件
 class KeyInputEvent {
-  /// キーデータ（エスケープシーケンスまたは文字）
+  /// 按键数据（转义序列或字符）
   final String data;
 
-  /// 特殊キーかどうか
+  /// 是否为特殊键
   final bool isSpecialKey;
 
-  /// tmux形式のキー名（Enterの場合は'Enter'など）
-  /// isSpecialKeyがtrueの場合に使用
+  /// tmux 格式的键名（Enter 时为 'Enter' 等）
+  /// isSpecialKey 为 true 时使用
   final String? tmuxKeyName;
 
   const KeyInputEvent({
@@ -23,20 +23,20 @@ class KeyInputEvent {
   });
 }
 
-/// ターミナルの操作モード
+/// 终端的操作模式
 ///
-/// 3 モードは排他的（同時に成立しない）: 「Scroll 送信」と「選択」が混在
-/// しないことを enum 値の分離で構造的に担保する（D1）。
+/// 3 种模式互斥（不能同时成立）：用 enum 值分离从结构上保证
+/// 「Scroll 发送」与「选择」不会混在一起（D1）。
 enum TerminalMode {
-  /// 通常モード（キー入力が有効・ライブ表示）
+  /// 普通模式（按键输入有效、实时显示）
   normal,
 
-  /// 選択モード（履歴閲覧＋テキスト選択・tmux copy-mode / アプリ実装の選字・バッファ保持）
+  /// 选择模式（浏览历史 + 文本选择、tmux copy-mode / 应用实现的选字、保留缓冲）
   ///
-  /// 旧 `TerminalMode.scroll` のリネーム（D1）。
+  /// 由旧的 `TerminalMode.scroll` 重命名而来（D1）。
   select,
 
-  /// スクロール送信モード（アプリへ SGR ホイール / PgUp・PgDn / 文字キーを送信・
-  /// ローカルスクロール無効・テキスト選択なし・ライブ表示）
+  /// 滚动发送模式（向应用发送 SGR 滚轮 / PgUp/PgDn / 字符键、
+  /// 禁用本地滚动、不做文本选择、实时显示）
   scrollSend,
 }

@@ -1,6 +1,6 @@
 // inventory: SSH-018
 // inventory: SSH-CONNECTION-STATE-000
-/// SSH接続状態
+/// SSH 连接状态
 enum SshConnectionState {
   // inventory: SSH-CONNECTION-STATE-001
   disconnected,

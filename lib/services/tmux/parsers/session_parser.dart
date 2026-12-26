@@ -1,17 +1,17 @@
 // inventory: TMUX-SESSION-PARSER-000
-/// tmux セッション出力のパース
+/// tmux 会话输出的解析
 library;
 
 import '../tmux_delimiters.dart';
 import '../tmux_models.dart';
 import 'output_validator.dart';
 
-/// tmux セッション出力のパース。
+/// tmux 会话输出的解析。
 class TmuxSessionParser {
   // inventory: TMUX-PARSER-002
-  /// セッション一覧をパース
+  /// 解析会话列表
   ///
-  /// 対応フォーマット: `#{session_name}\t#{session_created}\t#{session_attached}\t#{session_windows}\t#{session_id}`
+  /// 支持的格式: `#{session_name}\t#{session_created}\t#{session_attached}\t#{session_windows}\t#{session_id}`
   static List<TmuxSession> parse(
     String output, {
     TmuxDelimiters delimiters = TmuxOutputValidator.defaultDelimiters,
@@ -37,13 +37,13 @@ class TmuxSessionParser {
   }
 
   // inventory: TMUX-PARSER-003
-  /// 単一のセッション行をパース
+  /// 解析单行会话
   static TmuxSession? parseLine(
     String line, {
     String delimiter = TmuxDelimiters.legacyField,
   }) {
     final parts = line.split(delimiter);
-    // 区切り文字が含まれない行はtmux出力ではない（シェルエラー等）
+    // 不含分隔符的行不是 tmux 输出（可能是 shell 报错等）
     if (parts.length < 2) return null;
 
     final name = parts[0];
@@ -59,9 +59,9 @@ class TmuxSessionParser {
   }
 
   // inventory: TMUX-PARSER-004
-  /// 簡易フォーマットでセッションをパース
+  /// 按简易格式解析会话
   ///
-  /// フォーマット: `#{session_name}:#{session_windows}:#{session_attached}`
+  /// 格式: `#{session_name}:#{session_windows}:#{session_attached}`
   static List<TmuxSession> parseSimple(String output) {
     if (!TmuxOutputValidator.isServerRunning(output)) return [];
 
@@ -87,7 +87,7 @@ class TmuxSessionParser {
   }
 
   // inventory: TMUX-PARSER-014
-  /// Unixタイムスタンプをパース
+  /// 解析 Unix 时间戳
   static DateTime? _parseTimestamp(String value) {
     final seconds = int.tryParse(value);
     if (seconds == null) return null;

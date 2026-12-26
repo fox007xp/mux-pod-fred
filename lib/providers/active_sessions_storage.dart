@@ -5,18 +5,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'active_session.dart';
 
-/// アクティブセッション一覧の永続化（SharedPreferences への load / save）。
+/// 活跃会话列表的持久化（向 SharedPreferences 执行 load / save）。
 ///
-/// 保存直列キュー（[_saveFuture] チェーン）の所有者。アプリ内専用
-/// （internal）。テストは notifier の公開メソッド経由で検証する方針。
+/// 保存串行队列（[_saveFuture] 链）的持有者。仅供应用内部使用
+/// （internal）。测试通过 notifier 的公开方法进行验证。
 class ActiveSessionsStorage {
   static const String storageKey = 'active_sessions';
 
-  /// 永続化書き込みを直列化するためのFutureチェーン。
+  /// 用于将持久化写入串行化的 Future 链。
   Future<void>? _saveFuture;
 
   // inventory: PROV-ACTIVE-024
-  /// ストレージからセッション情報を読み込み
+  /// 从存储读取会话信息
   Future<List<ActiveSession>?> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -29,16 +29,16 @@ class ActiveSessionsStorage {
       }
       return null;
     } catch (e) {
-      // 読み込みエラーは無視（初回起動時など）
+      // 忽略读取错误（例如首次启动时）
       return null;
     }
   }
 
   // inventory: PROV-ACTIVE-025
-  /// ストレージにセッション情報を保存。
+  /// 将会话信息保存到存储。
   ///
-  /// 複数の非同期書き込みが同時に走らないよう、[_saveFuture] チェーンで
-  /// 直列化する。保存エラーはログに残し、後続の書き込みを阻害しない。
+  /// 为避免多个异步写入同时执行，通过 [_saveFuture] 链
+  /// 串行化执行。保存错误记录日志，不阻塞后续写入。
   Future<void> save(List<ActiveSession> sessions) async {
     final save = _enqueueSave(() async {
       try {
@@ -56,7 +56,7 @@ class ActiveSessionsStorage {
     await save;
   }
 
-  /// 保存処理を直列キューに入れる。
+  /// 将保存任务加入串行队列。
   Future<void> _enqueueSave(Future<void> Function() operation) {
     final previous = _saveFuture ?? Future.value();
     final current = previous.then(

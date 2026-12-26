@@ -25,8 +25,8 @@ Widget _buildWidget({
   );
 }
 
-/// 既存テストの構成（pumpWidget → pump → キー合成 → pump）を踏襲する。
-/// 修飾キー合成は down → key → up の順（押下順序が HardwareKeyboard 状態の前提）。
+/// 沿用既有测试的结构（pumpWidget → pump → 按键合成 → pump）。
+/// 修饰键合成顺序为 down → key → up（按下顺序是 HardwareKeyboard 状态的前提）。
 void main() {
   group('InputDialogContent – Enter key behaviour', () {
     testWidgets(
@@ -97,24 +97,24 @@ void main() {
       );
       final TextEditingController controller = textField.controller!;
       controller.value = const TextEditingValue(
-        text: 'あ',
+        text: '中',
         composing: TextRange(start: 0, end: 1),
       );
       await tester.pump();
 
-      // composing 中 plain Enter → IME に譲る（無視・変換維持）
+      // composing 中 plain Enter → 让给 IME（忽略、保持输入）
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
       expect(sendCount, 0);
-      expect(controller.text, 'あ');
+      expect(controller.text, '中');
 
-      // composing 中 Ctrl+Enter → handled 消費（送信も改行もしない）
+      // composing 中 Ctrl+Enter → handled 消费（既不发送也不换行）
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await tester.pump();
       expect(sendCount, 0);
-      expect(controller.text, 'あ');
+      expect(controller.text, '中');
     });
 
     testWidgets('Cmd+Enter (meta) sends once (T4)', (tester) async {
@@ -194,13 +194,13 @@ void main() {
       );
       await tester.pump();
 
-      // numpadEnter → 改行挿入・送信しない
+      // numpadEnter → 插入换行、不发送
       await tester.sendKeyEvent(LogicalKeyboardKey.numpadEnter);
       await tester.pump();
       expect(sendCount, 0);
       expect(lastValue, contains('\n'));
 
-      // Ctrl+numpadEnter → 送信
+      // Ctrl+numpadEnter → 发送
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.numpadEnter);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
@@ -229,7 +229,7 @@ void main() {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
-      // 送信中（onSend 未完了）に再度 Ctrl+Enter → 二重送信防止
+      // 发送中（onSend 未完成）再次 Ctrl+Enter → 防止重复发送
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
@@ -255,7 +255,7 @@ void main() {
         );
         await tester.pump();
 
-        // Enter 長押し（KeyDown + KeyRepeat×2）→ 連続改行・送信しない
+        // 长按 Enter（KeyDown + KeyRepeat×2）→ 连续换行、不发送
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
         await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
         await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
@@ -264,7 +264,7 @@ void main() {
         expect(sendCount, 0);
         expect(lastValue, 'hello\n\n\n');
 
-        // Ctrl+Enter のリピート（KeyRepeat）→ 再送信なし・改行もなし
+        // Ctrl+Enter 重复（KeyRepeat）→ 不重发、也不换行
         await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
         await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
         await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);

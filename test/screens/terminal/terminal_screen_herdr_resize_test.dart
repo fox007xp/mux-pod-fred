@@ -6,30 +6,28 @@ import 'helpers/herdr_layout_fixtures.dart';
 import 'helpers/herdr_test_helpers.dart';
 
 void main() {
-  group('T14: herdr resize 2段階フロー（選択モーダル→絶対値ダイアログ・Q-04）', () {
-    testWidgets('ヘッダー Resize → 選択モーダルが開き、1 pane でも常に表示される（条件3）', (
-      tester,
-    ) async {
+  group('T14: herdr resize 两段式流程（选择弹窗 → 绝对值对话框、Q-04）', () {
+    testWidgets('标题栏 Resize → 打开选择弹窗，只有 1 个 pane 时也始终显示（条件3）', (tester) async {
       await pumpHerdrAndOpenPaneSelector(tester);
 
-      // ヘッダーの Resize → 選択モーダル表示。
+      // 标题栏的 Resize → 显示选择弹窗。
       await tapHeaderResizeAndOpenChooser(tester);
 
-      // 1 pane でも選択モーダルが開く（条件3・C-1解消・スキップしない）。
+      // 只有 1 个 pane 时也会打开选择弹窗（条件3、解决 C-1、不跳过）。
       expect(find.text('Resize Pane'), findsOneWidget);
-      // 初期選択は現在表示中の pane（currentPaneId = w1:p1・cwd /tmp ラベル）。
+      // 初始选择为当前显示的 pane（currentPaneId = w1:p1、cwd /tmp 标签）。
       expect(find.text('Selected: /tmp (80x24)'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('terminal-resize-pane-w1:p1')),
         findsOneWidget,
       );
 
-      // `_scrollToCaret` の 100ms 遅延タイマーを消化してクリーンに終了。
+      // 消化 `_scrollToCaret` 的 100ms 延迟定时器后干净结束。
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('選択モーダル → ダイアログ: 絶対値 Cols/Rows 入力・絶対値プリセット'
-        '（旧 UI 要素は削除済み）', (tester) async {
+    testWidgets('选择弹窗 → 对话框: 绝对值 Cols/Rows 输入、绝对值预设'
+        '（旧 UI 元素已删除）', (tester) async {
       await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
@@ -47,13 +45,13 @@ void main() {
       await tapHeaderResizeAndOpenChooser(tester);
       await tapChooserResize(tester);
 
-      // 絶対値 UI（tmux と同構造）: 概算プレビュー・Cols/Rows 入力・プリセット。
+      // 绝对值 UI（与 tmux 同结构）: 概算预览、Cols/Rows 输入、预设。
       expect(find.text('Estimated'), findsOneWidget);
       expect(find.text('Cols'), findsOneWidget);
       expect(find.text('Rows'), findsOneWidget);
       expect(find.text('80x24 (Standard)'), findsOneWidget);
       expect(find.text('120x40 (Wide)'), findsOneWidget);
-      // 旧 UI 要素は削除（ユーザー決定）: Current 表示・方向パッド・相対量チップ。
+      // 旧 UI 元素已删除（用户决定）: Current 显示、方向键、相对量 chip。
       expect(find.text('Current: 80 x 24'), findsNothing);
       expect(find.byTooltip('Right'), findsNothing);
       expect(find.text('+20%'), findsNothing);
@@ -63,7 +61,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('絶対値入力: Cols を +4 セル変更 → 相対換算 right コマンドを発行する', (tester) async {
+    testWidgets('绝对值输入: Cols 改变 +4 格 → 换算为相对量并发出 right 命令', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
@@ -81,10 +79,10 @@ void main() {
       await tapHeaderResizeAndOpenChooser(tester);
       await tapChooserResize(tester);
 
-      // Cols を +4 セル（100 → 104）に変更して確定。
+      // 把 Cols 改为 +4 格（100 → 104）并确认。
       await tapResizeDialogAndConfirm(tester, colsPlus: 4);
 
-      // 相対換算: delta = 4 / コンテナ幅(200) = 0.02 → 成長方向は right（右隣）。
+      // 相对换算: delta = 4 / 容器宽度(200) = 0.02 → 增长方向为 right（右邻）。
       expect(
         hasResizeCommand(
           client.execCommands,
@@ -93,9 +91,9 @@ void main() {
           expectedAmount: 4 / 200,
         ),
         isTrue,
-        reason: '絶対値 Cols 変更が相対量（4/コンテナ幅）に換算されて送信される',
+        reason: '绝对值 Cols 的变化会换算为相对量（4/容器宽度）后发送',
       );
-      // Rows は変更なし（delta 0）→ 送信は 1 回のみ。
+      // Rows 未变化（delta 0）→ 只发送 1 次。
       expect(
         client.execCommands.where((c) => c.startsWith('herdr pane resize')),
         hasLength(1),
@@ -104,9 +102,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('縮小入力: Cols を -4 セル → 隣接 pane（w1:p2）への成長コマンド（方向反転）', (
-      tester,
-    ) async {
+    testWidgets('缩小输入: Cols -4 格 → 对相邻 pane（w1:p2）的增长命令（方向反转）', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
@@ -124,11 +120,11 @@ void main() {
       await tapHeaderResizeAndOpenChooser(tester);
       await tapChooserResize(tester);
 
-      // Cols を -4 セル（100 → 96）に変更して確定。
+      // 把 Cols 改为 -4 格（100 → 96）并确认。
       await tapResizeDialogAndConfirm(tester, colsMinus: 4);
 
-      // 縮小は隣接 pane を成長させる（ユーザー決定5）:
-      // 対象 w1:p1 の縮小側（right）= w1:p2 を、w1:p2 から見て対象側（left）へ成長。
+      // 缩小会让相邻 pane 增长（用户决定5）:
+      // 把目标 w1:p1 的缩小侧（right）= w1:p2，从 w1:p2 视角向目标侧（left）增长。
       expect(
         hasResizeCommand(
           client.execCommands,
@@ -137,15 +133,13 @@ void main() {
           expectedAmount: 4 / 200,
         ),
         isTrue,
-        reason: '縮小は隣接 pane への成長として実現される（--pane が w1:p2 に変わる）',
+        reason: '缩小通过对相邻 pane 的增长实现（--pane 变为 w1:p2）',
       );
 
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('プリセット 80x24 → Cols 縮小を隣接成長で送信（Rows は縦隣接なしで送信なし）', (
-      tester,
-    ) async {
+    testWidgets('预设 80x24 → 通过相邻增长发送 Cols 缩小（Rows 无纵向相邻故不发送）', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
@@ -163,10 +157,10 @@ void main() {
       await tapHeaderResizeAndOpenChooser(tester);
       await tapChooserResize(tester);
 
-      // 絶対値プリセット 80x24 → Cols 100→80（-20）・Rows 70→24（-46）。
+      // 绝对值预设 80x24 → Cols 100→80（-20）、Rows 70→24（-46）。
       await tapResizeDialogAndConfirm(tester, presetLabel: '80x24 (Standard)');
 
-      // Cols: delta = -20/コンテナ幅(200) = -0.1 → 縮小 → 隣接 w1:p2 を left で成長。
+      // Cols: delta = -20/容器宽度(200) = -0.1 → 缩小 → 让相邻 w1:p2 以 left 增长。
       expect(
         hasResizeCommand(
           client.execCommands,
@@ -176,7 +170,7 @@ void main() {
         ),
         isTrue,
       );
-      // Rows: 縮小だが縦方向に隣接が無い → 送信されない（コマンドは 1 回のみ）。
+      // Rows: 虽为缩小但纵向无相邻 → 不发送（命令只有 1 次）。
       expect(
         client.execCommands.where((c) => c.startsWith('herdr pane resize')),
         hasLength(1),
@@ -185,7 +179,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('2 pane: 選択モーダルで w1:p2 を選択 → 警告表示・--pane w1:p2・成長方向 left', (
+    testWidgets('2 pane: 在选择弹窗中选 w1:p2 → 显示警告、--pane w1:p2、增长方向 left', (
       tester,
     ) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
@@ -204,10 +198,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tapHeaderResizeAndOpenChooser(tester);
 
-      // 初期選択は現在表示中の pane（w1:p1・cwd /a ラベル・条件10）。
+      // 初始选择为当前显示的 pane（w1:p1、cwd /a 标签、条件10）。
       expect(find.text('Selected: /a (100x70)'), findsOneWidget);
 
-      // 選択モーダルで w1:p2 を選択 → 実行前再検証（条件11）で引当成功。
+      // 在选择弹窗中选 w1:p2 → 执行前再校验（条件11）匹配成功。
       await tester.tap(
         find.byKey(const ValueKey('terminal-resize-pane-w1:p2')),
       );
@@ -215,10 +209,10 @@ void main() {
       expect(find.text('Selected: /b (100x70)'), findsOneWidget);
       await tapChooserResize(tester);
 
-      // pane 2 枚以上 → 警告表示（条件4・tmux と同レベル）。
+      // pane 2 个以上 → 显示警告（条件4、与 tmux 同级别）。
       expect(find.text('Other pane sizes may also change.'), findsOneWidget);
 
-      // Cols +4 → w1:p2 は左隣（w1:p1）のみ → 成長方向は left。
+      // Cols +4 → w1:p2 只有左邻（w1:p1）→ 增长方向为 left。
       await tapResizeDialogAndConfirm(tester, colsPlus: 4);
 
       expect(
@@ -229,13 +223,13 @@ void main() {
           expectedAmount: 4 / 200,
         ),
         isTrue,
-        reason: '選択モーダルで選んだ pane（w1:p2）が --pane に反映・方向は左隣',
+        reason: '在选择弹窗中选的 pane（w1:p2）反映到 --pane，方向为左邻',
       );
 
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('タイル⋮ Resize も選択モーダル経由・初期選択は現在表示中 pane（条件10）', (tester) async {
+    testWidgets('磁贴 ⋮ Resize 也经选择弹窗、初始选择为当前显示的 pane（条件10）', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
@@ -251,29 +245,29 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // タイル w1:p2 の ⋮ → Resize Pane（タイル ⋮ 導線）。
+      // 磁贴 w1:p2 的 ⋮ → Resize Pane（磁贴 ⋮ 入口）。
       await tester.tap(
         find.descendant(
           of: find.byKey(const ValueKey('mux-sel-pane-w1:p2')),
           matching: find.byIcon(Icons.more_vert),
         ),
       );
-      // PopupMenu の表示アニメーションを消化する。
+      // 消化 PopupMenu 的显示动画。
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(find.text('Resize Pane'));
-      // `_closeSelectorThen` の 200ms 遅延後に選択モーダルが開く。
+      // `_closeSelectorThen` 的 200ms 延迟之后打开选择弹窗。
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
       await tester.pump(const Duration(milliseconds: 100));
 
-      // タップしたタイル（w1:p2）ではなく現在表示中 pane（w1:p1）が初期選択
-      // （ユーザー決定①・条件10）。
+      // 初始选择不是被点击的磁贴（w1:p2），而是当前显示的 pane（w1:p1）
+      // （用户决定①、条件10）。
       expect(find.text('Selected: /a (100x70)'), findsOneWidget);
       expect(find.text('Selected: /b (100x70)'), findsNothing);
 
-      // そのまま確定 → 現在表示中 pane が対象になる（Cols +4 → right 成長）。
+      // 直接确认 → 当前显示的 pane 成为操作对象（Cols +4 → right 增长）。
       await tapChooserResize(tester);
       await tapResizeDialogAndConfirm(tester, colsPlus: 4);
 
@@ -285,13 +279,13 @@ void main() {
           expectedAmount: 4 / 200,
         ),
         isTrue,
-        reason: 'タイル ⋮ 導線も選択モーダル経由・初期選択=currentPaneId に統一',
+        reason: '磁贴 ⋮ 入口也经选择弹窗，初始选择统一为 currentPaneId',
       );
 
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('changed:false（分割境界外）は情報 SnackBar を表示する', (tester) async {
+    testWidgets('changed:false（分割边界之外）时显示提示性 SnackBar', (tester) async {
       await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
@@ -299,7 +293,7 @@ void main() {
         execOutputs: {
           'herdr api snapshot': kHerdrTwoPaneLayoutSnapshotFixture,
           'herdr pane read': 'hello\n',
-          // resize が分割境界外で changed:false を返す。
+          // resize 在分割边界之外返回 changed:false。
           'herdr pane resize': kHerdrResizeUnchangedFixture,
         },
         settle: false,
@@ -315,15 +309,15 @@ void main() {
       expect(
         find.text('No change at the split boundary'),
         findsOneWidget,
-        reason: 'changed:false は soft 失敗として情報通知されること',
+        reason: 'changed:false 应作为 soft 失败给出提示',
       );
 
-      // SnackBar の自動クローズ（4s）まで進めて pending timer を消化する。
+      // 推进到 SnackBar 自动关闭（4s），消化 pending timer。
       await tester.pump(const Duration(seconds: 4));
       await tester.pump(const Duration(milliseconds: 750));
     });
 
-    testWidgets('単一 pane では隣接が無く resize コマンドを送信しない', (tester) async {
+    testWidgets('单个 pane 时没有相邻 pane，不发送 resize 命令', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
@@ -341,19 +335,19 @@ void main() {
       await tapHeaderResizeAndOpenChooser(tester);
       await tapChooserResize(tester);
 
-      // Cols を +4 セル変更しても、隣接 pane が無く方向解決に失敗 → 送信しない。
+      // 即使把 Cols 改变 +4 格，因没有相邻 pane 导致方向解析失败 → 不发送。
       await tapResizeDialogAndConfirm(tester, colsPlus: 4);
 
       expect(
         client.execCommands.where((c) => c.startsWith('herdr pane resize')),
         isEmpty,
-        reason: '隣接 pane が無い場合は方向解決に失敗し送信しない',
+        reason: '没有相邻 pane 时方向解析失败且不发送',
       );
 
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('3 pane: プリセット 120x40 → Cols/Rows 両方変更 → Cols→Rows 順に 2 回送信', (
+    testWidgets('3 pane: 预设 120x40 → Cols/Rows 都变化 → 按 Cols→Rows 顺序发送 2 次', (
       tester,
     ) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
@@ -373,15 +367,15 @@ void main() {
       await tapHeaderResizeAndOpenChooser(tester);
       await tapChooserResize(tester);
 
-      // プリセット 120x40 → Cols 100→120（+20）・Rows 35→40（+5）。
-      // w1:p1 は右隣（p2）と下隣（p3）の両方を持つ。
+      // 预设 120x40 → Cols 100→120（+20）、Rows 35→40（+5）。
+      // w1:p1 同时有右邻（p2）与下邻（p3）。
       await tapResizeDialogAndConfirm(tester, presetLabel: '120x40 (Wide)');
 
       final resizeCmds = client.execCommands
           .where((c) => c.startsWith('herdr pane resize'))
           .toList();
-      expect(resizeCmds, hasLength(2), reason: 'Cols と Rows の両方変更で 2 回送信');
-      // Cols → Rows の順（ユーザー決定6）。
+      expect(resizeCmds, hasLength(2), reason: 'Cols 与 Rows 都变化时发送 2 次');
+      // 顺序为 Cols → Rows（用户决定6）。
       expect(resizeCmds[0], contains('--direction right'));
       expect(resizeCmds[0], contains('--pane w1:p1'));
       expect(amountOf(resizeCmds[0])!, closeTo(20 / 200, 1e-9));

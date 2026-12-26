@@ -1,9 +1,9 @@
 // inventory: TERM-SCREEN-002
-// ポーリングで頻繁に更新されるターミナル表示データを管理する不変モデル。
-// ValueNotifierで管理し、親ウィジェットのsetState()を回避する。
+// 管理轮询高频更新的终端显示数据的不可变模型。
+// 用 ValueNotifier 管理，避免触发父 widget 的 setState()。
 import '../../../services/backend/domain/pane_frame_reader.dart';
 
-/// ポーリングで頻繁に更新されるターミナル表示データ。
+/// 由轮询频繁更新的终端显示数据。
 // inventory: LEGACY-0059
 class TerminalViewData {
   // inventory: LEGACY-0060
@@ -13,14 +13,14 @@ class TerminalViewData {
   // inventory: LEGACY-0062
   final int paneHeight;
 
-  /// herdr カーソル情報（Phase 4）。null なら AnsiTextView は従来の
-  /// cursorX/cursorY（tmux 等）を使う。pane 切替・設定 OFF では明示的に
-  /// null へ戻す（旧 pane の caret を表示しない）。
+  /// herdr 光标信息（Phase 4）。为 null 时 AnsiTextView 沿用旧的
+  /// 使用 cursorX/cursorY（tmux 等）。切换 pane 或设置关闭时显式
+  /// 重置回 null（不显示旧 pane 的光标）。
   final PaneCaret? caret;
 
-  /// herdr 通常表示のリンク情報。null なら AnsiTextView はリンク
-  /// 重ね合わせを行わない（パーサ由来の OSC 8 のみ）。pane 切替・設定 OFF
-  /// では明示的に null へ戻す（旧 pane のリンクを表示しない・caret と同じ
+  /// herdr 常规显示的链接信息。为 null 时 AnsiTextView 不叠加链接
+  /// 不额外叠加链接（仅用解析器自带的 OSC 8 链接）。切换 pane 或关闭设置时
+  /// 时显式重置为 null（不显示旧 pane 的链接，与光标相同的
   /// 契約）。
   final PaneHyperlinks? hyperlinks;
 
@@ -32,9 +32,9 @@ class TerminalViewData {
     this.hyperlinks,
   });
 
-  /// copyWith で nullable フィールド（[caret] / [hyperlinks]）を明示的に
-  /// null へ戻せるようにするためのセンチネル（未指定 = 現状維持。
-  /// null 指定 = クリア）。
+  /// 在 copyWith 中显式清空可空字段（[caret] / [hyperlinks]）
+  /// 用于支持重置回 null 的哨兵值（未指定 = 保持现状）。
+  /// 传 null = 清空）。
   static const Object _unset = Object();
 
   TerminalViewData copyWith({
@@ -54,9 +54,9 @@ class TerminalViewData {
   );
 }
 
-/// カーソル値の等価比較（軽量・フィールド比較）。
+/// 光标值的相等比较（轻量字段逐一比对）。
 ///
-/// 同一インスタンスなら値を比較せず true（poll の高速パス）。
+/// 同一实例时直接返回 true 不比较字段（poll 快速路径）。
 bool caretEquals(PaneCaret? a, PaneCaret? b) {
   if (identical(a, b)) return true;
   if (a == null || b == null) return false;
@@ -68,11 +68,11 @@ bool caretEquals(PaneCaret? a, PaneCaret? b) {
       a.frameHeight == b.frameHeight;
 }
 
-/// リンク結果の等価比較（軽量・フィールド比較）。
+/// 链接解析结果的相等比较（轻量字段比对）。
 ///
-/// 同一インスタンスなら値を比較せず true（poll の高速パス）。[PaneHyperlinks]
-/// は `==`/`hashCode` を override しないため、[caretEquals] と同じ形の free
-/// function として提供する。
+/// 同一实例直接返回 true 不比较字段（poll 快速路径）。[PaneHyperlinks]
+/// 不重写 `==`/`hashCode`，因此采用与 [caretEquals] 相同的顶层
+/// 以函数形式提供。
 bool paneHyperlinksEquals(PaneHyperlinks? a, PaneHyperlinks? b) {
   if (identical(a, b)) return true;
   if (a == null || b == null) return false;

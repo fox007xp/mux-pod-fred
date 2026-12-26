@@ -1,15 +1,15 @@
 import 'connection.dart';
 
-/// 接続一覧の状態
+/// 连接列表页的状态模型
 class ConnectionsState {
   final List<Connection> connections;
   final bool isLoading;
   final String? error;
 
-  /// 読み込めなかった破損レコード一覧。
+  /// 未能成功解析的损坏记录列表。
   final List<CorruptedConnection> corruptedRecords;
 
-  /// ユーザー向けの非機密警告（マイグレーションや破損レカウント）。
+  /// 面向用户的非敏感警告（如迁移失败或损坏记录）。
   final String? warning;
 
   static const Object _kKeepSentinel = Object();

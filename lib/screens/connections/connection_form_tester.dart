@@ -15,16 +15,16 @@ import '../../services/tmux/ssh_tmux_command_executor.dart';
 import '../../services/tmux/tmux_version.dart';
 import 'connection_form_values.dart';
 
-/// [ConnectionFormScreen] の接続テストで使用する [SshClient] のファクトリ。
+/// [ConnectionFormScreen] 连接测试使用的 [SshClient] 工厂。
 ///
-/// テスト時に fake client を差し込めるよう Provider として公開する。
-/// 定義は本ファイルへ移設し、元ファイル（connection_form_screen.dart）から
-/// re-export して同一パスから供給する。
+/// 以 Provider 形式公开，便于测试时注入 fake client。
+/// 定义移到了本文件，原文件（connection_form_screen.dart）通过
+/// re-export 从同一路径继续导出。
 final connectionFormSshClientFactoryProvider = Provider<SshClient Function()>(
   (ref) => createSshClient,
 );
 
-/// 接続テストの結果。
+/// 连接测试的结果。
 class ConnectionTestResult {
   const ConnectionTestResult({
     this.errorMessage,
@@ -34,28 +34,28 @@ class ConnectionTestResult {
     this.herdrWarning,
   });
 
-  /// 致命的エラー（認証失敗・接続失敗・その他例外）の表示文言。
-  /// null でない場合、成功/警告判定は行わない。
+  /// 致命错误（认证失败、连接失败或其他异常）的展示文案。
+  /// 非 null 时不再做成功/警告判定。
   final String? errorMessage;
 
-  /// tmux 検出結果（[errorMessage] が null の場合のみ意味を持つ）。
+  /// tmux 检测结果（仅当 [errorMessage] 为 null 时有意义）。
   final bool tmuxInstalled;
   final String? tmuxWarning;
 
-  /// herdr preflight 結果（[errorMessage] が null の場合のみ意味を持つ）。
+  /// herdr preflight 结果（仅当 [errorMessage] 为 null 时有意义）。
   final bool herdrReady;
   final String? herdrWarning;
 }
 
-/// SSH 接続テストの実行（認証情報準備・connect・herdr preflight /
-/// tmux バージョン検出・エラー分類・文言組み立て）。
+/// 执行 SSH 连接测试（准备凭据、connect、herdr preflight /
+/// tmux 版本检测、错误分类与文案组装）。
 ///
-/// Riverpod には依存しない。[SshClient] ファクトリ・入力値・l10n は
-/// 呼出元（[ConnectionFormScreen] の State）から注入される。
+/// 不依赖 Riverpod，[SshClient] 工厂、输入值与 l10n 均由
+/// 调用方（[ConnectionFormScreen] 的 State）注入。
 ///
-/// ジャンプホストは resolver を通さずフォーム値から直接 [SshProxyOptions]
-/// を構築する（MR-3: 保存前の jump password でもテスト可能にするため）。
-/// テストは jump チェーン全体を検証する（🤝4: jump 不通ならテスト失敗）。
+/// 跳板机参数不经过 resolver，而是直接从表单值构建 [SshProxyOptions]
+/// （MR-3：使保存前尚未落盘的跳板机密码也能测试）。
+/// 测试覆盖整条跳板链（🤝4：跳板不通则测试失败）。
 class ConnectionTester {
   const ConnectionTester();
 
@@ -64,14 +64,14 @@ class ConnectionTester {
     required ConnectionFormValues values,
     required AppLocalizations l10n,
 
-    /// 編集対象の接続 ID（新規作成時は null）。
+    /// 正在编辑的连接 ID（新建时为 null）。
     ///
-    /// hop パスワードが空欄のとき保存済みキーへフォールバックする
-    /// （編集時に再入力不要にするため）。
+    /// hop 密码留空时回退到已保存的密码键
+    /// （避免编辑时要求用户重复输入）。
     /// 编辑时密码栏留空，同样回退到安全存储里已保存的密码。
     String? connectionId,
 
-    /// keepalive 全体設定（接続個別のフォーム値が空欄のときのフォールバック）。
+    /// keepalive 全局设置（单连接表单留空时的回退值）。
     int? globalKeepAliveTimeoutSeconds,
   }) async {
     String? errorMessage;
@@ -83,15 +83,15 @@ class ConnectionTester {
     SshClient? sshClient;
 
     try {
-      // ジャンプホスト経由設定をフォーム値＋target 座標から直接構築する
-      // （MR-3: resolver バイパス・保存前 jump password でテスト可）。
+      // 直接根据表单值与目标机坐标构建跳板机配置
+      // （MR-3：绕过 resolver，保存前的跳板机密码也可测试）。
       final proxy = await _buildProxyOptions(
         values,
         l10n: l10n,
         connectionId: connectionId,
       );
 
-      // 認証情報を準備
+      // 准备认证凭据
       String? password;
       String? privateKey;
       String? passphrase;
@@ -117,7 +117,7 @@ class ConnectionTester {
         }
       }
 
-      // SSH接続テスト
+      // 执行 SSH 连接测试
       final customPath = values.executablePath;
       final isHerdr = values.backend == BackendType.herdr;
       sshClient = sshClientFactory();
@@ -144,7 +144,7 @@ class ConnectionTester {
       );
 
       if (isHerdr) {
-        // Herdr preflight: `herdr status --json` で protocol（最小 17）を確認
+        // herdr preflight：通过 `herdr status --json` 检查协议版本（最低 17）
         try {
           final adapter = HerdrAdapter(sshClient);
           await adapter.preflight();
@@ -165,7 +165,7 @@ class ConnectionTester {
           herdrWarning = l10n.connHerdrCheckFailed('$e');
         }
       } else {
-        // SSH接続後に tmux の実体を検出（version 取得ができれば利用可能）
+        // SSH 连接后检测 tmux 可执行文件（能获取版本即视为可用）
         try {
           final result = await sshClient.tmuxExecutor.execute(
             CommandRequest(
@@ -199,7 +199,7 @@ class ConnectionTester {
         }
       }
     } on SshProxyConnectionError catch (e) {
-      // hop 座標付きメッセージ（l10n 済み）をそのまま表示する。
+      // 直接展示带跳点坐标的已本地化错误消息。
       errorMessage = e.message;
     } on SshAuthenticationError catch (e) {
       // 审计项 3：SshClient.connect 已给 message 套过"认证失败："，这里不再套第二层。
@@ -222,15 +222,15 @@ class ConnectionTester {
     );
   }
 
-  /// フォーム値から [SshProxyOptions] を直接構築する（MR-3・resolver バイパス）。
+  /// 从表单值直接构建 [SshProxyOptions]（MR-3，绕过 resolver）。
   ///
-  /// - hop パスワードはフォーム入力を優先し、空欄なら保存済みキーへ
-  ///   フォールバック（編集時の再入力不要）。どちらもなければ
-  ///   [connProxyPasswordRequiredForTest] で fail-fast。
-  /// - hop の鍵は既存キー機構から解決し、unavailable なら
-  ///   [connProxyKeyMissing] で fail-fast。
-  /// - 転送先は [values.buildProxy] 済みの形（M6 正規化済み）を使い、
-  ///   未指定なら target 座標で埋める（M3）。
+  /// - hop 密码优先取表单输入，留空则回退已保存的密码键
+  ///   （编辑时无需重输）。两者都没有时以
+  ///   [connProxyPasswordRequiredForTest] 快速报错。
+  /// - hop 密钥从现有密钥机制解析，不可用时以
+  ///   [connProxyKeyMissing] 快速报错。
+  /// - 转发目标使用 [values.buildProxy] 的结果（已完成 M6 归一化），
+  ///   未指定时用目标机坐标补全（M3）。
   Future<SshProxyOptions?> _buildProxyOptions(
     ConnectionFormValues values, {
     required AppLocalizations l10n,

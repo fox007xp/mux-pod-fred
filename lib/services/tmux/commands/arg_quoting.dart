@@ -1,18 +1,18 @@
 // inventory: TMUX-ARG-QUOTING-000
-/// シェルコマンド文字列の合成（引数クオート・連結・パイプ）
+/// shell 命令字符串的拼接（参数引用、连接、管道）
 library;
 
-/// シェルコマンド文字列の合成ユーティリティ。
+/// shell 命令字符串拼接工具。
 ///
-/// tmux コマンドの引数クオート、コマンド連結、パイプ連結を担う。
+/// 负责 tmux 命令的参数引用、命令连接与管道连接。
 class ShellCommandComposer {
   // inventory: TMUX-ESC-001
-  /// 引数をエスケープ
+  /// 转义参数
   static String quote(String arg) {
-    // 制御文字（0x00-0x1F / 0x7F）を含む場合は bash の ANSI-C quoting
-    // （$'...'）で送る。ダブルクォート等の通常の引用符では、コマンドライン
-    // 内の制御文字（Ctrl+A = 行頭移動、Ctrl+O = 履歴操作等）を対話シェルの
-    // readline が解釈して失うため（herdr の _shellQuote と同様）。
+    // 含控制字符（0x00-0x1F / 0x7F）时用 bash 的 ANSI-C quoting
+    // （$'...'）发送。用双引号等常规引用符时，命令行
+    // 内的控制字符（Ctrl+A = 移到行首、Ctrl+O = 历史操作等）会被交互 shell 的
+    // readline 解释并丢失（与 herdr 的 _shellQuote 相同）。
     if (arg.codeUnits.any((c) => c < 0x20 || c == 0x7f)) {
       final buffer = StringBuffer("\$");
       buffer.write("'");
@@ -33,9 +33,9 @@ class ShellCommandComposer {
       return buffer.toString();
     }
 
-    // シェルの特殊文字をエスケープ
-    // 特殊文字: スペース、クォート、バックスラッシュ、変数展開、バッククォート、
-    // グロブ（*?）、チルダ（~）、コメント（#）、その他
+    // 转义 shell 特殊字符
+    // 特殊字符：空格、引号、反斜杠、变量展开、反引号、
+    // 通配符（*?）、波浪号（~）、注释（#）等
     if (arg.contains(
       RegExp(
         r'[\s"'
@@ -43,7 +43,7 @@ class ShellCommandComposer {
         r'\\$`!{}\[\]<>|&;()*?~#]',
       ),
     )) {
-      // ダブルクォートでラップし、内部の特殊文字をエスケープ
+      // 用双引号包裹，并转义内部的特殊字符
       final escaped = arg
           .replaceAll(r'\', r'\\')
           .replaceAll('"', r'\"')
@@ -55,13 +55,13 @@ class ShellCommandComposer {
   }
 
   // inventory: TMUX-UTIL-001
-  /// 複数のコマンドを連結
+  /// 连接多条命令
   static String join(List<String> commands) {
     return commands.join(' && ');
   }
 
   // inventory: TMUX-UTIL-002
-  /// コマンドをパイプで連結
+  /// 用管道连接命令
   static String pipeline(List<String> commands) {
     return commands.join(' | ');
   }

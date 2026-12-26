@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# herdr 0.7.5 send-keys 受容性スイープ（リモートホストで実行）
+# herdr 0.7.5 send-keys 接受度扫描（在远程主机上执行）
 # Usage: bash remote_sendkeys_sweep.sh <PANE_ID>
-# 出力: TSV（KEY<TAB>RC<TAB>ERROR_JSON）
+# 输出: TSV（KEY<TAB>RC<TAB>ERROR_JSON）
 set -u
 HDR=${HDR:-~/.local/bin/herdr}
 PANE=${1:-w5:p1}
 
-# 計測対象キー語彙（tmux 系キー名 + 代替スペルの候補）
+# 测量对象按键词汇（tmux 系键名 + 替代拼写候选）
 keys=(
-  # --- F キー ---
+  # --- F 键 ---
   F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12
-  # --- 特殊キー（標準名 + 代替スペル） ---
+  # --- 特殊键（标准名 + 替代拼写） ---
   Enter Tab Space Backspace Escape
   Home End PageUp PageDown Delete Insert
   Up Down Left Right

@@ -9,38 +9,38 @@ import '../../../services/tmux/tmux_to_domain.dart';
 import '../../../theme/design_colors.dart';
 import 'pane_resize_simulator.dart';
 
-/// ペインレイアウトのグリッドプレビュー（resize ダイアログ間共有の内部部品）。
+/// pane 布局的网格预览（resize 对话框之间共用的内部部件）。
 ///
-/// [previewPaneId] が指定された場合、そのペインを [previewCols]x[previewRows] で
-/// リサイズしたシミュレーション結果を描画する（絶対 cols/rows・
-/// [simulatePaneResizeAbsolute]）。tmux / herdr の両方で共用する。
+/// 指定 [previewPaneId] 时，绘制把该 pane 调整为 [previewCols]x[previewRows] 的
+/// resize 模拟结果（绝对 cols/rows、
+/// [simulatePaneResizeAbsolute]）。tmux / herdr 共用。
 ///
-/// 描画は 0 起点正規化（全 pane の min を引く・herdr の非 0 起点 rect 対応）。
-/// [showEstimatedLabel] が true のときは右上に「概算(estimated)」を表示する
-/// （条件8）。サイズ不明（width/height <= 0）の pane は「サイズ不明」表記
-/// （E1・PaneChooserDialog と同表記）。
+/// 绘制时归一化到 0 起点（减去所有 pane 的 min，兼容 herdr 的非 0 起点 rect）。
+/// [showEstimatedLabel] 为 true 时在右上角显示「估算(estimated)」
+/// （条件 8）。尺寸未知（width/height <= 0）的 pane 标注为「尺寸未知」
+/// （E1，与 PaneChooserDialog 标注一致）。
 ///
-/// パッケージ外からの使用を意図しない内部部品（resize ダイアログ間共有）。
+/// 不打算在包外使用的内部部件（resize 对话框之间共用）。
 class PaneGridPreview extends StatelessWidget {
-  /// プレビュー対象の pane 一覧（空なら非表示）。
+  /// 参与预览的 pane 列表（为空则不显示）。
   final List<MultiplexerPane> allPanes;
 
-  /// ハイライト表示する pane ID（リサイズ対象）。
+  /// 要高亮显示的 pane ID（resize 的目标）。
   final String highlightPaneId;
 
-  /// リサイズシミュレーション対象の pane ID（null ならシミュレーションなし）。
+  /// resize 模拟的目标 pane ID（为 null 则不做模拟）。
   final String? previewPaneId;
 
-  /// シミュレーションの新しい文字幅（[previewPaneId] と同時指定時のみ有効）。
+  /// 模拟的新字符宽度（仅在与 [previewPaneId] 同时指定时有效）。
   final int? previewCols;
 
-  /// シミュレーションの新しい文字高さ（[previewPaneId] と同時指定時のみ有効）。
+  /// 模拟的新字符高度（仅在与 [previewPaneId] 同时指定时有效）。
   final int? previewRows;
 
-  /// 右上に「概算(estimated)」ラベルを表示するか（herdr のみ true）。
+  /// 是否在右上角显示「估算(estimated)」标签（仅 herdr 为 true）。
   final bool showEstimatedLabel;
 
-  /// ローカライズ済み文字列。
+  /// 已本地化的字符串。
   final AppLocalizations l10n;
 
   const PaneGridPreview({
@@ -58,7 +58,7 @@ class PaneGridPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     if (allPanes.isEmpty) return const SizedBox.shrink();
 
-    // リサイズシミュレーション（絶対 cols/rows・tmux と同一経路）。
+    // resize 模拟（绝对 cols/rows，与 tmux 同一路径）。
     final List<MultiplexerPane> panes;
     if (previewPaneId != null && previewCols != null && previewRows != null) {
       panes = simulatePaneResizeAbsolute(
@@ -71,7 +71,7 @@ class PaneGridPreview extends StatelessWidget {
       panes = allPanes;
     }
 
-    // 0 起点へ正規化（全 pane の min を引く・herdr の非 0 起点 rect 対応）。
+    // 归一化到 0 起点（减去所有 pane 的 min，兼容 herdr 的非 0 起点 rect）。
     var minLeft = panes.first.left;
     var minTop = panes.first.top;
     int maxRight = 0;
@@ -111,7 +111,7 @@ class PaneGridPreview extends StatelessWidget {
             child: Stack(
               children: [
                 SizedBox(width: areaW, height: areaH),
-                // 概算(estimated)ラベル（条件8・右上に小さく表示）。
+                // 估算(estimated) 标签（条件 8，在右上角小字显示）。
                 if (showEstimatedLabel)
                   Positioned(
                     top: 0,
@@ -184,26 +184,26 @@ class PaneGridPreview extends StatelessWidget {
   }
 }
 
-/// ウィンドウ全体のグリッドプレビュー（ウィンドウリサイズ用・内部部品）。
+/// 整个窗口的网格预览（用于窗口 resize、内部部件）。
 ///
-/// ウィンドウ名 + 現在サイズのヘッダーと、[PaneGridPreview]（シミュレーション
-/// なし・ハイライトなし）を合成する。
+/// 由窗口名 + 当前尺寸的 header 与 [PaneGridPreview]（不做模拟、
+/// 不高亮）组合而成。
 ///
-/// パッケージ外からの使用を意図しない内部部品（resize ダイアログ間共有）。
+/// 不打算在包外使用的内部部件（resize 对话框之间共用）。
 class WindowGridPreview extends StatelessWidget {
-  /// 表示対象のウィンドウ（ヘッダーの名前・サイズに使用）。
+  /// 要显示的窗口（用于 header 的名称与尺寸）。
   final TmuxWindow window;
 
-  /// ウィンドウ内の pane 一覧（domain 変換してプレビューに渡す）。
+  /// 窗口内的 pane 列表（做 domain 转换后传给预览）。
   final List<TmuxPane> panes;
 
-  /// 現在の文字幅（ヘッダー表示用）。
+  /// 当前字符宽度（用于 header 显示）。
   final int currentCols;
 
-  /// 現在の文字高さ（ヘッダー表示用）。
+  /// 当前字符高度（用于 header 显示）。
   final int currentRows;
 
-  /// ローカライズ済み文字列。
+  /// 已本地化的字符串。
   final AppLocalizations l10n;
 
   const WindowGridPreview({
@@ -227,7 +227,7 @@ class WindowGridPreview extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // ウィンドウヘッダー
+          // 窗口 header
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -247,13 +247,13 @@ class WindowGridPreview extends StatelessWidget {
               ),
             ),
           ),
-          // ペインレイアウト
+          // pane 布局
           Expanded(
             child: PaneGridPreview(
               l10n: l10n,
-              // domain 変換（TmuxPane → MultiplexerPane）。
+              // domain 转换（TmuxPane → MultiplexerPane）。
               allPanes: panes.map((p) => p.toDomain()).toList(),
-              highlightPaneId: '', // ウィンドウリサイズではペインハイライトなし
+              highlightPaneId: '', // 窗口 resize 时不高亮窗格
             ),
           ),
         ],
@@ -262,32 +262,32 @@ class WindowGridPreview extends StatelessWidget {
   }
 }
 
-/// サイドバー付きレイアウトプレビュー（herdr PTY 用・内部部品）。
+/// 带侧边栏的布局预览（用于 herdr PTY、内部部件）。
 ///
-/// - 全体を**水色の枠**（[DesignColors.primary] width 2）で囲む
-/// - ヘッダーに「**Herdr (PTY)  cols x rows**」を表示（tmux の
-///   `'${window.name}  ${currentCols}x$currentRows'` の構造を踏襲）
-/// - 本体: 外枠 = 新しい PTY サイズ（cols x rows）の矩形・**サイドバー**（左端の
-///   グレー縦帯・エリア幅の約 15%）と**タブ行**（上端のグレー横帯・エリア高の
-///   約 10%）をグレー表示し、境界に**細い水色線**を引く
-/// - ペイン表示領域（残り）の中央に「**Panel**」テキストを表示（サイズ表示は
-///   ヘッダーに移したため、ペイン領域は Panel のみ）
+/// - 整体用**浅蓝色边框**（[DesignColors.primary] width 2）包围
+/// - header 显示「**Herdr (PTY)  cols x rows**」（沿用 tmux 的
+///   `'${window.name}  ${currentCols}x$currentRows'` 结构）
+/// - 主体：外框 = 新 PTY 尺寸（cols x rows）的矩形；**侧边栏**（左端的
+///   灰色竖带，约占区域宽度的 15%）与**标签行**（上端的灰色横带，约占区域
+///   高度的 10%）显示为灰色，并在边界画**细的浅蓝色线**
+/// - 在 pane 显示区域（剩余部分）中央显示「**Panel**」文本（尺寸显示已
+///   移到 header，因此 pane 区域只显示 Panel）
 ///
-/// 厳密な幅・高さの再現は herdr の表示設定に依存するため行わない
-/// （ユーザー決定: 「それっぽい」見た目でよい）。cols/rows が小さい場合も
-/// 描画が破綻しないよう、サイドバー幅・タブ行高は比率とピクセル最小値の
-/// 大きい方を採用する（最小サイズガード）。さらに cols/rows は最小 1 に
-/// clamp してから描画する（min-1 clamp）。
+/// 精确还原宽高依赖 herdr 的显示设置，因此不做
+/// （用户决定：外观「差不多像」即可）。cols/rows 很小时
+/// 为避免绘制崩坏，侧边栏宽度与标签行高度取比例值与像素最小值中
+/// 较大者（最小尺寸守卫）。另外 cols/rows 先 clamp 到最小 1
+/// 再绘制（min-1 clamp）。
 ///
-/// パッケージ外からの使用を意図しない内部部品（resize ダイアログ間共有）。
+/// 不打算在包外使用的内部部件（resize 对话框之间共用）。
 class HerdrLayoutPreview extends StatelessWidget {
-  /// 新しい文字幅（最小 1 へ clamp して描画）。
+  /// 新的字符宽度（clamp 到最小 1 后绘制）。
   final int cols;
 
-  /// 新しい文字高さ（最小 1 へ clamp して描画）。
+  /// 新的字符高度（clamp 到最小 1 后绘制）。
   final int rows;
 
-  /// ローカライズ済み文字列。
+  /// 已本地化的字符串。
   final AppLocalizations l10n;
 
   const HerdrLayoutPreview({
@@ -309,7 +309,7 @@ class HerdrLayoutPreview extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // ヘッダー（tmux のウィンドウヘッダーと同型）。
+          // header（与 tmux 的窗口 header 同型）。
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -329,17 +329,17 @@ class HerdrLayoutPreview extends StatelessWidget {
               ),
             ),
           ),
-          // 本体プレビュー（サイドバー + タブ行 + Panel）。
+          // 主体预览（侧边栏 + 标签行 + Panel）。
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
                 const pad = 4.0;
                 final areaW = constraints.maxWidth - pad * 2;
                 final areaH = constraints.maxHeight - pad * 2;
-                // サイドバー（エリア幅の 15%・最小 24px）とタブ行（エリア高の 10%・最小 12px）。
+                // 侧边栏（区域宽度的 15%，最小 24px）与标签行（区域高度的 10%，最小 12px）。
                 final sidebarW = (areaW * 0.15).clamp(24.0, areaW * 0.5);
                 final tabRowH = (areaH * 0.1).clamp(12.0, areaH * 0.5);
-                // 外枠: 新しい cols x rows の矩形（縦横比を維持して中央配置）。
+                // 外框：新的 cols x rows 矩形（保持宽高比并居中）。
                 final previewCols = cols < 1 ? 1 : cols;
                 final previewRows = rows < 1 ? 1 : rows;
                 final scale = math.min(
@@ -352,7 +352,7 @@ class HerdrLayoutPreview extends StatelessWidget {
                 final offsetY = (constraints.maxHeight - previewH) / 2;
                 return Stack(
                   children: [
-                    // 外枠（ペイン表示領域 = PTY 全体・明るい色）。
+                    // 外框（pane 显示区域 = 整个 PTY，浅色）。
                     Positioned(
                       left: offsetX,
                       top: offsetY,
@@ -368,7 +368,7 @@ class HerdrLayoutPreview extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // サイドバー: 左端のグレー縦帯 + 右境界に細い水色線。
+                    // 侧边栏：左端的灰色竖带 + 右边界画细的浅蓝色线。
                     Positioned(
                       left: offsetX,
                       top: offsetY,
@@ -389,7 +389,7 @@ class HerdrLayoutPreview extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // タブ行: 上端のグレー横帯 + 下境界に細い水色線。
+                    // 标签行：上端的灰色横带 + 下边界画细的浅蓝色线。
                     Positioned(
                       left: offsetX + sidebarW,
                       top: offsetY,
@@ -410,7 +410,7 @@ class HerdrLayoutPreview extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // ペイン表示領域（サイドバー・タブ行を除く残り）中央に「Panel」。
+                    // pane 显示区域（去掉侧边栏与标签行后的剩余部分）中央显示「Panel」。
                     Positioned(
                       left: offsetX + sidebarW,
                       top: offsetY + tabRowH,

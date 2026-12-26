@@ -87,16 +87,16 @@ void main() {
       await tester.pump();
 
       await tester.testTextInput.receiveAction(TextInputAction.send);
-      // 同期 requestFocus() で unfocus をキャンセルする（フレームワークの
-      // 明示サポート経路: editable_text._restartConnectionIfNeeded）。
-      // pump 1回でマイクロタスクまで消化し、settle で post-frame の
-      // sentinel 再リセットも完了させる。
+      // 通过同步 requestFocus() 取消 unfocus（框架内建机制）
+      // 是框架明确支持的机制：editable_text._restartConnectionIfNeeded）。
+      // 用 1 次 pump 消耗完微任务，再用 settle 完成 post-frame 的
+      // 让 sentinel 重新重置也执行完成。
       await tester.pump();
       await tester.pumpAndSettle();
 
       expect(specials, contains('Enter'));
       expect(visibleText(tester), isEmpty);
-      // 送信後もフィールドはフォーカスを失わない（キーボード維持）
+      // 发送后输入框不丢失焦点（软键盘保持弹出）
       expect(
         tester.widget<TextField>(directInputField()).focusNode!.hasFocus,
         isTrue,
@@ -115,7 +115,7 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.send);
       await tester.pump();
 
-      // 設定OFF（デフォルト）: 既存挙動どおりフォーカスは外れる
+      // 设置关闭（默认）：与原来一样发送后移除焦点
       expect(
         tester.widget<TextField>(directInputField()).focusNode!.hasFocus,
         isFalse,
@@ -130,15 +130,15 @@ void main() {
       );
       await tester.pump();
 
-      // パススルー入力欄のため、OSによるテキスト書き換え（".."→"‥" 等）を
-      // 許可しない（Issue: iOS自動補正による入力破壊）。
+      // 由于是直接透传的输入框，需要禁止系统改写文本（如 ".."→"‥"）
+      // 禁止自动纠错（Issue：iOS 自动纠错破坏命令输入）。
       final field = tester.widget<TextField>(directInputField());
       expect(field.autocorrect, isFalse);
       expect(field.smartDashesType, SmartDashesType.disabled);
       expect(field.smartQuotesType, SmartQuotesType.disabled);
-      // enableSuggestions は無効化しない: Androidエンジンが inputType へ
-      // TYPE_TEXT_VARIATION_VISIBLE_PASSWORD を付加し、IME変換（日本語入力）が
-      // 不可能になるため（autocorrect=false と併用しない）。
+      // 不禁用 enableSuggestions：Android 引擎会向 inputType 附加
+      // 附加 TYPE_TEXT_VARIATION_VISIBLE_PASSWORD 会导致 IME 转换（文字输入）
+      // 无法实现（因此不与 autocorrect=false 同时使用）。
       expect(field.enableSuggestions, isTrue);
     });
   });
@@ -152,17 +152,17 @@ void main() {
       );
       await tester.pump();
 
-      await tester.enterText(directInputField(), 'こんにちは');
+      await tester.enterText(directInputField(), '你好世界呀');
       await tester.pump();
 
-      // pre4挙動: 確定テキストを全文送信し、入力欄はsentinelへクリアされる
-      expect(keys, ['こんにちは']);
+      // pre4 行为：确认文本全文发送，输入框重置回 sentinel
+      expect(keys, ['你好世界呀']);
       expect(visibleText(tester), isEmpty);
 
-      // 追加入力も毎回全文送信される（テキストは欄に残らない）
+      // 后续追加输入每次也都全文发送（输入框不留残留文本）
       await tester.enterText(directInputField(), 'abc');
       await tester.pump();
-      expect(keys, ['こんにちは', 'abc']);
+      expect(keys, ['你好世界呀', 'abc']);
       expect(visibleText(tester), isEmpty);
     });
 
@@ -175,25 +175,25 @@ void main() {
       );
       await tester.pump();
 
-      // IME変換中（composing範囲付き）の更新: 送信しない
+      // IME 转换中（带组合区间）的更新：不发送
       final field = tester.widget<TextField>(directInputField());
       final controller = field.controller!;
       controller.value = const TextEditingValue(
-        text: '\u200Bこんにちは',
+        text: '\u200B你好世界呀',
         composing: TextRange(start: 1, end: 6),
       );
       await tester.pump();
       expect(keys, isEmpty);
 
-      // iOSの自動確定バグ: composingテキストの重複挿入として確定される
+      // iOS 自动确认 bug：composing 文本被作为重复插入提交
       controller.value = const TextEditingValue(
-        text: '\u200Bこんにちはこんにちは',
+        text: '\u200B你好世界呀你好世界呀',
         selection: TextSelection.collapsed(offset: 11),
       );
       await tester.pump();
 
-      // 重複分は除去され、composingテキストのみ一度だけ送信される
-      expect(keys, ['こんにちは']);
+      // 重复部分被剔除，只把 composing 文本发送一次
+      expect(keys, ['你好世界呀']);
     });
 
     testWidgets('toggling CJK mode resets the field to sentinel', (
@@ -205,12 +205,12 @@ void main() {
       );
       await tester.pump();
 
-      // 通常モード（delta送信）でテキストを残す
+      // 普通模式（增量发送）下保留输入文本
       await tester.enterText(directInputField(), 'ls');
       await tester.pump();
       expect(visibleText(tester), 'ls');
 
-      // CJKモードへ切替: 残ったテキストはクリアされる
+      // 切换到 CJK 模式：残留文本会被清空
       await tester.pumpWidget(
         customHarness(directInput: true, cjkMode: true, onKeyPressed: keys.add),
       );
@@ -236,7 +236,7 @@ void main() {
 
       await tester.enterText(directInputField(), 'models');
       await tester.pump();
-      // CJKモード: 入力確定で全文送信済み・欄はクリア済み
+      // CJK 模式：输入确认已发送全文，输入框已清空
       expect(keys, ['models']);
       expect(visibleText(tester), isEmpty);
 
@@ -244,7 +244,7 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      // 'Enter' が1回だけ送信され、フィールドはクリア・フォーカス維持
+      // 'Enter' 仅发送一次，输入框清空并保持焦点
       expect(specials.where((k) => k == 'Enter').length, 1);
       expect(visibleText(tester), isEmpty);
       expect(

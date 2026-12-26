@@ -1,9 +1,9 @@
-/// [TerminalModeController.onModeChanged]（herdr OSC 8 ハイパー
-/// リンク・スクロールモードのリンク読取のモード終了検知）のテスト。
+/// [TerminalModeController.onModeChanged]（herdr OSC 8 超
+/// 链接、滚动模式链接读取的模式退出检测）的测试。
 ///
-/// 「変化したら常に通知し、select を抜けたかどうかの判断は呼び出し側
-/// （root）に委ねる」という設計を検証する。ここでは変化検知
-/// （previous/next の通知・同じモードへの遷移では発火しない）だけを見る。
+/// 验证「只要模式变化就通知，是否离开了 select 由调用方
+/// （root）判断」这一设计。这里只检查变化通知本身
+/// （通知 previous/next、切换到同一模式时不触发）。
 library;
 
 import 'package:flutter/material.dart';
@@ -45,8 +45,8 @@ class _FakeValidator implements TerminalTargetIdentityValidator {
 
 typedef _ModeChangeEvent = ({TerminalMode previous, TerminalMode next});
 
-/// [TerminalModeController] の構築に必要な実 [WidgetRef] を得る（`ref` は
-/// zoom 系 getter でのみ使われ、このテストの対象（モード遷移）では未使用）。
+/// 获取构造 [TerminalModeController] 所需的真实 [WidgetRef]（`ref` 仅在
+/// 缩放类 getter 中使用，本测试关注的模式切换不会用到它）。
 Future<WidgetRef> _pumpRef(WidgetTester tester) async {
   late WidgetRef captured;
   await tester.pumpWidget(
@@ -63,7 +63,7 @@ Future<WidgetRef> _pumpRef(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('onModeChanged はモードが変化したときにprevious/nextを通知する', (tester) async {
+  testWidgets('onModeChanged 在模式变化时通知 previous 与 next', (tester) async {
     final controller = TerminalModeController(
       ref: await _pumpRef(tester),
       scrollback: _FakeScrollbackPort(),
@@ -86,7 +86,7 @@ void main() {
     expect(events.last.next, TerminalMode.normal);
   });
 
-  testWidgets('onModeChanged は同じモードへの遷移では発火しない', (tester) async {
+  testWidgets('onModeChanged 在切换到相同模式时不触发', (tester) async {
     final controller = TerminalModeController(
       ref: await _pumpRef(tester),
       scrollback: _FakeScrollbackPort(),
@@ -96,7 +96,7 @@ void main() {
     controller.onModeChanged = (previous, next) =>
         events.add((previous: previous, next: next));
 
-    // 初期状態は既に TerminalMode.normal のため、normal -> normal は変化なし。
+    // 初始状态已经是 TerminalMode.normal，因此 normal → normal 不算变化。
     controller.applyNormal();
 
     expect(events, isEmpty);

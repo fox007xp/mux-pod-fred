@@ -10,7 +10,7 @@ import '../connections/connection_form_screen.dart';
 import '../terminal/terminal_screen.dart';
 import 'session_history_card.dart';
 
-/// ダッシュボード画面（セッション履歴ベース）
+/// 仪表盘页面（基于会话历史）
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
@@ -137,7 +137,7 @@ class DashboardScreen extends ConsumerWidget {
     WidgetRef ref,
     ActiveSession session,
   ) {
-    // 最終アクセス日時を更新
+    // 更新最后访问时间
     ref
         .read(activeSessionsProvider.notifier)
         .touchSession(

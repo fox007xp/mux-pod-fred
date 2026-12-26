@@ -1,4 +1,4 @@
-// P5: ActiveSessionProvider テスト（分割・責務: updateSessionsFromDomain の同名 ID 分離・legacy 移行・曖昧非移行・不一致破棄）。
+// P5: ActiveSessionProvider 测试（拆分与职责: updateSessionsFromDomain 的同名 ID 分离、legacy 迁移、歧义不迁移、不匹配丢弃）。
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -97,7 +97,7 @@ void main() {
       addTearDown(container.dispose);
       final notifier = container.read(activeSessionsProvider.notifier);
 
-      // 前回登録: 同名ラベル "tmp" の w3 / w4（w3 にのみ履歴あり）
+      // 上次注册: 同名标签 "tmp" 的 w3 / w4（仅 w3 有历史）
       notifier.updateSessionsFromDomain(
         connectionId: 'c1',
         connectionName: 'A',
@@ -125,7 +125,7 @@ void main() {
       );
       final before = container.read(activeSessionsProvider).sessions;
 
-      // 再取得: 同じ2ワークスペースが来ても、w4 が w3 の履歴を横継承しない
+      // 重新获取: 即使再次收到相同的 2 个工作区，w4 也不会横向继承 w3 的历史
       notifier.updateSessionsFromDomain(
         connectionId: 'c1',
         connectionName: 'A',
@@ -147,12 +147,12 @@ void main() {
 
       final w3 = sessions.singleWhere((s) => s.sessionId == 'w3');
       final w4 = sessions.singleWhere((s) => s.sessionId == 'w4');
-      // w3: 自セッションの履歴を保持
+      // w3: 保留自身会话的历史
       expect(w3.windowCount, 3);
       expect(w3.connectedAt, before.first.connectedAt);
       expect(w3.lastWindowIndex, 5);
       expect(w3.lastPaneId, '%5');
-      // w4: 同名だが w3 の履歴は横継承しない
+      // w4: 同名但不横向继承 w3 的历史
       expect(w4.windowCount, 4);
       expect(w4.lastWindowIndex, isNull);
       expect(w4.lastPaneId, isNull);
@@ -160,9 +160,9 @@ void main() {
 
     test('updateSessionsFromDomain migrates legacy sessionId-null entry to the '
         'id key preserving history (herdr tmp w3/w4 pattern)', () async {
-      // 旧データ（sessionId 導入前）: herdr workspace "tmp" が
-      // sessionId: null のまま保存されている（Dashboard からは c1:tmp で
-      // 表示・タップされていた）。
+      // 旧数据（引入 sessionId 之前）: herdr workspace "tmp"
+      // 以 sessionId: null 保存（Dashboard 上以 c1:tmp
+      // 显示与点击）。
       final legacy = ActiveSession(
         connectionId: 'c1',
         connectionName: 'A',
@@ -186,7 +186,7 @@ void main() {
         'c1:tmp',
       );
 
-      // 接続/ホーム画面のリロードで新データ（sessionId 付き）が届く。
+      // 连接/主页刷新后新数据（带 sessionId）到达。
       final notifier = container.read(activeSessionsProvider.notifier);
       notifier.updateSessionsFromDomain(
         connectionId: 'c1',
@@ -205,12 +205,12 @@ void main() {
       );
 
       final sessions = container.read(activeSessionsProvider).sessions;
-      // 旧 c1:tmp は消滅し、ID キーの 2 エントリになる（Dashboard の
-      // 同名 tmp 2 件・キー衝突が解消される）。
+      // 旧 c1:tmp 消失，变成以 ID 为键的 2 条记录（Dashboard 上
+      // 同名 tmp 2 条与键冲突得到解决）。
       expect(sessions.map((s) => s.key), ['c1:w3', 'c1:w4']);
 
       final w3 = sessions.singleWhere((s) => s.sessionId == 'w3');
-      // 旧エントリ（sessionId: null）の履歴が w3 に引き継がれる。
+      // 旧条目（sessionId: null）的历史由 w3 继承。
       expect(w3.sessionName, 'tmp');
       expect(w3.connectedAt, legacy.connectedAt);
       expect(w3.lastAccessedAt, legacy.lastAccessedAt);
@@ -219,13 +219,13 @@ void main() {
       expect(w3.backend, MultiplexerBackendKind.herdr);
       expect(w3.windowCount, 2);
 
-      // w4: 同名だが別ワークスペースなので履歴は引き継がない。
+      // w4: 同名但属于另一个工作区，因此不继承历史。
       final w4 = sessions.singleWhere((s) => s.sessionId == 'w4');
       expect(w4.connectedAt.isAfter(legacy.connectedAt), isTrue);
       expect(w4.lastWindowIndex, isNull);
       expect(w4.lastPaneId, isNull);
 
-      // 永続化: ストレージ上も ID キーで sessionId 付きで保存される。
+      // 持久化: 存储层同样以 ID 为键并带 sessionId 保存。
       await Future<void>.delayed(const Duration(milliseconds: 10));
       final prefs = await SharedPreferences.getInstance();
       final persisted =
@@ -244,8 +244,8 @@ void main() {
 
     test('updateSessionsFromDomain does not migrate when multiple legacy entries '
         'share the same label (ambiguous correspondence)', () async {
-      // 旧データ: 同名 "tmp" が sessionId: null で 2 件（w3/w4 相当）。
-      // 両方 c1:tmp キーで衝突しており、対応関係を一意に決められない。
+      // 旧数据: 同名 "tmp" 有 2 条 sessionId: null 记录（对应 w3/w4）。
+      // 两者都以 c1:tmp 为键发生冲突，无法唯一确定对应关系。
       final legacyW3 = ActiveSession(
         connectionId: 'c1',
         connectionName: 'A',
@@ -288,8 +288,8 @@ void main() {
         backend: MultiplexerBackendKind.herdr,
       );
 
-      // 旧エントリは破棄され、ID キーの 2 エントリに置き換わる。
-      // 曖昧なため履歴は引き継がない（connectedAt は新規日時）。
+      // 旧条目被丢弃，替换为以 ID 为键的 2 条记录。
+      // 因存在歧义不继承历史（connectedAt 为新时间）。
       final sessions = container.read(activeSessionsProvider).sessions;
       expect(sessions.map((s) => s.key), ['c1:w3', 'c1:w4']);
       for (final s in sessions) {
@@ -306,7 +306,7 @@ void main() {
         final container = ProviderContainer();
         addTearDown(container.dispose);
         final notifier = container.read(activeSessionsProvider.notifier);
-        // 旧エントリ（sessionId: null）
+        // 旧条目（sessionId: null）
         notifier.addOrUpdateSession(
           connectionId: 'c1',
           connectionName: 'A',
@@ -317,7 +317,7 @@ void main() {
           lastPaneId: '%2',
         );
 
-        // 新データには "old-session" が無い（workspace が消えた）
+        // 新数据中没有 "old-session"（工作区已消失）
         notifier.updateSessionsFromDomain(
           connectionId: 'c1',
           connectionName: 'A',

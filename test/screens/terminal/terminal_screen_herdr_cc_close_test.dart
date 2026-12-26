@@ -9,11 +9,11 @@ import 'package:flutter_muxpod/services/backend/multiplexer_config.dart';
 import '../../helpers/fake_ssh_client.dart';
 import '../../helpers/terminal_test_scaffold.dart';
 
-// T17（Q-03/R1/R2）: C-c は tmux と完全に同様に確認なしで送信（警告バッジも
-// 表示しない）・破壊的 close の `pane close` 一本化・連鎖 close 確認（最後の
-// pane / tab 判定）。
+// T17（Q-03/R1/R2）: C-c 与 tmux 完全一致，无需确认直接发送（也不显示警告徽标）、
+// 破坏性 close 统一走 `pane close`、连锁 close 确认（判定是否为最后一个
+// pane / tab）。
 
-// G4 実測の snapshot fixture（w1:p1 のみ・単一 tab / 単一 workspace）。
+// G4 实测的 snapshot fixture（只有 w1:p1、单 tab / 单 workspace）。
 const kHerdrSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -30,8 +30,8 @@ const kHerdrSnapshotFixture =
     '"pane_count":1,"tab_count":1,"workspace_id":"w1"}]},'
     '"type":"session_snapshot"}}';
 
-// 2 pane（w1:p1 / w1:p2）・単一 tab の snapshot fixture。
-// どちらかの pane を閉じても「最後の pane」ではない（連鎖警告なし）。
+// 2 个 pane（w1:p1 / w1:p2）、单 tab 的 snapshot fixture。
+// 关闭任意一个 pane 都不是「最后一个 pane」（没有连锁警告）。
 const kHerdrTwoPanesSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -53,7 +53,7 @@ const kHerdrTwoPanesSnapshotFixture =
     '"pane_count":2,"tab_count":1,"workspace_id":"w1"}]},'
     '"type":"session_snapshot"}}';
 
-// 対象が存在しない（panes 空）snapshot fixture（連鎖 close 後の再解決終端用）。
+// 目标不存在（panes 为空）的 snapshot fixture（用于连锁 close 后重新解析的终止）。
 const kHerdrEmptySnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":null,"focused_tab_id":null,"focused_workspace_id":null,'
@@ -72,7 +72,7 @@ Connection _herdrConnection() {
   );
 }
 
-/// herdr（mutation 解禁）のターミナルを起動し、pane セレクタを開く。
+/// 启动 herdr（允许 mutation）的终端，并打开 pane 选择器。
 Future<FakeSshClient> _openHerdrPaneSelector(
   WidgetTester tester, {
   Map<String, String> execOutputs = const {},
@@ -91,7 +91,7 @@ Future<FakeSshClient> _openHerdrPaneSelector(
     settle: false,
   );
 
-  // pane セグメント（'Pane 1'）タップ → pane セレクタ。
+  // 点击 pane 段（'Pane 1'）→ pane 选择器。
   await tester.tap(find.text('Pane 1'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
@@ -100,8 +100,8 @@ Future<FakeSshClient> _openHerdrPaneSelector(
 }
 
 void main() {
-  group('T17: C-c 送信（Q-03/R1）', () {
-    testWidgets('C-c は確認ダイアログなしで即送信される（tmux と同様）', (tester) async {
+  group('T17: C-c 发送（Q-03/R1）', () {
+    testWidgets('C-c 无需确认对话框立即发送（与 tmux 相同）', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: _herdrConnection(),
@@ -118,22 +118,22 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      // 初回確認ダイアログは表示されない（C-c は tmux と完全に同様）。
+      // 不显示首次确认对话框（C-c 与 tmux 完全一致）。
       expect(find.text('Send Ctrl-C?'), findsNothing);
-      expect(find.textContaining('シェルを終了させる場合があります'), findsNothing);
+      expect(find.textContaining('可能会终止 shell'), findsNothing);
 
-      // 確認なしで PaneKeyMap 経由の send-keys C-c が送信される。
+      // 无需确认，直接经 PaneKeyMap 发送 send-keys C-c。
       expect(
         client.execCommands.any((c) => c == 'herdr pane send-keys w1:p1 C-c'),
         isTrue,
-        reason: 'C-c は確認なしで PaneKeyMap 経由の send-keys が送信されること（Q-07①）',
+        reason: 'C-c 无需确认、经 PaneKeyMap 发送 send-keys（Q-07①）',
       );
 
-      // キーオーバーレイの 1500ms タイマーを消化してクリーンに終了。
+      // 消化按键浮层的 1500ms 定时器，干净结束。
       await tester.pump(const Duration(milliseconds: 1500));
     });
 
-    testWidgets('C-c を連続送信しても毎回確認なしで送信される', (tester) async {
+    testWidgets('连续发送 C-c 时每次都无需确认', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: _herdrConnection(),
@@ -147,17 +147,17 @@ void main() {
 
       final dynamic state = tester.state(find.byType(TerminalScreen));
 
-      // 1 回目: 確認なしで `herdr pane send-keys w1:p1 C-c` が発行される。
+      // 第 1 次: 无需确认就发出 `herdr pane send-keys w1:p1 C-c`。
       state.sendSpecialKeyForTesting('C-c');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(
         client.execCommands.any((c) => c == 'herdr pane send-keys w1:p1 C-c'),
         isTrue,
-        reason: '1 回目の C-c は確認なしで送信されること',
+        reason: '第 1 次 C-c 无需确认即发送',
       );
 
-      // 2 回目: フラグ等を挟まず同様に確認なしで送信される。
+      // 第 2 次: 不夹带标志位等，同样无需确认就发送。
       final before = client.execCommands.length;
       state.sendSpecialKeyForTesting('C-c');
       await tester.pump();
@@ -166,18 +166,18 @@ void main() {
       expect(
         client.execCommands.length,
         greaterThan(before),
-        reason: '2 回目以降も確認なしで送信されること（tmux と同様）',
+        reason: '第 2 次及以后也无需确认（与 tmux 相同）',
       );
       expect(
         client.execCommands.where((c) => c.contains('C-c')).length,
         greaterThanOrEqualTo(2),
       );
 
-      // キーオーバーレイの 1500ms タイマーを消化してクリーンに終了。
+      // 消化按键浮层的 1500ms 定时器，干净结束。
       await tester.pump(const Duration(milliseconds: 1500));
     });
 
-    testWidgets('mutation 解禁時も C-c 警告バッジは表示されない（tmux と同様）', (tester) async {
+    testWidgets('允许 mutation 时也不显示 C-c 警告徽标（与 tmux 相同）', (tester) async {
       await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: _herdrConnection(),
@@ -189,36 +189,34 @@ void main() {
         settle: false,
       );
 
-      // 実測で「C-c によるシェル終了（SIGINT）」はターミナル標準挙動（tmux でも
-      // 同様）と判明したため、警告バッジは表示しない（tmux と同じ操作感・
-      // ユーザー決定）。C-c は確認なしで送信する。
+      // 实测确认「C-c 结束 shell（SIGINT）」是终端的标准行为（tmux 也一样），
+      // 因此不显示警告徽标（与 tmux 相同的操作手感、
+      // 用户决定）。C-c 无需确认直接发送。
       expect(find.text('Ctrl-C 注意'), findsNothing);
 
       await tester.pump(const Duration(milliseconds: 200));
     });
   });
 
-  group('T17: 連鎖 close 確認（Q-03/R2）', () {
-    testWidgets('pane セレクタの Close は確認ダイアログを経由して pane close を発行する', (
-      tester,
-    ) async {
+  group('T17: 连锁 close 确认（Q-03/R2）', () {
+    testWidgets('pane 选择器的 Close 经确认对话框后发出 pane close', (tester) async {
       final client = await _openHerdrPaneSelector(
         tester,
         execOutputs: {'herdr api snapshot': kHerdrTwoPanesSnapshotFixture},
       );
 
-      // タイルの ⋮ → Close Pane。
+      // 列表项的 ⋮ → Close Pane。
       await tester.tap(find.byIcon(Icons.more_vert).first);
-      // PopupMenu の表示アニメーションを消化する。
+      // 消化 PopupMenu 的显示动画。
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(find.text('Close Pane'));
-      // _closeSelectorThen の 200ms 遅延後に確認ダイアログが開く。
+      // _closeSelectorThen 的 200ms 延迟之后打开确认对话框。
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
 
-      // 最後の pane ではないため通常の確認文言。
+      // 不是最后一个 pane，所以是普通的确认文案。
       expect(find.text('Close Pane?'), findsOneWidget);
       expect(
         find.textContaining('Are you sure you want to close pane'),
@@ -235,19 +233,19 @@ void main() {
           (c) => c == 'herdr pane close w1:p1' || c == 'herdr pane close w1:p2',
         ),
         isTrue,
-        reason: '破壊的 close は PaneWriter.closePane（herdr pane close）で行うこと',
+        reason: '破坏性 close 必须走 PaneWriter.closePane（herdr pane close）',
       );
 
-      // _scrollToCaret の遅延タイマーを消化してクリーンに終了。
+      // 消化 _scrollToCaret 的延迟定时器，干净结束。
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('最後の pane を閉じると tab/workspace 連鎖終了を警告する', (tester) async {
-      // 単一 workspace / 単一 tab / 単一 pane の snapshot。
+    testWidgets('关闭最后一个 pane 时警告会连带结束 tab/workspace', (tester) async {
+      // 单 workspace / 单 tab / 单 pane 的 snapshot。
       await _openHerdrPaneSelector(tester);
 
       await tester.tap(find.byIcon(Icons.more_vert).first);
-      // PopupMenu の表示アニメーションを消化する。
+      // 消化 PopupMenu 的显示动画。
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 100));
@@ -259,7 +257,7 @@ void main() {
       expect(
         find.textContaining('last pane in the last tab'),
         findsOneWidget,
-        reason: '最後の pane + 最後の tab は tab と workspace の連鎖終了を警告すること',
+        reason: '最后一个 pane + 最后一个 tab 必须警告会连带结束 tab 与 workspace',
       );
       expect(
         find.textContaining('close the tab and the workspace'),
@@ -269,10 +267,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('連鎖 close 確認後に pane close が発行され、再解決で終端通知になる', (tester) async {
+    testWidgets('连锁 close 确认后发出 pane close，重新解析得到终止通知', (tester) async {
       final client = await _openHerdrPaneSelector(
         tester,
-        // 接続時: 単一 pane / close 後の force 再取得: 空（workspace 消滅）。
+        // 连接时: 单 pane / close 后的强制重新获取: 空（workspace 消失）。
         execOutputQueues: {
           'herdr api snapshot': [
             kHerdrSnapshotFixture,
@@ -282,7 +280,7 @@ void main() {
       );
 
       await tester.tap(find.byIcon(Icons.more_vert).first);
-      // PopupMenu の表示アニメーションを消化する。
+      // 消化 PopupMenu 的显示动画。
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 100));
@@ -294,21 +292,21 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 300));
 
-      // 破壊的 close は `herdr pane close`（send-keys C-c ではない）。
+      // 破坏性 close 走 `herdr pane close`（不是 send-keys C-c）。
       expect(
         client.execCommands.any((c) => c == 'herdr pane close w1:p1'),
         isTrue,
-        reason: 'C-c ではなく pane close が破壊的 close の唯一経路であること',
+        reason: 'pane close（而不是 C-c）是破坏性 close 的唯一路径',
       );
 
-      // close 後の H5 単一経路（強制再取得）が実行されること。
+      // close 之后的 H5 单一路径（强制重新获取）必须被执行。
       expect(
         client.execCommands.any((c) => c.contains('herdr api snapshot')),
         isTrue,
-        reason: 'close 後の H5 単一経路（強制再取得）が実行されること',
+        reason: 'close 之后的 H5 单一路径（强制重新获取）被执行',
       );
 
-      // _scrollToCaret の遅延タイマーを消化してクリーンに終了。
+      // 消化 _scrollToCaret 的延迟定时器，干净结束。
       await tester.pump(const Duration(milliseconds: 200));
     });
   });

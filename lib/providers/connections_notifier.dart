@@ -7,12 +7,12 @@ import 'connection.dart';
 import 'connection_storage.dart';
 import 'connections_state.dart';
 
-/// 接続一覧を管理するNotifier
+/// 管理连接列表的 Notifier
 class ConnectionsNotifier extends Notifier<ConnectionsState> {
   bool _disposed = false;
 
-  /// 接続レコードの永続化（SecureStorage / SharedPreferences 移行 /
-  /// ConnectionMigration / 破損判定は storage が担う）。
+  /// 连接记录的持久化（SecureStorage / SharedPreferences 迁移 /
+  /// ConnectionMigration / 损坏判定由 storage 负责）。
   late final ConnectionStorage _storage = ConnectionStorage();
 
   @override
@@ -31,7 +31,7 @@ class ConnectionsNotifier extends Notifier<ConnectionsState> {
     }
   }
 
-  /// 接続を追加
+  /// 添加连接
   Future<void> add(Connection connection) async {
     developer.log(
       'add() called: ${connection.name} (${connection.id})',
@@ -67,7 +67,7 @@ class ConnectionsNotifier extends Notifier<ConnectionsState> {
     }
   }
 
-  /// 接続を削除
+  /// 删除连接
   Future<void> remove(String id) async {
     developer.log('remove() called: $id', name: 'ConnectionsProvider');
     final connections = state.connections.where((c) => c.id != id).toList();
@@ -85,7 +85,7 @@ class ConnectionsNotifier extends Notifier<ConnectionsState> {
     }
   }
 
-  /// 接続を更新
+  /// 更新连接
   Future<void> update(Connection connection) async {
     developer.log(
       'update() called: ${connection.name} (${connection.id})',
@@ -103,7 +103,7 @@ class ConnectionsNotifier extends Notifier<ConnectionsState> {
     developer.log('Connection updated and saved', name: 'ConnectionsProvider');
   }
 
-  /// 最終接続日時を更新
+  /// 更新最后连接时间
   Future<void> updateLastConnected(String id) async {
     final connections = state.connections.map((c) {
       if (c.id == id) {
@@ -119,7 +119,7 @@ class ConnectionsNotifier extends Notifier<ConnectionsState> {
     await _storage.save(connections);
   }
 
-  /// 接続を取得
+  /// 获取连接
   Connection? getById(String id) {
     try {
       return state.connections.firstWhere((c) => c.id == id);
@@ -128,21 +128,21 @@ class ConnectionsNotifier extends Notifier<ConnectionsState> {
     }
   }
 
-  /// deepLinkIdまたは接続名でサーバーを検索
+  /// 按 deepLinkId 或连接名查找服务器
   Connection? findByDeepLinkIdOrName(String serverIdentifier) {
-    // まずdeepLinkIdで完全一致
+    // 首先按 deepLinkId 精确匹配
     for (final c in state.connections) {
       if (c.deepLinkId != null && c.deepLinkId == serverIdentifier) {
         return c;
       }
     }
-    // 次に接続名で完全一致
+    // 其次按连接名精确匹配
     for (final c in state.connections) {
       if (c.name == serverIdentifier) {
         return c;
       }
     }
-    // 最後に接続名で大文字小文字無視の一致
+    // 最后按连接名忽略大小写匹配
     final lower = serverIdentifier.toLowerCase();
     for (final c in state.connections) {
       if (c.name.toLowerCase() == lower) {
@@ -152,7 +152,7 @@ class ConnectionsNotifier extends Notifier<ConnectionsState> {
     return null;
   }
 
-  /// リロード
+  /// 重新加载
   Future<void> reload() async {
     state = state.copyWith(
       isLoading: true,
@@ -164,7 +164,7 @@ class ConnectionsNotifier extends Notifier<ConnectionsState> {
   }
 }
 
-/// 接続一覧プロバイダー
+/// 连接列表 provider
 final connectionsProvider =
     NotifierProvider<ConnectionsNotifier, ConnectionsState>(() {
       return ConnectionsNotifier();

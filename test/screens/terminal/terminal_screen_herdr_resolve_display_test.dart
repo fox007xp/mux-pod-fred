@@ -21,8 +21,8 @@ void main() {
         settle: false,
       );
 
-      // tmux のセットアップ（バージョン確認・ツリー取得・セッション作成）は
-      // herdr では一切実行されない。
+      // tmux 的初始化（版本确认、树获取、会话创建）在
+      // herdr 下完全不执行。
       expect(client.execCommands.any((c) => c.contains('tmux -V')), isFalse);
       expect(
         client.execCommands.any((c) => c.contains('list-panes -a')),
@@ -30,7 +30,7 @@ void main() {
       );
       expect(client.execCommands.any((c) => c.contains('set-option')), isFalse);
 
-      // スナップショットから pane を解決し、pane read で内容を取得する。
+      // 从快照解析 pane，并用 pane read 获取内容。
       expect(
         client.execCommands.any((c) => c.contains('herdr api snapshot')),
         isTrue,
@@ -44,17 +44,17 @@ void main() {
         isTrue,
       );
 
-      // 特殊キー入力バー（SpecialKeysBar）が表示される（mutation 有効）。
-      // 未接続バナーは表示されない。
+      // 显示特殊按键输入栏（SpecialKeysBar）（mutation 已启用）。
+      // 不显示未连接横幅。
       expect(find.byType(SpecialKeysBar), findsOneWidget);
       expect(find.text('Not connected — viewing only'), findsNothing);
 
-      // pane 内容が表示される
+      // 显示 pane 内容
       expect(find.textContaining('hello'), findsWidgets);
       expect(find.textContaining('world'), findsWidgets);
     });
-    testWidgets('ライブポーリングは持続的シェル経由（execPersistentCommands）で取得される'
-        '（バグ2: 描画遅延の修正）', (tester) async {
+    testWidgets('实时轮询经由持久 shell（execPersistentCommands）获取'
+        '（缺陷2: 绘制延迟的修复）', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
@@ -69,21 +69,21 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 500));
 
-      // ライブポーリング（--lines 120）は execPersistentWithExitCode 経由
-      // （FakeSshClient は execPersistentCommands に記録）。
+      // 实时轮询（--lines 120）经由 execPersistentWithExitCode
+      // （FakeSshClient 记录在 execPersistentCommands 中）。
       expect(
         client.execPersistentCommands.any(
           (c) =>
               c.contains('herdr pane read w1:p1 --source recent --lines 120'),
         ),
         isTrue,
-        reason: 'バグ2: herdr のライブポーリングは persistent shell 経由で取得されること',
+        reason: '缺陷2: herdr 的实时轮询应经由 persistent shell 获取',
       );
-      // 内容は表示される（persistent 経由でも例外分類が維持される）
+      // 内容正常显示（经由 persistent 时也保持异常分类）
       expect(find.textContaining('hello'), findsWidgets);
     });
-    testWidgets('深い履歴は exec チャネル経由で取得され、行数は scrollbackLines と整合する'
-        '（tmux の capturePane 対比・バグ2 / バグ4）', (tester) async {
+    testWidgets('深层历史经由 exec 通道获取，行数与 scrollbackLines 一致'
+        '（与 tmux 的 capturePane 对比、缺陷2 / 缺陷4）', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
@@ -91,21 +91,21 @@ void main() {
         execOutputs: {
           'herdr api snapshot': kHerdrSnapshotFixture,
           'herdr pane read': 'content\n',
-          // 既定 scrollbackLines=10000 の要求行数（バグ4: 設定値と整合）。
+          // 默认 scrollbackLines=10000 的请求行数（缺陷4: 与设置值一致）。
           'herdr pane read w1:p1 --source recent --lines 10000 --raw':
               'deep-0\ndeep-1\n',
         },
         settle: false,
       );
 
-      // スクロールモードに入れて深い履歴をロードする
+      // 进入滚动模式并加载深层历史
       final dynamic state = tester.state(find.byType(TerminalScreen));
       state.loadHistoryForScrollForTesting();
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 500));
 
-      // 深い履歴は exec チャネル（execWithExitCode → execCommands）で取得され、
-      // 要求行数はユーザー設定 scrollbackLines（既定 10000）と整合する。
+      // 深层历史经由 exec 通道（execWithExitCode → execCommands）获取，
+      // 请求行数与用户设置 scrollbackLines（默认 10000）一致。
       expect(
         client.execCommands.any(
           (c) =>
@@ -114,8 +114,8 @@ void main() {
         ),
         isTrue,
         reason:
-            'バグ2: 深い履歴は大量出力のため exec チャネルで取得されること'
-            'バグ4: 深い履歴の要求行数は scrollbackLines と整合すること',
+            '缺陷2: 深层历史输出量大，应经由 exec 通道获取'
+            '缺陷4: 深层历史的请求行数应与 scrollbackLines 一致',
       );
     });
     testWidgets(
@@ -133,8 +133,8 @@ void main() {
           settle: false,
         );
 
-        // sessionId 優先（id 一致 → label 一致 → フォールバック）:
-        // 同名ラベル "tmp" でも w2 の pane が解決される。
+        // sessionId 优先（id 一致 → label 一致 → 回退）:
+        // 即使是同名标签 "tmp"，也解析出 w2 的 pane。
         expect(
           client.execCommands.any(
             (c) => c.contains(
@@ -143,7 +143,7 @@ void main() {
           ),
           isTrue,
         );
-        // focused_workspace_id は w1 だが、sessionId=w2 なので w1:p1 は読まない
+        // focused_workspace_id 是 w1，但 sessionId=w2，因此不读 w1:p1
         expect(
           client.execCommands.any(
             (c) => c.contains(
@@ -162,7 +162,7 @@ void main() {
           tester,
           connection: herdrConnection(),
           sessionName: 'tmp',
-          sessionId: 'w9', // 存在しない ID → label 一致にフォールバック
+          sessionId: 'w9', // 不存在的 ID → 回退到 label 一致
           execOutputs: {
             'herdr api snapshot': kHerdrSameLabelSnapshotFixture,
             'herdr pane read': 'content from fallback\n',
@@ -170,8 +170,8 @@ void main() {
           settle: false,
         );
 
-        // 存在しない sessionId では label 一致（先頭の "tmp" workspace = w1）へ
-        // フォールバックする（resolver の workspaceLabel 経路）。
+        // sessionId 不存在时回退到 label 一致（首个 "tmp" workspace = w1）
+        // （resolver 的 workspaceLabel 路径）。
         expect(
           client.execCommands.any(
             (c) => c.contains(
@@ -190,16 +190,16 @@ void main() {
         await TerminalTestScaffold.pumpTerminalScreen(
           tester,
           connection: herdrConnection(),
-          // 旧データ（sessionId: null）の "tmp" エントリから遷移した状態。
+          // 从旧数据（sessionId: null）的 "tmp" 条目跳转过来的状态。
           sessionName: 'tmp',
           execOutputs: {
-            // snapshot に workspace / pane が 1 件も無い（herdr サーバ空）。
+            // snapshot 中没有任何 workspace / pane（herdr 服务器为空）。
             'herdr api snapshot': kHerdrEmptySnapshotFixture,
           },
           settle: false,
         );
 
-        // 通信エラーパネルに「No herdr pane found for this workspace」
+        // 通信错误面板显示“No herdr pane found for this workspace”
         expect(find.byKey(const Key('comm_error_panel')), findsOneWidget);
         await tester.tap(find.byIcon(Icons.expand_more));
         await tester.pump();
@@ -208,19 +208,19 @@ void main() {
           findsWidgets,
         );
 
-        // 診断ログがリングバッファ（[HerdrSwitch]）に記録される。
+        // 诊断日志记录到环形缓冲区（[HerdrSwitch]）。
         final events = herdrSwitchEvents(tester);
         expect(
           events.any((e) => e.contains('resolve failed: no pane in snapshot')),
           isTrue,
-          reason: 'resolver の解決失敗理由（workspaces/panes 件数）が記録されること',
+          reason: '应记录 resolver 的解析失败原因（workspaces/panes 数量）',
         );
         expect(
           events.any(
             (e) => e.contains('initial resolve failed: no pane found'),
           ),
           isTrue,
-          reason: '初期解決失敗（要求 sessionId/label 付き）が記録されること',
+          reason: '应记录初始解析失败（带请求的 sessionId/label）',
         );
       },
     );
@@ -233,13 +233,13 @@ void main() {
           connection: herdrConnection(),
           sessionName: 'tmp',
           sessionId: 'w4',
-          // `herdr api snapshot` が exit 1 で失敗する（server-down 相当・
-          // stderr は fake が空文字のため "herdr command failed (exit code: 1)"）。
+          // `herdr api snapshot` 以 exit 1 失败（相当于 server-down、
+          // 因 fake 的 stderr 为空字符串，错误为 "herdr command failed (exit code: 1)"）。
           execExitCodes: {'herdr api snapshot': 1},
           settle: false,
         );
 
-        // 通信エラーパネルに「No herdr pane found for this workspace」
+        // 通信错误面板显示“No herdr pane found for this workspace”
         expect(find.byKey(const Key('comm_error_panel')), findsOneWidget);
         await tester.tap(find.byIcon(Icons.expand_more));
         await tester.pump();
@@ -248,7 +248,7 @@ void main() {
           findsWidgets,
         );
 
-        // catch 経路の診断ログ（例外種別 + errorCode + exitCode）が記録される。
+        // 记录 catch 路径的诊断日志（异常类型 + errorCode + exitCode）。
         final events = herdrSwitchEvents(tester);
         expect(
           events.any(
@@ -259,14 +259,14 @@ void main() {
                 e.contains('exitCode=1'),
           ),
           isTrue,
-          reason: 'HerdrCommandException の種別・errorCode・exitCode が記録されること',
+          reason: '应记录 HerdrCommandException 的类型、errorCode、exitCode',
         );
         expect(
           events.any(
             (e) => e.contains('initial resolve failed: no pane found'),
           ),
           isTrue,
-          reason: '最終的に「No herdr pane found」に帰着したことが記録されること',
+          reason: '应记录最终归结为“No herdr pane found”',
         );
       },
     );
@@ -277,8 +277,8 @@ void main() {
         connection: herdrConnection(),
         sessionName: 'tmp',
         sessionId: 'w4',
-        // `herdr api snapshot` が構造化エラー
-        // `{"error":{"code":"workspace_not_found",...}}` を返して exit 1。
+        // `herdr api snapshot` 返回结构化错误
+        // `{"error":{"code":"workspace_not_found",...}}` 并以 exit 1 退出。
         execOutputs: {
           'herdr api snapshot':
               '{"error":{"code":"workspace_not_found","message":"no workspace"}}',
@@ -307,7 +307,7 @@ void main() {
               e.contains('errorCode=workspace_not_found'),
         ),
         isTrue,
-        reason: 'HerdrTargetNotFoundException の種別・kind・errorCode が記録されること',
+        reason: '应记录 HerdrTargetNotFoundException 的类型、kind、errorCode',
       );
     });
     testWidgets('uses an injected paneContentReader when provided', (
@@ -325,7 +325,7 @@ void main() {
         settle: false,
       );
 
-      // 直接 pane ID 指定ならスナップショットに依存せず read する
+      // 直接指定 pane ID 时不依赖快照直接 read
       expect(
         client.execCommands.any(
           (c) => c.contains(

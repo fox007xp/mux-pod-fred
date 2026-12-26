@@ -1,7 +1,7 @@
 import '../services/backend/domain/multiplexer_backend.dart';
 
 // inventory: PROV-ACTIVE-001
-/// アクティブセッション情報
+/// 活跃会话信息
 class ActiveSession {
   // inventory: PROV-ACTIVE-002
   // inventory: LEGACY-0001
@@ -16,10 +16,10 @@ class ActiveSession {
   // inventory: LEGACY-0004
   final String sessionName;
   // inventory: PROV-ACTIVE-005b
-  /// セッション ID（tmux: "$0" / herdr: "w3"）。
+  /// 会话 ID（tmux: "$0" / herdr: "w3"）。
   ///
-  /// null の場合は [sessionName] でキー化する（旧データ互換）。
-  /// herdr の同名ラベル（例: "tmp" の w3/w4）を ID で区別するために使う。
+  /// 为 null 时使用 [sessionName] 作为键（兼容旧数据）。
+  /// 用于通过 ID 区分 herdr 的同名标签（如 "tmp" 的 w3/w4）。
   final String? sessionId;
   // inventory: PROV-ACTIVE-006
   // inventory: LEGACY-0005
@@ -31,22 +31,22 @@ class ActiveSession {
   // inventory: LEGACY-0007
   final bool isAttached;
 
-  /// backend 種別（backend 固有の UI・操作分岐に使う）。
+  /// 后端类型（用于后端特有的 UI 与操作分支）。
   final MultiplexerBackendKind backend;
 
   // inventory: PROV-ACTIVE-009
   // inventory: LEGACY-0008
-  /// 最後に開いていたウィンドウインデックス
+  /// 最后打开的窗口索引
   final int? lastWindowIndex;
 
   // inventory: PROV-ACTIVE-010
   // inventory: LEGACY-0009
-  /// 最後に開いていたペインID
+  /// 最后打开的窗格 ID
   final String? lastPaneId;
 
   // inventory: PROV-ACTIVE-011
   // inventory: LEGACY-0010
-  /// 最終アクセス日時（履歴ソート用）
+  /// 最后访问时间（用于历史记录排序）
   final DateTime? lastAccessedAt;
 
   const ActiveSession({
@@ -99,7 +99,7 @@ class ActiveSession {
 
   // inventory: PROV-ACTIVE-013
   // inventory: LEGACY-0012
-  /// JSON形式でシリアライズ
+  /// 序列化为 JSON
   Map<String, dynamic> toJson() {
     return {
       'connectionId': connectionId,
@@ -119,7 +119,7 @@ class ActiveSession {
 
   // inventory: PROV-ACTIVE-014
   // inventory: LEGACY-0013
-  /// JSONからデシリアライズ
+  /// 从 JSON 反序列化
   factory ActiveSession.fromJson(Map<String, dynamic> json) {
     final lastAccessedAtStr = json['lastAccessedAt'] as String?;
     return ActiveSession(
@@ -145,10 +145,10 @@ class ActiveSession {
 
   // inventory: PROV-ACTIVE-015
   // inventory: LEGACY-0014
-  /// セッションの一意なキー
+  /// 会话的唯一键
   ///
-  /// セッション ID（tmux: "$0" / herdr: "w3"）を優先し、無ければ
-  /// sessionName（ラベル名）でキー化する（旧データ互換）。
+  /// 优先使用会话 ID（tmux: "$0" / herdr: "w3"），没有则
+  /// 使用 sessionName（标签名）作为键（兼容旧数据）。
   String get key {
     final id = sessionId ?? sessionName;
     return '$connectionId:$id';

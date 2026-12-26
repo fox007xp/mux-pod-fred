@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# herdr 0.7.5 制御文字伝送スイープ（cat -v を毎回再起動）
+# herdr 0.7.5 控制字符传输扫描（每次都重启 cat -v）
 # Usage: bash remote_controlchars_sweep.sh <PANE_ID>
 set -u
 HDR=${HDR:-~/.local/bin/herdr}
@@ -13,7 +13,7 @@ restart_cat() {
 }
 
 printf '=== control-char transmission sweep: pane=%s ===\n' "$PANE"
-# cat -v を初期起動
+# 初次启动 cat -v
 restart_cat
 # NAME|0xNN
 tests=(
@@ -27,12 +27,12 @@ tests=(
 for t in "${tests[@]}"; do
   name=${t%%|*}
   byte=$(printf '%b' "${t#*|}")
-  # cat -v が生きているか確認（pane に改行を送って read で $ があれば死んでいる）
+  # 确认 cat -v 是否存活（向 pane 发送换行后若 read 到 $ 则说明已退出）
   "$HDR" pane send-text "$PANE" "$byte" >/dev/null 2>&1
   sleep 0.4
   printf '\n--- %s (sent %q) ---\n' "$name" "$byte"
   "$HDR" pane read "$PANE" --source recent --raw | od -c | tail -3
-  # C-c / シグナル系は cat が死ぬため再起動
+  # C-c / 信号类会让 cat 退出，因此需要重启
   if [[ "$name" == "CTRL_C" ]]; then
     restart_cat
   fi

@@ -5,10 +5,10 @@ import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
 
 // inventory: SETTINGS-UI-INPUT-002
-/// Scroll Send Input 選択ダイアログ（Wheel / Key）。
+/// Scroll Send Input 选择对话框（Wheel / Key）。
 ///
-/// RadioListTile は Flutter 3.32+ で deprecated のため新規には使わない
-/// （Pattern Map D9 方針）。選択肢は ListTile 方式。
+/// RadioListTile 在 Flutter 3.32+ 中已 deprecated，新代码不再使用
+/// （Pattern Map D9 方针）。选项改用 ListTile 方式。
 Future<void> showScrollSendInputPicker(
   BuildContext context,
   WidgetRef ref,
@@ -44,7 +44,7 @@ Future<void> showScrollSendInputPicker(
   }
 }
 
-/// Scroll Send Input ダイアログの選択肢（選択中をハイライト + チェック表示）。
+/// Scroll Send Input 对话框的选项（高亮选中项 + 显示勾选）。
 Widget _buildScrollSendOption(
   BuildContext context,
   String value,

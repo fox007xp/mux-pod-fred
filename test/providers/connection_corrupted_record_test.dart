@@ -1,4 +1,4 @@
-// P5: ConnectionProvider テスト（分割・責務: 破損レコード隔離・旧 tmuxPath レコードの移行ロード）。
+// P5: ConnectionProvider 测试（职责拆分：损坏记录隔离、旧 tmuxPath 记录迁移加载）。
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';

@@ -1,6 +1,6 @@
-// P5: SshProxyTunneler テスト（計画 §L4 テスト3・注入点 MR-6 を使用）。
-// (a) 単段 forwardTarget (b) 2 hop 連鎖 (c) 失敗 wrap (d) ホスト鍵拒否 H1
-// (e)(f) MR-1 per-hop タイムアウト (g) MR-2 失敗時後ろから close
+// P5：SshProxyTunneler 测试（计划 §L4 测试 3，使用注入点 MR-6）。
+// (a) 单跳 forwardTarget (b) 2 跳串联 (c) 失败包装 (d) 拒绝主机密钥 H1
+// (e)(f) MR-1 逐跳超时 (g) MR-2 失败时从后往前 close
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -33,10 +33,10 @@ void main() {
       );
     }
 
-    /// hop 実装を dartssh2 の意味論に合わせてシミュレートする factory。
+    /// 按 dartssh2 语义模拟各 hop 行为的 factory。
     ///
-    /// onVerifyHostKey を即座に呼び（トランスポートのホスト鍵検証相当）、
-    /// 受理なら authenticated を完了・拒否なら SSHAuthAbortError で失敗させる。
+    /// 立即调用 onVerifyHostKey（相当于传输层主机密钥验证），
+    /// 接受则完成 authenticated，拒绝则以 SSHAuthAbortError 失败。
     SshProxyHopClientFactory autoAuthFactory(
       List<FakeProxyHopClient> clients, {
       bool accept = true,
@@ -75,7 +75,7 @@ void main() {
       );
     }
 
-    test('(a) 単段: forwardLocal に forwardTarget が渡る', () async {
+    test('(a) 单跳：forwardTarget 传给 forwardLocal', () async {
       final clients = <FakeProxyHopClient>[];
       final tun = tunneler(hopClientFactory: autoAuthFactory(clients));
 
@@ -87,12 +87,12 @@ void main() {
 
       expect(clients, hasLength(1));
       expect(clients.single.forwarded, [(host: '10.0.0.5', port: 2222)]);
-      // forwardLocal の戻り値（SSHForwardChannel は SSHSocket implements 済み）
+      // forwardLocal 的返回值（SSHForwardChannel 已实现 SSHSocket）
       expect(result.socket, same(clients.single.lastChannel));
       expect(result.jumpClients, [clients.single]);
     });
 
-    test('(b) 2 hop: チェーン順に連鎖する', () async {
+    test('(b) 2 跳：按链路顺序串联', () async {
       final clients = <FakeProxyHopClient>[];
       final tun = tunneler(hopClientFactory: autoAuthFactory(clients));
 
@@ -103,13 +103,13 @@ void main() {
       );
 
       expect(clients, hasLength(2));
-      // hop0 は hop1 へ、hop1 は target へ転送する
+      // hop0 转发到 hop1，hop1 转发到 target
       expect(clients[0].forwarded, [(host: 'hop1.test', port: 22)]);
       expect(clients[1].forwarded, [(host: 'target.test', port: 22)]);
       expect(result.jumpClients, [clients[0], clients[1]]);
     });
 
-    test('(c-1) ダイヤル失敗は hop 座標付きで wrap される', () async {
+    test('(c-1) 拨号失败包装为带 hop 坐标的异常', () async {
       final tun = tunneler(
         socketDialer: (host, port, {timeout}) async =>
             throw const SocketException('unreachable'),
@@ -136,7 +136,7 @@ void main() {
       );
     });
 
-    test('(c-2) hop 認証失敗は SSHAuthFailError をそのまま再throwしない', () async {
+    test('(c-2) hop 认证失败不原样 rethrow SSHAuthFailError', () async {
       final clients = <FakeProxyHopClient>[];
       final tun = tunneler(
         hopClientFactory:
@@ -173,10 +173,10 @@ void main() {
       expect(clients.single.closed, isTrue);
     });
 
-    test('(c-3) forwardLocal 失敗は hop 座標付きで wrap される', () async {
+    test('(c-3) forwardLocal 失败包装为带 hop 坐标的异常', () async {
       final clients = <FakeProxyHopClient>[];
       final factory = autoAuthFactory(clients);
-      // forwardLocal だけ失敗させる
+      // 仅让 forwardLocal 失败
       final tun = tunneler(
         hopClientFactory:
             (
@@ -222,7 +222,7 @@ void main() {
       expect(clients.single.closed, isTrue);
     });
 
-    test('(c-4) 未分類例外（hopClientFactory throw）は hop 座標付きで wrap される', () async {
+    test('(c-4) 未分类异常（hopClientFactory 抛异常）包装为带 hop 坐标的异常', () async {
       final tun = tunneler(
         hopClientFactory:
             (
@@ -257,8 +257,8 @@ void main() {
       );
     });
 
-    test('(c-5) hop[1] の未分類例外（非ホスト鍵拒否 SSHAuthAbortError）は '
-        'hop[1] 座標付きで wrap される', () async {
+    test('(c-5) hop[1] 的未分类异常（非主机密钥拒绝的 SSHAuthAbortError）包装为 '
+        '带 hop[1] 坐标的异常', () async {
       final clients = <FakeProxyHopClient>[];
       var hopCount = 0;
       final tun = tunneler(
@@ -273,7 +273,7 @@ void main() {
               final index = hopCount++;
               final client = FakeProxyHopClient();
               clients.add(client);
-              // 両 hop とも onVerifyHostKey は受理（hostKeyRejected=false のまま）
+              // 两个 hop 的 onVerifyHostKey 均接受（保持 hostKeyRejected=false）
               await onVerifyHostKey('ssh-ed25519', fingerprint);
               if (index == 0) {
                 client.completeAuthentication();
@@ -310,14 +310,14 @@ void main() {
       expect(clients[1].closed, isTrue);
     });
 
-    test('(d) ホスト鍵拒否は hop 座標付きメッセージに変換される（H1）', () async {
+    test('(d) 拒绝主机密钥转换为带 hop 坐标的消息（H1）', () async {
       final clients = <FakeProxyHopClient>[];
       final tun = tunneler(
         hopClientFactory: autoAuthFactory(clients, accept: false),
       );
 
-      // facade は SshProxyConnectionError の message を lastError へ書くため
-      // この message が「facade 通過後の最終表示メッセージ」になる
+      // facade 会把 SshProxyConnectionError 的 message 写入 lastError，
+      // 因此该 message 就是「经过 facade 后的最终展示消息」
       await expectLater(
         tun.tunnel(
           proxy: proxy(),
@@ -342,7 +342,7 @@ void main() {
       expect(clients.single.closed, isTrue);
     });
 
-    test('(e) MR-1: 認証が完了しない hop はタイムアウトして close される', () async {
+    test('(e) MR-1：认证未完成的 hop 超时并关闭', () async {
       final clients = <FakeProxyHopClient>[];
 
       await expectLater(
@@ -357,7 +357,7 @@ void main() {
                 required onAuthenticated,
                 required onVerifyHostKey,
               }) async {
-                // ホスト鍵検証のみ行い、認証完了はさせない
+                // 仅做主机密钥验证，不让认证完成
                 await onVerifyHostKey('ssh-ed25519', fingerprint);
                 final client = FakeProxyHopClient();
                 clients.clear();
@@ -382,7 +382,7 @@ void main() {
       expect(clients.single.closed, isTrue);
     });
 
-    test('(f) MR-1: forwardLocal が完了しない hop はタイムアウトして close される', () async {
+    test('(f) MR-1：forwardLocal 未完成的 hop 超时并关闭', () async {
       final clients = <FakeProxyHopClient>[];
       final factory = autoAuthFactory(clients);
       final tun = tunneler(
@@ -427,7 +427,7 @@ void main() {
       expect(clients.single.closed, isTrue);
     });
 
-    test('(g) MR-2: hop[1] の失敗で hop[0] が後ろから close される', () async {
+    test('(g) MR-2：hop[1] 失败时从后往前关闭 hop[0]', () async {
       final clients = <FakeProxyHopClient>[];
       final sockets = <FakeSocket>[];
       var hopCount = 0;
@@ -449,11 +449,11 @@ void main() {
               final client = FakeProxyHopClient();
               clients.add(client);
               if (index == 0) {
-                // hop[0] は正常に認証まで完了させる
+                // hop[0] 正常完成认证
                 await onVerifyHostKey('ssh-ed25519', fingerprint);
                 client.completeAuthentication();
               } else {
-                // hop[1] で認証失敗
+                // hop[1] 认证失败
                 client.failAuthentication(SSHAuthFailError('denied'));
               }
               return client;
@@ -469,8 +469,8 @@ void main() {
         throwsA(isA<SshProxyConnectionError>()),
       );
 
-      expect(clients[0].closed, isTrue, reason: 'hop[0] も close される');
-      expect(sockets[0].closed, isTrue, reason: 'hop[0] の socket も close される');
+      expect(clients[0].closed, isTrue, reason: 'hop[0] 也被关闭');
+      expect(sockets[0].closed, isTrue, reason: 'hop[0] 的 socket 也被关闭');
       expect(clients[1].closed, isTrue);
     });
   });

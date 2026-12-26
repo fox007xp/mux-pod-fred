@@ -1,20 +1,20 @@
 // inventory: HERDR-PANE-WRITER-000
-/// herdr の [PaneWriter] 実装（[HerdrAdapter] mutation ラップ）。
+/// herdr 的 [PaneWriter] 实现（包装 [HerdrAdapter] 的变更操作）。
 ///
-/// Phase 2（T13/T14/T15）で capability をフリップし、tmux と同等の操作
+/// Phase 2（T13/T14/T15）开启对应能力位，解禁与 tmux 对等的操作
 /// （send-text / send-keys / focus / split / close / rename / zoom / resize /
-/// paste / 画像転送 / workspace・tab CRUD）を解禁した。`copyMode` /
-/// `absoluteResize` は設計上 false のまま（herdr に copy-mode は無い・resize は
-/// 相対分数のみ Q-04）。画像転送は T15 で解禁した（SFTP アップロードは
-/// provider 側・パス注入は `pasteText` = `send-text`）。
+/// 粘贴 / 图片传输 / workspace 与 tab CRUD）。`copyMode` 与
+/// `absoluteResize` 设计上仍为 false（herdr 没有 copy-mode，缩放只支持
+/// 相对分数，Q-04）。图片传输已在 T15 解禁（SFTP 上传由 provider 侧执行，
+/// 路径通过 `pasteText` = `send-text` 注入）。
 ///
-/// sendKey は [PaneKeyMap] で tmux → herdr 送信経路へ変換し、**全キーで送信
-/// 経路が返る**（「送信できないキー」なし・Q-07）:
-/// ① 受理キー（F1-F12 / Enter / Tab / Space / Backspace / Escape / 矢印 /
+/// sendKey 通过 [PaneKeyMap] 把 tmux 按键名映射到 herdr 发送路径，**所有按键都有发送路径**
+///（不存在「无法发送的按键」，Q-07）：
+/// ① 原生支持键（F1-F12 / Enter / Tab / Space / Backspace / Escape / 方向键 /
 ///    C-c）→ `send-keys`
-/// ② 拒否キー（Home/End/PgUp/PgDn/Delete/Insert・修飾キー）→ `send-text`
-///    でエスケープシーケンスを送信
-/// ③ 制御文字（C-d / C-x 等）→ `send-text` で制御文字そのものを送信
+/// ② 不原生支持的键（Home/End/PgUp/PgDn/Delete/Insert、修饰键）→ 通过 `send-text`
+///    发送转义序列
+/// ③ 控制字符（C-d / C-x 等）→ 通过 `send-text` 直接发送控制字符本身
 library;
 
 import '../../herdr/herdr_adapter.dart';
@@ -23,26 +23,26 @@ import 'pane_writer.dart';
 import 'wheel_encoder.dart';
 
 // inventory: HERDR-PANE-WRITER-001
-/// herdr の [PaneWriter] 実装。
+/// herdr 的 [PaneWriter] 实现。
 class HerdrPaneWriter implements PaneWriter {
   HerdrPaneWriter(this._adapter);
 
   final HerdrAdapter _adapter;
 
-  /// Phase 2（T13/T14/T15）で解禁した操作能力。
+  /// Phase 2（T13/T14/T15）解禁的操作能力。
   ///
-  /// `copyMode` / `absoluteResize` は設計上 false:
-  /// - copyMode: herdr に copy-mode は無い（H7・`pane read` 履歴ベースで
-  ///   代替・T15）
-  /// - absoluteResize: herdr は相対分数のみ（Q-04）
+  /// `copyMode` / `absoluteResize` 设计上为 false：
+  /// - copyMode：herdr 没有 copy-mode（H7，用基于 `pane read` 历史的方式
+  ///   替代，T15）
+  /// - absoluteResize：herdr 只支持相对分数缩放（Q-04）
   ///
-  /// `imageTransfer` は T15 で true にフリップした（Q-06）。SFTP アップロード
-  /// は `image_transfer_provider.dart` が SSH 直結で行い backend 非依存、
-  /// パス注入は `_injectImagePath` → [pasteText]（`send-text`）が担う。
+  /// `imageTransfer` 已在 T15 置为 true（Q-06）。SFTP 上传由
+  /// `image_transfer_provider.dart` 直连 SSH 完成，与后端无关；
+  /// 路径注入由 `_injectImagePath` → [pasteText]（`send-text`）完成。
   ///
-  /// `wheelSend` は Phase 0 実測（B2: `send-text` の SGR / プレーンテキスト
-  /// 素通し）が PASS のため true（`tool/tmux-sgr-baseline/baseline-report.md`・
-  /// D11）。(b) 文字キー送信の sendText 素通しも同一実測で確認済み（L0-a #6）。
+  /// `wheelSend` 因 Phase 0 实测（B2：`send-text` 原样透传 SGR 与纯文本）
+  /// 通过而为 true（见 `tool/tmux-sgr-baseline/baseline-report.md`，D11）。
+  /// (b) 字符键经 sendText 透传也在同一实测中验证通过（L0-a #6）。
   @override
   PaneCapabilities get capabilities => const PaneCapabilities(
     sendText: true,
@@ -62,24 +62,23 @@ class HerdrPaneWriter implements PaneWriter {
     wheelSend: true,
   );
 
-  /// tmux キー名を herdr 送信経路へ変換する（Q-07）。
+  /// 将 tmux 按键名映射为 herdr 发送路径（Q-07）。
   ///
-  /// **全キーで送信経路が返る**（「送信できないキー」なし）。
+  /// **所有按键都返回对应的发送路径**（不存在「无法发送的按键」）。
   @override
   HerdrKeyRoute mapSpecialKey(String tmuxKey) =>
       PaneKeyMap.mapSpecialKey(tmuxKey);
 
-  /// pane へテキストを送信する（`pane send-text`・成功時 stdout 空・R7）。
+  /// 向窗格发送文本（`pane send-text`，成功时 stdout 为空，R7）。
   @override
   Future<void> sendText(String paneId, String text) async {
     await _adapter.sendText(paneId, text);
   }
 
-  /// pane へ tmux キー名のキーを送信する（Q-07 の 3 経路）。
+  /// 按 tmux 按键名向窗格发送按键（Q-07 的三条路径）。
   ///
-  /// 送信経路は [mapSpecialKey] の結果に従う（受理キー = `send-keys`・
-  /// 拒否キー = `send-text` + エスケープシーケンス・制御文字 = `send-text` +
-  /// 制御文字）。
+  /// 发送路径遵循 [mapSpecialKey] 的结果（原生键用 `send-keys`，
+  /// 非原生键用 `send-text` 发转义序列，控制字符用 `send-text` 发控制字符本身）。
   @override
   Future<void> sendKey(String paneId, String tmuxKey) async {
     final route = mapSpecialKey(tmuxKey);
@@ -93,11 +92,11 @@ class HerdrPaneWriter implements PaneWriter {
     }
   }
 
-  /// 方向フォーカス（`pane focus --direction`）。
+  /// 按方向切换焦点（`pane focus --direction`）。
   ///
-  /// 隣接 pane なし（`changed:false` + `reason:"no_neighbor"`）は soft 失敗として
-  /// [PaneOperationNoopException] を投げる（UI は情報通知「その方向に pane は
-  /// ありません」・S4/T19/T20）。[resizePane] と同じ no-op パターン。
+  /// 没有相邻窗格（`changed:false` + `reason:"no_neighbor"`）视为软失败，
+  /// 抛出 [PaneOperationNoopException]（UI 给出提示「该方向没有窗格」，
+  /// S4/T19/T20），与 [resizePane] 的 no-op 处理模式一致。
   @override
   Future<void> focusPaneDirection(String paneId, String direction) async {
     final result = await _adapter.focusDirection(paneId, direction);
@@ -109,7 +108,7 @@ class HerdrPaneWriter implements PaneWriter {
     }
   }
 
-  /// 分割（`pane split`・応答は layout を含まないため反映は snapshot 同期）。
+  /// 分割窗格（`pane split`，响应不含布局，因此通过快照同步刷新界面）。
   @override
   Future<void> splitPane(
     String paneId,
@@ -120,29 +119,29 @@ class HerdrPaneWriter implements PaneWriter {
     await _adapter.splitPane(paneId, direction, ratio: ratio, cwd: cwd);
   }
 
-  /// pane を閉じる（**破壊的 close の唯一経路**・Q-03。対象不在は
+  /// 关闭窗格（**破坏性关闭的唯一入口**，Q-03；目标不存在时抛
   /// [HerdrTargetNotFoundException]）。
   @override
   Future<void> closePane(String paneId) async {
     await _adapter.closePane(paneId);
   }
 
-  /// ラベル変更（`pane rename`）。
+  /// 修改标签（`pane rename`）。
   @override
   Future<void> renamePane(String paneId, String label) async {
     await _adapter.renamePane(paneId, label);
   }
 
-  /// zoom（`pane zoom`・[mode]: `'toggle'` / `'on'` / `'off'`）。
+  /// 缩放（`pane zoom`，[mode]：`'toggle'` / `'on'` / `'off'`）。
   @override
   Future<void> zoomPane(String paneId, {String mode = 'toggle'}) async {
     await _adapter.zoomPane(paneId, mode: mode);
   }
 
-  /// 相対分数 resize（Q-04・`pane resize --direction --amount`）。
+  /// 相对分数调整大小（Q-04，`pane resize --direction --amount`）。
   ///
-  /// 分割境界外（`changed:false` + `reason:"unchanged"`）は soft 失敗として
-  /// [PaneOperationNoopException] を投げる（UI は情報通知・S4）。
+  /// 已到分割边界（`changed:false` + `reason:"unchanged"`）视为软失败，
+  /// 抛出 [PaneOperationNoopException]（UI 给出提示，S4）。
   @override
   Future<void> resizePane(
     String paneId,
@@ -158,20 +157,20 @@ class HerdrPaneWriter implements PaneWriter {
     }
   }
 
-  /// 複数行貼り付け（Q-06: `send-text` で代替。`send-text` はバイナリ素通し・
-  /// G4 実測）。
+  /// 多行粘贴（Q-06：改用 `send-text` 实现，`send-text` 原样透传字节，
+  /// G4 实测）。
   @override
   Future<void> pasteText(String paneId, String text) async {
     await _adapter.sendText(paneId, text);
   }
 
   // inventory: HERDR-PANE-WRITER-002
-  /// スクロール操作を SGR / エスケープ素通しで送信する。
+  /// 以 SGR / 转义序列透传方式发送滚轮滚动操作。
   ///
-  /// [WheelEncoder] でエンコードした SGR 1006（kind=wheel）または PgUp/PgDn
-  /// （kind=key）を `pane send-text` で送る。`send-text` はバイナリ素通し
-  /// （G4 実測）のためシーケンスがそのままアプリに届く（B2 実測対象・D7）。
-  /// 失敗時は `HerdrCommandException` を投げる。
+  /// 发送由 [WheelEncoder] 编码的 SGR 1006（kind=wheel）或 PgUp/PgDn
+  ///（kind=key），通过 `pane send-text` 发出。`send-text` 原样透传字节
+  ///（G4 实测），因此序列可原封不动送达应用（对应 B2 实测，D7）。
+  /// 失败时抛 `HerdrCommandException`。
   @override
   Future<void> sendScroll(
     String paneId, {
@@ -185,22 +184,21 @@ class HerdrPaneWriter implements PaneWriter {
     await _adapter.sendText(paneId, encoded);
   }
 
-  // ===== 未対応 or 未配線（設計判断）=====
+  // ===== 未支持或未接线（设计判断）=====
 
-  /// 直接 pane 選択（`pane focus --pane <target>` 単体コマンドが存在しない・
-  /// OQ1）。
+  /// 直接按 ID 选中窗格（herdr 没有单独的 `pane focus --pane <target>`
+  /// 命令，OQ1）。
   ///
-  /// herdr では方向 focus + edges 反復（[focusPaneDirection]）で代替する。
-  /// UI の herdr セレクタは表示切替コミット（`_switchHerdrTarget`）を経由し
-  /// このメソッドを呼ばないため、型付き例外で明示する（R4/R9）。
+  /// herdr 中用方向 focus 加边缘迭代（[focusPaneDirection]）代替。
+  /// UI 的 herdr 选择器走显示目标切换提交（`_switchHerdrTarget`），
+  /// 不会调用本方法，因此明确抛类型化异常（R4/R9）。
   @override
   Future<void> selectPane(String paneId) => _unsupported('selectPane');
 
-  /// tab を作成する（`herdr tab create`・Q-05）。
+  /// 创建标签页（`herdr tab create`，Q-05）。
   ///
-  /// [label] と [focus] は [HerdrAdapter.tabCreate] へそのまま透過する
-  /// （label は snapshot の `tabs[].label` に反映される表示名・focus は作成後の
-  /// フォーカス移動を制御）。
+  /// [label] 与 [focus] 原样透传给 [HerdrAdapter.tabCreate]
+  ///（label 对应快照 `tabs[].label` 的显示名，focus 控制创建后是否移动焦点）。
   @override
   Future<void> createTab(
     String workspaceId, {
@@ -210,69 +208,69 @@ class HerdrPaneWriter implements PaneWriter {
     await _adapter.tabCreate(workspaceId, label: label, focus: focus);
   }
 
-  /// tab を閉じる（`herdr tab close`・Q-05。対象不在は
+  /// 关闭标签页（`herdr tab close`，Q-05；目标不存在时抛
   /// [HerdrTargetNotFoundException]）。
   @override
   Future<void> closeTab(String tabId) async {
     await _adapter.tabClose(tabId);
   }
 
-  /// tab のラベルを変更する（`herdr tab rename`・Q-05）。
+  /// 重命名标签页（`herdr tab rename`，Q-05）。
   @override
   Future<void> renameTab(String tabId, String label) async {
     await _adapter.tabRename(tabId, label);
   }
 
-  /// tab へフォーカスする（`herdr tab focus`・Q-05）。
+  /// 聚焦标签页（`herdr tab focus`，Q-05）。
   @override
   Future<void> focusTab(String tabId) async {
     await _adapter.tabFocus(tabId);
   }
 
-  /// workspace を作成する（`herdr workspace create`・Q-05）。
+  /// 创建工作区（`herdr workspace create`，Q-05）。
   @override
   Future<void> createWorkspace(String label) async {
     await _adapter.workspaceCreate(label: label);
   }
 
-  /// workspace を閉じる（`herdr workspace close`・Q-05。対象不在は
+  /// 关闭工作区（`herdr workspace close`，Q-05；目标不存在时抛
   /// [HerdrTargetNotFoundException]）。
   @override
   Future<void> closeWorkspace(String workspaceId) async {
     await _adapter.workspaceClose(workspaceId);
   }
 
-  /// workspace のラベルを変更する（`herdr workspace rename`・Q-05）。
+  /// 重命名工作区标签（`herdr workspace rename`，Q-05）。
   @override
   Future<void> renameWorkspace(String workspaceId, String label) async {
     await _adapter.workspaceRename(workspaceId, label);
   }
 
-  /// workspace へフォーカスする（`herdr workspace focus`・Q-05）。
+  /// 聚焦工作区（`herdr workspace focus`，Q-05）。
   @override
   Future<void> focusWorkspace(String workspaceId) async {
     await _adapter.workspaceFocus(workspaceId);
   }
 
-  /// 画像転送（T15: 解禁済み）。
+  /// 图片传输（T15：已解禁）。
   ///
-  /// 実際の画像転送フローは「SFTP アップロード（`image_transfer_provider.dart`
-  /// が SSH 直結で実行・backend 非依存）→ `_injectImagePath` が [pasteText]
-  /// （`send-text`）でパス送信」の 2 段構成で、paneId を必要とする。interface の
-  /// [PaneWriter.imageTransfer] は paneId を持たないため直接は呼ばれず、型付き
-  /// 例外で明示する（`_injectImagePath` 経路が正・R4/R9）。
+  /// 实际图片传输流程由两步组成：「SFTP 上传（`image_transfer_provider.dart`
+  /// 直连 SSH 执行，与后端无关）→ `_injectImagePath` 用 [pasteText]
+  ///（`send-text`）发送路径」，该过程需要 paneId。接口上的
+  /// [PaneWriter.imageTransfer] 没有 paneId 参数，不会直接被调用，
+  /// 因此明确抛类型化异常（正确路径是走 `_injectImagePath`，R4/R9）。
   @override
   Future<void> imageTransfer(String path) =>
       throw UnsupportedPaneOperationException(
         operation: 'imageTransfer',
         backend: 'herdr',
-        message: '画像転送は _injectImagePath（SFTP アップロード + send-text）経路で行います',
+        message: '请通过 _injectImagePath（SFTP 上传 + send-text）路径传输图片',
       );
 
   Never _unsupported(String operation) =>
       throw UnsupportedPaneOperationException(
         operation: operation,
         backend: 'herdr',
-        message: 'この操作は herdr で未対応です',
+        message: '该操作暂不受 herdr 支持',
       );
 }

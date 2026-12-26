@@ -6,30 +6,30 @@ import '../../services/backend/domain/multiplexer_session.dart';
 import '../../services/backend/domain/multiplexer_window.dart';
 import '../../l10n/l10n_ext.dart';
 
-/// セレクタの現在位置（H-1: ハイライト導出用）。
+/// 选择器当前位置（H-1：用于计算高亮项）。
 ///
-/// backend 別に、表示中の session / window / pane の現在位置を保持する。
-/// tmux は provider のアクティブ状態（activeSessionName / activeWindowIndex /
-/// activeWindowId / activePaneId）を渡し、herdr は表示対象 pane から導出した
-/// 値を渡す。フィールドは全て nullable（未確定の段は null）。
+/// 按后端保存当前展示的 session / window / pane 位置信息。
+/// tmux 传入 provider 的活跃状态（activeSessionName / activeWindowIndex /
+/// activeWindowId / activePaneId），herdr 传入从展示窗格派生的
+/// 数值。所有字段均可空（尚未确定的层级为 null）。
 class SelectorContext {
-  /// 現在の session 名。
+  /// 当前会话名称。
   final String? sessionName;
 
-  /// 現在の session / workspace ID（tmux: "$0" / herdr: "w1"）。
+  /// 当前会话 / 工作区 ID（tmux: "$0" / herdr: "w1"）。
   ///
-  /// ハイライト判定（H-1）の一義的な基準。同名ラベル（herdr の "tmp" w3/w4）
-  /// の曖昧さはこの ID で解消する。不明（旧データ等）の場合のみ名前一致へ
-  /// フォールバックする。
+  /// 高亮判定（H-1）的唯一权威依据。同名标签（如 herdr 的 "tmp" w3/w4）
+  /// 的歧义通过这个 ID 消除。仅在 ID 未知（旧数据等）时才回退到
+  /// 按名称匹配。
   final String? sessionId;
 
-  /// 現在の window インデックス。
+  /// 当前窗口索引。
   final int? windowIndex;
 
-  /// 現在の window ID（tmux: "@0" / herdr: "w1:t1"）。
+  /// 当前窗口 ID（tmux: "@0" / herdr: "w1:t1"）。
   final String? windowId;
 
-  /// 現在の pane ID（tmux: "%0" / herdr: "w1:p1"）。
+  /// 当前窗格 ID（tmux: "%0" / herdr: "w1:p1"）。
   final String? paneId;
 
   const SelectorContext({
@@ -41,24 +41,24 @@ class SelectorContext {
   });
 }
 
-/// H-1: セッションのハイライト（[SelectorContext] の現在位置と照合）。
+/// H-1：会话高亮判断（与 [SelectorContext] 的当前位置比对）。
 ///
-/// 一義的な基準は現在の session ID（[MultiplexerSession.id] ==
-/// [SelectorContext.sessionId]）。現在の session ID が判明している場合は
-/// ID ベース判定のみで行い、名前（表示名）一致はしない。これにより同名ラベル
-/// の workspace（herdr の "tmp" w3/w4）でも、現在の workspace ID と一致する
-/// ものだけがハイライトされる。
+/// 唯一依据是当前会话 ID（[MultiplexerSession.id] ==
+/// [SelectorContext.sessionId]）。只要当前会话 ID 已知，
+/// 就只按 ID 判断，不做名称匹配。这样即使是同名标签的
+/// workspace（如 herdr 的 "tmp" w3/w4），也只有与当前 workspace ID 一致的
+/// 那一项会被高亮。
 ///
-/// [SelectorContext.sessionId] が不明（旧データ等）の場合のみ、名前一致と
-/// paneId prefix（"w1:" 等）の旧挙動へフォールバックする。
+/// 仅当 [SelectorContext.sessionId] 未知（旧数据等）时，才回退到名称匹配
+/// 以及 paneId 前缀（如 "w1:"）的旧行为。
 bool isCurrentSession(MultiplexerSession session, SelectorContext? current) {
   if (current == null) return false;
-  // 一義的な基準: 現在の session ID と一致するか
+  // 唯一依据：是否与当前会话 ID 一致
   final currentSessionId = current.sessionId;
   final sessionId = session.id;
   if (currentSessionId != null && currentSessionId.isNotEmpty) {
     if (sessionId != null && sessionId == currentSessionId) return true;
-    // paneId が現在の session に属するか（pane 由来の ID 判定）
+    // paneId 是否属于当前会话（基于窗格来源的 ID 判断）
     final paneId = current.paneId;
     if (paneId != null &&
         sessionId != null &&
@@ -67,7 +67,7 @@ bool isCurrentSession(MultiplexerSession session, SelectorContext? current) {
     }
     return false;
   }
-  // フォールバック: sessionId が不明な場合は名前一致（旧挙動）
+  // 回退逻辑：sessionId 未知时按名称匹配（旧行为）
   if (session.name == current.sessionName) return true;
   final paneId = current.paneId;
   return sessionId != null &&
@@ -75,11 +75,11 @@ bool isCurrentSession(MultiplexerSession session, SelectorContext? current) {
       paneId.startsWith('$sessionId:');
 }
 
-/// H-1: ウィンドウのハイライト（[SelectorContext] の現在位置と照合）。
+/// H-1：窗口高亮判断（与 [SelectorContext] 的当前位置比对）。
 ///
-/// 一義的な基準は現在の window ID（[MultiplexerWindow.id] ==
-/// [SelectorContext.windowId]）。[windowId] が判明している場合は ID 一致のみで
-/// 判定し、[windowId] 不明時のみ index フォールバックする（旧挙動）。
+/// 唯一依据是当前窗口 ID（[MultiplexerWindow.id] ==
+/// [SelectorContext.windowId]）。[windowId] 已知时只按 ID 匹配判断，
+/// 仅当 [windowId] 未知时回退到按索引匹配（旧行为）。
 bool isCurrentWindow(MultiplexerWindow window, SelectorContext? current) {
   if (current == null) return false;
   final currentWindowId = current.windowId;
@@ -90,16 +90,16 @@ bool isCurrentWindow(MultiplexerWindow window, SelectorContext? current) {
   return false;
 }
 
-/// H-1: ペインのハイライト（[SelectorContext] の現在位置と照合）。
+/// H-1：窗格高亮判断（与 [SelectorContext] 的当前位置比对）。
 bool isCurrentPane(MultiplexerPane pane, SelectorContext? current) =>
     pane.id == current?.paneId;
 
-/// 非同期ロードされたセレクタの内容（一覧 + ヘッダー action + top）。
+/// 异步加载的选择器内容（列表 + 头部操作按钮 + 顶部组件）。
 class SelectorContent {
   final List<Widget> children;
   final List<Widget> headerActions;
 
-  /// 一覧の上部に表示するウィジェット（無ければ null）。
+  /// 显示在列表上方的组件（没有则为 null）。
   final Widget? top;
   const SelectorContent({
     this.children = const [],
@@ -108,46 +108,46 @@ class SelectorContent {
   });
 }
 
-/// 共通 1 段セレクタシート（選択即閉じ・元 tmux 挙動）。
+/// 通用单层选择器弹窗（选中即关闭，延续原 tmux 交互）。
 ///
-/// 受け取った [children]（呼び出し側が構築済みのタイル）を 1 階層だけ表示する。
-/// タイルの onTap は呼び出し側が「pop → コールバック」を担い、このシート自体は
-/// ドリルダウン状態を持たない。3 種のシート（Select Session / Select Window /
-/// Select Pane）は [title] / [icon] / [children] / [headerActions] の違いで
-/// 1 クラスが表現する（M-6: タイトル統一）。
+/// 只展示一层传入的 [children]（调用方已构建好的列表项）。
+/// 列表项的 onTap 由调用方负责「pop → 回调」，弹窗自身
+/// 不维护下钻状态。三种弹窗（选择会话 / 选择窗口 /
+/// 选择窗格）仅通过 [title] / [icon] / [children] / [headerActions] 的差异
+/// 复用同一个类表达（M-6：标题统一管理）。
 ///
-/// [headerActions] はヘッダー右側の mutation ボタン（tmux は能力あり（接続中）時のみ
-/// 呼び出し側が構築）。[top] は一覧の上部に表示するウィジェット（tmux pane
-/// シートの [PaneLayoutVisualizer]）。ハイライト（H-1）は [SelectorContext]
-/// から呼び出し側がタイルへ渡す。
+/// [headerActions] 是头部右侧的操作按钮（tmux 仅在具备操作能力（连接中）时由
+/// 调用方构建）。[top] 是显示在列表上方的组件（如 tmux 窗格
+/// 弹窗里的 [PaneLayoutVisualizer]）。高亮（H-1）由调用方根据 [SelectorContext]
+/// 计算后传给各个列表项。
 class MultiplexerSelectorSheet extends StatefulWidget {
-  /// シートのタイトル（'Select Session' / 'Select Window' / 'Select Pane'）。
+  /// 弹窗标题（'Select Session' / 'Select Window' / 'Select Pane'）。
   final String title;
 
-  /// シートのヘッダーアイコン。
+  /// 弹窗头部图标。
   final IconData icon;
 
-  /// 一覧に表示するタイル（呼び出し側が構築）。
+  /// 列表中显示的列表项（由调用方构建）。
   final List<Widget> children;
 
-  /// ヘッダー右側の mutation ボタン（無ければ空）。
+  /// 头部右侧的操作按钮（没有则为空）。
   final List<Widget> headerActions;
 
-  /// 一覧の上部に表示するウィジェット（無ければ null）。
+  /// 显示在列表上方的组件（没有则为 null）。
   final Widget? top;
 
-  /// top 表示がローディング中から確定するセレクタ（herdr pane セレクタ）で
-  /// maxHeight 0.7 を固定する（ローディング中の高さジャンプ防止）。
+  /// 对于 top 组件会从加载中变为确定内容的选择器（herdr 窗格选择器），
+  /// 固定 maxHeight 为 0.7，避免加载过程中弹窗高度跳动。
   final bool topExpected;
 
-  /// 非同期で一覧を取得する（バグ3 根本対応: 即時 open + loading/data/error）。
+  /// 异步加载列表数据（针对 bug3 根因修复：立即打开弹窗 + loading/data/error 状态）。
   ///
-  /// 戻り値は (children, headerActions, top) のセット。データロード後にヘッダーの
-  /// mutation ボタン（Resize 等）と top（分割プレビュー）も確定させるため、
-  /// headerActions / top も同時に返す（tooltip を維持・バグ3 根本対応）。
+  /// 返回值是 (children, headerActions, top) 组合。这样数据加载完成后头部的
+  /// 操作按钮（如调整大小）和顶部组件（分割预览）也能同时确定，
+  /// 因此一并返回 headerActions / top（保留 tooltip，根治 bug3）。
   final Future<SelectorContent> Function()? asyncContent;
 
-  /// 取得失敗時の Retry コールバック（無ければ null）。
+  /// 拉取失败时的重试回调（没有则为 null）。
   final VoidCallback? retry;
 
   const MultiplexerSelectorSheet({
@@ -168,7 +168,7 @@ class MultiplexerSelectorSheet extends StatefulWidget {
 }
 
 class MultiplexerSelectorSheetState extends State<MultiplexerSelectorSheet> {
-  /// ロード結果（null なら loading・エラーは [_loadError] で表現）。
+  /// 加载结果（为 null 表示加载中，错误通过 [_loadError] 表示）。
   SelectorContent? _content;
   Object? _loadError;
   bool _loading = false;
@@ -245,7 +245,7 @@ class MultiplexerSelectorSheetState extends State<MultiplexerSelectorSheet> {
       );
     }
 
-    // 従来の同期 children 表示。
+    // 传统的同步 children 展示分支。
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: Column(

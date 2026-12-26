@@ -12,14 +12,11 @@ import '../sections/display_section.dart';
 import '../settings_category.dart';
 import 'settings_search_item.dart';
 
-/// 検索インデックス。
+/// 设置搜索索引。
 ///
-/// 全40項目（Display 11 / Behavior 13 / Connection 13 / About 3）の descriptor と、
-/// **en と ja の両ロケール**の [AppLocalizations] を固定的に保持する（M-2）。
-/// `language` 値（'system'/'ja'/'en'）によらず、エン・ジャのラベル集合を
-/// 常時並置するため、言語横断検索（en 表示中の「フォント」、ja 表示中の
-/// "font" / "ssh"）が成立する。ヒット時の「現在ロケール優先」ランキングは
-/// [SettingsSearchIndex.current] で判定する。
+/// 固定持有 [AppLocalizations] 的中文（zh）与英文（en）两套文案（M-2），
+/// 不随 `language` 取值（`'system'` / `'zh'` / `'en'`）变化：
+/// `current` 为当前生效语言，`other` 为另一种语言，支持跨语言搜索。
 class SettingsSearchIndex {
   const SettingsSearchIndex({
     required this.items,
@@ -27,39 +24,30 @@ class SettingsSearchIndex {
     required this.other,
   });
 
-  /// 全40項目の descriptor（カテゴリ順 = [SettingsCategory] enum 順に連結）。
+  /// 全部 40 项的 descriptor（按分类顺序 = [SettingsCategory] enum 顺序连接）。
   final List<SettingsSearchItem> items;
 
-  /// 現在ロケールの [AppLocalizations]（'system' は端末ロケールで解決）。
+  /// 当前 locale 的 [AppLocalizations]（'system' 按设备 locale 解析）。
   final AppLocalizations current;
 
-  /// もう一方のロケール（en ⇄ ja、zh のときは en）。
+  /// 另一种语言文案（zh ⇄ en）。
   final AppLocalizations other;
 }
 
-/// 検索インデックス Provider。
+/// 搜索索引 Provider。
 ///
-/// `settingsProvider.language` **のみ** watch する（M-5: トグルや値変更では
-/// 再構築されない）。インデックスは言語切替時に1回だけ構築され、
-/// 《キーストロークごとの l10n 再解決なし》を保証する。
-/// 由语言设置和系统区域的语言代码决定搜索索引的 current / other 语言。
-///
-/// 'system' 按系统区域的语言代码解析；other 取另一种语言（en ⇄ ja，zh 时取 en），
-/// 保证语言设置不是 en/ja/zh 时仍能用日文标签搜到设置项。
+/// **只** watch `settingsProvider.language`（M-5：开关或取值变化时
+/// 不重建）。索引只在切换语言时构建一次，
+/// 保证《每次按键都不重新解析 l10n》。
+/// 由语言设置和系统区域语言代码决定搜索索引的 current / other 语言（zh ⇄ en 对照）。
 ({AppLocalizations current, AppLocalizations other}) settingsSearchLocales(
   String language,
   String systemLanguageCode,
 ) {
   final code = language == 'system' ? systemLanguageCode : language;
   return (
-    current: switch (code) {
-      'ja' => l10nForLanguage('ja'),
-      'zh' => l10nForLanguage('zh'),
-      _ => l10nForLanguage('en'),
-    },
-    other: code == 'ja' || code == 'zh'
-        ? l10nForLanguage('en')
-        : l10nForLanguage('ja'),
+    current: code == 'zh' ? l10nForLanguage('zh') : l10nForLanguage('en'),
+    other: code == 'zh' ? l10nForLanguage('en') : l10nForLanguage('zh'),
   );
 }
 
@@ -81,9 +69,9 @@ final settingsSearchIndexProvider = Provider<SettingsSearchIndex>((ref) {
   );
 });
 
-/// 検索クエリ Notifier（非 autoDispose → タブ切替・詳細 push を跨いで保持）。
+/// 搜索查询 Notifier（非 autoDispose → 跨标签切换与详情 push 保持）。
 ///
-/// connections の `ConnectionSearchNotifier` と同型（Pattern Map）。
+/// 与 connections 的 `ConnectionSearchNotifier` 同型（Pattern Map）。
 class SettingsSearchNotifier extends Notifier<String> {
   @override
   String build() => '';
@@ -97,7 +85,7 @@ final settingsSearchProvider = NotifierProvider<SettingsSearchNotifier, String>(
   SettingsSearchNotifier.new,
 );
 
-/// 検索ヒット（項目 + 現在ロケールでマッチしたか）。
+/// 搜索命中（条目 + 在当前 locale 下是否匹配）。
 class SettingsSearchHit {
   const SettingsSearchHit({
     required this.item,
@@ -106,17 +94,17 @@ class SettingsSearchHit {
 
   final SettingsSearchItem item;
 
-  /// 現在ロケールのラベル集合でヒットしたか（ランキング第1キー・M-1）。
+  /// 是否在当前 locale 的标签集合中命中（排序第一关键字、M-1）。
   final bool matchedInCurrentLocale;
 }
 
-/// フィルタ済み検索結果 Provider。
+/// 过滤后的搜索结果 Provider。
 ///
-/// `query.trim().toLowerCase()` の contains で36項目を線形スキャンする（O(n)）。
-/// ヘイストックは title / description / カテゴリ名 / グループ名 / 値ラベルの
-/// en・ja 両解決。ランキング:
-/// ①現在ロケールヒット優先 → ②カテゴリ順（enum 順）→ ③カテゴリ内 order。
-/// 空クエリ・空白のみは空リスト（一覧表示を維持）。
+/// 用 `query.trim().toLowerCase()` 的 contains 对 36 项做线性扫描（O(n)）。
+/// 命中范围是 title / description / 分类名 / 分组名 / 值标签的
+/// en、zh 两种解析。排序：
+/// ①当前 locale 命中优先 → ②分类顺序（enum 顺序）→ ③分类内 order。
+/// 空查询和纯空白返回空列表（保持列表展示）。
 final filteredSettingsProvider = Provider<List<SettingsSearchHit>>((ref) {
   final query = ref.watch(settingsSearchProvider).trim().toLowerCase();
   if (query.isEmpty) return const [];
@@ -143,10 +131,10 @@ final filteredSettingsProvider = Provider<List<SettingsSearchHit>>((ref) {
   return hits;
 });
 
-/// [query]（lowercase）が [item] のいずれのラベル集合に contains されるか。
+/// [query]（小写）是否被 [item] 的任一标签集合 contains 命中。
 ///
-/// 対象: title / description / 所属カテゴリ名 / グループ名 / 値ラベル（§4.1）。
-/// 動的な現在値（subtitle）は含めない（DR-11・critic H2）。
+/// 范围：title / description / 所属分类名 / 分组名 / 值标签（§4.1）。
+/// 不含动态的当前值（subtitle）（DR-11、critic H2）。
 bool _matchesQuery(
   SettingsSearchItem item,
   AppLocalizations l10n,

@@ -20,9 +20,9 @@ import 'text_preview/text_preview_screen.dart';
 import 'widgets/file_action_menu.dart';
 import 'widgets/path_bar.dart';
 
-/// SFTPファイルブラウザ画面
+/// SFTP 文件浏览器画面
 ///
-/// tmuxペインに1:1で紐づき、ペインのCWDを初期ディレクトリとして使用する。
+/// 与 tmux pane 一一对应，使用 pane 的 CWD 作为初始目录。
 class FileBrowserScreen extends ConsumerStatefulWidget {
   final String connectionId;
   final String? paneId;
@@ -34,18 +34,18 @@ class FileBrowserScreen extends ConsumerStatefulWidget {
 }
 
 class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
-  /// ダウンロードフローのフェーズ駆動リスナー（T10/T11）を所有する協調オブジェクト。
+  /// 持有下载流程阶段驱动监听器（T10/T11）的协作对象。
   ///
-  /// `startDownloads` はキュー完了まで await されるため、await ベースでは
-  /// 「転送中」の進捗シートを開けない。フェーズ遷移を listen して
-  /// awaitingOverwrite → 上書き確認導線 / downloading → 進捗シートを駆動する。
+  /// `startDownloads` 会 await 到队列完成，用 await 的方式
+  /// 打不开「传输中」的进度面板。改为监听阶段迁移来
+  /// 驱动 awaitingOverwrite → 覆盖确认流程 / downloading → 进度面板。
   late final FileBrowserDownloadFlow _downloadFlow;
 
-  /// 複数選択モード中か（長押しで突入・解除/フォルダ移動で終了）。
+  /// 是否处于多选模式（长按进入，取消/切换目录时结束）。
   bool _selectMode = false;
 
-  /// 選択中のエントリ（screen ローカル Set・`FileEntry` は fullPath ベースの
-  /// ==/hashCode のためトグルは fullPath 一致で動作・Pattern Map Concern 11）。
+  /// 已选中的条目（screen 本地 Set，`FileEntry` 的 ==/hashCode 基于 fullPath，
+  /// 因此切换选中按 fullPath 一致来判断，Pattern Map Concern 11）。
   final Set<FileEntry> _selectedEntries = {};
 
   @override
@@ -96,7 +96,7 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
               child: PathBar(
                 currentPath: state.currentPath,
                 onPathSelected: (path) {
-                  _exitSelectionMode(); // フォルダ移動 = 選択解除
+                  _exitSelectionMode(); // 切换目录即取消选择
                   ref
                       .read(fileBrowserProvider.notifier)
                       .navigateToDirectory(path);
@@ -112,7 +112,7 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
               selectedEntries: _selectedEntries,
               onRetry: () => ref.read(fileBrowserProvider.notifier).refresh(),
               onNavigateUp: () {
-                _exitSelectionMode(); // フォルダ移動 = 選択解除
+                _exitSelectionMode(); // 切换目录即取消选择
                 ref.read(fileBrowserProvider.notifier).navigateUp();
               },
               onEntryTap: _onEntryTap,
@@ -129,24 +129,24 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
     );
   }
 
-  /// ダウンロード位相の遷移を協調オブジェクトから受け、State の context を
-  /// 上書き確認・進捗シート表示へ渡す（flow は context を保持しない）。
+  /// 从协作对象接收下载阶段迁移，把 State 的 context 传给
+  /// 覆盖确认和进度面板显示（flow 本身不持有 context）。
   void _onDownloadPhaseChanged(DownloadPhase phase) {
     if (!mounted) return;
     switch (phase) {
       case DownloadPhase.awaitingOverwrite:
-        // 一括導線のみ到達（単一は OS Save-As 側で上書き確認するため不要）。
+        // 只有批量流程会走到这里（单文件由 OS Save-As 侧确认覆盖，无需处理）。
         _downloadFlow.handleAwaitingOverwrite(context);
       case DownloadPhase.downloading:
       case DownloadPhase.exporting:
-        // 転送中（一括）／Save-As 待ち（単一）の間は進捗シートを表示する。
+        // 传输中（批量）／等待 Save-As（单文件）期间显示进度面板。
         _downloadFlow.showProgressSheet(context);
       default:
         break;
     }
   }
 
-  /// 行タップ（複数選択モードと通常の分岐を一括で受ける）。
+  /// 行点击（统一处理多选模式与普通模式的分支）。
   void _onEntryTap(FileEntry entry) {
     if (_selectMode) {
       _handleSelectionTap(entry);
@@ -155,13 +155,13 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
     }
   }
 
-  /// 行長押し（選択可否チェック + 選択モード突入 / 従来メニュー）。
+  /// 行长按（检查是否可选 + 进入选择模式 / 原有菜单）。
   void _onEntryLongPress(FileEntry entry) {
     if (_selectMode && !_canSelect(entry)) return;
     _handleLongPress(context, entry);
   }
 
-  /// 行右端メニューボタン。
+  /// 行右侧菜单按钮。
   void _onEntryMenu(FileEntry entry) {
     _showActionMenu(context, entry);
   }
@@ -172,8 +172,8 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
           .read(fileBrowserProvider.notifier)
           .navigateToDirectory(entry.fullPath);
     } else if (FileActionMenu.isMarkdown(entry)) {
-      // .md/.markdown タップ = プレビュー遷移（合意#2/#3）。
-      // 遷移前サイズチェックは行い、load は呼ばない（H-3）。
+      // 点击 .md/.markdown = 跳转到预览（共识#2/#3）。
+      // 跳转前做尺寸检查，不调用 load（H-3）。
       _openMarkdownPreview(context, entry);
     } else if (FileActionMenu.isTextFile(entry)) {
       // 文本文件（R45）点击 = 进入文本预览（与 .md 系同一条路径）。
@@ -183,10 +183,10 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
     }
   }
 
-  /// 遷移前サイズチェック（合意#1）。Markdown プレビュー（[maxPreviewBytes]・
-  /// 20MB）とテキストプレビュー（[maxTextPreviewBytes]・2MB）で共用し、上限は
-  /// [maxBytes] で受け取る。超過時は警告 SnackBar のみ表示して true を返す
-  /// （プレビュー画面を build しないため load も開始されない・H-3）。
+  /// 跳转前尺寸检查（共识#1）。Markdown 预览（[maxPreviewBytes]，
+  /// 20MB）与文本预览（[maxTextPreviewBytes]，2MB）共用，上限由
+  /// [maxBytes] 传入。超限时只显示警告 SnackBar 并返回 true
+  /// （不 build 预览画面，因此也不会开始 load，H-3）。
   bool _showTooLargeWarningIfNeeded(
     BuildContext context,
     FileEntry entry, {
@@ -207,10 +207,10 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
     return true;
   }
 
-  /// .md / .markdown のプレビュー画面へ遷移する（タップ・メニュー open 共通）。
+  /// 跳转到 .md / .markdown 预览画面（点击与菜单 open 共用）。
   ///
-  /// 遷移前に [maxPreviewBytes]（20MB）超過をチェックし、超過時は遷移しない
-  /// （合意#1・[_showTooLargeWarningIfNeeded]）。
+  /// 跳转前检查是否超过 [maxPreviewBytes]（20MB），超限则不跳转
+  /// （共识#1、[_showTooLargeWarningIfNeeded]）。
   void _openMarkdownPreview(BuildContext context, FileEntry entry) {
     if (_showTooLargeWarningIfNeeded(
       context,
@@ -249,12 +249,12 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
     );
   }
 
-  /// バイト数を実サイズの MB に切り上げる（mdFileTooLargeMessage の size 用）。
+  /// 把字节数向上取整为实际大小的 MB（用于 mdFileTooLargeMessage 的 size）。
   static int _toMbCeil(int bytes) => (bytes / (1024 * 1024)).ceil();
 
-  /// 長押し（T15）: 選択可能（ダウンロード対象）ファイルなら複数選択モードへ突入し
-  /// そのファイルを選択。ディレクトリ・シンボリックリンクは従来どおりアクションメニュー
-  /// （ディレクトリの rename/delete は長押しメニューが唯一の導線のため温存）。
+  /// 长按（T15）: 若是可选（可下载）的文件则进入多选模式并
+  /// 选中该文件。目录与符号链接仍走原有的操作菜单
+  /// （目录的 rename/delete 只有长按菜单这一个入口，故保留）。
   void _handleLongPress(BuildContext context, FileEntry entry) {
     if (!_canSelect(entry)) {
       _showActionMenu(context, entry);
@@ -266,8 +266,8 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
     });
   }
 
-  /// 選択モード中のタップ: ファイル → トグル / ディレクトリ → ナビゲート（選択解除）。
-  /// シンボリックリンクは選択・単体操作のどちらも行わない。
+  /// 选择模式下的点击: 文件 → 切换选中 / 目录 → 跳转（解除选择）。
+  /// 符号链接既不选中也不做单项操作。
   void _handleSelectionTap(FileEntry entry) {
     if (_canSelect(entry)) {
       setState(() {
@@ -280,7 +280,7 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
     ref.read(fileBrowserProvider.notifier).navigateToDirectory(entry.fullPath);
   }
 
-  /// 選択モードを終了し選択をクリアする（解除ボタン・フォルダ移動時に呼ぶ）。
+  /// 结束选择模式并清空选择（取消按钮、切换目录时调用）。
   void _exitSelectionMode() {
     if (!_selectMode && _selectedEntries.isEmpty) return;
     setState(() {
@@ -289,8 +289,8 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
     });
   }
 
-  /// 複数選択（ダウンロード対象）の可否: ファイルのみ・シンボリックリンク除外
-  /// （FileActionMenu の download 表示条件と同一）。
+  /// 是否可多选（可下载）: 仅文件，排除符号链接
+  /// （与 FileActionMenu 显示 download 的条件一致）。
   bool _canSelect(FileEntry entry) => !entry.isDirectory && !entry.isSymlink;
 
   /// [entries] 中的可选文件是否已全部选中（用于全选按钮在“全选 / 取消全选”之间
@@ -315,9 +315,9 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
     });
   }
 
-  /// 一括ダウンロード（T15）: 選択一覧を保存先選択（1 回）→ 順次転送。
-  /// awaitingOverwrite → 上書き確認 / downloading → 進捗シートは
-  /// [_downloadFlow] のフェーズリスナーが担当する。
+  /// 批量下载（T15）: 选中列表选一次保存目标 → 逐个传输。
+  /// awaitingOverwrite → 覆盖确认 / downloading → 进度面板
+  /// 由 [_downloadFlow] 的阶段监听器负责。
   Future<void> _handleBatchDownload() async {
     final entries = _selectedEntries.toList();
     if (entries.isEmpty) return;
@@ -330,11 +330,11 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
 
     switch (action) {
       case FileAction.open:
-        // 合意#2: ディレクトリは従来どおり遷移・.md/.markdown は Markdown
-        // プレビュー遷移・テキストファイル（R45）はテキストプレビュー遷移
-        // （タップと同義）・対象外ファイルは何もしない（従来の誤った
-        // navigateToDirectory 呼び出しを除去。メニュー側で open 非表示のため
-        // 通常は到達しない防御的分岐）。
+        // 共识#2: 目录仍按原样跳转，.md/.markdown 走 Markdown
+        // 预览跳转，文本文件（R45）走文本预览跳转
+        // （与点击等价），不在范围内的文件不做任何处理（去掉原先错误的
+        // navigateToDirectory 调用。菜单侧已隐藏 open，
+        // 正常不会走到这里，属于防御性分支）。
         if (entry.isDirectory) {
           ref
               .read(fileBrowserProvider.notifier)
@@ -349,7 +349,7 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
       case FileAction.delete:
         await showDeleteConfirmDialog(context, ref, entry);
       case FileAction.download:
-        // 単一ダウンロード: Tmp ダウンロード → exporting（OS Save-As）→ completed/cancelled。
+        // 单文件下载: Tmp 下载 → exporting（OS Save-As）→ completed/cancelled。
         await _downloadFlow.startSingle(entry);
     }
   }

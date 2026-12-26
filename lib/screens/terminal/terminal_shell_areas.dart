@@ -1,8 +1,8 @@
-// P4: ターミナル画面シェルの下部・右上のエリア部品。
+// P4：终端界面外壳底部与右上角区域的部件。
 //
-// シェル（terminal_view_shell.dart）から切り出した責務単位のウィジェット。
-// ペインインジケータ（右上）と特殊キー入力バー（下部）を担い、provider の
-// watch は各 ConsumerWidget 内に閉じる（親 build の再実行を避ける）。
+// 从外壳（terminal_view_shell.dart）按职责拆分出的独立组件。
+// 包含窗格指示器（右上）与特殊键输入栏（底部），provider 的
+// watch 都收敛在各自的 ConsumerWidget 内（避免触发父组件重 build）。
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,7 +17,7 @@ import 'herdr/herdr_types.dart';
 import 'pane_layout_painter.dart';
 import 'selector_launch.dart';
 
-/// ペインインジケータ（右上・backend 分岐）。
+/// 窗格指示器（右上角，按后端分支展示）。
 class TerminalPaneIndicatorArea extends ConsumerWidget {
   final MultiplexerBackendKind backendKind;
   final ValueListenable<HerdrPaneIndicatorData?> herdrPaneIndicatorNotifier;
@@ -67,7 +67,7 @@ class TerminalPaneIndicatorArea extends ConsumerWidget {
   }
 }
 
-/// 特殊キー入力バー（Consumer で watch・親 build 再実行を避ける）。
+/// 特殊键输入栏（在 Consumer 内 watch，避免父组件重 build）。
 class TerminalSpecialKeysArea extends ConsumerWidget {
   final void Function(String key) onKeyPressed;
   final void Function(String tmuxKey) onSpecialKeyPressed;
@@ -78,7 +78,7 @@ class TerminalSpecialKeysArea extends ConsumerWidget {
   final void Function(CustomKeyButton)? onCustomButtonEdit;
   final VoidCallback? onManageCustomKeys;
 
-  /// 直接入力欄へのフォーカス要求シグナル（[SpecialKeysBar] へそのまま渡す）。
+  /// 请求直接输入框获得焦点的信号（原样传给 [SpecialKeysBar]）。
   final ValueListenable<int>? directInputFocusRequests;
 
   const TerminalSpecialKeysArea({
@@ -97,8 +97,8 @@ class TerminalSpecialKeysArea extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final customKeys = ref.watch(customKeysProvider);
-    // cjkMode / keepKeyboardOnEnter のみ select 監視: 親 build を
-    // 再実行させず SpecialKeysBar サブツリーだけ再構築する
+    // 只通过 select 监听 cjkMode / keepKeyboardOnEnter：不触发外层 build，
+    // 只重建 SpecialKeysBar 子树
     final cjkMode = ref.watch(settingsProvider.select((s) => s.cjkMode));
     final keepKeyboardOnEnter = ref.watch(
       settingsProvider.select((s) => s.keepKeyboardOnEnter),

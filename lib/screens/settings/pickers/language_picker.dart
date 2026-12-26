@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
 
-/// 言語設定ピッカー: System / 日本語 / English / 简体中文 の4択。
+/// 语言设置选择器：跟随系统 / English / 简体中文 三选一。
 Future<void> showLanguagePicker(
   BuildContext context,
   WidgetRef ref,
@@ -21,7 +21,6 @@ Future<void> showLanguagePicker(
         children: [
           for (final entry in [
             ('system', l10n.languageSystem, l10n.languageSystemDescription),
-            ('ja', l10n.languageJapanese, null),
             ('en', l10n.languageEnglish, null),
             ('zh', l10n.languageChinese, null),
           ])

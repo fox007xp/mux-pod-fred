@@ -14,7 +14,7 @@ const Set<String> _noSpeechErrorCodes = {
   'error_speech_timeout',
 };
 
-/// 入力ダイアログのコンテンツ（Enter=改行、Ctrl/Cmd+Enter=送信）
+/// 输入对话框内容（Enter=换行，Ctrl/Cmd+Enter=发送）
 class InputDialogContent extends StatefulWidget {
   // inventory: LEGACY-0088
   final String initialValue;
@@ -58,14 +58,14 @@ class InputDialogContentState extends State<InputDialogContent> {
     _focusNode = FocusNode();
     _scrollController = ScrollController();
     _speech = widget.speech ?? PlatformSpeechInputService();
-    // キーイベントをハンドルするためにonKeyEventを設定
+    // 设置 onKeyEvent 以处理按键事件
     _focusNode.onKeyEvent = _handleKeyEvent;
-    // テキスト変更時に親へ通知
+    // 文本变化时通知父组件
     _controller.addListener(_onTextChanged);
-    // 自動フォーカス（カーソルを末尾に）
+    // 自动获取焦点（光标移到末尾）
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _focusNode.requestFocus();
-      // カーソルを末尾に移動
+      // 将光标移到末尾
       _controller.selection = TextSelection.collapsed(
         offset: _controller.text.length,
       );
@@ -167,19 +167,19 @@ class InputDialogContentState extends State<InputDialogContent> {
     super.dispose();
   }
 
-  /// キーイベントをハンドル（Enter=改行、Ctrl/Cmd+Enter=送信）。
+  /// 处理按键事件（Enter=换行，Ctrl/Cmd+Enter=发送）。
   ///
-  /// HW キーボードでは Enter を改行として挿入し、Ctrl/Cmd+Enter でのみ送信する。
-  /// IME 変換中（composing）は plain Enter を IME に譲り（ignored）、
-  /// Ctrl/Cmd+Enter は消費のみ行う（送信・改行ともしない・制御文字混入防止）。
-  /// 送信は KeyDown イベントのみで、リピート（長押し）による再送信は行わない。
+  /// 实体键盘下 Enter 插入换行，仅 Ctrl/Cmd+Enter 执行发送。
+  /// 输入法组词中（composing）普通 Enter 交给输入法处理（返回 ignored），
+  /// Ctrl/Cmd+Enter 只消费按键（不发送也不换行，防止控制字符混入）。
+  /// 仅响应 KeyDown 事件发送，不响应长按重复（KeyRepeat）再次发送。
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
     final isEnterKey =
         event.logicalKey == LogicalKeyboardKey.enter ||
         event.logicalKey == LogicalKeyboardKey.numpadEnter;
     if ((event is KeyDownEvent || event is KeyRepeatEvent) && isEnterKey) {
       if (_isImeActive) {
-        // IME 変換中: Ctrl/Cmd+Enter は消費のみ・plain Enter は IME に譲る
+        // 输入法组词中：Ctrl/Cmd+Enter 仅消费，普通 Enter 交给输入法
         if (HardwareKeyboard.instance.isControlPressed ||
             HardwareKeyboard.instance.isMetaPressed) {
           return KeyEventResult.handled;
@@ -188,20 +188,20 @@ class InputDialogContentState extends State<InputDialogContent> {
       }
       if (HardwareKeyboard.instance.isControlPressed ||
           HardwareKeyboard.instance.isMetaPressed) {
-        // Ctrl/Cmd+Enter: 送信（KeyDown のみ・リピートは再送信しない）
+        // Ctrl/Cmd+Enter：发送（仅 KeyDown，忽略重复按键）
         if (event is KeyDownEvent) {
           _handleSend();
         }
         return KeyEventResult.handled;
       }
-      // Enter: 改行を挿入（KeyDown/KeyRepeat とも・長押しで連続改行）
+      // Enter：插入换行（KeyDown 与 KeyRepeat 均响应，长按连续换行）
       _insertNewline();
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
   }
 
-  /// 現在のカーソル位置に改行を挿入
+  /// 在当前光标位置插入换行
   void _insertNewline() {
     final text = _controller.text;
     final selection = _controller.selection;
@@ -273,17 +273,17 @@ class InputDialogContentState extends State<InputDialogContent> {
           const SizedBox(height: 16),
           ConstrainedBox(
             constraints: const BoxConstraints(
-              maxHeight: 200, // 最大高さを制限してスクロール可能に
+              maxHeight: 200, // 限制最大高度使内容可滚动
             ),
             child: TextField(
               controller: _controller,
               focusNode: _focusNode,
               scrollController: _scrollController,
-              maxLines: null, // 無制限にして内部スクロール
+              maxLines: null, // 行数不限，内部滚动
               minLines: 1,
               keyboardType: TextInputType.multiline,
-              textInputAction: TextInputAction
-                  .newline, // ソフトキーボードの Enter を改行アクションにする（送信アクションは発生させない）
+              textInputAction:
+                  TextInputAction.newline, // 软键盘 Enter 键设为换行动作（不触发发送）
               style: GoogleFonts.jetBrainsMono(color: colorScheme.onSurface),
               decoration: InputDecoration(
                 hintText: context.l10n.termCommandHint,

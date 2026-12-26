@@ -1,4 +1,4 @@
-// P5: downloadProvider テスト（分割・責務: fraction 進捗と speedLabel（注入クロック・間引き））。
+// P5：downloadProvider 测试（拆分后的职责：fraction 进度与 speedLabel（注入时钟与节流））。
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -21,8 +21,8 @@ void main() {
   tearDown(scope.tearDown);
 
   group('downloadProvider', () {
-    test('fraction: 既知サイズは部分進捗（0<f<1）・未知（stat 失敗）は null', () async {
-      // 既知サイズ（300B・2 チャンクで 100B まで反映された状態）。
+    test('fraction：已知大小时显示部分进度（0<f<1），未知大小（stat 失败）时为 null', () async {
+      // 已知文件大小（300B，2 个分块已反映到 100B 的状态）。
       final gate = Completer<void>();
       final sftpKnown = TestSftpClient(
         contentsByPath: {
@@ -63,7 +63,7 @@ void main() {
       sub.close();
       expect(container.read(downloadProvider).phase, DownloadPhase.completed);
 
-      // サイズ未知（stat 失敗）: fraction == null（不確定表示）。
+      // 大小未知（stat 失败）：fraction == null（显示不确定进度）。
       final sftpUnknown = TestSftpClient(
         contentsByPath: {
           '/remote/u.bin': Uint8List.fromList(List.generate(50, (i) => i)),
@@ -81,7 +81,7 @@ void main() {
       expect(done.phase, DownloadPhase.completed);
     });
 
-    test('speedLabel: 100ms 間引き + TransferSpeedEma（注入クロック）', () async {
+    test('speedLabel：100ms 节流 + TransferSpeedEma（注入时钟）', () async {
       var now = DateTime(2026, 1, 1);
       final gate = Completer<void>();
       final sftp = TestSftpClient(
@@ -117,10 +117,10 @@ void main() {
         entry('/remote/s.bin', size: 200),
       ], FakeDownloadDestination(tmp.path));
       await reached100.future;
-      // 1 回目サンプル: EMA 初回は 0 → '0.0 B/s'。
+      // 第 1 次采样：EMA 初值为 0 → '0.0 B/s'。
       expect(container.read(downloadProvider).speedLabel, '0.0 B/s');
 
-      // 200ms 進めて 2 チャンク目を流す → 100B / 0.2s = 500 B/s。
+      // 前进 200ms 后流入第 2 个分块 → 100B / 0.2s = 500 B/s。
       now = now.add(const Duration(milliseconds: 200));
       gate.complete();
       await downloadFuture;

@@ -1,9 +1,9 @@
-/// herdr_hyperlink_json.dart（`hyperlinks`/`scrollback-links` 共通の
-/// フィールド検証）の単体テスト。
+/// herdr_hyperlink_json.dart（`hyperlinks`/`scrollback-links` 共用的
+/// 字段校验）的单元测试。
 ///
-/// この関数は protocol allow-list に依存しないため、
-/// herdr_hyperlink_helper_manager_test.dart / herdr_scrollback_link_helper_
-/// manager_test.dart とは独立して、コア検証ロジックだけを確認できる。
+/// 该函数不依赖 protocol allow-list，
+/// 因此可以脱离 herdr_hyperlink_helper_manager_test.dart / herdr_scrollback_link_helper_
+/// manager_test.dart，单独确认核心校验逻辑。
 library;
 
 import 'package:flutter_muxpod/services/herdr/hyperlink/herdr_hyperlink_json.dart';
@@ -34,7 +34,7 @@ Map<String, Object?> _base({
 
 void main() {
   group('parseHyperlinkFields 成功', () {
-    test('正常な JSON を PaneHyperlinks へ変換する', () {
+    test('把正常 JSON 转成 PaneHyperlinks', () {
       final result = parseHyperlinkFields(_base());
       expect(result.frameWidth, 120);
       expect(result.frameHeight, 40);
@@ -46,7 +46,7 @@ void main() {
       expect(result.rowFingerprints, {3: '9f1c000000000000'});
     });
 
-    test('リンクが無い場合は空リスト・空マップ', () {
+    test('没有链接时为空列表、空映射', () {
       final result = parseHyperlinkFields(
         _base(links: const [], rowHashes: const []),
       );
@@ -54,7 +54,7 @@ void main() {
       expect(result.rowFingerprints, isEmpty);
     });
 
-    test('links / ranges / rowFingerprints は unmodifiable', () {
+    test('links / ranges / rowFingerprints 是 unmodifiable', () {
       final result = parseHyperlinkFields(_base());
       expect(
         () => result.links.add(result.links.first),
@@ -67,7 +67,7 @@ void main() {
       expect(() => result.rowFingerprints[99] = 'x', throwsUnsupportedError);
     });
 
-    test('複数行・複数リンクを正しく変換する', () {
+    test('正确转换多行、多链接', () {
       final result = parseHyperlinkFields(
         _base(
           links: const [
@@ -98,8 +98,8 @@ void main() {
     });
   });
 
-  group('parseHyperlinkFields 失敗（型・寸法）', () {
-    test('frameWidth が u16 でなければ FormatException', () {
+  group('parseHyperlinkFields 失败（类型、尺寸）', () {
+    test('frameWidth 不是 u16 时抛 FormatException', () {
       expect(
         () => parseHyperlinkFields(_base()..['frameWidth'] = -1),
         throwsFormatException,
@@ -114,28 +114,28 @@ void main() {
       );
     });
 
-    test('frameHeight が u16 でなければ FormatException', () {
+    test('frameHeight 不是 u16 时抛 FormatException', () {
       expect(
         () => parseHyperlinkFields(_base()..['frameHeight'] = -1),
         throwsFormatException,
       );
     });
 
-    test('truncated が bool でなければ FormatException', () {
+    test('truncated 不是 bool 时抛 FormatException', () {
       expect(
         () => parseHyperlinkFields(_base()..['truncated'] = 'yes'),
         throwsFormatException,
       );
     });
 
-    test('links が配列でなければ FormatException', () {
+    test('links 不是数组时抛 FormatException', () {
       expect(
         () => parseHyperlinkFields(_base()..['links'] = 'x'),
         throwsFormatException,
       );
     });
 
-    test('rowHashes が配列でなければ FormatException', () {
+    test('rowHashes 不是数组时抛 FormatException', () {
       expect(
         () => parseHyperlinkFields(_base()..['rowHashes'] = 'x'),
         throwsFormatException,
@@ -143,8 +143,8 @@ void main() {
     });
   });
 
-  group('parseHyperlinkFields 失敗（範囲の境界）', () {
-    test('range の row が frameHeight 以上なら FormatException', () {
+  group('parseHyperlinkFields 失败（范围边界）', () {
+    test('range 的 row 大于等于 frameHeight 时抛 FormatException', () {
       expect(
         () => parseHyperlinkFields(
           _base(
@@ -163,7 +163,7 @@ void main() {
       );
     });
 
-    test('range の endCol が frameWidth 以上なら FormatException', () {
+    test('range 的 endCol 大于等于 frameWidth 时抛 FormatException', () {
       expect(
         () => parseHyperlinkFields(
           _base(
@@ -182,7 +182,7 @@ void main() {
       );
     });
 
-    test('range の startCol > endCol は FormatException', () {
+    test('range 的 startCol > endCol 时抛 FormatException', () {
       expect(
         () => parseHyperlinkFields(
           _base(
@@ -200,7 +200,7 @@ void main() {
       );
     });
 
-    test('links[].ranges が空配列は FormatException', () {
+    test('links[].ranges 为空数组时抛 FormatException', () {
       expect(
         () => parseHyperlinkFields(
           _base(
@@ -213,7 +213,7 @@ void main() {
       );
     });
 
-    test('rowHashes の row が frameHeight 以上なら FormatException', () {
+    test('rowHashes 的 row 大于等于 frameHeight 时抛 FormatException', () {
       expect(
         () => parseHyperlinkFields(
           _base(
@@ -227,7 +227,7 @@ void main() {
       );
     });
 
-    test('rowHashes の row が重複していれば FormatException（黙った上書き防止）', () {
+    test('rowHashes 的 row 重复时抛 FormatException（防止静默覆盖）', () {
       expect(
         () => parseHyperlinkFields(
           _base(
@@ -241,7 +241,7 @@ void main() {
       );
     });
 
-    test('rowHashes の hex が16桁小文字hexでなければ FormatException', () {
+    test('rowHashes 的 hex 不是 16 位小写 hex 时抛 FormatException', () {
       expect(
         () => parseHyperlinkFields(
           _base(
@@ -261,13 +261,13 @@ void main() {
           ),
         ),
         throwsFormatException,
-        reason: '15桁（短すぎる）も拒否する',
+        reason: '15 位（太短）也要拒绝',
       );
     });
   });
 
-  group('parseHyperlinkFields 失敗（URL 検証）', () {
-    test('url が空文字列なら FormatException', () {
+  group('parseHyperlinkFields 失败（URL 校验）', () {
+    test('url 为空字符串时抛 FormatException', () {
       expect(
         () => parseHyperlinkFields(
           _base(
@@ -285,7 +285,7 @@ void main() {
       );
     });
 
-    test('url に C0 制御文字を含むと FormatException', () {
+    test('url 含 C0 控制字符时抛 FormatException', () {
       expect(
         () => parseHyperlinkFields(
           _base(
@@ -303,7 +303,7 @@ void main() {
       );
     });
 
-    test('url に DEL（0x7F）を含むと FormatException', () {
+    test('url 含 DEL（0x7F）时抛 FormatException', () {
       expect(
         () => parseHyperlinkFields(
           _base(
@@ -321,7 +321,7 @@ void main() {
       );
     });
 
-    test('通常の URL（クエリ・アンカー含む）は許可する', () {
+    test('普通 URL（含查询串、锚点）被允许', () {
       final result = parseHyperlinkFields(
         _base(
           links: const [
@@ -341,8 +341,8 @@ void main() {
     });
   });
 
-  group('例外メッセージに URL・stdout 本文が出ないこと', () {
-    test('制御文字を含む URL は message に出ない', () {
+  group('异常消息里不出现 URL、stdout 正文', () {
+    test('含控制字符的 URL 不出现在 message 里', () {
       const secretUrl = 'https://secret.example.com/token=abc123';
       try {
         parseHyperlinkFields(
@@ -357,7 +357,7 @@ void main() {
             ],
           ),
         );
-        fail('FormatException のはずが成功した');
+        fail('本应抛 FormatException 却成功了');
       } on FormatException catch (e) {
         expect(e.message, isNot(contains(secretUrl)));
       }

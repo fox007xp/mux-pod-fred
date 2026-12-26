@@ -4,10 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/settings_migration.dart';
 import 'settings_state.dart';
 
-/// SharedPreferences とのキー・型マッピング（読込・保存）とマイグレーション起動を担当する。
+/// 负责 SharedPreferences 的键/类型映射（读取、保存）与触发数据迁移。
 ///
-/// キー文字列は従来の `SettingsNotifier` 定義時から変更しない（44 キー完全互換）。
-/// 値は bool / double / int / String のスカラー型のみで JSON 直列化は行わない。
+/// 键名自早期 `SettingsNotifier` 定义以来保持不变（完全向后兼容）。
+/// 值仅为 bool / double / int / String 标量，不做 JSON 序列化。
 class SettingsPersistence {
   static const String mobileBackgroundModeKey =
       'settings_mobile_background_mode';
@@ -66,7 +66,7 @@ class SettingsPersistence {
       'settings_upload_conflict_policy';
   static const String uploadConcurrencyKey = 'settings_upload_concurrency';
   static const String uploadChunkKbKey = 'settings_upload_chunk_kb';
-  // SSH キープアライブ全体設定（未設定 = 自動）。
+  // SSH keepalive 全局设置（未设置 = 自动）。
   static const String keepAliveTimeoutKey = 'settings_keep_alive_timeout';
 
   /// 直接输入的默认值：Android 上默认开，其他平台默认关。
@@ -74,10 +74,10 @@ class SettingsPersistence {
   static bool get defaultDirectInputEnabled =>
       defaultTargetPlatform == TargetPlatform.android;
 
-  /// SharedPreferences から全設定を読み込み [AppSettings] を構築する。
+  /// 从 SharedPreferences 读取全部设置并构造 [AppSettings]。
   ///
-  /// マイグレーション（[SettingsMigrationRunner]）を読み込み前に実行する
-  /// （呼び出し順は従来の `SettingsNotifier._loadSettings` と同一）。
+  /// 在读取前执行迁移（[SettingsMigrationRunner]）
+  /// （调用顺序与原有 `SettingsNotifier._loadSettings` 一致）。
   Future<AppSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
     await SettingsMigrationRunner.run(prefs);
@@ -133,7 +133,12 @@ class SettingsPersistence {
       // inventory: SETTINGS-AUTO-FIT-ZOOM-005
       autoFitZoomOnScrollSend:
           prefs.getBool(autoFitZoomOnScrollSendKey) ?? false,
-      language: prefs.getString(languageKey) ?? 'system',
+      // 历史日语语言值 'ja' 在移除日语支持后迁移为简体中文。
+      language: switch (prefs.getString(languageKey)) {
+        'ja' => 'zh',
+        final String v => v,
+        null => 'system',
+      },
       showKeyOverlay: prefs.getBool(showKeyOverlayKey) ?? true,
       keyOverlayModifier: prefs.getBool(keyOverlayModifierKey) ?? true,
       keyOverlaySpecial: prefs.getBool(keyOverlaySpecialKey) ?? true,
@@ -156,17 +161,17 @@ class SettingsPersistence {
       ),
       uploadConcurrency: prefs.getInt(uploadConcurrencyKey) ?? 2,
       uploadChunkKb: prefs.getInt(uploadChunkKbKey) ?? 256,
-      // 不正値（プリセット外・型不一致）は null（自動）へフォールバック。
+      // 非法值（不在预设内或类型不符）回退为 null（自动）。
       keepAliveTimeoutSeconds: AppSettings.keepAliveTimeoutFromPersisted(
         prefs.get(keepAliveTimeoutKey),
       ),
     );
   }
 
-  /// 設定値を型に応じて SharedPreferences へ保存する（bool/double/int/String のみ）。
+  /// 按值类型保存到 SharedPreferences（仅支持 bool/double/int/String）。
   ///
-  /// null は「未設定へ戻す」扱いでキーを削除する（例: keepalive 全体設定の
-  /// 自動へ戻す）。既存の setter は null を渡さないため影響はない。
+  /// 传入 null 视为「恢复未设置」并删除该键（例如 keepalive 全局设置
+  /// 恢复自动）。现有 setter 均不传 null，因此不受影响。
   Future<void> save(String key, dynamic value) async {
     final prefs = await SharedPreferences.getInstance();
     if (value == null) {

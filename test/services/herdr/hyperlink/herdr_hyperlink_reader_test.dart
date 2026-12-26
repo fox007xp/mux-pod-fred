@@ -1,11 +1,9 @@
-/// herdr_hyperlink_reader.dart のテスト（herdr OSC 8 ハイパーリンク実験
-/// 機能）。
+/// herdr_hyperlink_reader.dart 的测试（herdr OSC 8 超链接实验功能）。
 ///
-/// fake HerdrHyperlinkHelperRunner を注入し、成功時キャッシュ・TTL 制御・
-/// single-flight・失敗時の null 化・epoch 変化時の stale 破棄・設定
-/// OFF や非対応 protocol/socket・status 未確立で runner が呼ばれないこと
-/// （poll ごとの SSH 実行回数を既存 caret と同じ 0 回に保つ）を
-/// 検証する。
+/// 注入 fake HerdrHyperlinkHelperRunner，验证成功缓存、TTL 控制、
+/// single-flight 合并、失败返回 null、epoch 变化时丢弃过期结果、设置
+/// 关闭或协议/socket 不支持、status 未就绪时不调用 runner
+///（保持每次轮询额外 SSH 执行次数与现有 caret 一样为 0）。
 library;
 
 import 'dart:async';
@@ -22,15 +20,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_ssh_client.dart';
 
-/// [HerdrHyperlinkHelperRunner] の fake。呼び出し回数・paneId・結果・例外・
-/// 待機ゲートを差し替えられる。
+/// [HerdrHyperlinkHelperRunner] 的 fake，支持替换调用次数记录、paneId、结果、异常与等待闸门。
 class _FakeRunner implements HerdrHyperlinkHelperRunner {
   int calls = 0;
   final List<String> paneIds = [];
   PaneHyperlinks result = _hyperlinks();
   Object? error;
 
-  /// 設定時は [run] がこの完了まで待機する（in-flight 状態を作る）。
+  /// 设置后 [run] 会等待该 future 完成（用于构造 in-flight 挂起状态）。
   Completer<void>? gate;
 
   @override
@@ -51,7 +48,7 @@ class _FakeRunner implements HerdrHyperlinkHelperRunner {
   }
 }
 
-/// snapshot を返すだけの最小 adapter（epoch 加算用）。
+/// 只返回快照的最小 adapter（用于触发 epoch 递增）。
 class _MinimalAdapter extends HerdrAdapter {
   _MinimalAdapter() : super(FakeSshClient());
 
@@ -96,14 +93,14 @@ class _ReaderEnv {
   );
   bool enabled = true;
 
-  /// true の間 cacheProvider は null を返す（画面破棄後の `_snapshotCache = null` 相当）。
+  /// 为 true 期间 cacheProvider 返回 null（相当于界面销毁后 `_snapshotCache = null`）。
   bool disposed = false;
   DateTime now = DateTime(2026, 1, 1, 12, 0, 0);
 }
 
 void main() {
-  group('成功時キャッシュ / TTL', () {
-    test('成功時は PaneHyperlinks を返し、TTL 内の再読では runner を呼ばない', () async {
+  group('成功缓存与 TTL', () {
+    test('成功时返回 PaneHyperlinks，TTL 内再次读取不调用 runner', () async {
       final env = _ReaderEnv();
       final r1 = await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
       expect(r1, isNotNull);
@@ -114,11 +111,11 @@ void main() {
       env.now = env.now.add(const Duration(milliseconds: 100));
       final r2 = await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
       expect(r2, isNotNull);
-      expect(env.runner.calls, 1); // TTL 内はキャッシュ
+      expect(env.runner.calls, 1); // TTL 内走缓存
       expect(env.reader.cachedHyperlinks, isNotNull);
     });
 
-    test('TTL を過ぎると runner が再度呼ばれる', () async {
+    test('超过 TTL 后会再次调用 runner', () async {
       final env = _ReaderEnv();
       await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
       expect(env.runner.calls, 1);
@@ -129,7 +126,7 @@ void main() {
       expect(env.runner.calls, 2);
     });
 
-    test('同一 pane の同時要求は single-flight で 1 回の実行に合流する', () async {
+    test('同一窗格的并发请求通过 single-flight 合并为一次执行', () async {
       final env = _ReaderEnv();
       final gate = Completer<void>();
       env.runner.gate = gate;
@@ -144,7 +141,7 @@ void main() {
       expect(env.runner.calls, 1);
     });
 
-    test('異なる pane は合流せず個別に実行される', () async {
+    test('不同窗格的请求不合并而是各自执行', () async {
       final env = _ReaderEnv();
       final gate = Completer<void>();
       env.runner.gate = gate;
@@ -158,7 +155,7 @@ void main() {
       expect(env.runner.calls, 2);
     });
 
-    test('TTL 内でも別の pane では runner を呼ぶ（キャッシュを使わない。'
+    test('即使在 TTL 内，访问不同窗格也会调用 runner（不复用缓存，'
         '_cachedPaneId 照合）', () async {
       final env = _ReaderEnv();
       await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
@@ -167,13 +164,13 @@ void main() {
       env.now = env.now.add(const Duration(milliseconds: 100)); // TTL 内
       final r2 = await env.reader.read(paneId: 'w1:p2', cols: 80, rows: 24);
       expect(r2, isNotNull);
-      expect(env.runner.calls, 2); // pane1 のキャッシュを使い回さない
+      expect(env.runner.calls, 2); // 不复用 pane1 的缓存
       expect(env.runner.paneIds, ['w1:p1', 'w1:p2']);
     });
   });
 
-  group('失敗したときは null を返す', () {
-    test('timeout 例外は null を返しキャッシュしない', () async {
+  group('失败时返回 null', () {
+    test('超时异常返回 null 且不写缓存', () async {
       final env = _ReaderEnv();
       env.runner.error = HerdrCaretHelperException(
         HerdrCaretHelperFailure.timeout,
@@ -185,7 +182,7 @@ void main() {
       expect(env.runner.calls, 1);
     });
 
-    test('未対応 protocol（unsupportedProtocol）は null を返す', () async {
+    test('不支持的协议（unsupportedProtocol）返回 null', () async {
       final env = _ReaderEnv();
       env.runner.error = HerdrCaretHelperException(
         HerdrCaretHelperFailure.unsupportedProtocol,
@@ -196,7 +193,7 @@ void main() {
       expect(env.reader.cachedHyperlinks, isNull);
     });
 
-    test('その他の例外も null を返す', () async {
+    test('其它异常也返回 null', () async {
       final env = _ReaderEnv();
       env.runner.error = StateError('boom');
       final r = await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
@@ -205,32 +202,32 @@ void main() {
     });
   });
 
-  group('epoch / stale 破棄（通常表示のずれ抑制ルール）', () {
-    test('await 中に cache epoch が増えると in-flight 結果を破棄する（pane 切替相当）', () async {
+  group('epoch 过期结果丢弃（普通显示的错位抑制规则）', () {
+    test('await 期间 cache epoch 递增则丢弃本次挂起请求的结果（相当于切换窗格）', () async {
       final env = _ReaderEnv();
       final gate = Completer<void>();
       env.runner.gate = gate;
       final future = env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
-      expect(env.runner.calls, 1); // 実行は開始済み
+      expect(env.runner.calls, 1); // 已经发起了执行
 
-      // pane 切替相当: 同一 cache で force 再取得 → epoch 0 → 1
+      // 模拟切换窗格：同一 cache 强制重新拉取 → epoch 0 → 1
       await env.cache.get(force: true);
       expect(env.cache.epoch, 1);
 
       gate.complete();
       final r = await future;
-      expect(r, isNull); // stale 結果は破棄
+      expect(r, isNull); // 过期结果被丢弃
       expect(env.reader.cachedHyperlinks, isNull);
     });
 
-    test('await 中に cache インスタンスが入れ替わると in-flight 結果を破棄する（再接続相当）', () async {
+    test('await 期间 cache 实例被替换则丢弃挂起结果（相当于重连）', () async {
       final env = _ReaderEnv();
       final gate = Completer<void>();
       env.runner.gate = gate;
       final future = env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
       expect(env.runner.calls, 1);
 
-      // adapter 差し替え（SSH 再接続）相当: キャッシュごと作り直す
+      // 模拟替换 adapter（SSH 重连）：连缓存一起重建
       env.cache = HerdrSnapshotCache(
         () => _MinimalAdapter(),
         clock: () => env.now,
@@ -243,8 +240,8 @@ void main() {
     });
   });
 
-  group('破棄後の扱い（snapshotCache が null になった後）', () {
-    /// debugPrint の出力を集めて返す（終了時に元へ戻す）。
+  group('销毁后的处理（snapshotCache 变为 null 之后）', () {
+    /// 收集 debugPrint 的输出并返回（测试结束时恢复原样）。
     Future<List<String>> captureLogs(Future<void> Function() body) async {
       final logs = <String>[];
       final original = debugPrint;
@@ -259,31 +256,28 @@ void main() {
       return logs;
     }
 
-    test(
-      'in-flight 中に cache が破棄され run が正常に返ると null を返し invalid を記録しない',
-      () async {
-        final env = _ReaderEnv();
-        final gate = Completer<void>();
-        env.runner.gate = gate;
-        PaneHyperlinks? result = _hyperlinks();
-        final logs = await captureLogs(() async {
-          final future = env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
-          expect(env.runner.calls, 1);
-          env.disposed = true; // 画面破棄: snapshotCache = null
-          gate.complete();
-          result = await future;
-        });
-        expect(result, isNull);
-        expect(env.reader.cachedHyperlinks, isNull);
-        expect(logs.where((l) => l.contains('invalid')), isEmpty);
-        expect(
-          logs.where((l) => l.contains('[herdr-hyperlink] disposed')),
-          hasLength(1),
-        );
-      },
-    );
+    test('in-flight 期间 cache 被销毁但 run 正常返回时返回 null 且不记录 invalid', () async {
+      final env = _ReaderEnv();
+      final gate = Completer<void>();
+      env.runner.gate = gate;
+      PaneHyperlinks? result = _hyperlinks();
+      final logs = await captureLogs(() async {
+        final future = env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
+        expect(env.runner.calls, 1);
+        env.disposed = true; // 画面破棄: snapshotCache = null
+        gate.complete();
+        result = await future;
+      });
+      expect(result, isNull);
+      expect(env.reader.cachedHyperlinks, isNull);
+      expect(logs.where((l) => l.contains('invalid')), isEmpty);
+      expect(
+        logs.where((l) => l.contains('[herdr-hyperlink] disposed')),
+        hasLength(1),
+      );
+    });
 
-    test('破棄済み（cacheProvider が null）では runner を呼ばず null を返す', () async {
+    test('已销毁状态（cacheProvider 为 null）下不调用 runner 直接返回 null', () async {
       final env = _ReaderEnv();
       env.disposed = true;
       PaneHyperlinks? result = _hyperlinks();
@@ -295,7 +289,7 @@ void main() {
       expect(logs.where((l) => l.contains('invalid')), isEmpty);
     });
 
-    test('破棄後に run が HerdrCaretHelperException を投げても従来どおり分類ログを記録する', () async {
+    test('销毁后 run 抛出 HerdrCaretHelperException 时仍照旧记录分类日志', () async {
       final env = _ReaderEnv();
       final gate = Completer<void>();
       env.runner.gate = gate;
@@ -318,7 +312,7 @@ void main() {
       expect(logs.where((l) => l.contains('invalid')), isEmpty);
     });
 
-    test('破棄後に完了しても _inFlight は除去され、再度 read できる', () async {
+    test('销毁后才完成的请求也会清理 _inFlight，之后可以再次 read', () async {
       final env = _ReaderEnv();
       final gate = Completer<void>();
       env.runner.gate = gate;
@@ -326,25 +320,25 @@ void main() {
       env.disposed = true;
       gate.complete();
       expect(await future, isNull);
-      await Future<void>.delayed(Duration.zero); // whenComplete の除去を待つ
+      await Future<void>.delayed(Duration.zero); // 等待 whenComplete 移除回调
 
       env.disposed = false;
       env.runner.gate = null;
       final r = await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
       expect(r, isNotNull);
-      expect(env.runner.calls, 2); // 合流せず新規実行
+      expect(env.runner.calls, 2); // 不合并而是新执行一次
     });
   });
 
-  group('実行しない条件（設定 OFF で SSH 0 回・status 未確立でも 0 回）', () {
-    test('設定 OFF では runner を呼ばない', () async {
+  group('不执行请求的条件（设置关闭时 SSH 为 0 次，status 未就绪也是 0 次）', () {
+    test('设置关闭时不调用 runner', () async {
       final env = _ReaderEnv()..enabled = false;
       final r = await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
       expect(r, isNull);
       expect(env.runner.calls, 0);
     });
 
-    test('protocol 18（未対応）では runner を呼ばない', () async {
+    test('协议 18（不支持）时不调用 runner', () async {
       final env = _ReaderEnv();
       env.status = const HerdrStatus(
         serverProtocol: 18,
@@ -355,7 +349,7 @@ void main() {
       expect(env.runner.calls, 0);
     });
 
-    test('socket が無ければ runner を呼ばない', () async {
+    test('没有 socket 时不调用 runner', () async {
       final env = _ReaderEnv();
       env.status = const HerdrStatus(serverProtocol: 17);
       final r = await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
@@ -363,7 +357,7 @@ void main() {
       expect(env.runner.calls, 0);
     });
 
-    test('statusProvider が例外を投げても runner を呼ばない', () async {
+    test('statusProvider 抛异常时也不调用 runner', () async {
       final env = _ReaderEnv();
       final throwingReader = HerdrHyperlinkHelperReader(
         runner: env.runner,
@@ -376,20 +370,20 @@ void main() {
       expect(env.runner.calls, 0);
     });
 
-    test('status 未確立（既定値 HerdrStatus()）が pollごとに複数回渡されても '
-        'runner は 1 回も呼ばれない（caret と同じ 0 回。ensureStatus の再試行は '
-        'reader の責務外）', () async {
+    test('每轮 poll 传入尚未就绪的 status（默认 HerdrStatus()）多次时，'
+        'runner 一次也不会被调用（与 caret 一样保持 0 次；ensureStatus 的重试'
+        '属于 reader 的职责之外）', () async {
       final env = _ReaderEnv();
-      env.status = const HerdrStatus(); // serverProtocol 既定値（未確立扱い）
-      // poll 相当で複数回 read を呼んでも SSH（runner）は 0 回のまま。
+      env.status = const HerdrStatus(); // serverProtocol 默认值（视为未就绪）
+      // 模拟多次轮询触发 read，SSH 调用（runner）次数依然为 0。
       await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
       await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
       await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
       expect(env.runner.calls, 0);
     });
 
-    test('キャッシュ済み（TTL 内）でも設定 OFF に切り替えると null を返す（'
-        'runner は呼ばない）', () async {
+    test('已有缓存（TTL 内）但中途关闭设置时返回 null（'
+        '不调用 runner）', () async {
       final env = _ReaderEnv();
       final r1 = await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
       expect(r1, isNotNull);
@@ -398,8 +392,8 @@ void main() {
       env.enabled = false;
       env.now = env.now.add(const Duration(milliseconds: 100)); // TTL 内
       final r2 = await env.reader.read(paneId: 'w1:p1', cols: 80, rows: 24);
-      expect(r2, isNull); // OFF に切り替えたら TTL 内キャッシュも出さない
-      expect(env.runner.calls, 1); // runner は追加で呼ばれない
+      expect(r2, isNull); // 关闭开关后连 TTL 内的缓存也不返回
+      expect(env.runner.calls, 1); // 没有额外调用 runner
     });
   });
 }

@@ -8,10 +8,10 @@ import 'connection_form_components.dart';
 import 'connection_form_values.dart'
     show maxKeepaliveSeconds, minKeepaliveSeconds;
 
-/// キープアライブセクションの表示（🤝3: ProxySection 後・index 7+ 配置）。
+/// keepalive 设置区块展示（🤝3：位于 ProxySection 之后，index 7+）。
 ///
-/// 接続毎 keepalive プローブタイムアウト（秒）の入力を担う。
-/// 空欄 = 未設定（全体設定または自動式に従う）。有効範囲は
+/// 负责输入单个连接的 keepalive 探测超时（秒）。
+/// 留空 = 未单独设置（遵循全局设置或自动公式）。有效范围见
 /// [minKeepaliveSeconds]..[maxKeepaliveSeconds]。
 class ConnectionKeepaliveSection extends StatelessWidget {
   const ConnectionKeepaliveSection({super.key, required this.controller});
@@ -67,7 +67,7 @@ class ConnectionKeepaliveSection extends StatelessWidget {
                 validator: (value) {
                   final text = value?.trim() ?? '';
                   if (text.isEmpty) {
-                    return null; // 空欄 = 未設定（自動）
+                    return null; // 留空 = 未设置（自动）
                   }
                   final seconds = int.tryParse(text);
                   if (seconds == null ||

@@ -4,13 +4,13 @@ import 'package:flutter_muxpod/services/herdr/hyperlink/herdr_hyperlink_alignmen
 import 'package:flutter_muxpod/services/terminal/ansi_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// [HerdrHyperlinkReconcileMemo]（入力が同じなら前回の結果を返す）の
-/// 単体テスト。
+/// [HerdrHyperlinkReconcileMemo]（输入相同则返回上次结果）的
+/// 单元测试。
 ///
-/// `reconcileHerdrHyperlinks` 自体（抑制ルールの適用結果）は
-/// `herdr_hyperlink_reconciler_test.dart` で検証済みのため、ここでは
-/// メモ化の契約（同じ入力→同一インスタンス、入力が変われば再計算）だけを
-/// 対象にする。
+/// `reconcileHerdrHyperlinks` 本身（抑制规则的应用结果）已在
+/// `herdr_hyperlink_reconciler_test.dart` 中验证，这里只
+/// 覆盖记忆化契约（相同输入 → 同一实例、输入变化则重新计算），
+/// 不涉及其他内容。
 void main() {
   String fingerprintOf(String displayText) =>
       HerdrRowFingerprint.rowFingerprint(displayText)!;
@@ -29,7 +29,7 @@ void main() {
       );
 
   test(
-    '同じ入力（bodyLines identity・hyperlinks 一致・paneWidth・paneHeight）なら同一インスタンスを返す',
+    '输入相同（bodyLines identity、hyperlinks 一致、paneWidth、paneHeight）时返回同一实例',
     () {
       final parser = AnsiParser();
       final memo = HerdrHyperlinkReconcileMemo();
@@ -56,7 +56,7 @@ void main() {
     },
   );
 
-  test('hyperlinks が値として同一でも別インスタンスなら（paneHyperlinksEquals で）同一結果を返す', () {
+  test('hyperlinks 值相同但为不同实例时（经 paneHyperlinksEquals）返回同一结果', () {
     final parser = AnsiParser();
     final memo = HerdrHyperlinkReconcileMemo();
     final bodyLines = parser.parseLines('click here for more');
@@ -68,7 +68,7 @@ void main() {
       paneWidth: 80,
       paneHeight: 24,
     );
-    // 内容は同じだが別インスタンスの PaneHyperlinks。
+    // 内容相同但实例不同的 PaneHyperlinks。
     final second = memo.reconcile(
       bodyLines: bodyLines,
       parser: parser,
@@ -80,7 +80,7 @@ void main() {
     expect(identical(first, second), isTrue);
   });
 
-  test('hyperlinks の url だけ変わると新しい結果を返す', () {
+  test('仅 hyperlinks 的 url 变化时返回新结果', () {
     final parser = AnsiParser();
     final memo = HerdrHyperlinkReconcileMemo();
     final bodyLines = parser.parseLines('click here for more');
@@ -111,7 +111,7 @@ void main() {
     );
   });
 
-  test('bodyLines が変わる（別インスタンス）と再計算する', () {
+  test('bodyLines 变化（不同实例）时重新计算', () {
     final parser = AnsiParser();
     final memo = HerdrHyperlinkReconcileMemo();
     final hyperlinks = hyperlinksFor('click here for more');
@@ -123,9 +123,9 @@ void main() {
       paneWidth: 80,
       paneHeight: 24,
     );
-    // 内容は同じ文字列だが、parseLines を再度呼ぶと別インスタンスの
-    // List<ParsedLine> になる（行内容自体は前回とキャッシュヒットしうるが、
-    // 返す List のインスタンスは新規）。
+    // 内容是相同字符串，但再次调用 parseLines 会得到不同实例的
+    // List<ParsedLine>（行内容本身可能仍命中上次缓存，
+    // 但返回的 List 实例是新的）。
     final second = memo.reconcile(
       bodyLines: parser.parseLines('click here for more'),
       parser: parser,
@@ -134,8 +134,8 @@ void main() {
       paneHeight: 24,
     );
 
-    // List 自体は新しいインスタンス（bodyLines の identity が変わったため
-    // メモがヒットしない）だが、内容としては同じ重ね合わせ結果になる。
+    // List 本身是新实例（因为 bodyLines 的 identity 变了，
+    // 记忆未命中），但内容上是相同的叠加结果。
     expect(identical(first, second), isFalse);
     expect(
       second[0].segments.where((s) => s.url != null).single.url,
@@ -143,7 +143,7 @@ void main() {
     );
   });
 
-  test('paneWidth が変わると再計算する', () {
+  test('paneWidth 变化时重新计算', () {
     final parser = AnsiParser();
     final memo = HerdrHyperlinkReconcileMemo();
     final bodyLines = parser.parseLines('click here for more');
@@ -167,7 +167,7 @@ void main() {
     expect(identical(first, second), isFalse);
   });
 
-  test('paneHeight が変わると再計算する', () {
+  test('paneHeight 变化时重新计算', () {
     final parser = AnsiParser();
     final memo = HerdrHyperlinkReconcileMemo();
     final bodyLines = parser.parseLines('click here for more');

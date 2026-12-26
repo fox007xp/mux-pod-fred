@@ -1,8 +1,8 @@
-/// HerdrCaretComposer のリンク系メソッド（通常ハイパーリンクとスクロール
-/// モードのリンクの準備、現在 pane の解決、viewport 確定の保持）のテスト。
+/// HerdrCaretComposer 的链接类方法（普通超链接与滚动
+/// 模式链接的准备、当前 pane 的解析、viewport 确定的保持）的测试。
 ///
-/// 手書き fake（[FakeHerdrCaretHost]）で `HerdrCaretHost` を実装する。fake と
-/// 補助関数は `helpers/herdr_caret_composer_fakes.dart` に置いている。
+/// 用手写 fake（[FakeHerdrCaretHost]）实现 `HerdrCaretHost`。fake 与
+/// 辅助函数放在 `helpers/herdr_caret_composer_fakes.dart`。
 library;
 
 import 'package:flutter_muxpod/providers/settings_provider.dart';
@@ -27,7 +27,7 @@ import '../helpers/herdr_caret_composer_fakes.dart';
 
 void main() {
   group('HerdrCaretComposer.setupHyperlinkProduction', () {
-    testWidgets('設定 OFF では hyperlinkReader を構築しない', (tester) async {
+    testWidgets('设置 OFF 时不构建 hyperlinkReader', (tester) async {
       final ssh = FakeSshClient();
       final host = FakeHerdrCaretHost(
         ref: await pumpRefFor(
@@ -47,7 +47,7 @@ void main() {
       expect(host.setFrameReaderCalls, 0);
     });
 
-    testWidgets('snapshotCache が無ければ何もしない', (tester) async {
+    testWidgets('没有 snapshotCache 时不做任何事', (tester) async {
       final ssh = FakeSshClient();
       final host = FakeHerdrCaretHost(
         ref: await pumpRefFor(
@@ -70,7 +70,7 @@ void main() {
 
   group('HerdrCaretComposer.resolveInjectedScrollbackLinkRunner / '
       'setupScrollbackLinkReader', () {
-    testWidgets('設定OFFでは注入 runner があってもnullを返す', (tester) async {
+    testWidgets('设置 OFF 时即使有注入 runner 也返回 null', (tester) async {
       final ssh = FakeSshClient();
       final host = FakeHerdrCaretHost(
         ref: await pumpRefFor(
@@ -89,7 +89,7 @@ void main() {
       expect(composer.resolveInjectedScrollbackLinkRunner(), isNull);
     });
 
-    testWidgets('設定ONかつ注入ありならそれを返す（本番SSH呼び出しなし）', (tester) async {
+    testWidgets('设置 ON 且有注入时返回它（不调用生产 SSH）', (tester) async {
       final ssh = FakeSshClient();
       final host = FakeHerdrCaretHost(
         ref: await pumpRefFor(
@@ -108,7 +108,7 @@ void main() {
       expect(composer.resolveInjectedScrollbackLinkRunner(), same(runner));
     });
 
-    testWidgets('setupScrollbackLinkReader は設定OFFでは何もしない', (tester) async {
+    testWidgets('setupScrollbackLinkReader 在设置 OFF 时不做任何事', (tester) async {
       final ssh = FakeSshClient();
       final host = FakeHerdrCaretHost(
         ref: await pumpRefFor(
@@ -128,7 +128,7 @@ void main() {
       expect(host.scrollbackLinkReader, isNull);
     });
 
-    testWidgets('setupScrollbackLinkReader はscrollbackLinkCacheが無ければ何もしない', (
+    testWidgets('setupScrollbackLinkReader 在没有 scrollbackLinkCache 时不做任何事', (
       tester,
     ) async {
       final ssh = FakeSshClient();
@@ -149,7 +149,7 @@ void main() {
       expect(host.scrollbackLinkReader, isNull);
     });
 
-    testWidgets('setupScrollbackLinkReader は注入runnerがあれば何もしない（早期return）', (
+    testWidgets('setupScrollbackLinkReader 在已有注入 runner 时不做任何事（提前 return）', (
       tester,
     ) async {
       final ssh = FakeSshClient();
@@ -175,9 +175,9 @@ void main() {
   });
 
   group('HerdrCaretComposer.currentScrollbackLinkPane', () {
-    testWidgets('rect の width・height がともに 0 のときは null を返す'
-        '（v0.7.5 で client が一度も attach していない間は rect/area が'
-        '0x0 になる）', (tester) async {
+    testWidgets('rect 的 width 与 height 都为 0 时返回 null'
+        '（v0.7.5 中 client 从未 attach 期间 rect/area 为'
+        '0x0）', (tester) async {
       final ssh = FakeSshClient();
       final host = FakeHerdrCaretHost(ref: await pumpRefFor(tester, ssh));
       host.currentPaneIdValue = 'w1:p1';
@@ -190,7 +190,7 @@ void main() {
       expect(composer.currentScrollbackLinkPane(), isNull);
     });
 
-    testWidgets('rect が 0x0 でなければ paneId・cols・rows を返す（回帰確認）', (tester) async {
+    testWidgets('rect 不为 0x0 时返回 paneId、cols、rows（回归确认）', (tester) async {
       final ssh = FakeSshClient();
       final host = FakeHerdrCaretHost(ref: await pumpRefFor(tester, ssh));
       host.currentPaneIdValue = 'w1:p1';
@@ -206,25 +206,24 @@ void main() {
       expect(pane?.rows, 40);
     });
 
-    testWidgets(
-      'viewportRows は snapshot.paneFor(paneId)?.viewportRows から渡される',
-      (tester) async {
-        final ssh = FakeSshClient();
-        final host = FakeHerdrCaretHost(ref: await pumpRefFor(tester, ssh));
-        host.currentPaneIdValue = 'w1:p1';
-        host.snapshotCacheValue = await _cacheWithPaneRect(
-          paneId: 'w1:p1',
-          rect: const HerdrRect(width: 120, height: 40),
-          viewportRows: 23,
-        );
-        final composer = HerdrCaretComposer(host);
+    testWidgets('viewportRows 由 snapshot.paneFor(paneId)?.viewportRows 传入', (
+      tester,
+    ) async {
+      final ssh = FakeSshClient();
+      final host = FakeHerdrCaretHost(ref: await pumpRefFor(tester, ssh));
+      host.currentPaneIdValue = 'w1:p1';
+      host.snapshotCacheValue = await _cacheWithPaneRect(
+        paneId: 'w1:p1',
+        rect: const HerdrRect(width: 120, height: 40),
+        viewportRows: 23,
+      );
+      final composer = HerdrCaretComposer(host);
 
-        expect(composer.currentScrollbackLinkPane()?.viewportRows, 23);
-      },
-    );
+      expect(composer.currentScrollbackLinkPane()?.viewportRows, 23);
+    });
 
-    testWidgets('flat panes[] に paneId が無ければ viewportRows は null'
-        '（snapshot.paneFor が null を返す経路）', (tester) async {
+    testWidgets('flat panes[] 中没有 paneId 时 viewportRows 为 null'
+        '（snapshot.paneFor 返回 null 的路径）', (tester) async {
       final ssh = FakeSshClient();
       final host = FakeHerdrCaretHost(ref: await pumpRefFor(tester, ssh));
       host.currentPaneIdValue = 'w1:p1';
@@ -241,16 +240,16 @@ void main() {
 
   group('HerdrCaretComposer.notifyViewportSettled / '
       'onScrollbackLinkReaderAssigned', () {
-    // 本番の setupScrollbackLinkReader は HerdrCaretHelperManifest.load()
-    // （rootBundle 経由のアセット読込）を経由するが、この統合テスト環境
-    // では到達できない（terminal_screen_herdr_caret_test.dart の
-    // 「caret・hyperlinks とも ON でも status 取得は1回にまとまる」テスト内の
-    // コメントと同じ制約）。そのため、reader 代入は setupScrollbackLinkReader を経由せず
-    // buildScrollbackLinkReader の直接呼び出しで模し、
-    // onScrollbackLinkReaderAssigned（本番では setupScrollbackLinkReader
-    // の成功パス・HerdrLinkComposer.setupScrollbackLinkReader から呼ばれる）を直接呼んで
-    // 「代入前に届いた settle が代入後に 1 回だけ再送される」核心部分を
-    // 検証する。
+    // 生产环境的 setupScrollbackLinkReader 经由 HerdrCaretHelperManifest.load()
+    // （经 rootBundle 读取资源），但在该集成测试环境中
+    // 无法到达（同 terminal_screen_herdr_caret_test.dart 中
+    // “caret 与 hyperlinks 都 ON 时 status 获取也合并为 1 次”测试内的
+    // 注释相同的限制）。因此 reader 赋值不经过 setupScrollbackLinkReader，
+    // 而是用直接调用 buildScrollbackLinkReader 来模拟，
+    // 并直接调用 onScrollbackLinkReaderAssigned（生产环境中由
+    // setupScrollbackLinkReader 的成功路径、HerdrLinkComposer.setupScrollbackLinkReader 调用），
+    // 验证“赋值前到达的 settle 在赋值后只重发 1 次”
+    // 这一核心部分。
     const identity = (identity: 'id-1', generation: 1);
     const lineCount = 2;
     const range = (top: 0, bottom: 1);
@@ -269,41 +268,41 @@ void main() {
       return host;
     }
 
-    testWidgets('reader 未代入中に届いた settle は、代入後に 1 回だけ再送される', (tester) async {
+    testWidgets('reader 未赋值期间到达的 settle，在赋值后只重发 1 次', (tester) async {
       final host = await buildReadyHost(tester);
       final composer = HerdrCaretComposer(host);
       final runner = _WorkingScrollbackLinkRunner();
 
-      // reader 未代入（setupScrollbackLinkReader の manifest 読込
-      // await 中に相当）のときに settle が届く。
+      // reader 未赋值（相当于 setupScrollbackLinkReader 的 manifest 读取
+      // await 进行中）时 settle 到达。
       composer.notifyViewportSettled(identity, lineCount, range);
-      expect(host.scrollbackLinkReader, isNull, reason: '未代入中は転送されないこと');
+      expect(host.scrollbackLinkReader, isNull, reason: '未赋值期间不应转发');
 
-      // reader 代入が完了する（本番: setupScrollbackLinkReader の
-      // 成功パス）。
+      // reader 赋值完成（生产环境: setupScrollbackLinkReader 的
+      // 成功路径）。
       host.scrollbackLinkReader = composer.buildScrollbackLinkReader(runner);
       composer.onScrollbackLinkReaderAssigned();
 
-      // 停止待ち 400ms を経て 1 回だけ往復すること。
+      // 经过 400ms 停止等待后只往返 1 次。
       await tester.pump(const Duration(milliseconds: 500));
-      expect(runner.calls, 1, reason: '代入前に届いた settle が代入後に 1 回だけ再送されること');
+      expect(runner.calls, 1, reason: '赋值前到达的 settle 在赋值后只重发 1 次');
     });
 
-    testWidgets('対照: onScrollbackLinkReaderAssigned を呼ばなければ、代入後も往復は'
-        '発生しない（reader 未代入中は settle が捨てられていたことの確認）', (tester) async {
+    testWidgets('对照: 不调用 onScrollbackLinkReaderAssigned 时，赋值后也不应发生往返'
+        '（确认 reader 未赋值期间 settle 被丢弃）', (tester) async {
       final host = await buildReadyHost(tester);
       final composer = HerdrCaretComposer(host);
       final runner = _WorkingScrollbackLinkRunner();
 
       composer.notifyViewportSettled(identity, lineCount, range);
       host.scrollbackLinkReader = composer.buildScrollbackLinkReader(runner);
-      // onScrollbackLinkReaderAssigned を呼ばない。
+      // 不调用 onScrollbackLinkReaderAssigned。
 
       await tester.pump(const Duration(milliseconds: 500));
-      expect(runner.calls, 0, reason: '再送を呼ばなければ往復が発生しないこと（対照）');
+      expect(runner.calls, 0, reason: '不调用重发时不应发生往返（对照）');
     });
 
-    testWidgets('select モードでなくなっていれば再送しない', (tester) async {
+    testWidgets('已退出 select 模式时不再重发', (tester) async {
       final host = await buildReadyHost(tester);
       host.isSelectModeActiveValue = false;
       final composer = HerdrCaretComposer(host);
@@ -314,18 +313,18 @@ void main() {
       composer.onScrollbackLinkReaderAssigned();
 
       await tester.pump(const Duration(milliseconds: 500));
-      expect(runner.calls, 0, reason: 'select モードを抜けていれば再送しないこと');
+      expect(runner.calls, 0, reason: '已退出 select 模式时不应重发');
     });
   });
 
-  group('HerdrCaretComposer の準備中にスナップショットが差し替わった場合', () {
+  group('HerdrCaretComposer 准备期间快照被替换的情况', () {
     const settings = AppSettings(
       keepScreenOn: false,
       experimentalHerdrHyperlinksEnabled: true,
     );
 
-    // setup 系が snapshotCache を読む順序は、1 回目が開始時の取得、
-    // 2 回目が manifest 読込後の確認、3 回目が installer 取得後の確認。
+    // setup 系读取 snapshotCache 的顺序是: 第 1 次为开始时获取、
+    // 第 2 次为 manifest 读取后的确认、第 3 次为 installer 获取后的确认。
     Future<FakeHerdrCaretHost> pumpHost(
       WidgetTester tester,
       FakeSshClient ssh, {
@@ -344,15 +343,15 @@ void main() {
       return host;
     }
 
-    testWidgets('setupHyperlinkProduction は manifest 読込中に差し替わると'
-        ' hyperlinkReader を登録しない', (tester) async {
+    testWidgets('setupHyperlinkProduction 在 manifest 读取期间被替换时'
+        ' 不注册 hyperlinkReader', (tester) async {
       final ssh = FakeSshClient();
 
       final control = await pumpHost(tester, ssh);
       await tester.runAsync(
         () => HerdrCaretComposer(control).setupHyperlinkProduction(ssh),
       );
-      expect(control.hyperlinkReader, isNotNull, reason: '差し替えなしなら登録される');
+      expect(control.hyperlinkReader, isNotNull, reason: '未被替换时应注册');
       expect(control.setFrameReaderCalls, 1);
 
       final host = await pumpHost(tester, ssh, swapOnRead: 2);
@@ -363,8 +362,8 @@ void main() {
       expect(host.setFrameReaderCalls, 0);
     });
 
-    testWidgets('setupHyperlinkProduction は installer 取得の待機中に差し替わると'
-        ' hyperlinkReader を登録しない', (tester) async {
+    testWidgets('setupHyperlinkProduction 在等待 installer 获取期间被替换时'
+        ' 不注册 hyperlinkReader', (tester) async {
       final ssh = FakeSshClient();
 
       final host = await pumpHost(tester, ssh, swapOnRead: 3);
@@ -375,15 +374,15 @@ void main() {
       expect(host.setFrameReaderCalls, 0);
     });
 
-    testWidgets('setupScrollbackLinkReader は manifest 読込中・installer 取得の'
-        '待機中のどちらで差し替わっても reader を登録しない', (tester) async {
+    testWidgets('setupScrollbackLinkReader 在 manifest 读取期间或 installer 获取的'
+        '等待期间任一时刻被替换，都不注册 reader', (tester) async {
       final ssh = FakeSshClient();
 
       final control = await pumpHost(tester, ssh);
       await tester.runAsync(
         () => HerdrCaretComposer(control).setupScrollbackLinkReader(ssh),
       );
-      expect(control.scrollbackLinkReader, isNotNull, reason: '差し替えなしなら登録される');
+      expect(control.scrollbackLinkReader, isNotNull, reason: '未被替换时应注册');
 
       for (final swapOnRead in [2, 3]) {
         final host = await pumpHost(tester, ssh, swapOnRead: swapOnRead);
@@ -393,27 +392,27 @@ void main() {
         expect(
           host.scrollbackLinkReader,
           isNull,
-          reason: '$swapOnRead 回目の読み出しで差し替わった場合',
+          reason: '第 $swapOnRead 次读取时被替换的情况',
         );
       }
     });
   });
 }
 
-/// [paneId] に固定の [rect] を持つ 1 layout の snapshot を [HerdrSnapshotCache]
-/// に投入して返す（[HerdrCaretComposer.currentScrollbackLinkPane]
-/// テスト用。`HerdrCaretHelperManifest.load()` を経由しない検証方針は
-/// 既存の [testManifest] と同じ）。
+/// 把 [paneId] 上带固定 [rect] 的单 layout snapshot 投入 [HerdrSnapshotCache]
+/// 并返回（用于 [HerdrCaretComposer.currentScrollbackLinkPane]
+/// 测试。不经 `HerdrCaretHelperManifest.load()` 的验证方针与
+/// 现有 [testManifest] 相同）。
 Future<HerdrSnapshotCache> _cacheWithPaneRect({
   required String paneId,
   required HerdrRect rect,
-  // snapshot.paneFor(paneId) -> viewportRows の結線を
-  // テストできるよう、flat な panes[]（HerdrPane）も用意する。
-  // null のままなら `HerdrPane.viewportRows` は未設定（null）。
+  // 为了能测试 snapshot.paneFor(paneId) -> viewportRows 的接线，
+  // 另外准备 flat 的 panes[]（HerdrPane）。
+  // 保持 null 时 `HerdrPane.viewportRows` 为未设置（null）。
   int? viewportRows,
-  // flat panes[] に当該 paneId を含めるかどうか（含めない場合
-  // `snapshot.paneFor(paneId)` は null になり、viewportRows も null になる
-  // ことを確認するためのテスト用スイッチ）。
+  // 是否在 flat panes[] 中包含该 paneId（不包含时
+  // `snapshot.paneFor(paneId)` 为 null，viewportRows 也为 null，
+  // 用于确认该行为的测试开关）。
   bool includeFlatPane = true,
 }) async {
   final adapter = _FakeSnapshotAdapter()
@@ -439,7 +438,7 @@ Future<HerdrSnapshotCache> _cacheWithPaneRect({
   return cache;
 }
 
-/// [HerdrAdapter.snapshot] を固定値で差し替える fake（currentScrollbackLinkPane テスト用）。
+/// 用固定值替换 [HerdrAdapter.snapshot] 的 fake（currentScrollbackLinkPane 测试用）。
 class _FakeSnapshotAdapter extends HerdrAdapter {
   _FakeSnapshotAdapter() : super(FakeSshClient());
 
@@ -449,9 +448,9 @@ class _FakeSnapshotAdapter extends HerdrAdapter {
   Future<HerdrSnapshot> snapshot({Duration? timeout}) async => snapshotValue;
 }
 
-/// 実際に成功する scrollback-links runner の fake（notifyViewportSettled / onScrollbackLinkReaderAssigned のテスト用。
-/// [_FakeScrollbackLinkRunner] は早期return確認専用で常に throw するため
-/// 使えない）。
+/// 实际会成功的 scrollback-links runner fake（notifyViewportSettled / onScrollbackLinkReaderAssigned 测试用。
+/// [_FakeScrollbackLinkRunner] 仅用于确认提前 return、总是 throw，
+/// 因此不能使用）。
 class _WorkingScrollbackLinkRunner implements HerdrScrollbackLinkHelperRunner {
   int calls = 0;
 
@@ -490,6 +489,6 @@ class _FakeScrollbackLinkRunner implements HerdrScrollbackLinkHelperRunner {
     Duration? timeout,
   }) {
     calls++;
-    throw UnimplementedError('このテストでは呼ばれない想定');
+    throw UnimplementedError('该测试中不应被调用');
   }
 }

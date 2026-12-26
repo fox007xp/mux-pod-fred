@@ -1,43 +1,43 @@
-// Herdr OSC 8 ハイパーリンク（スクロールモード）: ScrollbackLinkCache を本文の
-// 解析済み行へ重ね合わせる。
+// Herdr OSC 8 超链接（滚动模式）：将 ScrollbackLinkCache 叠加到正文的
+// 解析行之上。
 //
-// [overlayHerdrHyperlinks]（変更なしで再利用）を
-// `ScrollbackLinkCache` に対して結線する層。
+// 将 [overlayHerdrHyperlinks]（原样复用）对接到
+// `ScrollbackLinkCache` 的胶水层。
 //
-// 世代ガード: `cache.identity`/`cache.generation`（ScrollbackLinkCache は
-// スナップショットの identity を identity オブジェクトと generation の両方で
-// 保持する）が両方とも [currentSnapshotIdentity] と一致するときだけ重ねる。
-// identity は `==`（値の等価性）で比較する（generation だけの比較だと、
-// controller の作り直しや再接続の後に番号が偶然一致して衝突する余地が
-// 残るため）。identity の実体（`HerdrTargetIdentity`）は呼び出しのたびに
-// 新しい record インスタンスが作られるため、`identical` で比較すると本番
-// では常に不一致になりリンクが一度も表示されない。
-// `HerdrController.isCurrentIdentity` と同じ「値の等価性」基準に
-// 揃える。一致しなければ（スナップショットが差し替わった後、古い世代の
-// 結果しかキャッシュに無い等）本文をそのまま返す
-// （`TerminalScrollFollowController.currentSnapshotIdentity` のコメント
-// 「スナップショット差し替え後の結果を表示に混ぜない」と同じ意図）。
+// 世代守卫：仅当 `cache.identity` 与 `cache.generation`
+// （ScrollbackLinkCache 用 identity 对象与 generation 共同标识快照）
+// 都与 [currentSnapshotIdentity] 一致时才叠加。
+// identity 使用 `==`（值相等）比较：若只比较 generation，重建控制器或重连后
+// 序号可能偶然相同而发生碰撞。identity 的实际值（`HerdrTargetIdentity`）每次
+// 调用都会新建一个 record 实例，因此若用 `identical` 比较，生产环境中会永远
+// 不相等，导致链接一次也无法显示。
+// 故与 `HerdrController.isCurrentIdentity` 保持一致的「值相等」标准。
+// 若不相等（例如快照已替换，但缓存里只有旧世代结果），原样返回正文
+// （与 `TerminalScrollFollowController.currentSnapshotIdentity` 注释中
+// 「不将替换快照后的旧结果混入显示」的意图一致）。
+// （同上）。
+// （同上）。
 //
-// 通常表示（herdr_hyperlink_reconciler.dart）はこの経路を使わない
-// （スクロールモード中は通常表示で取得した viewport のリンクを重ねない、の
-// 逆）。呼び出し側（[AnsiTextView]）がモードで切り替える。
+// 普通显示模式（herdr_hyperlink_reconciler.dart）不使用本路径（反之，
+// 滚动模式下也不会叠加普通显示模式获取的视口链接）。
+// 由调用方（[AnsiTextView]）按当前模式决定走哪条路径。
 library;
 
 import '../../../services/herdr/hyperlink/scrollback_link_cache.dart';
 import '../../../services/terminal/ansi_parser.dart';
 import 'herdr_hyperlink_overlay.dart';
 
-/// スクロールモードのリンク重ね合わせ。
+/// 滚动模式的链接叠加。
 ///
-/// - [bodyLines]: `AnsiDisplayModel.parsedLines()` の結果（select モードは
-///   スクロールモードに入った時点で固定された本文）。
-/// - [parser]: [bodyLines] を生成した `AnsiDisplayModel.parser`。
-/// - [cache]: `null` なら重ね合わせない（スクロールモード外・機能 OFF・
+/// - [bodyLines]：`AnsiDisplayModel.parsedLines()` 的结果（select 模式下为
+/// 进入滚动模式时固定的正文内容）。
+/// - [parser]：生成 [bodyLines] 所用的 `AnsiDisplayModel.parser`。
+/// - [cache]：若为 `null` 则不叠加（不在滚动模式或功能关闭时叠加）。
 ///   未取得等）。
-/// - [currentSnapshotIdentity]: `null`、または `cache.identity`/
-///   `cache.generation` のどちらかが一致しなければ重ね合わせない。
+/// - [currentSnapshotIdentity]：若为 `null`，或其 `identity`/`generation`
+/// 与 `cache.identity`/`cache.generation` 任一项不一致，则不叠加。
 ///
-/// throw しない。
+/// 不抛异常。
 List<ParsedLine> overlayScrollbackHyperlinks({
   required List<ParsedLine> bodyLines,
   required AnsiParser parser,
@@ -47,11 +47,11 @@ List<ParsedLine> overlayScrollbackHyperlinks({
   if (cache == null) return bodyLines;
   final cacheGeneration = cache.generation;
   if (cacheGeneration == null) return bodyLines;
-  if (currentSnapshotIdentity == null) return bodyLines; // 世代ガード
+  if (currentSnapshotIdentity == null) return bodyLines; // 世代守卫
   if (cache.identity != currentSnapshotIdentity.identity ||
       cacheGeneration != currentSnapshotIdentity.generation) {
-    // スナップショット差し替え後、または generation を跨がない
-    // 再接続（identity だけが変わる場合）。
+    // 快照已替换，或未跨 generation 的重连
+    // （仅 identity 发生变化的情况）。
     return bodyLines;
   }
 
@@ -65,19 +65,19 @@ List<ParsedLine> overlayScrollbackHyperlinks({
   );
 }
 
-/// [overlayScrollbackHyperlinks] の直近1回の呼び出し結果をメモ化する
-/// （`HerdrHyperlinkReconcileMemo` の select モード版）。
+/// 缓存最近一次 [overlayScrollbackHyperlinks] 调用结果的记忆化封装
+/// （相当于 `HerdrHyperlinkReconcileMemo` 的滚动模式版本）。
 ///
 /// `(cache.identity, cache.generation, cache.revision,
 /// currentSnapshotIdentity.identity, currentSnapshotIdentity.generation)`
-/// をメモ化キーに使う（`generation` だけでは、同一 generation 内で新しく
-/// 取得した窓（[ScrollbackLinkCache] は generation を変えずに内容を更新
-/// する設計）を見逃すため。identity も含めるのは世代ガードと同じ理由。
-/// [ScrollbackLinkCache.revision] のドキュメント参照）。
+/// 仅使用 `generation` 作为键会漏掉同一 generation 内新拉取的窗口（ScrollbackLinkCache
+/// 被设计为不改变 generation 只更新内容），因此键里包含内容版本信息；同时带上 identity
+/// 的原因与世代守卫相同（详见 [ScrollbackLinkCache.revision] 文档）。
+/// （见上句）。
 ///
-/// [AnsiTextViewState] が1インスタンスを保持し、`build()` ごとに [overlay]
-/// を呼ぶ想定。呼び出し規約は [overlayScrollbackHyperlinks] と同じ（throw
-/// しない・sync・副作用はこのメモの更新のみ）。
+/// 预期由 [AnsiTextViewState] 持有一个实例，每次 `build()` 调用 [overlay]。
+/// 调用约定与 [overlayScrollbackHyperlinks] 相同（不抛异常、同步执行、
+/// 副作用仅限更新本记忆缓存）。
 class HerdrScrollbackHyperlinkMemo {
   List<ParsedLine>? _lastBodyLines;
   Object? _lastIdentity;
@@ -87,7 +87,7 @@ class HerdrScrollbackHyperlinkMemo {
   int? _lastCurrentGeneration;
   List<ParsedLine>? _lastResult;
 
-  /// [overlayScrollbackHyperlinks] のメモ化された呼び出し。
+  /// [overlayScrollbackHyperlinks] 的记忆化调用入口。
   List<ParsedLine> overlay({
     required List<ParsedLine> bodyLines,
     required AnsiParser parser,

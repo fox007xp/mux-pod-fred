@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
 
-/// キーオーバーレイ位置選択ダイアログ（Above Keyboard / Center / Below Header）。
+/// 按键浮层位置选择对话框（Above Keyboard / Center / Below Header）。
 Future<void> showOverlayPositionPicker(
   BuildContext context,
   WidgetRef ref,

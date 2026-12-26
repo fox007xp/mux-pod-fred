@@ -1,22 +1,22 @@
 import 'multiplexer_window.dart';
 
-/// 共通マルチプレクサのセッション（tmux session / herdr workspace 相当）。
+/// 通用多路复用器的会话模型（对应 tmux session / herdr workspace）。
 ///
-/// 表示に使うフィールドのみを保持する不変クラス。
+/// 只保存界面展示所需字段的不可变类。
 class MultiplexerSession {
-  /// セッション名（tmux: session.name / herdr: workspace.label（空なら id））。
+  /// 会话名称（tmux：session.name；herdr：workspace.label，为空则取 id）。
   final String name;
 
-  /// セッション ID（tmux: "$0" / herdr: "w1"）。
+  /// 会话 ID（tmux: "$0" / herdr: "w1"）。
   final String? id;
 
-  /// 配下のウィンドウ数。
+  /// 下属窗口数量。
   final int windowCount;
 
-  /// アタッチ中かどうか（herdr では workspace のフォーカス状態）。
+  /// 是否有客户端附着（herdr 中对应 workspace 的焦点状态）。
   final bool attached;
 
-  /// 配下のウィンドウ。
+  /// 下属窗口列表。
   final List<MultiplexerWindow> windows;
 
   const MultiplexerSession({
@@ -57,7 +57,7 @@ class MultiplexerSession {
   @override
   int get hashCode => _identityKey.hashCode;
 
-  /// 同一性キー: id があれば `id__name`、無ければ `name`（旧データ互換）。
+  /// 唯一性键：有 id 时为 `id__name`，否则为 `name`（兼容旧数据）。
   String get _identityKey =>
       id != null && id!.isNotEmpty ? '${id}__$name' : name;
 }

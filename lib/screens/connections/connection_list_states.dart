@@ -4,11 +4,11 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../l10n/l10n_ext.dart';
 import '../../theme/design_colors.dart';
 
-/// 接続一覧の「検索0件」表示。
+/// 连接列表的「搜索无结果」状态。
 ///
-/// 元は `ConnectionsScreen._buildNoResultsState`（private）。
-/// 検索クリアは呼出元（シェル）が [_onClearSearch] で提供する
-/// （検索状態 provider はシェルが所有するため）。
+/// 原为 `ConnectionsScreen._buildNoResultsState`（private）。
+/// 清除搜索由调用方（外壳）在 [_onClearSearch] 中提供
+/// （搜索状态 provider 归外壳持有）。
 Widget buildConnectionNoResultsState(
   BuildContext context, {
   required VoidCallback onClearSearch,
@@ -73,9 +73,9 @@ Widget buildConnectionNoResultsState(
   );
 }
 
-/// 接続一覧の「空」表示。
+/// 连接列表的「空」状态。
 ///
-/// 元は `ConnectionsScreen._buildEmptyState`（private）。
+/// 原为 `ConnectionsScreen._buildEmptyState`（private）。
 Widget buildConnectionEmptyState(BuildContext context) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
   return Center(

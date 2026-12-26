@@ -1,4 +1,4 @@
-// P5: ActiveSessionProvider テスト（分割・責務: updateSessionsForConnection の履歴保持・backend デフォルト/herdr 保存）。
+// P5: ActiveSessionProvider 测试（拆分与职责: updateSessionsForConnection 的历史保留、backend 默认值、herdr 保存）。
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

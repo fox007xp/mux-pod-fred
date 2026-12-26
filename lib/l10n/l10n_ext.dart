@@ -2,15 +2,15 @@ import 'package:flutter/widgets.dart';
 
 import 'app_localizations.dart';
 
-/// `context.l10n.keyName` でローカライズ済み文字列へアクセスするための拡張。
+/// 通过 `context.l10n.keyName` 访问本地化文案的扩展。
 ///
-/// 使い方:
+/// 用法：
 /// ```dart
 /// Text(context.l10n.settingsLanguage)
 /// ```
 ///
-/// `nullable-getter: false` 設定のため `AppLocalizations.of(context)` は
-/// 非null を返し、`!` は不要。
+/// 由于配置了 `nullable-getter: false`，`AppLocalizations.of(context)`
+/// 返回非空对象，无需加 `!`。
 extension L10nX on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this);
 }

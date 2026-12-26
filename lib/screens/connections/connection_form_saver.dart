@@ -5,10 +5,10 @@ import '../../services/connection/proxy_config.dart' show ProxyConfig;
 import '../../services/keychain/secure_storage.dart';
 import 'connection_form_values.dart';
 
-/// 接続設定の永続化（パスワード保存・[Connection] 構築・add/update）。
+/// 连接配置持久化（密码保存、[Connection] 对象构造、新增与更新）。
 ///
-/// Riverpod には依存しない。[ConnectionsNotifier] は呼出元（State）が
-/// `ref.read(connectionsProvider.notifier)` で取得して注入する。
+/// 不依赖 Riverpod。[ConnectionsNotifier] 由调用方（State）
+/// 通过 `ref.read(connectionsProvider.notifier)` 获取并注入。
 class ConnectionSaver {
   const ConnectionSaver();
 
@@ -69,12 +69,12 @@ class ConnectionSaver {
     }
   }
 
-  /// ジャンプホスト認証情報の書き込みと掃除（MR-4・🤝2 orphan 対応）。
+  /// 跳板机凭据的写入与清理（MR-4，处理孤儿凭据问题 🤝2）。
   ///
-  /// - proxy 無効化 Save → 全 hop キー削除。
-  /// - hop 数が減った Save → 減った分の index を削除（orphan 掃除）。
-  /// - hop を key 認証へ切替 → 当該 hop のパスワードキー削除。
-  /// - 編集時の空欄パスワード → 既存値維持（削除・上書きしない）。
+  /// - 禁用代理后保存 → 删除所有 hop 键。
+  /// - hop 数减少后保存 → 删除减少部分的索引（清理孤儿数据）。
+  /// - hop 切换为密钥认证 → 删除该 hop 的密码键。
+  /// - 编辑时密码留空 → 保留原值（不删除、不覆盖）。
   Future<void> _syncProxyCredentials({
     required String connectionId,
     required bool isEditing,
@@ -90,7 +90,7 @@ class ConnectionSaver {
       return;
     }
 
-    // 編集時の旧設定（orphan 掃除・切替掃除の比較元）。
+    // 编辑前的原配置（作为孤儿清理与切换清理的对照基准）。
     final previous = isEditing ? notifier.getById(connectionId) : null;
     final previousProxy = previous?.proxy;
     final previousHops = previousProxy?.hops;
@@ -103,9 +103,9 @@ class ConnectionSaver {
         if (password.isNotEmpty) {
           await storage.saveProxyPassword(connectionId, i, password);
         }
-        // 空欄 = 既存値維持（削除しない）。
+        // 留空 = 保留原有值（不删除）。
       } else {
-        // key 認証へ切替 → 旧パスワードキーを掃除。
+        // 切换为密钥认证 → 清理旧密码键。
         final previousWasPassword =
             previousHops != null &&
             i < previousHops.length &&
@@ -116,7 +116,7 @@ class ConnectionSaver {
       }
     }
 
-    // hop 縮小の orphan 掃除（🤝2）。
+    // hop 缩减后的孤儿数据清理（🤝2）。
     final previousHopCount = previousHops?.length ?? 0;
     for (var i = proxy.hops.length; i < previousHopCount; i++) {
       await storage.deleteProxyPassword(connectionId, hopIndex: i);

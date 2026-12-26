@@ -1,8 +1,8 @@
-// P4: root State（`_TerminalScreenState`）が合成アダプタへ提供する最小アクセスの
-// 中立インターフェース。
+// P4: root State（`_TerminalScreenState`）向组合适配器提供的最小访问
+// 中立接口。
 //
-// root → adapter → ports → 本ファイル の一方向依存にするため、
-// `terminal_root_bindings.dart` から切り出した（循環 import の解消）。
+// 为了保持 root → adapter → ports → 本文件 的单向依赖，
+// 从 `terminal_root_bindings.dart` 拆出（消除循环 import）。
 library;
 
 import 'package:flutter/material.dart';
@@ -17,9 +17,9 @@ import '../../widgets/scroll_to_bottom_button.dart'
     show ScrollToBottomButtonState;
 import 'widgets/ansi_text_view.dart' show AnsiTextViewState;
 
-/// root State（`_TerminalScreenState`）が adapter へ提供する最小アクセス。
+/// root State（`_TerminalScreenState`）向 adapter 提供的最小访问。
 ///
-/// framework / widget props / GlobalKey のみ。ポート実装・env 生成は adapter 側。
+/// 只有 framework / widget props / GlobalKey。端口实现与 env 创建在 adapter 侧。
 abstract interface class TerminalScreenAccess {
   WidgetRef get ref;
   bool get isMounted;
@@ -27,9 +27,9 @@ abstract interface class TerminalScreenAccess {
   BuildContext get context;
   void markNeedsBuild();
 
-  // ---- #125 切断UX: root 所有の表示状態へのブリッジ ----
+  // ---- #125 断开 UX: 通往 root 持有的显示状态的桥 ----
 
-  /// 通信エラーパネルを表示する（切断検知・再接続失敗）。
+  /// 显示通信错误面板（检测到断开、重连失败）。
   ///
   /// [onEditServer] 仅在认证失败时传入（作为面板的"编辑服务器"动作）。
   void showCommErrorPanel({
@@ -40,13 +40,13 @@ abstract interface class TerminalScreenAccess {
     VoidCallback? onEditServer,
   });
 
-  /// 通信エラーパネルを閉じる（× 押下・接続復帰時）。
+  /// 关闭通信错误面板（点击 ×、连接恢复时）。
   void closeCommErrorPanel();
 
-  /// 真の接続回復時のリセット（抑止フラグ解除 + パネルを閉じる）。
+  /// 真正恢复连接时重置（解除抑制标志 + 关闭面板）。
   void onConnectionRestored();
 
-  /// 再接続待機中カウントダウンの同期。
+  /// 同步重连等待中的倒计时。
   void syncReconnectCountdown({
     required bool isReconnecting,
     required bool isWaitingForNetwork,
@@ -66,16 +66,16 @@ abstract interface class TerminalScreenAccess {
   DateTime Function()? get herdrCacheClock;
   HerdrCaretSnapshotReader? get herdrCaretReader;
 
-  /// テスト注入用: 通常表示のハイパーリンク reader（herdr OSC 8 ハイパー
-  /// リンク実験機能）。[herdrCaretReader] と同じ経路（本番は null）。
+  /// 测试注入用: 普通显示的超链接 reader（herdr OSC 8 超链接
+  /// 实验功能）。与 [herdrCaretReader] 走同一条路径（生产环境为 null）。
   HerdrHyperlinkReader? get herdrHyperlinkReader;
 
-  /// テスト注入用: スクロールモードのリンク読取の SSH 境界（helper
-  /// runner）（herdr OSC 8 ハイパーリンク実験機能）。
-  /// [herdrCaretReader] と同じ経路（本番は null）。
+  /// 测试注入用: 滚动模式链接读取的 SSH 边界（helper
+  /// runner）（herdr OSC 8 超链接实验功能）。
+  /// 与 [herdrCaretReader] 走同一条路径（生产环境为 null）。
   HerdrScrollbackLinkHelperRunner? get herdrScrollbackLinkHelperRunner;
 
-  // GlobalKey（root 所有・シェルと AnsiTextView が使用）
+  // GlobalKey（root 持有，shell 与 AnsiTextView 使用）
   GlobalKey<AnsiTextViewState> get ansiTextViewKey;
   GlobalKey<ScrollToBottomButtonState> get scrollToBottomKey;
 }

@@ -1,17 +1,17 @@
-// Repro: バグ1 AutoFitモードが正しく動作しない
+// Repro：Bug 1 AutoFit 模式无法正常工作
 //
 // 再現条件:
-// - herdr バックエンド接続時、HerdrPaneContentReader は MultiplexerPaneSnapshot の
-//   width/height を設定しない（= 0 のまま返す）
-// - terminal_screen.dart の `w > 0 && h > 0` ガード（L1524-1530）がスキップされ、
-//   paneWidth はデフォルト 80 のまま維持される
-// - FontCalculator.calculate は paneCharWidth <= 0 を defaultPaneWidth (80) に
-//   フォールバックする（L39-47）
-// → AutoFit（画面幅に合わせてフォントサイズを調整）が常に paneWidth=80 で計算され、
-//   実ペイン幅が 80 以外の場合は正しいフォントサイズにならない
+// - herdr 后端连接时，HerdrPaneContentReader 使用 MultiplexerPaneSnapshot 的
+//   不设置 width/height（即保持 0 返回）
+// - terminal_screen.dart 的 `w > 0 && h > 0` 守卫（L1524-1530）被跳过，
+//   paneWidth 保持默认值 80 不变
+// - FontCalculator.calculate 将 paneCharWidth <= 0 按 defaultPaneWidth (80)
+//   回退处理（L39-47）
+// → AutoFit（按屏幕宽度调整字号）始终按 paneWidth=80 计算，
+//   实际窗格宽度不是 80 时无法得到正确字号
 //
-// 期待される正しい動作: 実ペイン幅（文字セル単位）でフォントサイズを計算する
-// 実際の動作（バグ）: paneWidth=80 固定で計算される
+// 期望的正确行为：按真实窗格宽度（字符格数）计算字号
+// 实际表现（Bug）：固定按 paneWidth=80 计算
 @Tags(['repro'])
 library;
 
@@ -21,42 +21,42 @@ import 'package:flutter_muxpod/services/terminal/font_calculator.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('Repro BUG-1: AutoFit は herdr では paneWidth=80 固定で計算される', () {
-    const screenWidth = 400.0; // テストスキャフォールドと同じ画面幅
-    const minFontSize = 4.0; // クランプ回避のため低い最小値
+  group('Repro BUG-1：herdr 下 AutoFit 固定按 paneWidth=80 计算', () {
+    const screenWidth = 400.0; // 与测试脚手架相同的屏幕宽度
+    const minFontSize = 4.0; // 特意取较低的最小值以避免触发下限钳制
     const fontFamily = 'JetBrains Mono';
 
-    test('実ペイン幅 120 の場合は 80 の場合と異なるフォントサイズになる'
-        '（herdr ではこの差分が発生しない）', () {
+    test('实际窗格宽 120 时字号与宽 80 时不同'
+        '（herdr 中不会出现这个差异）', () {
       final forWidePane = FontCalculator.calculate(
         screenWidth: screenWidth,
-        paneCharWidth: 120, // 実ペイン幅（例: ワイド画面の herdr pane）
+        paneCharWidth: 120, // 真实窗格宽度（例如宽屏下的 herdr pane）
         fontFamily: fontFamily,
         minFontSize: minFontSize,
       );
       final forHerdr = FontCalculator.calculate(
         screenWidth: screenWidth,
-        paneCharWidth: 0, // herdr が返す width（= 不明）
+        paneCharWidth: 0, // herdr 返回的 width（= 未知）
         fontFamily: fontFamily,
         minFontSize: minFontSize,
       );
 
-      // herdr では width=0 → 80 フォールバックされるため、
-      // 「実ペイン幅 120」の場合とは異なる結果になる。
+      // herdr 中 width=0 会回退为 80，因此
+      // 得到与「实际窗格宽 120」不同的结果。
       expect(
         forHerdr.fontSize,
         isNot(equals(forWidePane.fontSize)),
         reason:
-            'バグ: herdr では paneWidth=0 が 80 にフォールバックされるため、'
-            '実ペイン幅 120 に対する AutoFit 結果と一致しない',
+            'Bug：herdr 中 paneWidth=0 回退为 80，'
+            '与实际窗格宽 120 的 AutoFit 结果不一致',
       );
     });
 
-    test('herdr の width=0 は defaultPaneWidth(80) と同一結果になる'
-        '（= 実ペイン幅情報が AutoFit に一切使われない）', () {
+    test('herdr 的 width=0 与 defaultPaneWidth(80) 结果一致'
+        '（= 实际窗格宽度信息完全没被 AutoFit 使用）', () {
       final forZero = FontCalculator.calculate(
         screenWidth: screenWidth,
-        paneCharWidth: 0, // herdr の snapshot.width
+        paneCharWidth: 0, // herdr 的 snapshot.width
         fontFamily: fontFamily,
         minFontSize: minFontSize,
       );
@@ -71,8 +71,8 @@ void main() {
       expect(forZero.needsScroll, equals(forDefault.needsScroll));
     });
 
-    test('スクリーン幅が同じでも、paneCharWidth の違いで AutoFit 結果が変わるべき'
-        '（herdr では paneCharWidth が常に 80 なので変化しない）', () {
+    test('屏幕宽度相同时，paneCharWidth 不同应导致 AutoFit 结果不同'
+        '（herdr 中 paneCharWidth 恒为 80 所以不变）', () {
       final narrow = FontCalculator.calculate(
         screenWidth: screenWidth,
         paneCharWidth: 40,
@@ -81,17 +81,17 @@ void main() {
       );
       final herdr = FontCalculator.calculate(
         screenWidth: screenWidth,
-        paneCharWidth: 0, // → 80 にフォールバック
+        paneCharWidth: 0, // → 回退为 80
         fontFamily: fontFamily,
         minFontSize: minFontSize,
       );
 
-      // 実ペイン幅 40 なら 80 より大きなフォントになるはずだが、
-      // herdr では width=0 → 80 なので「40 の結果」にならない。
+      // 实际窗格宽 40 时本应得到比宽 80 更大的字号，但
+      // herdr 中 width=0 → 80，因此不会得到「40 的结果」。
       expect(
         herdr.fontSize,
         isNot(equals(narrow.fontSize)),
-        reason: 'バグ: ペイン幅 40 の AutoFit 結果と herdr(width=0) の結果が一致しない',
+        reason: 'Bug：窗格宽 40 的 AutoFit 结果与 herdr(width=0) 不一致',
       );
     });
   });

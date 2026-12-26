@@ -1,8 +1,8 @@
 // inventory: TMUX-SESSION-OPS-000
-/// セッション領域のドメイン操作
+/// 会话域的 domain 操作
 ///
-/// コマンド生成→実行→（パース）→検証の順序づけと、
-/// delimiters の mint→同一ペア保証・requireRecords 適用という不変条件を持つ。
+/// 按「命令生成 → 执行 →（解析）→ 校验」顺序执行，
+/// 并保证 delimiters 生成一次配对共用与 requireRecords 应用的不变量。
 library;
 
 import '../commands/list_commands.dart';
@@ -16,7 +16,7 @@ import '../tmux_delimiters.dart';
 import '../tmux_models.dart';
 import '../tmux_version.dart';
 
-/// セッション領域のドメイン操作。
+/// 会话域的 domain 操作。
 class TmuxSessionOperations {
   TmuxSessionOperations(this._runner);
 

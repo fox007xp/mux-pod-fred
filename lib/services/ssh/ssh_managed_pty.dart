@@ -4,18 +4,18 @@ import 'dart:convert';
 import 'package:dartssh2/dartssh2.dart';
 
 // inventory: SSH-043
-/// managed PTY process（hidden herdr TUI ホスト用・[ SshClient.startManagedPty] の成果物）。
+/// managed PTY process（hidden herdr TUI 宿主用、[ SshClient.startManagedPty] 的产物）。
 ///
-/// - stdout: 明示的に discard（購読して破棄。SSH channel window の詰まり防止）
-/// - stderr: 末尾 [maxStderrTail] バイトをリングバッファで保持（診断用）
-/// - 終了検知: [done] が「exit / channel close のいずれか」で発火する
-///   （`session.done` + `stdout.done` + `stderr.done` のすべてを監視・承認条件 10）
-/// - exitCode: [SSHSession.exitCode] getter から取得（stream でなく）
-/// - [resize]: 失敗時は throw（収束判定のため握り潰さない）
-/// - [close]: SIGTERM 送信 → done 待ち → channel close（冪等）
+/// - stdout：显式 discard（订阅后丢弃。防止 SSH channel window 堵塞）
+/// - stderr：用环形缓冲保留末尾 [maxStderrTail] 字节（诊断用）
+/// - 结束检测：[done] 在「exit / channel close 任一发生时」触发
+///   （监视 `session.done` + `stdout.done` + `stderr.done` 全部，验收条件 10）
+/// - exitCode：从 [SSHSession.exitCode] getter 获取（不用 stream）
+/// - [resize]：失败时 throw（为了判断是否收敛，不吞异常）
+/// - [close]：发送 SIGTERM → 等待 done → channel close（幂等）
 class ManagedPtyProcess {
   ManagedPtyProcess(this._session, {int maxStderrTail = 8192}) {
-    // stdout/stderr の監視と完了検知を開始（完了は [done] が通知する）。
+    // 开始监视 stdout/stderr 并检测完成（完成由 [done] 通知）。
     unawaited(_trackCompletion(maxStderrTail));
   }
 
@@ -27,21 +27,21 @@ class ManagedPtyProcess {
       StreamController<void>.broadcast();
   bool _closed = false;
 
-  /// プロセス終了（exit / channel close / [close] のいずれか）を通知する。
+  /// 通知进程结束（exit / channel close / [close] 任一）。
   Stream<void> get done => _doneController.stream;
 
-  /// プロセス終了後の exit code（未終了または exit 非報告なら null）。
+  /// 进程结束后的 exit code（未结束或未上报 exit 时为 null）。
   int? get exitCode => _session.exitCode;
 
-  /// 終了コードの代わりにシグナルで終了した場合のシグナル名（無ければ null）。
+  /// 因信号而非退出码结束时的信号名（没有则为 null）。
   String? get exitSignalName => _session.exitSignal?.signalName;
 
-  /// stderr の末尾（最大 8KB・診断用）。
+  /// stderr 的末尾（最多 8KB，诊断用）。
   String get stderrTail => utf8.decode(_stderrTail, allowMalformed: true);
 
-  /// PTY のウィンドウサイズを変更する（SSH window-change → SIGWINCH）。
+  /// 修改 PTY 的窗口尺寸（SSH window-change → SIGWINCH）。
   ///
-  /// 失敗は throw（成功判定のため握り潰さない）。終了後の呼び出しも拒否する。
+  /// 失败时 throw（为了判断是否成功，不吞异常）。结束后的调用也拒绝。
   void resize(int cols, int rows) {
     if (_closed) {
       throw StateError('Managed PTY is already closed');
@@ -49,36 +49,36 @@ class ManagedPtyProcess {
     _session.resizeTerminal(cols, rows);
   }
 
-  /// プロセスを終了する（SIGTERM → done 待ち → channel close・冪等）。
+  /// 结束进程（SIGTERM → 等待 done → channel close，幂等）。
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
     try {
       _session.kill(SSHSignal.TERM);
     } catch (_) {
-      // シグナル非対応のサーバでは channel close で代替する。
+      // 不支持信号的服务器改用 channel close。
     }
     try {
       await _session.done.timeout(
         const Duration(milliseconds: _closeTimeoutMs),
       );
     } catch (_) {
-      // タイムアウトしても channel close で強制終了する。
+      // 超时也用 channel close 强制结束。
     }
     try {
       _session.close();
     } catch (_) {}
   }
 
-  /// stdout / stderr の監視設置と完了検知（承認条件 10・11）。
+  /// 设置 stdout / stderr 的监视并检测完成（验收条件 10、11）。
   ///
-  /// - stdout: データを破棄（discard）しながら done を監視
-  /// - stderr: 末尾 [maxStderrTail] バイトを保持しながら done を監視
-  /// - 3 つの完了（session.done / stdout.done / stderr.done）を待って [done] を発火
+  /// - stdout：丢弃数据（discard）的同时监视 done
+  /// - stderr：保留末尾 [maxStderrTail] 字节的同时监视 done
+  /// - 等 3 个完成（session.done / stdout.done / stderr.done）后触发 [done]
   Future<void> _trackCompletion(int maxStderrTail) async {
     final stdoutDone = Completer<void>();
     final stderrDone = Completer<void>();
-    // stdout: 明示 discard（channel window 詰まり防止）。
+    // stdout：显式 discard（防止 channel window 堵塞）。
     _session.stdout.listen(
       (_) {},
       onDone: () {
@@ -88,7 +88,7 @@ class ManagedPtyProcess {
         if (!stdoutDone.isCompleted) stdoutDone.complete();
       },
     );
-    // stderr: 末尾保持 + done 監視。
+    // stderr：保留末尾 + 监视 done。
     _session.stderr.listen(
       (data) {
         _stderrTail.addAll(data);

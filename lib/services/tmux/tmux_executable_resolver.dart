@@ -2,10 +2,10 @@ library;
 
 import 'package:flutter/foundation.dart';
 
-/// tmux 実行ファイルパスの検出に必要な最小限の実行能力。
+/// 检测 tmux 可执行文件路径所需的最小执行能力。
 ///
-/// [SshClient] などの transport 実装を tmux 層に直接露出させず、
-/// このインターフェースのみを検出に使用する。
+/// 不把 [SshClient] 等 transport 实现直接暴露给 tmux 层，
+/// 检测只使用该接口。
 abstract interface class TmuxPathDetector {
   bool get isConnected;
   Future<String> exec(String command, {Duration? timeout});
@@ -15,21 +15,21 @@ abstract interface class TmuxPathDetector {
   });
 }
 
-/// tmux 実行ファイルパスの検出とコマンド内の `tmux` を解決する。
+/// 检测 tmux 可执行文件路径，并解析命令中的 `tmux`。
 class TmuxExecutableResolver {
   String? _tmuxPath;
   String? _customPath;
 
-  /// 検出済みの tmux 絶対パス（未検出なら null）。
+  /// 已检测到的 tmux 绝对路径（未检测到则为 null）。
   String? get tmuxPath => _tmuxPath;
 
-  /// ユーザーが明示した tmux パス（未指定なら null）。
+  /// 用户显式指定的 tmux 路径（未指定则为 null）。
   String? get customPath => _customPath;
 
-  /// 検出済みの tmux パス、未検出時は `tmux` コマンド名。
+  /// 已检测到的 tmux 路径，未检测到时为 `tmux` 命令名。
   ///
-  /// 返り値はクォートされていない生のコマンド/パス。シェル文字列に組み込む際は
-  /// [shQuote] を使用する。
+  /// 返回值是未加引号的原始命令/路径。拼进 shell 字符串时请
+  /// 使用 [shQuote]。
   String get tmuxBin {
     final path = _tmuxPath ?? _customPath;
     if (path != null) return path;
@@ -37,12 +37,12 @@ class TmuxExecutableResolver {
   }
 
   // inventory: SSH-LIFE-005
-  /// リモートで tmux 実行ファイルを検出する。
+  /// 在远端检测 tmux 可执行文件。
   ///
-  /// [executablePath] が指定されていればその存在確認のみを行い、
-  /// 成功時はそれを使用する。失敗時は `null` とする。
-  /// [executablePath] が未指定の場合は、ログインシェル経由の
-  /// `command -v tmux` と既知パスのフォールバックを試行する。
+  /// 若指定了 [executablePath]，只检查其是否存在，
+  /// 成功则使用它，失败则置为 `null`。
+  /// 未指定 [executablePath] 时，依次尝试经登录 shell 的
+  /// `command -v tmux` 与已知路径回退。
   ///
   Future<void> detect(
     TmuxPathDetector detector, {
@@ -71,7 +71,7 @@ class TmuxExecutableResolver {
       return;
     }
 
-    // Step 1: ログインシェル経由で検出
+    // Step 1：经登录 shell 检测
     try {
       final output = await detector.exec(r"$SHELL -lc 'command -v tmux'");
       final path = output.trim();
@@ -84,7 +84,7 @@ class TmuxExecutableResolver {
       debugPrint('TmuxExecutableResolver: login shell detection failed: $e');
     }
 
-    // Step 2: 既知パスのフォールバック
+    // Step 2：已知路径回退
     const candidates = [
       '/opt/homebrew/bin/tmux',
       '/usr/local/bin/tmux',
@@ -109,21 +109,21 @@ class TmuxExecutableResolver {
   }
 
   // inventory: SSH-LIFE-006
-  /// [command] 内の `tmux` 起動を解決済み絶対パス + `-u` に置換する。
+  /// 把 [command] 中的 `tmux` 启动替换为已解析的绝对路径 + `-u`。
   ///
-  /// ユーザーが明示パスを指定していればそれを優先し、検出失敗時も
-  /// そのパスをそのまま使用して bare `tmux` への勝手な fallback を防ぐ。
-  /// 未指定時のみ bare `tmux` または自動検出したパスを使用する。
-  /// 挿入するパスは [shQuote] 済みのため、ユーザ入力によるシェルインジェクション
-  /// を防ぐ。
+  /// 若用户指定了显式路径则优先使用，检测失败时也
+  /// 直接使用该路径，防止擅自回退到 bare `tmux`。
+  /// 仅在未指定时才使用 bare `tmux` 或自动检测到的路径。
+  /// 插入的路径已做 [shQuote] 处理，因此可防止用户输入导致的
+  /// shell 注入。
   ///
-  /// `-u` は必須。tmux クライアントが UTF-8 モードになるのは `$TMUX` /
-  /// `LC_ALL` / `LC_CTYPE` / `LANG` がそう言っているときだけで、SSH の
-  /// コマンドチャネルはそのどれも運ばない。UTF-8 でないクライアントに対し、
-  /// tmux は `-F` と `display-message` の出力を `utf8_sanitize()` に通し、
-  /// `0x20..0x7e` の外のバイトをすべて `_` に書き換える。セッション名
-  /// `プロジェクト` は `______` として届き、その名前で attach しても一致しない。
-  /// 既に `-u` が付いている起動には二重に付けない。
+  /// `-u` 是必需的。tmux 客户端只有在 `$TMUX` /
+  /// `LC_ALL` / `LC_CTYPE` / `LANG` 如此声明时才会进入 UTF-8 模式，而 SSH 的
+  /// 命令通道不会传递其中任何一个。对非 UTF-8 的客户端，
+  /// tmux 会把 `-F` 与 `display-message` 的输出交给 `utf8_sanitize()`，
+  /// 把 `0x20..0x7e` 之外的所有字节替换为 `_`。会话名
+  /// `项目名称示例` 会变成 `______` 送达，用该名字 attach 时无法匹配。
+  /// 已带 `-u` 的启动不会重复添加。
   String resolve(String command) {
     final bin = tmuxBin;
     final invocation = bin == 'tmux' ? 'tmux' : shQuote(bin);
@@ -134,6 +134,6 @@ class TmuxExecutableResolver {
   }
 
   // inventory: SSH-LIFE-007
-  /// シェル引数を単一引用符で安全に囲む。
+  /// 用单引号安全地包裹 shell 参数。
   static String shQuote(String s) => "'${s.replaceAll("'", r"'\''")}'";
 }

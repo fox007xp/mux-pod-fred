@@ -2,7 +2,7 @@
 
 在手机上通过 SSH 查看和控制服务器上 tmux 会话的 Android 客户端。
 
-本仓库是 [moezakura/mux-pod](https://github.com/moezakura/mux-pod) 的 fork，在上游基础上加了简体中文、语音输入和更快的重连。上游的英文说明保留在 git 历史里（`git show 87a3d1c:README.md`），日文版见 [README.ja.md](README.ja.md)。
+本仓库是 [moezakura/mux-pod](https://github.com/moezakura/mux-pod) 的 fork，在上游基础上加了简体中文、语音输入和更快的重连。上游的英文说明保留在 git 历史里（`git show 87a3d1c:README.md`）。
 
 ## 这个 fork 改了什么
 

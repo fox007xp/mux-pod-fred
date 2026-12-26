@@ -6,27 +6,27 @@ default_platform(:ios)
 APP_IDENTIFIER = "si.mox.mux-pod".freeze
 TEAM_ID        = "MUBKJR7U7A".freeze
 
-# match が Apple Developer 上に作成するプロファイル名。
-# match の命名規則は "match <Type> <BundleID>" で固定。
+# match 在 Apple Developer 上创建的描述文件名称。
+# match 的命名规则固定为 "match <Type> <BundleID>"。
 PROFILE_NAME = "match AppStore #{APP_IDENTIFIER}".freeze
 
-# ios/fastlane から見た Flutter プロジェクトルート
+# 从 ios/fastlane 目录看到的 Flutter 项目根目录
 FLUTTER_ROOT = File.expand_path("../..", __dir__).freeze
 
 platform :ios do
-  desc "署名付き IPA をビルドして TestFlight へアップロードする"
+  desc "构建已签名 IPA 并上传到 TestFlight"
   desc ""
-  desc "必須オプション:"
+  desc "必填参数:"
   desc "  build_name   CFBundleShortVersionString (例: 0.2.2)"
   desc "  build_number CFBundleVersion (例: 202)"
-  desc "任意オプション:"
-  desc "  git_ref      アプリ内に埋め込む git 参照 (例: v0.2.2@abc1234)"
+  desc "可选参数:"
+  desc "  git_ref      嵌入应用内的 git 引用（例：v0.2.2@abc1234）"
   desc ""
   desc "必須環境変数:"
   desc "  ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_P8_BASE64 / MATCH_PASSWORD"
   lane :beta do |options|
-    build_name   = options[:build_name]   || UI.user_error!("build_name が指定されていません")
-    build_number = options[:build_number] || UI.user_error!("build_number が指定されていません")
+    build_name   = options[:build_name]   || UI.user_error!("未指定 build_name")
+    build_number = options[:build_number] || UI.user_error!("未指定 build_number")
     git_ref      = options[:git_ref].to_s
 
     api_key = app_store_connect_api_key(
@@ -37,8 +37,8 @@ platform :ios do
       in_house:              false,
     )
 
-    # CI ではログインキーチェーンが解錠されていないため、
-    # 実行ごとに使い捨てのキーチェーンを作ってそこへ証明書を入れる。
+    # CI 中登录钥匙串未解锁，因此
+    # 每次运行新建一个一次性临时钥匙串并把证书导入其中。
     keychain_name     = "muxpod-ci-#{SecureRandom.hex(4)}.keychain"
     keychain_password = SecureRandom.base64(24)
 
@@ -53,8 +53,8 @@ platform :ios do
     )
 
     begin
-      # 配布用証明書とプロビジョニングプロファイルを取得する。
-      # 未作成の場合は ASC API 経由で Apple Developer 上に新規作成される。
+      # 拉取发布用的签名证书与描述文件。
+      # 若不存在则通过 App Store Connect API 在 Apple Developer 后台自动创建。
       match(
         type:              "appstore",
         app_identifier:    APP_IDENTIFIER,
@@ -64,9 +64,9 @@ platform :ios do
         readonly:          false,
       )
 
-      # Generated.xcconfig にバージョンと dart-define を書き込ませる。
-      # Dart の AOT コンパイルは xcodebuild 内の Flutter ビルドフェーズが行うため、
-      # ここでは --config-only で設定生成と pod install だけを実施する。
+      # 让构建将版本号与 dart-define 写入 Generated.xcconfig。
+      # Dart 的 AOT 编译由 xcodebuild 内的 Flutter 构建阶段执行，因此
+      # 此处仅用 --config-only 生成配置并执行 pod install。
       sh([
         "cd", FLUTTER_ROOT.shellescape, "&&",
         "flutter", "build", "ios", "--config-only", "--release",
@@ -76,24 +76,24 @@ platform :ios do
         "--dart-define=GIT_REF=#{git_ref.shellescape}",
       ].join(" "))
 
-      # match が keychain に入れた証明書のコモンネーム。
+      # match 导入钥匙串的证书通用名（CN）。
       # 例: "Apple Distribution: Furukawa Masaki (MUBKJR7U7A)"
       signing_identity = ENV["sigh_#{APP_IDENTIFIER}_appstore_certificate-name"] || "Apple Distribution"
 
-      # 手動署名の設定は Runner ターゲットの Release 構成にだけ書き込む。
+      # 手动签名配置只写入 Runner 主目标的 Release 构建配置。
       #
-      # xcodebuild のコマンドライン引数 (xcargs) は全ターゲットに適用されるため、
-      # そちらで指定すると Pods 側のフレームワークターゲットが
+      # xcodebuild 的命令行参数（xcargs）会作用于所有 target，因此
+      # 在那边指定会让 Pods 侧的 framework 目标
       #   "Pods-Runner does not support provisioning profiles"
-      # で失敗する。プロファイルを受け付けるのは Runner だけ。
+      # 而失败。只有 Runner 主 target 接受描述文件。
       #
-      # CODE_SIGN_IDENTITY は素の形と sdk 条件付きの形の両方を書き込む。
-      # プロジェクトレベルに "CODE_SIGN_IDENTITY[sdk=iphoneos*] = iPhone Developer"
-      # があり、素の形だけではこの条件付き指定が残って開発用証明書を
-      # 探しにいってしまうため。
+      # CODE_SIGN_IDENTITY 同时写入普通形式和 sdk 条件形式。
+      # 项目级已配置 "CODE_SIGN_IDENTITY[sdk=iphoneos*] = iPhone Developer"，
+      # 存在此配置，只写普通形式无法清除条件指定，构建会去找开发证书
+      # 按证书名去找证书。
       #
-      # pbxproj を書き換えるが、CI の checkout は毎回作り直されるので影響はない。
-      # ローカルでこのレーンを実行した場合は差分が残るので注意。
+      # 虽然会改写 pbxproj，但 CI 每次重新 checkout 所以无影响。
+      # 注意：若在本地手动运行该流水线步骤，差异会保留下来。
       [nil, "iphoneos*"].each do |sdk|
         update_code_signing_settings(
           path:                  "Runner.xcodeproj",
@@ -135,7 +135,7 @@ platform :ios do
     end
   end
 
-  desc "証明書とプロファイルの取得のみを行う（ローカル検証用）"
+  desc "仅拉取证书和描述文件（用于本地验证）"
   lane :certificates do
     api_key = app_store_connect_api_key(
       key_id:                ENV.fetch("ASC_KEY_ID"),

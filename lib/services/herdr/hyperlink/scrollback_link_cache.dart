@@ -1,41 +1,41 @@
-/// スクロールモードのリンクキャッシュ。
+/// 滚动模式的链接缓存。
 ///
-/// 保持する状態は4つ:
-/// - スナップショットの identity（[identity] と [generation]。
-///   `TerminalScrollFollowController.onViewportSettled` の
-///   `snapshotIdentity` と同じ形。[identity] は `==`（値の等価性）で比較
-///   するオブジェクト、[generation] はその世代を表す整数。generation だけを
-///   比較すると、controller の作り直しや再接続の後に番号が偶然一致して
-///   衝突する余地が残るため、両方を保持する）。
-///   [identity] の実体（`HerdrTargetIdentity`。`herdr_types.dart`）は
-///   `({HerdrSnapshotCache cache, int epoch, String? paneId})` の record
-///   で、`HerdrController.captureIdentity()` は呼び出しのたびに新しい
-///   record インスタンスを作る（内容が同じでも `identical` は `false`）。
-///   `identical` で比較すると本番では常に不一致になり、キャッシュが毎回
-///   破棄されて世代ガードも常に不一致になる
-///   （`HerdrController.isCurrentIdentity` と同じ「値の等価性」基準に揃える）。
-/// - スナップショット行番号 → リンク範囲の対応（[linksByBodyLine]）
-/// - 取得済みの窓（[hasFetched]。`offsetFromBottom` の集合。
-///   取得済みの範囲は再取得しない）
-/// - 直近に採用した整列の差 k（[lastK]。次回の窓計算の見積りに使う）
-/// - 直近の helper 結果が実際に使った frame の行数（[lastFrameRows]。
-///   helper が実 pty サイズを優先するようになったため、次回の
-///   窓タイリング（`HerdrScrollbackLinkReader._computeOffsets` の R）の
-///   最有力の見積りに使う）
+/// 持有 4 份状态:
+/// - 快照的 identity（[identity] 与 [generation]。
+///   与 `TerminalScrollFollowController.onViewportSettled` 的
+///   `snapshotIdentity` 形式相同。[identity] 是用 `==`（值相等）比较的
+///   对象，[generation] 是表示其世代的整数。只比较 generation 的话，
+///   在重建 controller 或重连之后编号可能偶然相同，
+///   存在冲突的余地，因此两者都保留）。
+///   [identity] 的实体（`HerdrTargetIdentity`，见 `herdr_types.dart`）是
+///   `({HerdrSnapshotCache cache, int epoch, String? paneId})` 这个 record，
+///   而 `HerdrController.captureIdentity()` 每次调用都会创建新的
+///   record 实例（即使内容相同，`identical` 也为 `false`）。
+///   若用 `identical` 比较，生产环境会恒定不一致，缓存每次
+///   被丢弃，世代守卫也会恒定不一致
+///   （与 `HerdrController.isCurrentIdentity` 统一为同样的「值相等」基准）。
+/// - 快照行号 → 链接范围的对应关系（[linksByBodyLine]）
+/// - 已获取的窗口（[hasFetched]）。`offsetFromBottom` 的集合。
+///   已获取的范围不再重复获取）
+/// - 最近采用的整列差值 k（[lastK]。用于下次窗口计算的估算）
+/// - 最近的 helper 结果实际使用的 frame 行数（[lastFrameRows]。
+///   由于 helper 现在优先使用实际 pty 尺寸，因此用作下次
+///   窗口平铺（`HerdrScrollbackLinkReader._computeOffsets` 中的 R）
+///   最可靠的估算值）
 ///
-/// `TerminalViewData` ではなく画面の状態として持つ（永続化しない）。
-/// スナップショット差し替え（[identity] または [generation] の変化）と
-/// スクロールモード終了（[clear]）で内容を破棄する。
+/// 不放在 `TerminalViewData` 里，而是作为画面状态持有（不持久化）。
+/// 快照替换（[identity] 或 [generation] 变化）以及
+/// 结束滚动模式（[clear]）时丢弃内容。
 ///
-/// [revision]: 内容が実際に変わるたびに増分する内部カウンタ。
-/// `applyWindowResult` は [generation] を変えずに [linksByBodyLine] だけを
-/// 書き換える設計のため、表示側（`AnsiTextView`）が
-/// 「generation だけ」をメモ化キーにすると、同一 generation 内で新しく
-/// 取得したリンクが表示へ反映されない。表示側は `(identity, generation,
-/// revision)` をメモ化キーに使うこと。同じ結果の再適用や、変化の無い
-/// resetIfNeeded/clear の呼び出しでは増分しない（不要な再計算を避ける）。
+/// [revision]: 内容每实际变化一次就递增的内部计数器。
+/// `applyWindowResult` 只改写 [linksByBodyLine] 而不改 [generation]，
+/// 因此显示侧（`AnsiTextView`）如果只用「generation」
+/// 作为 memo 键，同一 generation 内新获取的
+/// 链接就不会反映到显示上。显示侧应使用 `(identity, generation,
+/// revision)` 作为 memo 键。重复应用相同结果，或调用没有实际变化的
+/// resetIfNeeded/clear 时不递增（避免不必要的重算）。
 ///
-/// throw しない（読み取り・書き込みとも例外を投げない）。
+/// 不 throw（读写都不抛异常）。
 library;
 
 import 'herdr_hyperlink_alignment.dart' show HerdrHyperlinkRange;
@@ -49,33 +49,33 @@ final class ScrollbackLinkCache {
   int? _lastFrameRows;
   int _revision = 0;
 
-  /// 現在保持しているスナップショットの identity（未保持なら `null`）。
-  /// `==`（値の等価性）で比較する（表示側の世代ガードと同じ）。
+  /// 当前持有的快照 identity（未持有时为 `null`）。
+  /// 用 `==`（值相等）比较（与显示侧的世代守卫一致）。
   Object? get identity => _identity;
 
-  /// 現在保持しているスナップショットの generation（未保持なら `null`）。
+  /// 当前持有的快照 generation（未持有时为 `null`）。
   int? get generation => _generation;
 
-  /// 本文行番号 → リンク範囲の対応（[overlayHerdrHyperlinks] の
-  /// `linksByLine` へそのまま渡せる形。unmodifiable view）。
+  /// 正文行号 → 链接范围的对应关系（可直接传给 [overlayHerdrHyperlinks]
+  /// 的 `linksByLine`。unmodifiable view）。
   Map<int, List<HerdrHyperlinkRange>> get linksByBodyLine =>
       Map.unmodifiable(_linksByBodyLine);
 
-  /// 直近に採用した整列の差 k（未取得なら `null`）。
+  /// 最近采用的整列差值 k（未获取时为 `null`）。
   int? get lastK => _lastK;
 
-  /// 直近の helper 結果が実際に使った frame の行数（未取得なら `null`。
-  /// helper が実 pty サイズを優先するため、次回の窓タイリングの
-  /// 最有力の見積りに使う）。
+  /// 最近的 helper 结果实际使用的 frame 行数（未获取时为 `null`。
+  /// 由于 helper 优先使用实际 pty 尺寸，因此用作下次窗口平铺
+  /// 最可靠的估算值）。
   int? get lastFrameRows => _lastFrameRows;
 
-  /// 内容が実際に変わるたびに増分するカウンタ（表示側のメモ化キー）。
-  /// `resetIfNeeded`（実際に切り替わったとき）・`applyWindowResult`（実際に
-  /// 適用したとき）・`clear`（実際に内容があったとき）でのみ増分する。
+  /// 内容每实际变化一次就递增的计数器（显示侧的 memo 键）。
+  /// 只在 `resetIfNeeded`（确实发生切换时）、`applyWindowResult`（确实
+  /// 应用时）、`clear`（确实有内容时）时递增。
   int get revision => _revision;
 
-  /// [identity] と [generation] のスナップショットが現在保持中のものと
-  /// 異なれば、内容を破棄して切り替える（両方一致すれば何もしない・冪等）。
+  /// 若 [identity] 与 [generation] 的快照和当前持有的不同，
+  /// 则丢弃内容并切换（两者都一致则不做任何事，幂等）。
   void resetIfNeeded({required Object? identity, required int generation}) {
     if (_identity == identity && _generation == generation) return;
     _identity = identity;
@@ -87,26 +87,26 @@ final class ScrollbackLinkCache {
     _revision++;
   }
 
-  /// [offsetFromBottom] の窓を取得済みか（取得済みの範囲は
-  /// 再取得しない、の判定に使う）。
+  /// [offsetFromBottom] 的窗口是否已获取（用于判断已获取的范围
+  /// 不再重复获取）。
   bool hasFetched(int offsetFromBottom) =>
       _fetchedOffsets.contains(offsetFromBottom);
 
-  /// [generation] の窓の取得結果をマージする。
+  /// 合并 [generation] 窗口的获取结果。
   ///
-  /// 呼び出し時点の [generation] が現在保持中のものと異なる場合は、
-  /// スナップショットが差し替わった後に届いた結果とみなして無視する
-  /// （破棄済み世代の結果を取り込まない。呼び出し側の reader が
-  /// identity 照合と合わせて使う想定）。
+  /// 调用时刻的 [generation] 与当前持有的不同，
+  /// 则视为快照替换之后才到达的结果并忽略
+  /// （不吸收已丢弃世代的结果。假定调用方的 reader
+  /// 会与 identity 校验一起使用）。
   ///
-  /// [revision] は内容が実際に変わったときだけ増分する（同じ offset・
-  /// 同じ内容の再適用では増やさない）。
+  /// [revision] 只在内容实际变化时递增（相同 offset、
+  /// 相同内容重复应用时不递增）。
   ///
-  /// [frameRows] は窓取得時に helper が実際に使った frame の行数
-  /// （[lastFrameRows]。正の値のときだけ更新する。0 以下・`null` は
-  /// 「今回は分からなかった」として前回の値を保持する）。
+  /// [frameRows] 是获取窗口时 helper 实际使用的 frame 行数
+  /// （[lastFrameRows]。只在为正值时更新。0 以下或 `null`
+  /// 视为「这次没弄清楚」，保留上次的值）。
   ///
-  /// [truncated] が true の窓は取得済み（[hasFetched]）にしない。
+  /// [truncated] 为 true 的窗口不标记为已获取（[hasFetched]）。
   void applyWindowResult({
     required int generation,
     required int offsetFromBottom,
@@ -117,9 +117,9 @@ final class ScrollbackLinkCache {
   }) {
     if (_generation != generation) return;
 
-    // truncated の窓（helper が描画内容を拒否した窓、または出力量の上限で
-    // 入りきらなかった窓）は取得済みにしない。次に止まったときに再取得の
-    // 対象に残す（頻度は reader の開始間隔の制限に従う）。
+    // truncated 的窗口（helper 拒绝绘制内容的窗口，或因输出量上限
+    // 而装不下的窗口）不标记为已获取。下次停下时仍作为
+    // 重新获取的对象（频率受 reader 起始间隔限制）。
     var changed = truncated ? false : _fetchedOffsets.add(offsetFromBottom);
 
     linksByBodyLine.forEach((line, ranges) {
@@ -143,7 +143,7 @@ final class ScrollbackLinkCache {
     if (changed) _revision++;
   }
 
-  /// 全内容を破棄する（スクロールモード終了時）。
+  /// 丢弃全部内容（结束滚动模式时）。
   void clear() {
     final hadState =
         _identity != null ||

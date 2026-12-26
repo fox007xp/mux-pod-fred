@@ -6,20 +6,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/ansi_link_tap_harness.dart';
 
-/// herdr OSC 8 ハイパーリンク（スクロールモード）の widget テスト。
+/// herdr OSC 8 超链接（滚动模式）的 widget 测试。
 ///
-/// [overlayScrollbackHyperlinks] / [HerdrScrollbackHyperlinkMemo] 自体の
-/// 単体テストは herdr_scrollback_hyperlink_overlay_test.dart で検証済み
-/// （スナップショット照合ガード・メモ化の契約）。ここでは次の 3 点を、
-/// `AnsiTextView` へ `scrollbackLinkCache`/`currentScrollbackSnapshotIdentity`
-/// を直接渡す widget テストで検証する:
-/// - タップで確認ダイアログに cache 由来の URL が出る
-/// - スクロールモードを抜けた後（mode != select）は重ねない
-/// - スナップショットを差し替えたら（cache が追いつく前）重ねない
+/// [overlayScrollbackHyperlinks] / [HerdrScrollbackHyperlinkMemo] 本身的
+/// 单元测试已在 herdr_scrollback_hyperlink_overlay_test.dart 中验证
+/// （快照比对守卫、记忆化契约）。这里验证以下 3 点，
+/// 通过直接向 `AnsiTextView` 传入 `scrollbackLinkCache`/`currentScrollbackSnapshotIdentity`
+/// 的 widget 测试进行:
+/// - 点击后确认对话框中出现来自 cache 的 URL
+/// - 退出滚动模式后（mode != select）不再叠加
+/// - 替换快照后（cache 尚未跟上）不再叠加
 ///
-/// 選択モードのリンクタップはプローブ経路（#15・`AnsiLinkProbeRegistry`）
-/// で解決される（`ansi_link_tap_modes_test.dart` の「選択モード」群と
-/// 同じ経路。パーサ由来かどうかを区別しない）。
+/// 选择模式的链接点击走探测路径（#15、`AnsiLinkProbeRegistry`）
+/// 解决（与 `ansi_link_tap_modes_test.dart` 的“选择模式”组
+/// 同一条路径。不区分是否来自解析器）。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -42,13 +42,13 @@ void main() {
     return cache;
   }
 
-  testWidgets('スクロールモード: cache のリンクをタップ→確認モーダルに URL→開く→外部起動'
-      '（別々に作られた同じ値の identity でも重なる）', (tester) async {
-    // 本番の HerdrController.captureIdentity()（herdr_controller.dart）は
-    // 呼び出しのたびに新しい record インスタンスを作る（内容が同じでも
-    // identical は false）。cache 構築時と
-    // currentScrollbackSnapshotIdentity で別々に作った同じ値の identity
-    // でも重ね合わせが働くことを確認する。
+  testWidgets('滚动模式: 点击 cache 中的链接 → 确认弹窗显示 URL → 打开 → 外部启动'
+      '（分别创建的同值 identity 也能叠加）', (tester) async {
+    // 生产代码的 HerdrController.captureIdentity()（herdr_controller.dart）
+    // 每次调用都会创建新的 record 实例（即使内容相同
+    // identical 也为 false）。确认在构建 cache 时与
+    // currentScrollbackSnapshotIdentity 时分别创建的同值 identity
+    // 也能完成叠加。
     final sharedCacheRef = Object();
     ({Object cache, int epoch}) captureIdentity() =>
         (cache: sharedCacheRef, epoch: 1);
@@ -85,12 +85,10 @@ void main() {
     );
   });
 
-  testWidgets('スクロールモードを抜けた後（mode=normal）は scrollbackLinkCache を重ねない', (
-    tester,
-  ) async {
+  testWidgets('退出滚动模式后（mode=normal）不再叠加 scrollbackLinkCache', (tester) async {
     final idA = Object();
-    // スクロールモード中に取得済みのキャッシュが、モードを抜けた後も
-    // （破棄が完了する前に）まだ残っている状況を模す。
+    // 模拟滚动模式中已取得的缓存在退出模式后
+    // （销毁完成之前）仍然残留的情况。
     final cache = cacheWithLink(identity: idA, generation: 1);
 
     final harness = await pumpAnsiLinkTerminal(
@@ -101,8 +99,8 @@ void main() {
       currentScrollbackSnapshotIdentity: (identity: idA, generation: 1),
     );
 
-    // 通常モードはリンク外テキストのタップで外側 onTap が発火する
-    // （ansi_link_tap_modes_test.dart と同じ既存挙動）。
+    // 普通模式下点击链接以外的文本会触发外层 onTap
+    // （与 ansi_link_tap_modes_test.dart 相同的既有行为）。
     await tester.tap(find.textContaining(bodyText));
     await tester.pumpAndSettle();
 
@@ -112,7 +110,7 @@ void main() {
     expect(harness.terminalTaps, 1);
   });
 
-  testWidgets('スナップショットを差し替えたら（cache が追いつく前）重ねない', (tester) async {
+  testWidgets('替换快照后（cache 尚未跟上）不再叠加', (tester) async {
     final idA = Object();
     final idB = Object();
     final cache = cacheWithLink(identity: idA, generation: 1);
@@ -131,20 +129,20 @@ void main() {
     await tester.pumpWidget(subject((identity: idA, generation: 1)));
     await tester.pumpAndSettle();
 
-    // 差し替え前は重ねられている（タップでモーダルが出る）ことを確認。
+    // 确认替换前已叠加（点击会弹出弹窗）。
     await tapLinkText(tester, 'here');
     await tester.pumpAndSettle();
     expect(find.text('Open Link?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    // スナップショットが差し替わった（新しい identity/generation へ
-    // 進んだ）が、cache はまだ古い世代の結果しか持っていない
-    // （HerdrScrollbackLinkReader が追いつく前）。
+    // 快照已被替换（前进到新的 identity/generation），
+    // 但 cache 还只有旧世代的结果
+    // （HerdrScrollbackLinkReader 尚未跟上）。
     await tester.pumpWidget(subject((identity: idB, generation: 2)));
     await tester.pumpAndSettle();
 
-    // もう重ねられていないので、同じ位置をタップしてもモーダルは出ない。
+    // 已不再叠加，因此点击同一位置也不会弹出弹窗。
     await tester.tap(find.textContaining(bodyText));
     await tester.pumpAndSettle();
     expect(find.text('Open Link?'), findsNothing);

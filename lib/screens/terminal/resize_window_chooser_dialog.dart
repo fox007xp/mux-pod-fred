@@ -8,7 +8,7 @@ import '../../l10n/l10n_ext.dart';
 // ResizeWindowChooserDialog
 // ====================================================================
 
-/// リサイズ対象ウィンドウをグラフィカルに選択するダイアログ
+/// 以图形化方式选择目标窗口的对话框
 class ResizeWindowChooserDialog extends StatefulWidget {
   // inventory: LEGACY-0091
   final List<TmuxWindow> windows;
@@ -34,7 +34,7 @@ class ResizeWindowChooserDialogState extends State<ResizeWindowChooserDialog> {
   @override
   void initState() {
     super.initState();
-    // デフォルト: 現在アクティブなウィンドウが選択状態
+    // 默认选中当前激活的窗口
     _selectedWindowIndex = widget.activeWindowIndex;
   }
 
@@ -65,7 +65,7 @@ class ResizeWindowChooserDialogState extends State<ResizeWindowChooserDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ウィンドウカード一覧
+              // 窗口卡片列表
               ...widget.windows.map((window) {
                 final isSelected = window.index == _selectedWindowIndex;
                 return Padding(
@@ -74,7 +74,7 @@ class ResizeWindowChooserDialogState extends State<ResizeWindowChooserDialog> {
                 );
               }),
               const SizedBox(height: 4),
-              // 選択中のウィンドウ情報
+              // 当前选中的窗口信息
               if (selected != null) ...[
                 Text(
                   context.l10n.termSelectedWindow(
@@ -142,7 +142,7 @@ class ResizeWindowChooserDialogState extends State<ResizeWindowChooserDialog> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ウィンドウヘッダー
+            // 窗口标题栏
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -166,7 +166,7 @@ class ResizeWindowChooserDialogState extends State<ResizeWindowChooserDialog> {
                 ),
               ),
             ),
-            // ペインレイアウトプレビュー
+            // 窗格布局预览
             if (panes.isNotEmpty)
               SizedBox(height: 60, child: _buildPaneLayoutPreview(panes)),
           ],

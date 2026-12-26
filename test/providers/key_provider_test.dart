@@ -56,7 +56,7 @@ void main() {
       addTearDown(container.dispose);
 
       final notifier = container.read(keysProvider.notifier);
-      // 非同期ロードを明示的に完了させてから操作する
+      // 先等待异步加载完成再执行操作
       await notifier.reload();
 
       final older = SshKeyMeta(
@@ -72,16 +72,15 @@ void main() {
         createdAt: DateTime(2026, 1, 2),
       );
 
-      // 古い鍵を先に追加 → 新しい鍵を後から追加
+      // 先添加旧密钥，再添加新密钥
       await notifier.add(older);
       await notifier.add(newer);
 
       final keys = container.read(keysProvider).keys;
-      expect(
-        keys.map((k) => k.id).toList(),
-        ['b', 'a'],
-        reason: 'add 直後に createdAt 降順（新しい鍵が先頭）でなければならない',
-      );
+      expect(keys.map((k) => k.id).toList(), [
+        'b',
+        'a',
+      ], reason: 'add 后应立即按 createdAt 降序排列（新密钥排在最前）');
     });
 
     test('marks key as damaged when private key is missing', () async {
@@ -95,14 +94,14 @@ void main() {
           },
         ]),
       });
-      // 秘密鍵が保存されていない → 復号不能（破損鍵）と判定される
+      // 私钥未保存 → 判定为无法解密（损坏密钥）
       SecureStorageService.setTestValues({});
 
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
       final notifier = container.read(keysProvider.notifier);
-      // 非同期ロードを明示的に完了させてから確認する
+      // 先等待异步加载完成再确认结果
       await notifier.reload();
 
       final state = container.read(keysProvider);
@@ -129,7 +128,7 @@ void main() {
       addTearDown(container.dispose);
 
       final notifier = container.read(keysProvider.notifier);
-      // 非同期ロードを明示的に完了させてから確認する
+      // 先等待异步加载完成再确认结果
       await notifier.reload();
 
       final state = container.read(keysProvider);
@@ -140,7 +139,7 @@ void main() {
     test(
       'recovers isAvailable to true when private key becomes readable',
       () async {
-        // 保存済み JSON に isAvailable=false が残っていても、読み取り成功なら true に戻す
+        // 即使已保存 JSON 里留有 isAvailable=false，只要读取成功就恢复为 true
         SharedPreferences.setMockInitialValues({
           'ssh_keys_meta': jsonEncode([
             {

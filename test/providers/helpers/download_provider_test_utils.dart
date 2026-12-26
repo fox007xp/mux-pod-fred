@@ -1,7 +1,7 @@
-// download provider テストの共有 fake とスコープ。
+// download provider 测试共享的 fake 与作用域工具。
 //
-// P5 で download_provider_test.dart から抽出した共通要素を集約する。
-// `_` 接頭辞の private 名は公開名へ rename（BRIEF 5 項・private 共有禁止）。
+// 汇总从 download_provider_test.dart 抽取出的公共测试组件（P5）。
+// 将带 `_` 前缀的私有名称改为公开名（BRIEF 5 项，禁止共享私有成员）。
 import 'dart:async';
 import 'dart:io';
 
@@ -24,13 +24,13 @@ import '../../helpers/fake_sftp_client.dart';
 import '../../helpers/fake_ssh_client.dart';
 import '../../helpers/fake_ssh_notifier.dart';
 
-// テスト本文が直接参照する fake 型を再 export（二重定義なし・共通 1 本化）。
+// 重新导出测试主体直接引用的 fake 类型（避免重复定义，统一维护一份）。
 export '../../helpers/fake_ssh_client.dart' show FakeSshClient;
 export '../../helpers/fake_ssh_foreground_task_service.dart'
     show FakeSshForegroundTaskService;
 export '../../helpers/fake_save_as_exporter.dart' show FakeSaveAsExporter;
 
-/// `openSftp()` が throw するクライアント（MEDIUM#2 の回帰テスト用）。
+/// `openSftp()` 抛异常的客户端（用于 MEDIUM#2 回归测试）。
 class OpenSftpFailingSshClient extends FakeSshClient {
   @override
   Future<SftpClient> openSftp() async {
@@ -38,12 +38,12 @@ class OpenSftpFailingSshClient extends FakeSshClient {
   }
 }
 
-/// [FakeSftpClient] を継承した download 系テスト用クライアント。
+/// 继承 [FakeSftpClient] 的下载测试用客户端。
 ///
-/// - `stat`: [failStatFor] のパスは例外（サイズ未知再現）・contentsByPath にあれば
-///   実サイズを返す。
-/// - `open`: [failOpenFor] のパスは例外（アイテム単位失敗再現）・それ以外は
-///   [emitChunkSize] / [beforeEmit] 付き [FakeSftpFile] を返す。
+/// - `stat`：[failStatFor] 中的路径抛异常（复现大小未知），在 contentsByPath
+///   返回实际大小。
+/// - `open`：[failOpenFor] 中的路径抛异常（复现单条目失败），其余
+///   返回带 [emitChunkSize] / [beforeEmit] 的 [FakeSftpFile]。
 class TestSftpClient extends FakeSftpClient {
   TestSftpClient({
     required super.contentsByPath,
@@ -91,28 +91,28 @@ class TestSftpClient extends FakeSftpClient {
   }
 }
 
-/// 実ディレクトリベースの [DownloadDestination] テスト fake。
+/// 基于真实目录的 [DownloadDestination] 测试 fake。
 ///
-/// - `exists` / `open` の**呼び出しを List で記録**する（事前スキャン・
-///   overwrite フラグ・dispose 回数の検証用）。
-/// - `open` は実 [FileDestination] へ委譲し、端末ファイルへ実際に書込む
-///   （既存テストの「実 IO で書込済みファイルを検証する」流儀を維持）。
-/// - `openError` を設定すると `open()` が例外を投げる（書込開始失敗の再現）。
+/// - 用 List **记录 `exists` / `open` 的调用**（用于预扫描、
+///   用于验证 overwrite 标志和 dispose 次数）。
+/// - `open` 委托给真实 [FileDestination]，实际写入设备文件
+///   （沿用现有测试「用真实 IO 校验已写入文件」的风格）。
+/// - 设置 `openError` 时 `open()` 抛出异常（复现写入开始失败）。
 class FakeDownloadDestination implements DownloadDestination {
   FakeDownloadDestination(this.directoryPath);
 
   final String directoryPath;
 
-  /// `exists(name)` の呼び出し記録（事前スキャン順）。
+  /// `exists(name)` 的调用记录（按预扫描顺序）。
   final List<String> existsCalls = [];
 
-  /// `open(name, overwrite:)` の呼び出し記録（`(name, overwrite)` タプル）。
+  /// `open(name, overwrite:)` 的调用记录（`(name, overwrite)` 元组）。
   final List<(String, bool)> openCalls = [];
 
-  /// open() が throw する例外（未設定なら実 FileDestination へ委譲）。
+  /// open() 抛出的异常（未设置时委托给真实 FileDestination）。
   Object? openError;
 
-  /// dispose() が呼ばれたか（キュー終了時・reset() 時の 1 回だけ解放の検証用）。
+  /// 记录 dispose() 是否被调用（用于验证队列结束或 reset() 时只释放一次）。
   bool disposeCalled = false;
 
   @override
@@ -134,10 +134,10 @@ class FakeDownloadDestination implements DownloadDestination {
   }
 }
 
-/// export の解決を保留できる [SaveAsExporter] のテスト fake（M3 観測用）。
+/// 可挂起 export 结果的 [SaveAsExporter] 测试 fake（用于 M3 观察）。
 ///
-/// [started] は [export] が呼ばれた時点で完了し、[release] が完了するまで [result] を
-/// 返さない（exporting 中の phase・通知を観測できる）。
+/// [started] 在 [export] 被调用时即完成，[result] 在 [release] 完成前
+/// 不立即返回（便于观察导出进行中的 phase 与进度通知）。
 class GatedSaveAsExporter implements SaveAsExporter {
   GatedSaveAsExporter({
     required this.result,
@@ -166,11 +166,11 @@ FileEntry entry(String fullPath, {int? size = 123}) => FileEntry(
   size: size,
 );
 
-/// path_provider のプラットフォーム channel と tmp/appTmp を管理するスコープ。
+/// 管理 path_provider 平台通道与 tmp/appTmp 目录的测试作用域。
 ///
-/// 各テストファイルの `main()` で生成し、`setUp`/`tearDown` に登録する。
-/// テスト本文は `late Directory tmp; late String appTmp;`（main 直下）に
-/// 再代入された値をそのまま参照する（変数参照方式・critique §2-3）。
+/// 在每个测试文件的 `main()` 中创建并注册到 `setUp`/`tearDown`。
+/// 测试主体依赖 `late Directory tmp; late String appTmp;`（定义在 main 作用域下）
+/// 直接读取重新赋值后的变量（变量引用方式，critique §2-3）。
 class DownloadProviderTmpScope {
   static const _pathProviderChannel = MethodChannel(
     'plugins.flutter.io/path_provider',
@@ -178,13 +178,13 @@ class DownloadProviderTmpScope {
 
   late Directory tmp;
 
-  /// startSingleTmpDownload が `getTemporaryDirectory()` から得る tmp 領域。
+  /// startSingleTmpDownload 从 `getTemporaryDirectory()` 获得的临时目录。
   late String appTmp;
 
   void setUp() {
     tmp = Directory.systemTemp.createTempSync('download_provider_test_');
     appTmp = '${tmp.path}/app_tmp';
-    // 単一（tmp→Save-As）フローで必要な getTemporaryDirectory をモックする。
+    // 为单文件（先下临时目录再另存）流程 mock 所需的 getTemporaryDirectory。
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_pathProviderChannel, (call) async {
           if (call.method == 'getTemporaryDirectory') return appTmp;
@@ -198,12 +198,12 @@ class DownloadProviderTmpScope {
     try {
       tmp.deleteSync(recursive: true);
     } on FileSystemException {
-      // 削除失敗は検証対象外。
+      // 清理阶段的删除失败不属于测试断言范围。
     }
   }
 }
 
-/// downloadProvider をオーバーライドした新しい [ProviderContainer]。
+/// override 了 downloadProvider 的新 [ProviderContainer]。
 ProviderContainer makeDownloadProviderContainer({
   required FakeSshClient sshClient,
   DateTime Function()? clock,

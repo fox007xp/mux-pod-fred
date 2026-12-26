@@ -1,7 +1,7 @@
-// P5 helper: herdr snapshot JSON fixtures (H1a)  — 分割時に値不変で移動。
+// P5 helper: herdr snapshot JSON fixtures (H1a)  — 拆分时值不变地迁移。
 
-// 2 pane（w1:p1 / w1:p2・横並び）の layout 付き snapshot fixture。
-// 各矩形は 幅>80 かつ 高さ>60（分割プレビューのインライン分割経路が入るサイズ）。
+// 2 pane（w1:p1 / w1:p2、横向并排）带 layout 的 snapshot fixture。
+// 各矩形 宽>80 且 高>60（会走分割预览的内联分割路径的尺寸）。
 const kHerdrTwoPaneLayoutSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -30,9 +30,9 @@ const kHerdrTwoPaneLayoutSnapshotFixture =
     '"pane_count":2,"tab_count":1,"workspace_id":"w1"}]},'
     '"type":"session_snapshot"}}';
 
-// 3 pane（L 字: w1:p1 左上・w1:p2 右上・w1:p3 左下）の layout 付き snapshot
-// fixture。w1:p1 は右隣（p2）と下隣（p3）の両方を持つため、Cols/Rows 両変更時の
-// 「Cols→Rows 順の 2 回送信」（ユーザー決定6）の検証に使う。
+// 3 pane（L 形: w1:p1 左上、w1:p2 右上、w1:p3 左下）带 layout 的 snapshot
+// fixture。w1:p1 同时拥有右邻（p2）与下邻（p3），因此在 Cols/Rows 同时变更时的
+// “按 Cols→Rows 顺序发送 2 次”（用户决定6）的验证中使用。
 const kHerdrThreePaneLayoutSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -68,11 +68,11 @@ const kHerdrThreePaneLayoutSnapshotFixture =
     '"pane_count":3,"tab_count":1,"workspace_id":"w1"}]},'
     '"type":"session_snapshot"}}';
 
-// G4 実測のスナップショット fixture（workspace label は lab-ws1 / pane は w1:p1）。
-/// 2 pane（w1:p1 / w1:p2）だが `layouts: []`（layout 未取得）の snapshot fixture。
-/// 実機で接続直後に layout が届いていない状態を再現する（HIGH-2 の全 rect 0
-/// ガードで indicator 非表示になる想定）。後続 poll で layout 付き snapshot に
-/// 置き換わるシナリオ（#19）で使用する。
+// G4 实测的快照 fixture（workspace label 为 lab-ws1 / pane 为 w1:p1）。
+/// 2 pane（w1:p1 / w1:p2）但 `layouts: []`（未取得 layout）的 snapshot fixture。
+/// 再现真机上刚连接后 layout 尚未到达的状态（HIGH-2 的全 rect 0
+/// 守卫下 indicator 应不显示）。在后续 poll 中被替换为带 layout 的 snapshot
+/// 的场景（#19）中使用。
 const kHerdrTwoPaneNoLayoutSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -94,10 +94,10 @@ const kHerdrTwoPaneNoLayoutSnapshotFixture =
     '"pane_count":2,"tab_count":1,"workspace_id":"w1"}]},'
     '"type":"session_snapshot"}}';
 
-// 同名ラベル "tmp" の 2 workspace（w1/w2）fixture。
-// herdr の実測と同じく label が重複するケース（tmp w3/w4）を模し、
-// sessionId 優先（id 一致 → label 一致 → フォールバック）の解決を検証する。
-// w1:p1（focused・cwd=/tmp）/ w2:p1（cwd=/var）。
+// 同名标签 "tmp" 的 2 个 workspace（w1/w2）fixture。
+// 模拟与 herdr 实测相同的 label 重复场景（tmp w3/w4），
+// 验证 sessionId 优先（id 一致 → label 一致 → 回退）的解析。
+// w1:p1（focused、cwd=/tmp）/ w2:p1（cwd=/var）。
 const kHerdrSameLabelSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -123,10 +123,10 @@ const kHerdrSameLabelSnapshotFixture =
     '"label":"tmp","number":1,"pane_count":1,"tab_count":1,'
     '"workspace_id":"w2"}]},"type":"session_snapshot"}}';
 
-// T10 セレクタ用: 2 workspace（w1/w2）の snapshot fixture。
-// w1:p1（cwd=/tmp・focused）/ w2:p1（cwd=/var）を持ち、セレクタの
-// workspace → tab → pane ドリルダウンと pane 表示名（A10: currentPath 優先）
-// を検証できる。
+// T10 选择器用: 2 个 workspace（w1/w2）的 snapshot fixture。
+// 含 w1:p1（cwd=/tmp、focused）/ w2:p1（cwd=/var），
+// 可验证选择器的 workspace → tab → pane 下钻与 pane 显示名
+// （A10: currentPath 优先）。
 const kHerdrTwoWorkspaceSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -152,9 +152,9 @@ const kHerdrTwoWorkspaceSnapshotFixture =
     '"label":"lab-ws2","number":1,"pane_count":1,"tab_count":1,'
     '"workspace_id":"w2"}]},"type":"session_snapshot"}}';
 
-// M-4 検証用: tab に数字以外の実ラベル（"editor"）を持つ snapshot fixture。
-// パンくずの tab セグメントが数字抽出（"1"）ではなく実ラベルを表示することを
-// 検証する（T4）。
+// M-4 验证用: tab 带非数字真实标签（"editor"）的 snapshot fixture。
+// 验证面包屑的 tab 段显示的是真实标签，
+// 而不是数字提取结果（"1"）（T4）。
 const kHerdrLabeledTabSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -171,9 +171,9 @@ const kHerdrLabeledTabSnapshotFixture =
     '"pane_count":1,"tab_count":1,"workspace_id":"w1"}]},'
     '"type":"session_snapshot"}}';
 
-// Phase 3 (#18) min 正規化検証用: 非 0 起点 rect（x:26 / y:1 ベース・
-// `kHerdrResizedSnapshotFixture` 相当）の 2 pane 新規 fixture。
-// 0 起点 fixture では min 正規化を検証できないため新規追加する（HIGH-1/LOW-2）。
+// Phase 3 (#18) min 归一化验证用: 非 0 起点 rect（x:26 / y:1 基准、
+// 相当于 `kHerdrResizedSnapshotFixture`）的 2 pane 新 fixture。
+// 0 起点 fixture 无法验证 min 归一化，因此新增（HIGH-1/LOW-2）。
 const kHerdrMinNormalizeSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -202,9 +202,9 @@ const kHerdrMinNormalizeSnapshotFixture =
     '"pane_count":2,"tab_count":1,"workspace_id":"w1"}]},'
     '"type":"session_snapshot"}}';
 
-// Phase 3 (#11) zoom 検証用: 2 pane + zoomed:true の新規 fixture（既存
-// `kHerdrSnapshotZoomedFixture` は書き換えない・HIGH-1）。pane rect は非 zoom 値の
-// まま（下地レイアウトをそのまま描画する設計の検証）。
+// Phase 3 (#11) zoom 验证用: 2 pane + zoomed:true 的新 fixture（既有
+// `kHerdrSnapshotZoomedFixture` 不改写、HIGH-1）。pane rect 保持非 zoom 值
+// （验证直接绘制底层布局的设计）。
 const kHerdrZoomedTwoPaneSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -233,10 +233,10 @@ const kHerdrZoomedTwoPaneSnapshotFixture =
     '"pane_count":2,"tab_count":1,"workspace_id":"w1"}]},'
     '"type":"session_snapshot"}}';
 
-// Phase 3 (#12/#13) mutation 後更新（同一 id・rect 変化=resize）検証用: 初期
-// `kHerdrTwoPaneLayoutSnapshotFixture`（w1:p1 100x70 / w1:p2 100x70）に対して、
-// 同一 pane id のまま rect のみ変化させた 2 pane 新規 fixture。
-// MultiplexerPane.== は id のみ比較のため shouldRepaint の rect 明示比較が効く。
+// Phase 3 (#12/#13) mutation 后更新（同一 id、rect 变化=resize）验证用: 初始
+// 针对 `kHerdrTwoPaneLayoutSnapshotFixture`（w1:p1 100x70 / w1:p2 100x70），
+// 保持同一 pane id、只改变 rect 的 2 pane 新 fixture。
+// 因 MultiplexerPane.== 只比较 id，shouldRepaint 的 rect 显式比较才生效。
 const kHerdrIndicatorResizeSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -265,11 +265,11 @@ const kHerdrIndicatorResizeSnapshotFixture =
     '"pane_count":2,"tab_count":1,"workspace_id":"w1"}]},'
     '"type":"session_snapshot"}}';
 
-// S0 実測形状: create --focus 後の snapshot（旧 tab は残存しつつ新タブが focused）。
-// 旧 tab w1:t1（w1:p1）が残っていても、focused_tab_id / focused_pane_id /
-// active_tab_id の 3 点で新タブ w1:t8（w1:p2）を指す。New Tab ダイアログの
-// 「作成後の表示切替」検証に使う（旧 pane 残存でも followBackendFocus が新 pane
-// を優先することを UI 経由で確認）。
+// S0 实测形状: create --focus 之后的 snapshot（旧 tab 仍残留但新标签页为 focused）。
+// 即使旧 tab w1:t1（w1:p1）残留，focused_tab_id / focused_pane_id /
+// active_tab_id 三者都指向新标签页 w1:t8（w1:p2）。用于验证 New Tab 对话框的
+// “创建后切换显示”（即使旧 pane 残留，followBackendFocus 也优先新 pane，
+// 通过 UI 确认）。
 const kHerdrNewTabActiveSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p2","focused_tab_id":"w1:t8",'

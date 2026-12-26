@@ -1,9 +1,9 @@
-/// herdr_scrollback_link_reader.dart のテスト（世代ガードと中断）。
+/// herdr_scrollback_link_reader.dart 的测试（世代守卫与中断）。
 ///
-/// 再構築・スナップショット差し替え・再接続・`cancelPending`・`endSession`
-/// で、古い往復の結果を捨てることと、往復が止まったままにならないことを
-/// 確認する。共有する状態と補助関数は
-/// `helpers/scrollback_link_reader_fixture.dart` にある。
+/// 验证在重建、快照替换、重连、`cancelPending`、`endSession` 时
+/// 会丢弃旧往返的结果，且往返不会一直卡住；
+/// 共享的状态与辅助函数位于
+/// `helpers/scrollback_link_reader_fixture.dart`。
 library;
 
 import 'dart:async';
@@ -18,7 +18,7 @@ import '../helpers/scrollback_link_reader_fixture.dart';
 void main() {
   setUp(setUpScrollbackLinkReaderFixture);
 
-  testWidgets('再構築後（pane 切替）に届いた結果は捨てる（onUpdated を呼ばない）', (tester) async {
+  testWidgets('重建后（切换 pane）才到达的结果被丢弃（不调用 onUpdated）', (tester) async {
     runner.gate = Completer<void>();
     var updateCount = 0;
     updates.add(() => updateCount++);
@@ -29,7 +29,7 @@ void main() {
     await tester.pump();
     expect(runner.calls, 1);
 
-    // 往復中に pane が切り替わる。
+    // 往返过程中切换 pane。
     paneId = 'w1:t1:p2';
     runner.gate!.complete();
     await tester.pump();
@@ -39,7 +39,7 @@ void main() {
     expect(cache.linksByBodyLine, isEmpty);
   });
 
-  testWidgets('スナップショット差し替え後（generation不一致）に届いた結果は捨てる', (tester) async {
+  testWidgets('快照替换后（generation 不一致）才到达的结果被丢弃', (tester) async {
     runner.gate = Completer<void>();
     var updateCount = 0;
     updates.add(() => updateCount++);
@@ -50,7 +50,7 @@ void main() {
     await tester.pump();
     expect(runner.calls, 1);
 
-    // 往復中に新しいスナップショットへ切り替わる。
+    // 往返过程中切换到新快照。
     cache.resetIfNeeded(identity: Object(), generation: 2);
     runner.gate!.complete();
     await tester.pump();
@@ -59,9 +59,7 @@ void main() {
     expect(updateCount, 0);
   });
 
-  testWidgets('再接続（同じ pane・generation・identity だけ変化）で届いた結果は捨てる', (
-    tester,
-  ) async {
+  testWidgets('重连（pane、generation 不变，仅 identity 变化）后到达的结果被丢弃', (tester) async {
     runner.gate = Completer<void>();
     var updateCount = 0;
     updates.add(() => updateCount++);
@@ -72,9 +70,9 @@ void main() {
     await tester.pump();
     expect(runner.calls, 1);
 
-    // 往復中に再接続が起きる: paneId・cache.generation は変わらないが、
-    // `currentSnapshotIdentity()` が返す identity オブジェクトだけが
-    // 変わる（epoch / adapter 差し替え）。
+    // 往返过程中发生重连: paneId、cache.generation 不变，
+    // 只有 `currentSnapshotIdentity()` 返回的 identity 对象
+    // 发生变化（epoch / adapter 替换）。
     identity = Object();
     runner.gate!.complete();
     await tester.pump();
@@ -84,7 +82,7 @@ void main() {
     expect(cache.linksByBodyLine, isEmpty);
   });
 
-  testWidgets('endSession はキャッシュを破棄し、往復中の結果も捨てる', (tester) async {
+  testWidgets('endSession 销毁缓存，并丢弃往返中的结果', (tester) async {
     runner.gate = Completer<void>();
     var updateCount = 0;
     updates.add(() => updateCount++);
@@ -106,7 +104,7 @@ void main() {
     expect(cache.linksByBodyLine, isEmpty);
   });
 
-  testWidgets('cancelPending 後、往復中に busy が返っても再試行を予約しない', (tester) async {
+  testWidgets('cancelPending 之后，即使往返中返回 busy 也不预约重试', (tester) async {
     runner.gate = Completer<void>();
     final reader = makeReader();
 
@@ -115,10 +113,10 @@ void main() {
     await tester.pump();
     expect(runner.calls, 1);
 
-    // 往復中（helper 呼び出し中）にキャンセルされる。
+    // 在往返过程中（helper 调用中）被取消。
     reader.cancelPending();
 
-    // gate を解いて busy 例外を返す。
+    // 打开 gate 并返回 busy 异常。
     runner.onRun = (offsets) => throw const HerdrCaretHelperException(
       HerdrCaretHelperFailure.execFailed,
       'busy',
@@ -128,14 +126,14 @@ void main() {
     runner.gate!.complete();
     await tester.pump();
 
-    // キャンセル済みなので busy 再試行は予約されない。5秒経っても
-    // 2本目の往復は起きない。
+    // 因为已取消，不会预约 busy 重试。即使过了 5 秒
+    // 也不会发生第 2 次往返。
     await advance(tester, const Duration(seconds: 5));
     expect(runner.calls, 1);
   });
 
-  testWidgets('busy 再試行の待機中に cancelPending を呼んでも、往復が止まったままにならない'
-      '（busy retry cancel leaves fetch stuck の回帰）', (tester) async {
+  testWidgets('在 busy 重试等待期间调用 cancelPending，往返也不会一直卡住'
+      '（busy retry cancel leaves fetch stuck 的回归）', (tester) async {
     var callCount = 0;
     runner.onRun = (offsets) {
       callCount++;
@@ -167,37 +165,37 @@ void main() {
     };
     final reader = makeReader();
 
-    // 1. 1回目で busy を返す。
+    // 1. 第 1 次返回 busy。
     reader.onViewportSettled(snap(1), 200, (top: 180, bottom: 199));
     await advance(tester, const Duration(milliseconds: 400));
     await tester.pump();
     expect(runner.calls, 1);
 
-    // 2. busy 再試行（2秒後）を待機中に cancelPending を呼ぶ。
-    // このとき `_busyRetryTimer` は cancel されるが、修正前は待機用の
-    // Completer が完了せず `_runFetch` の await が戻らないままになる。
+    // 2. 在等待 busy 重试（2 秒后）期间调用 cancelPending。
+    // 此时 `_busyRetryTimer` 被 cancel，但修复前等待用的
+    // Completer 不会完成，`_runFetch` 的 await 一直不返回。
     reader.cancelPending();
 
-    // 3. 時計を5秒進める（busyRetryDelay の2秒を超える）。
+    // 3. 把时钟推进 5 秒（超过 busyRetryDelay 的 2 秒）。
     await advance(tester, const Duration(seconds: 5));
     await tester.pump();
 
-    // キャンセルしたので再試行そのものは起きない（1回のまま）。
+    // 因为已取消，重试本身不会发生（仍为 1 次）。
     expect(runner.calls, 1);
 
-    // 4. まだ取得していない範囲（offset 180）で settle させる。
+    // 4. 在尚未获取的范围（offset 180）上 settle。
     reader.onViewportSettled(snap(1), 200, (top: 0, bottom: 19));
     await advance(tester, const Duration(milliseconds: 400));
     await tester.pump();
 
-    // 5. 2回目の往復が起きる。修正前は `_fetchInFlight` が true のまま
-    // 残るため、`_scheduleOrRunFetch` が常に早期 return し、ここが
-    // 永久に起きない（runner.calls が1のまま）。
+    // 5. 发生第 2 次往返。修复前 `_fetchInFlight` 一直为 true，
+    // `_scheduleOrRunFetch` 总是提前 return，这里
+    // 永远不会发生（runner.calls 保持为 1）。
     expect(runner.calls, 2);
   });
 
-  testWidgets('再試行の helper が実行中（gate 待ち）のときに cancelPending を呼んでも、'
-      '2本目の往復が並行して始まらない（single-flight 違反の回帰）', (tester) async {
+  testWidgets('在重试的 helper 执行中（等待 gate）时调用 cancelPending，'
+      '第 2 次往返也不会并行开始（single-flight 违规的回归）', (tester) async {
     var callCount = 0;
     runner.onRun = (offsets) {
       callCount++;
@@ -229,47 +227,47 @@ void main() {
     };
     final reader = makeReader();
 
-    // 1. 1回目で busy を返す。
+    // 1. 第 1 次返回 busy。
     reader.onViewportSettled(snap(1), 200, (top: 180, bottom: 199));
     await advance(tester, const Duration(milliseconds: 400));
     await tester.pump();
     expect(runner.calls, 1);
 
-    // 2. 再試行（2秒後）の helper 呼び出しを実行中のまま止める（gate）。
+    // 2. 让重试（2 秒后）的 helper 调用停在执行中（gate）。
     runner.gate = Completer<void>();
     await advance(tester, const Duration(seconds: 2));
     await tester.pump();
-    expect(runner.calls, 2); // 再試行の呼び出しは始まった（gate 待ち中）。
+    expect(runner.calls, 2); // 重试的调用已开始（等待 gate 中）。
 
-    // 3. 再試行の helper が実行中のまま cancelPending を呼ぶ。
+    // 3. 在重试的 helper 仍在执行时调用 cancelPending。
     reader.cancelPending();
 
-    // 4. 別の範囲（まだ取得していない offset 180）で settle させる。
+    // 4. 在另一个范围（尚未获取的 offset 180）上 settle。
     reader.onViewportSettled(snap(1), 200, (top: 0, bottom: 19));
     await advance(tester, const Duration(seconds: 3));
     await tester.pump();
 
-    // single-flight が守られていること: 再試行の helper がまだ gate で
-    // 止まっている間は、2本目の往復は始まらない（3本目の呼び出しは
-    // 起きない。修正前はここで calls が3になる）。
+    // 确认 single-flight 得到遵守: 在重试的 helper 仍被 gate
+    // 拦住期间，不会开始第 2 次往返（也不会出现第 3 次调用，
+    // 修复前这里 calls 会变成 3）。
     expect(runner.calls, 2);
 
-    // 5. 再試行の helper を完了させる（gate を解く）。
+    // 5. 让重试的 helper 完成（打开 gate）。
     runner.gate!.complete();
     await tester.pump();
 
-    // 例外が発生していないこと（修正前は Completer を二重に complete
-    // しようとして `Bad state: Future already completed` が出る）。
+    // 确认未发生异常（修复前会重复 complete Completer
+    // 而抛出 `Bad state: Future already completed`）。
     expect(tester.takeException(), isNull);
 
-    // 6. 再試行が終わった後、新しい pending（offset 180）で次の往復が
-    // 走ること。
+    // 6. 重试结束后，在新的 pending（offset 180）上会开始
+    // 下一次往返。
     await tester.pump();
     expect(runner.calls, 3);
     expect(runner.offsetsPerCall.last, contains(180));
   });
 
-  testWidgets('busy 再試行の待機中に endSession を呼んでも、往復が止まったままにならない', (tester) async {
+  testWidgets('在 busy 重试等待期间调用 endSession，往返也不会一直卡住', (tester) async {
     var callCount = 0;
     runner.onRun = (offsets) {
       callCount++;
@@ -306,8 +304,8 @@ void main() {
     await tester.pump();
     expect(runner.calls, 1);
 
-    // busy 再試行の待機中に endSession（画面破棄・スクロールモード終了）
-    // が呼ばれる。cancelPending と同じく待機を打ち切る必要がある。
+    // 在 busy 重试等待期间，endSession（界面销毁、退出滚动模式）
+    // 被调用。与 cancelPending 一样需要中断等待。
     reader.endSession();
     expect(cache.generation, isNull);
 
@@ -315,31 +313,31 @@ void main() {
     await tester.pump();
     expect(runner.calls, 1);
 
-    // 新しいセッションで settle させると、往復が再開できる
-    // （修正前は _fetchInFlight が true のまま残り、ここが起きない）。
+    // 在新会话上 settle 后，往返可以恢复
+    // （修复前 _fetchInFlight 一直为 true，这里不会发生）。
     reader.onViewportSettled(snap(1), 200, (top: 0, bottom: 19));
     await advance(tester, const Duration(milliseconds: 400));
     await tester.pump();
     expect(runner.calls, 2);
   });
 
-  testWidgets('往復中に届いた通知は、往復完了後にまとめて1回だけ取得する（単一実行）', (tester) async {
+  testWidgets('往返过程中到达的通知，在往返完成后合并为 1 次获取（单次执行）', (tester) async {
     runner.gate = Completer<void>();
     final reader = makeReader();
 
     reader.onViewportSettled(snap(1), 200, (top: 180, bottom: 199));
     await advance(tester, const Duration(milliseconds: 400));
     await tester.pump();
-    expect(runner.calls, 1); // gate 待ちでまだ戻っていない
+    expect(runner.calls, 1); // 等待 gate，尚未返回
 
-    // 往復中（gate 待ち）に新しい停止通知が届く。2秒の開始間隔を過ぎても、
-    // 進行中の往復がある間は新しく開始しない（同時に2本目を実行しない）。
+    // 往返中（等待 gate）到达新的停止通知。即使超过 2 秒的开始间隔，
+    // 只要有进行中的往返就不新开（不会同时执行第 2 条）。
     reader.onViewportSettled(snap(1), 200, (top: 0, bottom: 19));
     await advance(tester, const Duration(milliseconds: 400));
     await advance(tester, const Duration(seconds: 3));
     expect(runner.calls, 1);
 
-    // 往復が完了すると、trailing-edge で最新の範囲を1回だけ取得する。
+    // 往返完成后，在 trailing-edge 只获取一次最新范围。
     runner.gate!.complete();
     await tester.pump();
     await tester.pump();
@@ -348,32 +346,32 @@ void main() {
     expect(runner.offsetsPerCall.last, contains(180));
   });
 
-  testWidgets('cancelPending 後に届いた新しい通知は、古い往復が完了した後に取得する', (tester) async {
+  testWidgets('cancelPending 之后到达的新通知，在旧往返完成后获取', (tester) async {
     runner.gate = Completer<void>();
     final reader = makeReader();
 
     reader.onViewportSettled(snap(1), 200, (top: 180, bottom: 199));
     await advance(tester, const Duration(milliseconds: 400));
     await tester.pump();
-    expect(runner.calls, 1); // gate 待ち
+    expect(runner.calls, 1); // 等待 gate
 
-    // 往復中にキャンセルされる（スクロールモードを抜けた・pane 切替等）。
+    // 往返过程中被取消（退出滚动模式、切换 pane 等）。
     reader.cancelPending();
 
-    // その直後、新しいセッションの停止通知が届く。
+    // 紧接着到达新会话的停止通知。
     reader.onViewportSettled(snap(1), 200, (top: 0, bottom: 19));
     await advance(tester, const Duration(milliseconds: 400));
-    // 古い往復はまだ gate 待ちなので、まだ2本目は始まらない
+    // 旧往返仍在等待 gate，因此第 2 条还没开始
     // （single-flight）。
     expect(runner.calls, 1);
 
-    // 古い往復が完了する（token 不一致で結果は捨てられるが、finally は
-    // token を問わず新しいセッションの pending を拾う）。
+    // 旧往返完成（因 token 不一致结果被丢弃，但 finally 会
+    // 不论 token 都会拾取新会话的 pending）。
     runner.gate!.complete();
     await tester.pump();
     await tester.pump();
 
-    // 開始間隔（2秒）経過後に新しい範囲を1回だけ取得する。
+    // 经过开始间隔（2 秒）后只获取一次新范围。
     await advance(tester, const Duration(seconds: 3));
     await tester.pump();
     expect(runner.calls, 2);
@@ -381,7 +379,7 @@ void main() {
     expect(runner.offsetsPerCall.last, contains(180));
   });
 
-  testWidgets('endSession 後、往復完了時に新しい往復は始まらない', (tester) async {
+  testWidgets('endSession 之后，往返完成时不会开始新的往返', (tester) async {
     runner.gate = Completer<void>();
     final reader = makeReader();
 
@@ -397,6 +395,6 @@ void main() {
     await tester.pump();
     await advance(tester, const Duration(seconds: 3));
     await tester.pump();
-    expect(runner.calls, 1); // 2本目は始まらない
+    expect(runner.calls, 1); // 第 2 条不会开始
   });
 }

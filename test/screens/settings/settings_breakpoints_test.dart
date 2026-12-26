@@ -10,12 +10,12 @@ void main() {
     ) async {
       await buildSettingsApp(tester, size: const Size(599, 844));
 
-      // 一覧ビューのみ: 各カテゴリが1つずつ・詳細項目は表示されない
+      // 只有列表视图: 每个分类各 1 个，详情项不显示
       expect(find.text('Display'), findsOneWidget);
       expect(find.text('Behavior'), findsOneWidget);
       expect(find.text('About'), findsOneWidget);
       expect(find.text('Adjust Mode'), findsNothing);
-      // ルートルートのため戻るボタンなし
+      // 因为是根路由，没有返回按钮
       expect(find.byType(BackButton), findsNothing);
     });
 
@@ -24,11 +24,11 @@ void main() {
     ) async {
       await buildSettingsApp(tester, size: const Size(600, 844));
 
-      // 左ペインタイル + 右ペイン初期 Display ヘッダ
+      // 左侧栏 tile + 右栏初始 Display 标题
       expect(find.text('Display'), findsWidgets);
-      // 右ペインに Display の詳細項目（一覧ビューには存在しない）
+      // 右栏出现 Display 的详情项（列表视图里没有）
       expect(find.text('Adjust Mode'), findsOneWidget);
-      // 2ペインでも root ルートのため戻るボタンなし
+      // 双栏下同样是根路由，没有返回按钮
       expect(find.byType(BackButton), findsNothing);
     });
   });

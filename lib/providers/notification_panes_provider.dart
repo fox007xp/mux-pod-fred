@@ -14,7 +14,7 @@ import 'connection_provider.dart';
 import 'settings_provider.dart';
 
 // inventory: NOTIF-001
-/// tmuxウィンドウフラグに基づく通知ペイン情報
+/// 基于 tmux 窗口标志的通知窗格信息
 class AlertPane {
   // inventory: NOTIF-002
   // inventory: LEGACY-0104
@@ -29,9 +29,9 @@ class AlertPane {
   // inventory: LEGACY-0107
   final String sessionName;
   // inventory: NOTIF-005b
-  /// tmux セッション ID（例: "$0"）。
+  /// tmux 会话 ID（例如 `"$0"`）。
   ///
-  /// null の場合は sessionName でキー化される（旧データ互換）。
+  /// 为 null 时改用 sessionName 作为键（兼容旧数据）。
   final String? sessionId;
   // inventory: NOTIF-006
   // inventory: LEGACY-0108
@@ -72,11 +72,11 @@ class AlertPane {
 
   // inventory: NOTIF-013
   // inventory: LEGACY-0115
-  /// ウィンドウ単位のキー（同一ウィンドウの全ペインで共通）
+  /// 窗口级键（同一窗口的所有窗格共用）
   String get windowKey => '$connectionId:$sessionName:$windowIndex';
 
   // inventory: NOTIF-014
-  /// 最も優先度の高いフラグを取得 (bell > activity > silence)
+  /// 获取优先级最高的标志（bell > activity > silence）
   TmuxWindowFlag? get primaryFlag {
     if (flags.contains(TmuxWindowFlag.bell)) return TmuxWindowFlag.bell;
     if (flags.contains(TmuxWindowFlag.activity)) return TmuxWindowFlag.activity;
@@ -86,7 +86,7 @@ class AlertPane {
 }
 
 // inventory: NOTIF-015
-/// 通知ペイン一覧の状態
+/// 通知窗格列表的状态
 class AlertPanesState {
   // inventory: NOTIF-016
   // inventory: LEGACY-0116
@@ -120,7 +120,7 @@ class AlertPanesState {
 }
 
 // inventory: NOTIF-020
-/// 通知ペイン一覧を管理するNotifier
+/// 管理通知窗格列表的 Notifier
 class AlertPanesNotifier extends Notifier<AlertPanesState> {
   AlertPanesNotifier({SshClient? sshClient, TmuxContract? tmuxContract})
     : _injectedSshClient = sshClient,
@@ -145,7 +145,7 @@ class AlertPanesNotifier extends Notifier<AlertPanesState> {
 
   // inventory: NOTIF-023
   // inventory: LEGACY-0121
-  /// アラートをローカルリストから除去
+  /// 从本地列表移除提醒
   void dismiss(String key) {
     final updated = state.alertPanes.where((a) => a.key != key).toList();
     state = state.copyWith(alertPanes: updated);
@@ -153,7 +153,7 @@ class AlertPanesNotifier extends Notifier<AlertPanesState> {
 
   // inventory: NOTIF-024
   // inventory: LEGACY-0122
-  /// tmux側のウィンドウフラグをクリア（select-windowで当該ウィンドウを選択→元に戻す）
+  /// 清除 tmux 侧的窗口标志（通过 select-window 选中该窗口后再切回原窗口）
   Future<void> clearWindowFlag(AlertPane alert) async {
     final connectionsState = ref.read(connectionsProvider);
     final connection = connectionsState.connections
@@ -180,7 +180,7 @@ class AlertPanesNotifier extends Notifier<AlertPanesState> {
           l10n: lookupL10n(),
         );
 
-        // 当該ウィンドウを選択してフラグをクリアし、元のウィンドウに戻す
+        // 选中该窗口以清除标志，再切回原窗口
         await _tmuxContract.selectWindow(
           sshClient.tmuxExecutor,
           alert.sessionName,
@@ -194,13 +194,13 @@ class AlertPanesNotifier extends Notifier<AlertPanesState> {
     }
   }
 
-  /// 接続 1 件分の接続オプションを構築する（経路③）。
+  /// 构建单个连接的连接选项（路径 ③）。
   ///
-  /// ジャンプホストは [SshProxyOptionsResolver] で解決する。解決失敗
-  /// （パスワード欠落・鍵 unavailable）は [SshProxyConnectionError] を
-  /// throw するため、**呼出元は per-connection try 内でこれを呼び、
-  /// 失敗しても走査を継続すること（H2）**。
-  /// keepalive は「接続個別 > 全体設定」で解決する（🤝3）。
+  /// 跳板机通过 [SshProxyOptionsResolver] 解析。解析失败
+  /// （缺少密码、密钥不可用）会抛出 [SshProxyConnectionError]，因此
+  /// **调用方必须在每个连接的 try 块内调用它，即使失败也要继续扫描其余连接（H2）**。
+  /// 即使失败也要继续扫描其余连接（H2）**。
+  /// keepalive 按「连接单独设置 > 全局设置」的优先级决定（🤝3）。
   Future<SshConnectOptions> _buildConnectOptions(
     Connection connection,
     SecureStorageService storage,
@@ -238,7 +238,7 @@ class AlertPanesNotifier extends Notifier<AlertPanesState> {
 
   // inventory: NOTIF-025
   // inventory: LEGACY-0124
-  /// 全接続からアラートペインを取得
+  /// 从所有连接获取提醒窗格
   Future<void> refresh() async {
     state = state.copyWith(isLoading: true, error: null);
 
@@ -248,8 +248,8 @@ class AlertPanesNotifier extends Notifier<AlertPanesState> {
     final allAlertPanes = <AlertPane>[];
 
     for (final connection in connections) {
-      // H2: options 構築（resolver 含む）も per-connection try 内で行う。
-      // 1 接続の設定不備（jump パスワード欠落など）で走査を停止させない。
+      // H2：构造 options（含 resolver）也在每个连接的 try 块内执行。
+      // 避免某个连接的配置缺失（如跳板机密码缺失）导致整个扫描中断。
       final sshClient = _injectedSshClient ?? SshClient();
       try {
         final options = await _buildConnectOptions(
@@ -306,7 +306,7 @@ class AlertPanesNotifier extends Notifier<AlertPanesState> {
 }
 
 // inventory: NOTIF-026
-/// 通知ペインプロバイダー
+/// 通知窗格 provider
 final alertPanesProvider =
     NotifierProvider<AlertPanesNotifier, AlertPanesState>(() {
       return AlertPanesNotifier();

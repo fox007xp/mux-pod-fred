@@ -1,28 +1,28 @@
-// Herdr OSC 8 ハイパーリンク: 行フィンガープリント（FNV-1a）と
-// 本文の行・helper フレームの行の対応づけ。
+// Herdr OSC 8 超链接：行指纹（FNV-1a）与
+// 正文行和 helper 帧行之间的对齐匹配。
 //
-// 純関数のみ（I/O・backend 依存なし）。フィンガープリント関数は Rust 側
-// `tools/herdr-caret-helper/src/tracker.rs::row_fingerprint` と
-// バイト単位で同じ出力になるよう共通テストベクタ
-// `tools/herdr-caret-helper/testdata/fingerprint_vectors.json` で検証する。
+// 仅包含纯函数（无 I/O、不依赖后端）。指纹算法通过共享测试向量
+// `tools/herdr-caret-helper/testdata/fingerprint_vectors.json` 验证，
+// 确保与 Rust 侧 `tools/herdr-caret-helper/src/tracker.rs::row_fingerprint`
+// 字节级输出完全一致。
 //
-// lib/services 配下（backend/表示レイヤーに依存しない純粋な整列ロジック）。
-// `HerdrHyperlinkRange` もここで定義する（reader/cache（services 層）と
-// widgets 層（overlay/reconciler）の双方が参照する共有型のため）。
-// widgets 側は `herdr_hyperlink_overlay.dart` 経由でこの型を re-export する
-// （lib/services → lib/screens の逆向き import を作らないため）。
+// 放在 lib/services 下（不依赖 backend/展示层的纯对齐逻辑）。
+// `HerdrHyperlinkRange` 也定义在此，因为它是 reader/cache（services 层）
+// 和 widgets 层（overlay/reconciler）共同引用的共享类型。
+// widgets 侧通过 `herdr_hyperlink_overlay.dart` re-export 此类型
+//（避免形成 lib/services → lib/screens 的反向依赖）。
 library;
 
 import 'dart:convert';
 import 'dart:math' as math;
 
-/// helper が返す 1 リンク範囲（表示セル単位・両端含む。helper 出力の
-/// `ranges` 要素 `[row, startCol, endCol]` のうち row を除いた部分）。
+/// helper 返回的单个链接范围（以显示单元格为单位，含两端；对应 helper 输出
+/// `ranges` 元素 `[row, startCol, endCol]` 中去掉 row 后的部分）。
 final class HerdrHyperlinkRange {
-  /// 開始列（0-based、表示セル単位）。
+  /// 起始列（0 起，以显示单元格为单位）。
   final int startCol;
 
-  /// 終了列（0-based、表示セル単位、この列を含む）。
+  /// 结束列（0 起，以显示单元格为单位，包含该列）。
   final int endCol;
 
   final String url;
@@ -33,8 +33,8 @@ final class HerdrHyperlinkRange {
     required this.url,
   });
 
-  /// 値の等価性（`ScrollbackLinkCache.applyWindowResult` が
-  /// 「内容が実際に変わったか」を判定するために使う）。
+  /// 值相等性（供 `ScrollbackLinkCache.applyWindowResult` 判断
+  /// 「内容是否真的发生了变化」）。
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -47,23 +47,23 @@ final class HerdrHyperlinkRange {
   int get hashCode => Object.hash(startCol, endCol, url);
 }
 
-/// 64bit FNV-1a フィンガープリント。
+/// 64 位 FNV-1a 指纹。
 ///
-/// Rust 実装（`tracker.rs`）と同一のアルゴリズム: offset basis
-/// `0xcbf29ce484222325`、prime `0x100000001b3`、UTF-8 バイト列に対する
-/// FNV-1a、0 埋め 16 桁小文字 hex。
+/// 与 Rust 实现（`tracker.rs`）相同的算法：offset basis
+/// `0xcbf29ce484222325`、prime `0x100000001b3`，对 UTF-8 字节序列做 FNV-1a，
+/// 输出补零至 16 位的小写十六进制字符串。
 class HerdrRowFingerprint {
   HerdrRowFingerprint._();
 
   static const int _offsetBasis = 0xcbf29ce484222325;
   static const int _prime = 0x100000001b3;
 
-  /// 64bit FNV-1a ハッシュを 0 埋め 16 桁小文字 hex 文字列で返す。
+  /// 计算 64 位 FNV-1a 哈希并返回补零 16 位的小写十六进制字符串。
   ///
-  /// Dart の `int` は native では 64bit 符号付きで乗算・XOR は 64bit を
-  /// 折り返す（Rust の `u64` の wrapping 演算と bit パターンが一致する）。
-  /// 16進整形は符号ビットを正しく反映するため [BigInt.toUnsigned] を経由する
-  /// （`int.toUnsigned(64)` は 64bit 幅では no-op になり負号が残るため使えない）。
+  /// Dart 的 `int` 在原生环境是 64 位有符号整数，乘法和 XOR 按 64 位回绕
+  ///（与 Rust `u64` 的 wrapping 运算位模式一致）。格式化十六进制时通过
+  /// [BigInt.toUnsigned] 确保符号位正确处理
+  ///（`int.toUnsigned(64)` 在 64 位宽度下是空操作会保留负号，因此不用）。
   static String fnv1a64Hex(List<int> bytes) {
     var hash = _offsetBasis;
     for (final byte in bytes) {
@@ -73,12 +73,11 @@ class HerdrRowFingerprint {
     return BigInt.from(hash).toUnsigned(64).toRadixString(16).padLeft(16, '0');
   }
 
-  /// 行のフィンガープリント。
+  /// 行的指纹。
   ///
-  /// [displayText] は行の表示文字列（書かれたセルの文字を
-  /// 連結し、全角文字の後半セルは含まない）を渡す前提。末尾の U+0020
-  /// （半角スペース）のみを除去し、UTF-8 バイト列に対して FNV-1a を計算する。
-  /// 除去後に空文字列になる行（空行）は `null`（フィンガープリントを出さない）。
+  /// 约定 [displayText] 传入行的显示字符串（拼接已写入单元格的字符，
+  /// 不含全角字符的后半占位单元格）。只去掉末尾的 U+0020（半角空格），
+  /// 对剩余 UTF-8 字节计算 FNV-1a。去空格后为空的行返回 `null`（不产生指纹）。
   static String? rowFingerprint(String displayText) {
     var end = displayText.length;
     while (end > 0 && displayText.codeUnitAt(end - 1) == 0x20) {
@@ -89,9 +88,9 @@ class HerdrRowFingerprint {
   }
 }
 
-/// 多数決で採用された整列結果。
+/// 多数表决选定的对齐结果。
 final class HerdrHyperlinkAlignment {
-  /// 本文を読んだ時点とフレームを取った時点の行数差（採用された k）。
+  /// 读取正文时与抓取帧时的行数差（被选中的 k 值）。
   final int k;
 
   const HerdrHyperlinkAlignment(this.k);
@@ -105,11 +104,11 @@ final class HerdrHyperlinkAlignment {
   int get hashCode => k.hashCode;
 }
 
-/// フレームの行 r（0-based）を本文の行 i（0-based）へ対応づける。
+/// 将帧中的第 r 行（0 起）映射到正文的第 i 行（0 起）。
 ///
 /// d = [windowOffset] + ([frameRows] − 1 − [frameRow])。
 /// i = ([bodyLineCount] − 1 − d) + [k]。
-/// 範囲外（i < 0 || i >= bodyLineCount）は対応する本文行が無い（`null`）。
+/// 超出范围（i < 0 || i >= bodyLineCount）时无对应正文行，返回 `null`。
 int? alignFrameRowToBodyLine({
   required int frameRow,
   required int frameRows,
@@ -123,16 +122,14 @@ int? alignFrameRowToBodyLine({
   return i;
 }
 
-/// 多数決で本文行とフレーム行の対応の差 k を決める。
+/// 通过多数表决确定正文行与帧行之间的偏移差 k。
 ///
-/// - [bodyFingerprints]: 本文の行フィンガープリント（index = 行 i、0-based。
-///   空行は `null`）。
-/// - [frameFingerprints]: helper フレームの行フィンガープリント（index = 行 r、
-///   0-based。空行は `null`）。
-/// - [windowOffset]: この窓の `offset_from_bottom`（a）。
+/// - [bodyFingerprints]：正文各行指纹（下标 = 行号 i，0 起；空行为 `null`）。
+/// - [frameFingerprints]：helper 帧各行指纹（下标 = 行号 r，0 起；空行为 `null`）。
+/// - [windowOffset]：当前窗口的 `offset_from_bottom`（记作 a）。
 ///
-/// 整列できない場合は `null` を返す（その窓のリンクを全て抑制）。
-/// throw しない。純関数（副作用なし）。
+/// 无法对齐时返回 `null`（抑制该窗口的全部链接）。
+/// 不抛异常，纯函数无副作用。
 HerdrHyperlinkAlignment? resolveHerdrHyperlinkAlignment({
   required List<String?> bodyFingerprints,
   required List<String?> frameFingerprints,
@@ -141,11 +138,11 @@ HerdrHyperlinkAlignment? resolveHerdrHyperlinkAlignment({
   final bodyLineCount = bodyFingerprints.length;
   final frameRows = frameFingerprints.length;
 
-  // 本文中の出現回数（9回以上は「空行に近い行・繰り返し行」として投票除外）。
-  // 同時に、9回未満の行だけを対象にフィンガープリント→本文行番号の索引を
-  // 作る（1 エントリ最大 8 件）。フレーム行 × 本文全行の総当たりを避け、
-  // 投票を「フレームの空でない行数 × 最大8」の線形時間にする
-  // （スクロールモードは本文最大 20000 行・build 内で呼ばれるため）。
+  // 统计在正文中的出现次数（出现 9 次及以上视为「近空行/重复行」，投票中排除）。
+  // 同时只为出现不足 9 次的指纹建立「指纹 → 正文行号」索引
+  //（每个键最多保留 8 项）。避免「帧行数 × 正文总行数」的暴力两两比对，
+  // 让投票复杂度降为「帧非空行数 × 最多 8」的线性时间
+  //（滚动模式下正文最多 20000 行，且会在 build 中调用）。
   final occurrences = <String, int>{};
   for (final fp in bodyFingerprints) {
     if (fp == null) continue;
@@ -182,43 +179,39 @@ HerdrHyperlinkAlignment? resolveHerdrHyperlinkAlignment({
     ..sort((a, b) => b.value.compareTo(a.value));
   final top = sorted.first;
 
-  // 条件 (1): 得票がフレームの空でない行数の 50% 以上かつ
-  // min(3, 空でない行数) 以上。
+  // 条件 (1)：得票数不少于帧非空行数的 50%，且不少于
+  // min(3, 非空行数)。
   if (2 * top.value < nonEmptyFrameRows.length) return null;
   if (top.value < math.min(3, nonEmptyFrameRows.length)) return null;
 
-  // 条件 (2): 2 位の得票より多い（同点は不採用）。
+  // 条件 (2)：得票数严格多于第二名（平票不采纳）。
   if (sorted.length > 1 && sorted[1].value >= top.value) return null;
 
   return HerdrHyperlinkAlignment(top.key);
 }
 
-/// 多数決による整列（差 k の決定）と、frame 幅の sanity チェック・
-/// 行ごとの除外を合成し、
-/// フレームの行ごとのリンク範囲を「本文行番号 → リンク範囲」の対応へ変換する
-/// （採用した k と通過した行、または整列失敗を返す）。
+/// 将多数表决对齐（确定偏移 k）与帧宽度健全性检查、逐行剔除组合起来，
+/// 把帧的逐行链接范围转换为「正文行号 → 链接范围」映射
+///（返回采用的 k 与通过校验的行，或返回整列失败）。
 ///
-/// 具体的な取得元の型（`PaneHyperlinks` 等）には依存しない純関数。
-/// 型ごとの組み立ては reconciler に分離する。
+/// 不依赖具体来源类型（如 `PaneHyperlinks`）的纯函数，
+/// 各来源的组装逻辑分离在 reconciler 中。
 ///
-/// - [frameLinksByRow]: helper フレームの行番号（0-based）→ その行のリンク
-///   範囲。
-/// - [frameWidth]: helper が実際に使った frame 幅をそのまま信頼する
-///   （helper が読み取れた実 pty サイズを Dart から渡した値より優先して
-///   使うため、Dart 側が独立に計算した「依頼幅」との一致はもはや
-///   frame が正しいことの根拠にならない）。壊れたデータの sanity
-///   チェックのみ（`frameWidth <= 0`）を行い、幅の不一致（本文と
-///   frame で実際の折り返しが違う場合）は行単位のフィンガープリント
-///   不一致として整列失敗・行単位除外が捕捉する。
-/// - [bodyFingerprints] / [frameFingerprints] / [windowOffset]: 整列
-///   （k が決まらない窓は全リンクを抑制）。
-/// - 整列後、対応する本文行とフレーム行のフィンガープリントが一致しない
-///   行は、その行のリンクだけを除外する（結果の Map に含めない）。
+/// - [frameLinksByRow]：helper 帧行号（0 起）→ 该行链接范围列表。
+/// - [frameWidth]：直接信任 helper 实际使用的帧宽
+///  （helper 读取到的真实 PTY 尺寸比 Dart 端传来的值更优先，
+///   因此不再以它与 Dart 端「请求宽度」是否相等作为帧正确的依据）。
+///   只做损坏数据的健全性检查（`frameWidth <= 0`）。宽度不一致
+///  （正文与帧实际换行不同）会表现为逐行指纹不匹配，由对齐失败或
+///   逐行剔除机制捕获。
+/// - [bodyFingerprints] / [frameFingerprints] / [windowOffset]：用于对齐
+///  （无法确定 k 的窗口抑制所有链接）。
+/// - 对齐后，对应正文行与帧行指纹不一致的行，只剔除该行的链接
+///  （不放进结果 Map）。
 ///
-/// frame 幅の sanity チェックまたは整列で失敗した場合は `null`（整列失敗）を返す。
-/// 行ごとの除外で全ての行が
-/// 除外された場合は空の Map を返す（整列自体は成功している）。
-/// throw しない。純関数（副作用は前回結果の再利用のみ）。
+/// 若帧宽健全性检查或对齐失败，返回 `null`（对齐失败）。
+/// 若逐行剔除后所有行都被剔除，则返回空 Map（对齐本身已成功）。
+/// 不抛异常；除复用上次计算结果外无副作用。
 HerdrHyperlinkAlignedLinks? resolveHerdrHyperlinkAlignedLinks({
   required Map<int, List<HerdrHyperlinkRange>> frameLinksByRow,
   required List<String?> bodyFingerprints,
@@ -226,11 +219,10 @@ HerdrHyperlinkAlignedLinks? resolveHerdrHyperlinkAlignedLinks({
   required int frameWidth,
   required int windowOffset,
 }) {
-  // frame 幅は sanity のみ確認する（依頼幅との一致はもう見ない）。
-  // helper が実際に使った frameWidth が壊れていない（正の値である）ことだけ
-  // 確認する。frameRows（0 件）の sanity は下の bodyLineCount/frameRows の
-  // チェックが担う。
-  if (frameWidth <= 0) return null; // frame 幅の sanity チェック
+  // 帧宽只做健全性检查（不再与请求宽度比对）。
+  // 只确认 helper 实际使用的 frameWidth 未损坏（为正值）。
+  // frameRows 为 0 的检查由下方的 bodyLineCount/frameRows 判断负责。
+  if (frameWidth <= 0) return null; // 帧宽健全性检查
 
   final bodyLineCount = bodyFingerprints.length;
   final frameRows = frameFingerprints.length;
@@ -256,8 +248,8 @@ HerdrHyperlinkAlignedLinks? resolveHerdrHyperlinkAlignedLinks({
     );
     if (bodyIndex == null) continue;
 
-    // 整列後、対応する行のフィンガープリントが一致しなければ、
-    // その行のリンクだけを抑制する。
+    // 对齐后，若对应行的指纹不一致，
+    // 只抑制该行的链接。
     final frameFp = frameFingerprints[frameRow];
     final bodyFp = bodyFingerprints[bodyIndex];
     if (frameFp == null || bodyFp == null || frameFp != bodyFp) continue;
@@ -273,12 +265,12 @@ HerdrHyperlinkAlignedLinks? resolveHerdrHyperlinkAlignedLinks({
   );
 }
 
-/// [resolveHerdrHyperlinkAlignedLinks] の結果（整列成功時）。
+/// [resolveHerdrHyperlinkAlignedLinks] 的返回结果（对齐成功时）。
 final class HerdrHyperlinkAlignedLinks {
-  /// 採用された k。
+  /// 最终采用的偏移量 k。
   final int k;
 
-  /// frame 幅の確認・整列・行ごとの除外を通過した「本文行番号 → リンク範囲」の対応。
+  /// 通过帧宽检查、对齐与逐行剔除后的「正文行号 → 链接范围」映射。
   final Map<int, List<HerdrHyperlinkRange>> linksByBodyLine;
 
   const HerdrHyperlinkAlignedLinks({

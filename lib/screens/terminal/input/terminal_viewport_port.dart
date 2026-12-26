@@ -2,45 +2,45 @@ import 'package:flutter/widgets.dart';
 
 import '../widgets/ansi_text_view.dart' show AnsiTextViewState;
 
-/// `GlobalKey<AnsiTextViewState>` を唯一の窓口として viewport 操作を公開する
+/// 以 `GlobalKey<AnsiTextViewState>` 作为唯一入口对外暴露 viewport 操作
 /// 中立 seam。
 ///
-/// HEAD の `_ansiTextViewKey.currentState?.…` 直接呼出（9 箇所）をここへ
-/// 集約する。呼び出しはすべて `?.` の null 許容を維持する（`AnsiTextView` が
-/// 組み立てられる前・破棄後は無害 no-op）。
+/// 把 HEAD 中直接调用 `_ansiTextViewKey.currentState?.…` 的 9 处
+/// 汇总到这里。所有调用保持 `?.` 的 null 容忍（`AnsiTextView`
+/// 组装前、销毁后都是无害的 no-op）。
 class TerminalViewportPort {
   TerminalViewportPort(this.widgetKey);
 
-  /// `AnsiTextView(key: …)` に渡す GlobalKey（root build が使用）。
+  /// 传给 `AnsiTextView(key: …)` 的 GlobalKey（root build 使用）。
   final GlobalKey<AnsiTextViewState> widgetKey;
 
   AnsiTextViewState? get _view => widgetKey.currentState;
 
-  /// 末尾へスクロール（AnsiTextView `scrollToBottom` への即時委譲）。
+  /// 滚动到末尾（即时委托给 AnsiTextView 的 `scrollToBottom`）。
   Future<void> scrollToBottom() async {
     await _view?.scrollToBottom();
   }
 
-  /// 上端からの行数補正（`jumpToLineFromTop` への即時委譲）。
+  /// 按距顶部的行数校正位置（即时委托给 `jumpToLineFromTop`）。
   void jumpToLineFromTop(int lineIndex) => _view?.jumpToLineFromTop(lineIndex);
 
-  /// 最下部への追従ジャンプ（`followToBottom` への即時委譲・session 側が利用）。
+  /// 跳到最底部并保持跟随（即时委托给 `followToBottom`，session 侧使用）。
   void followToBottom() => _view?.followToBottom();
 
-  /// キャレット位置へスクロール（**即時・Raw**。C1 の guarded 版は
-  /// `TerminalScrollFollowController.scrollToCaret` が提供する別物）。
+  /// 滚动到 caret 位置（**即时、Raw**。C1 的 guarded 版本是
+  /// `TerminalScrollFollowController.scrollToCaret` 提供的另一个方法）。
   void scrollToCaret() => _view?.scrollToCaret();
 
-  /// ズームをリセット（ui のメニュー `resetZoom` が利用）。
+  /// 重置缩放（ui 菜单的 `resetZoom` 使用）。
   void resetZoom() => _view?.resetZoom();
 
-  /// 現在描画中の行の範囲（上端・下端の行インデックス `[i_top, i_bot]`。
-  /// `AnsiTextView.visibleLineRange` への即時委譲）。`AnsiTextView` が
-  /// 組み立てられる前・破棄後・レイアウト未確定は `null`。
+  /// 当前正在绘制的行范围（顶部、底部的行索引 `[i_top, i_bot]`。
+  /// 即时委托给 `AnsiTextView.visibleLineRange`）。`AnsiTextView`
+  /// 组装前、销毁后、布局未确定时为 `null`。
   ({int top, int bottom})? visibleLineRange() => _view?.visibleLineRange();
 
-  /// 直近の本文のプレーンテキスト行（`HerdrScrollbackLinkReader.
-  /// bodyLinesFor` が使う。`AnsiTextView.bodyLineTexts` への即時委譲）。
-  /// `AnsiTextView` が組み立てられる前・破棄後は `null`。
+  /// 最近正文中的纯文本行（`HerdrScrollbackLinkReader.
+  /// bodyLinesFor` 使用。即时委托给 `AnsiTextView.bodyLineTexts`）。
+  /// `AnsiTextView` 组装前、销毁后为 `null`。
   List<String>? bodyLineTexts() => _view?.bodyLineTexts();
 }

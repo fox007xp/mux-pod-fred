@@ -5,7 +5,7 @@ import '../../../l10n/l10n_ext.dart';
 import '../../../services/terminal/font_calculator.dart';
 import '../../../theme/design_colors.dart';
 
-/// プリセットサイズ定義
+/// 预设尺寸常量定义
 class SizePreset {
   final String label;
   final int cols;
@@ -16,12 +16,12 @@ class SizePreset {
     required this.rows,
   });
 
-  /// 標準プリセット 4 種（80x24 / 120x40 / 160x50 / Match Screen）を生成する。
+  /// 生成 4 种标准预设尺寸（80x24 / 120x40 / 160x50 / 匹配屏幕）。
   ///
-  /// 旧 resize_dialog.dart の各ダイアログ `_presets` getter（4 箇所の完全
-  /// コピペ）の本体を 1:1 移設したもの。Match Screen は
-  /// [FontCalculator.calculateMaxCols] / [FontCalculator.calculateMaxRows] で
-  /// 算出し、計算順序・clamp 仕様を含め従来と同一の結果を返す。
+  /// 旧 resize_dialog.dart 里各弹窗的 `_presets` getter（完全照搬原先 4 处
+  /// 复制粘贴部分）原样 1:1 迁移而来。Match Screen
+  /// 通过 [FontCalculator.calculateMaxCols] / [FontCalculator.calculateMaxRows]
+  /// 计算得出，包含运算顺序和钳制规则都与原实现结果完全一致。
   static List<SizePreset> standardSet({
     required AppLocalizations l10n,
     required double screenWidth,
@@ -52,23 +52,23 @@ class SizePreset {
   }
 }
 
-/// Cols / Rows 数値入力行（resize ダイアログ間共有の内部部品）。
+/// Cols / Rows 数值输入行（resize 对话框之间共用的内部组件）。
 ///
-/// パッケージ外からの使用を意図しない内部部品（resize ダイアログ間共有）。
+/// 不供包外使用的内部组件（在 resize 对话框之间共享）。
 class SizeInputRow extends StatelessWidget {
-  /// ローカライズ済み文字列。
+  /// 已本地化的字符串。
   final AppLocalizations l10n;
 
-  /// 現在の Cols 値。
+  /// 当前列数（Cols）值。
   final int cols;
 
-  /// 現在の Rows 値。
+  /// 当前行数（Rows）值。
   final int rows;
 
-  /// Cols 変更コールバック。
+  /// Cols 变更回调。
   final ValueChanged<int> onColsChanged;
 
-  /// Rows 変更コールバック。
+  /// Rows 变更回调。
   final ValueChanged<int> onRowsChanged;
 
   const SizeInputRow({
@@ -104,10 +104,10 @@ class SizeInputRow extends StatelessWidget {
   }
 }
 
-/// 単一の数値入力フィールド（ラベル + ◀ 値 ▶）
+/// 单个数值输入控件（标签 + ◀ 数值 ▶）
 ///
-/// ステッパーの clamp 範囲は旧 `_buildNumberInput` のデフォルト値
-/// （min=10 / max=500）をそのまま使用する。
+/// 步进器的钳制范围沿用旧 `_buildNumberInput` 的默认值
+/// （min=10 / max=500）原样使用。
 class _NumberInput extends StatelessWidget {
   final String label;
   final int value;
@@ -171,7 +171,7 @@ class _NumberInput extends StatelessWidget {
   }
 }
 
-/// ステップボタン（◀ / ▶）
+/// 步进加减按钮（◀ / ▶）
 class _StepButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onPressed;
@@ -192,14 +192,14 @@ class _StepButton extends StatelessWidget {
   }
 }
 
-/// プリセット Chip ボタン群（resize ダイアログ間共有の内部部品）。
+/// 预设尺寸 Chip 按钮组（resize 对话框共用的内部组件）。
 ///
-/// パッケージ外からの使用を意図しない内部部品（resize ダイアログ間共有）。
+/// 不供包外使用的内部组件（在 resize 对话框之间共享）。
 class PresetChips extends StatelessWidget {
-  /// 表示するプリセット一覧。
+  /// 可供选择的预设尺寸列表。
   final List<SizePreset> presets;
 
-  /// プリセット選択コールバック。
+  /// 预设项选中回调。
   final ValueChanged<SizePreset> onSelect;
 
   const PresetChips({super.key, required this.presets, required this.onSelect});
@@ -230,11 +230,11 @@ class PresetChips extends StatelessWidget {
   }
 }
 
-/// 警告メッセージ（resize ダイアログ間共有の内部部品）。
+/// 警告提示文字组件（resize 对话框共享的内部组件）。
 ///
-/// パッケージ外からの使用を意図しない内部部品（resize ダイアログ間共有）。
+/// 不供包外使用的内部组件（在 resize 对话框之间共享）。
 class WarningBox extends StatelessWidget {
-  /// 警告メッセージ本文。
+  /// 警告提示正文内容。
   final String message;
 
   const WarningBox({super.key, required this.message});
@@ -268,58 +268,58 @@ class WarningBox extends StatelessWidget {
   }
 }
 
-/// リサイズダイアログ共通の骨格（resize ダイアログ間共有の内部部品）。
+/// resize 对话框通用骨架（resize 对话框间共享的内部组件）。
 ///
-/// AlertDialog 骨格（backgroundColor / radius 12 / title style・content の
-/// width 80% + SingleChildScrollView + Column(stretch)）と、Cols/Rows 入力行・
-/// プリセットチップ・Cancel/Resize actions を合成する。4 ダイアログ共通の
-/// コピペをここで吸収する（挙動不変の範囲内）。
+/// AlertDialog 骨架（backgroundColor / radius 12 / title 样式与 content
+/// width 80% + SingleChildScrollView + Column(stretch)）以及 Cols/Rows 输入行、
+/// 组合预设 chip 与 Cancel/Resize 按钮。4 个对话框通用的
+/// 在此处消化原复制粘贴逻辑（在行为不变范围内）。
 ///
-/// [content] はプレビュー・警告等の上部コンテンツで、**間隔（`SizedBox(height:
-/// 12)`）は呼出側が含めて明示**する（現行の Column children をそのまま渡す）。
-/// これにより警告なしケースの縦間隔（現行: プレビューと入力の間に 24px）を含め
-/// ピクセル単位で 1:1 を保証する。骨格側は content の直後に入力行・チップを
-/// 続け、[footer]（HerdrResizeTerminalDialog の説明文のみ）があれば
-/// 8px 間隔で末尾に追加する。
+/// [content] 是预览、警告等上部内容，**间距（`SizedBox(height:
+/// 12)`）由调用方显式包含**传入（直接传当前的 Column children）。
+/// 由此连无警告情况下的纵向间距（当前预览与输入框之间 24px）也一并
+/// 确保像素级 1:1 对齐。骨架部分在 content 后紧跟输入行与按钮组
+/// 依次排列，若 [footer]（仅 HerdrResizeTerminalDialog 的说明文字）非空则
+/// 以 8px 间距追加到末尾。
 ///
-/// パッケージ外からの使用を意図しない内部部品（resize ダイアログ間共有）。
+/// 不供包外使用的内部组件（在 resize 对话框之间共享）。
 class ResizeDialogScaffold extends StatelessWidget {
-  /// AlertDialog のタイトル（l10n 文字列）。
+  /// AlertDialog 标题（l10n 字符串）。
   final String title;
 
-  /// 現在の Cols 値。
+  /// 当前列数（Cols）值。
   final int cols;
 
-  /// 現在の Rows 値。
+  /// 当前行数（Rows）值。
   final int rows;
 
-  /// Cols 変更コールバック。
+  /// Cols 变更回调。
   final ValueChanged<int> onColsChanged;
 
-  /// Rows 変更コールバック。
+  /// Rows 变更回调。
   final ValueChanged<int> onRowsChanged;
 
-  /// プリセット一覧（ダイアログ側で [SizePreset.standardSet] により生成）。
+  /// 预设列表（由对话框侧通过 [SizePreset.standardSet] 生成）。
   final List<SizePreset> presets;
 
-  /// プリセット選択コールバック。
+  /// 预设项选中回调。
   final ValueChanged<SizePreset> onSelectPreset;
 
-  /// Cancel 押下時のコールバック（現行どおり Navigator.pop(context)）。
+  /// 点击 Cancel 时的回调（与原来一样执行 Navigator.pop(context)）。
   final VoidCallback onCancel;
 
-  /// Resize 押下時のコールバック（現行どおり
+  /// 点击 Resize 时的回调（与原来一致，
   /// Navigator.pop(context, ResizeResult(...))）。
   final VoidCallback onConfirm;
 
-  /// Resize ボタンを有効化するか（ResizeWindowDialog: supportsResizeWindow
-  /// false で無効化）。
+  /// 是否启用 Resize 按钮（ResizeWindowDialog：supportsResizeWindow
+  /// 传 false 时禁用）。
   final bool confirmEnabled;
 
-  /// プレビュー・警告等の上部コンテンツ（間隔 SizedBox は呼出側が明示）。
+  /// 预览、警告等上部内容（间距 SizedBox 由调用方显式传入）。
   final List<Widget> content;
 
-  /// 末尾の説明文（HerdrResizeTerminalDialog のみ・8px 間隔を挟んで表示）。
+  /// 底部说明文字（仅 HerdrResizeTerminalDialog 显示，留 8px 间距）。
   final Widget? footer;
 
   const ResizeDialogScaffold({

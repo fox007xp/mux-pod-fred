@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../services/tmux/pane_navigator.dart';
 import '../../../theme/design_colors.dart';
 
-/// ホールド+スワイプの視覚フィードバックオーバーレイ（P3-2・状態なし）。
+/// 长按+滑动的视觉反馈浮层（P3-2，无状态）。
 class AnsiSwipeOverlay extends StatelessWidget {
   const AnsiSwipeOverlay({
     super.key,
@@ -11,10 +11,10 @@ class AnsiSwipeOverlay extends StatelessWidget {
     required this.lastSwipeDirection,
   });
 
-  /// 長押し中か（透過率切替）。
+  /// 是否正在长按（切换透明度）。
   final bool isLongPressing;
 
-  /// 最後に確定したスワイプ方向（'Up'/'Down'/'Left'/'Right'）。null は非確定。
+  /// 最后确定的滑动方向（'Up'/'Down'/'Left'/'Right'）。null 表示未确定。
   final String? lastSwipeDirection;
 
   @override
@@ -32,7 +32,7 @@ class AnsiSwipeOverlay extends StatelessWidget {
           ),
           child: Stack(
             children: [
-              // 上矢印
+              // 上箭头
               Positioned(
                 top: 8,
                 left: 0,
@@ -45,7 +45,7 @@ class AnsiSwipeOverlay extends StatelessWidget {
                       : Colors.white.withValues(alpha: 0.6),
                 ),
               ),
-              // 下矢印
+              // 下箭头
               Positioned(
                 bottom: 8,
                 left: 0,
@@ -58,7 +58,7 @@ class AnsiSwipeOverlay extends StatelessWidget {
                       : Colors.white.withValues(alpha: 0.6),
                 ),
               ),
-              // 左矢印
+              // 左箭头
               Positioned(
                 left: 8,
                 top: 0,
@@ -71,7 +71,7 @@ class AnsiSwipeOverlay extends StatelessWidget {
                       : Colors.white.withValues(alpha: 0.6),
                 ),
               ),
-              // 右矢印
+              // 右箭头
               Positioned(
                 right: 8,
                 top: 0,
@@ -84,7 +84,7 @@ class AnsiSwipeOverlay extends StatelessWidget {
                       : Colors.white.withValues(alpha: 0.6),
                 ),
               ),
-              // 中央の点
+              // 中心的点
               Center(
                 child: Container(
                   width: 12,
@@ -103,11 +103,11 @@ class AnsiSwipeOverlay extends StatelessWidget {
   }
 }
 
-/// 端到達時の赤系フラッシュ（P3-2・状態なし）。
+/// 到达边缘时的红色系闪烁（P3-2，无状态）。
 class AnsiEdgeFlashOverlay extends StatelessWidget {
   const AnsiEdgeFlashOverlay({super.key, required this.direction});
 
-  /// 端に到達した方向。
+  /// 到达边缘的方向。
   final SwipeDirection direction;
 
   @override
@@ -155,7 +155,7 @@ class AnsiEdgeFlashOverlay extends StatelessWidget {
   }
 }
 
-/// パン中の方向グロー（P3-2・状態なし）。
+/// 平移中的方向辉光（P3-2，无状态）。
 class AnsiPanGlowOverlay extends StatelessWidget {
   const AnsiPanGlowOverlay({
     super.key,
@@ -163,10 +163,10 @@ class AnsiPanGlowOverlay extends StatelessWidget {
     required this.navigableDirections,
   });
 
-  /// 2 本指パンの累積移動量。
+  /// 双指平移的累计移动量。
   final Offset panDelta;
 
-  /// 各方向にペインが存在するかのマップ（ライブ参照のため build 毎に更新）。
+  /// 各方向上是否存在 pane 的映射（为实时读取，每次 build 都更新）。
   final Map<SwipeDirection, bool>? navigableDirections;
 
   @override
@@ -174,7 +174,7 @@ class AnsiPanGlowOverlay extends StatelessWidget {
     final dx = panDelta.dx;
     final dy = panDelta.dy;
 
-    // 移動量が小さすぎる場合は表示しない
+    // 移动量太小则不显示
     if (dx.abs() < 20.0 && dy.abs() < 20.0) {
       return const SizedBox.shrink();
     }
@@ -234,9 +234,9 @@ class AnsiPanGlowOverlay extends StatelessWidget {
   }
 }
 
-/// 2 本指スワイプの視覚フィードバックディスパッチャ（P3-2・状態なし）。
+/// 双指滑动的视觉反馈分发器（P3-2，无状态）。
 ///
-/// 端到達フラッシュ優先、次にパン中グロー、それ以外は非表示（SizedBox.shrink）。
+/// 优先显示到达边缘的闪烁，其次是平移中的辉光，其余不显示（SizedBox.shrink）。
 class AnsiTwoFingerOverlay extends StatelessWidget {
   const AnsiTwoFingerOverlay({
     super.key,
@@ -246,26 +246,26 @@ class AnsiTwoFingerOverlay extends StatelessWidget {
     required this.navigableDirections,
   });
 
-  /// 端到達時のフラッシュ方向（null ならフラッシュなし）。
+  /// 到达边缘时的闪烁方向（null 则不闪烁）。
   final SwipeDirection? twoFingerSwipeResult;
 
-  /// 2 本指パン中か。
+  /// 是否正在双指平移。
   final bool isTwoFingerPanning;
 
-  /// パン中の累積移動量。
+  /// 平移中的累计移动量。
   final Offset panDelta;
 
-  /// 各方向にペインが存在するかのマップ。
+  /// 各方向上是否存在 pane 的映射。
   final Map<SwipeDirection, bool>? navigableDirections;
 
   @override
   Widget build(BuildContext context) {
-    // 端到達時のフラッシュ表示
+    // 显示到达边缘时的闪烁
     if (twoFingerSwipeResult != null) {
       return AnsiEdgeFlashOverlay(direction: twoFingerSwipeResult!);
     }
 
-    // パン中のエッジグロー表示
+    // 显示平移中的边缘辉光
     if (isTwoFingerPanning) {
       return AnsiPanGlowOverlay(
         panDelta: panDelta,

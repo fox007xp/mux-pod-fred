@@ -205,7 +205,7 @@ void main() {
       );
     });
 
-    test('viaPersistent: true は execPersistentWithExitCode 経由で取得する', () async {
+    test('viaPersistent: true 时经由 execPersistentWithExitCode 获取', () async {
       final client = FakeSshClient();
       client.execOutputs['herdr pane read'] = 'hello\n';
 
@@ -213,14 +213,14 @@ void main() {
       final content = await adapter.paneRead('w1:p1', viaPersistent: true);
 
       expect(content.rawText, 'hello');
-      // FakeSshClient.execPersistentWithExitCode は execPersistentCommands に記録する。
+      // FakeSshClient.execPersistentWithExitCode 记录到 execPersistentCommands。
       expect(
         client.execPersistentCommands,
         contains('herdr pane read w1:p1 --source recent'),
       );
     });
 
-    test('viaPersistent でも target-not-found の例外分類は維持される', () async {
+    test('viaPersistent 下也保持 target-not-found 的异常分类', () async {
       final client = FakeSshClient();
       client.execOutputs['herdr pane read'] =
           '{"error":{"code":"pane_not_found","message":"no pane"}}';

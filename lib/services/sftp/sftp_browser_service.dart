@@ -7,29 +7,28 @@ import 'package:path/path.dart' as p;
 import 'file_entry.dart';
 import 'preview_too_large_exception.dart';
 
-/// SFTPファイルブラウザサービス
+/// SFTP 文件浏览器服务
 ///
-/// ディレクトリ一覧取得、削除、名前変更、フォルダ作成などの
-/// ブラウザ操作を提供する。アップロード操作は [SftpService] が担当。
+/// 提供目录列表读取、删除、重命名、新建文件夹等浏览操作。
+/// 上传操作由 [SftpService] 负责。
 class SftpBrowserService {
   static const _listTimeout = Duration(seconds: 10);
 
-  /// バイナリ検知の検査対象となる先頭ブロックのバイト数（目安 8KB）。
+  /// 二进制检测所检查的头部块字节数（约 8KB）。
   ///
-  /// [isLikelyBinary] の NUL 検出・UTF-8 置換文字比率の両方で使う。
+  /// 同时用于 [isLikelyBinary] 的 NUL 字节检测与 UTF-8 替换字符比例计算。
   static const int kBinaryCheckBytes = 8 * 1024;
 
-  /// UTF-8 置換文字（U+FFFD）比率のしきい値（目安 1%）。
+  /// UTF-8 替换字符（U+FFFD）比例的阈值（约 1%）。
   ///
-  /// NUL 検出を主判定とし、こちらはフォールバック。
-  /// 非 UTF-8 系（UTF-16 等）の .md 偽装を検知する。
+  /// 以 NUL 检测为主，本阈值作为兜底。
+  /// 用于识别伪装成 .md 的非 UTF-8 编码文件（如 UTF-16）。
   static const double kBinaryReplacementRatio = 0.01;
 
-  /// ディレクトリ一覧を取得
+  /// 获取目录列表
   ///
-  /// [path] のディレクトリ内容を [FileEntry] のリストとして返す。
-  /// `.` と `..` エントリは除外される。
-  /// タイムアウト（10秒）を超えた場合は例外をスローする。
+  /// 返回 [path] 目录内容对应的 [FileEntry] 列表，
+  /// 排除 `.` 与 `..` 条目。超过超时时间（10 秒）时抛异常。
   Future<List<FileEntry>> listDirectory(SftpClient sftp, String path) async {
     final normalizedPath = validatePath(path);
     final names = await sftp.listdir(normalizedPath).timeout(_listTimeout);
@@ -40,51 +39,50 @@ class SftpBrowserService {
         .toList();
   }
 
-  /// ファイルを削除
+  /// 删除文件
   Future<void> deleteFile(SftpClient sftp, String path) async {
     final normalizedPath = validatePath(path);
     await sftp.remove(normalizedPath);
   }
 
-  /// ディレクトリを削除（空のディレクトリのみ）
+  /// 删除目录（仅限空目录）
   Future<void> deleteDirectory(SftpClient sftp, String path) async {
     final normalizedPath = validatePath(path);
     await sftp.rmdir(normalizedPath);
   }
 
-  /// ファイルまたはディレクトリの名前を変更
+  /// 重命名文件或目录
   Future<void> rename(SftpClient sftp, String oldPath, String newPath) async {
     final normalizedOld = validatePath(oldPath);
     final normalizedNew = validatePath(newPath);
     await sftp.rename(normalizedOld, normalizedNew);
   }
 
-  /// ディレクトリを作成
+  /// 创建目录
   Future<void> createDirectory(SftpClient sftp, String path) async {
     final normalizedPath = validatePath(path);
     await sftp.mkdir(normalizedPath);
   }
 
-  /// ホームディレクトリのパスを取得
+  /// 获取用户主目录路径
   Future<String> getHomeDirectory(SftpClient sftp) async {
     return await sftp.absolute('.');
   }
 
-  /// ファイルを上限付きで読み込む
+  /// 带上限地读取文件内容
   ///
-  /// [path] を [validatePath] で正規化した上で read モードでオープンし、
-  /// `stat()` のサイズが [maxBytes] を超える場合は**読取前に**
-  /// [PreviewTooLargeException] をスローする。
-  /// サイズ不明（stat が null）・伸長ファイルに備えて常に
-  /// `readBytes(length: maxBytes + 1)` で読み取り、[maxBytes] を超えた分が
-  /// 読まれた場合（戻り値の `isTruncated == true`）で切詰めを検知する。
+  /// 先用 [validatePath] 规范化 [path] 并以只读模式打开，若 `stat()` 大小超过
+  /// [maxBytes]，则在**读取之前**抛出 [PreviewTooLargeException]。
+  /// 针对大小未知（stat 为 null）或正在增长的文件，始终按
+  /// `readBytes(length: maxBytes + 1)` 读取，若读到了超过 [maxBytes] 的字节
+  ///（返回值 `isTruncated == true`）则据此判定发生截断。
   ///
-  /// 戻り値は named record `({Uint8List bytes, bool isTruncated})`。
+  /// 返回 named record `({Uint8List bytes, bool isTruncated})`。
   ///
-  /// ## close 規約（重要）
-  /// - [SftpFile] はオープン後**必ず** `close()` する（finally で保証）。
-  /// - [SftpClient] は `close()` **しない**。SshClient がキャッシュ管理して
-  ///   おり、close すると SSH チャネル枯渇の実障害（939a298）を招く。
+  /// ## close 约定（重要）
+  /// - [SftpFile] 打开后**必须**调用 `close()`（由 finally 保证）。
+  /// - [SftpClient] **绝不**调用 `close()`，因为它由 SshClient 缓存管理；
+  ///   若关闭会导致 SSH 通道耗尽的线上故障（见 939a298）。
   static Future<({Uint8List bytes, bool isTruncated})> readFileAsBytes(
     SftpClient sftp,
     String path, {
@@ -93,7 +91,7 @@ class SftpBrowserService {
     final normalizedPath = validatePath(path);
     final file = await sftp.open(normalizedPath, mode: SftpFileOpenMode.read);
     try {
-      // 読取前のサイズ確認（symlink は follow した実サイズ・目安扱い・合意#4）
+      // 读取前检查大小（符号链接取跟随后的真实大小，仅作参考，共识 #4）
       final attrs = await file.stat();
       final size = attrs.size;
       if (size != null && size > maxBytes) {
@@ -103,24 +101,25 @@ class SftpBrowserService {
           maxBytes: maxBytes,
         );
       }
-      // 上限+1 バイトで読み取る（size 不明・伸長ファイルの切詰め検知を兼ねる）
+      // 按上限 +1 字节读取（兼顾大小未知与增长文件的截断检测）
       final bytes = await file.readBytes(length: maxBytes + 1);
       return (bytes: bytes, isTruncated: bytes.length > maxBytes);
     } finally {
-      // SftpFile は必ず close。SftpClient は close しない（キャッシュ契約）。
+      // SftpFile 必须 close，SftpClient 不 close（遵循缓存契约）。
       await file.close();
     }
   }
 
-  /// バイナリ可能性を判定する純関数
+  /// 判断内容是否可能为二进制的纯函数
   ///
-  /// ①先頭 [kBinaryCheckBytes]（8KB）ブロック内の NUL バイト（0x00）検出
-  /// （主判定・実質決定的。テキスト .md に NUL はほぼ無い）
-  /// ②UTF-8 デコード（`allowMalformed: true`）の置換文字（U+FFFD）比率が
-  /// [kBinaryReplacementRatio] を超えるか（フォールバック・非 UTF-8 系対策）
-  /// のいずれかで判定する。空バイト列は false。
+  /// 满足任一条件即判为二进制：
+  /// ① 前 [kBinaryCheckBytes]（8KB）块中检测到 NUL 字节（0x00）
+  ///   （主要判据，基本可确定：文本 .md 几乎不含 NUL）
+  /// ② UTF-8 解码（`allowMalformed: true`）后的替换字符（U+FFFD）比例超过
+  ///   [kBinaryReplacementRatio]（兜底判据，防御非 UTF-8 编码）
+  /// 空字节数组返回 false。
   ///
-  /// 副作用なし（sync・純関数）。decode はここで行わない（呼び出し側の責務）。
+  /// 无副作用（同步纯函数），具体文本解码由调用方负责，这里不做。
   static bool isLikelyBinary(Uint8List bytes) {
     if (bytes.isEmpty) return false;
     final head = bytes.length < kBinaryCheckBytes
@@ -137,10 +136,10 @@ class SftpBrowserService {
     return replacementCount / decoded.runes.length > kBinaryReplacementRatio;
   }
 
-  /// パスを正規化・検証
+  /// 规范化并校验路径
   ///
-  /// パストラバーサル攻撃を防ぐため、パスを正規化する。
-  /// 絶対パスのみ許可する。
+  /// 通过规范化路径防止目录穿越（path traversal）攻击。
+  /// 仅允许绝对路径。
   static String validatePath(String path) {
     if (path.isEmpty) return '/';
     final normalized = p.posix.normalize(path);
@@ -150,7 +149,7 @@ class SftpBrowserService {
     return normalized;
   }
 
-  /// エントリをソート
+  /// 对条目排序
   List<FileEntry> sortEntries(
     List<FileEntry> entries,
     SortOption option,
@@ -158,7 +157,7 @@ class SftpBrowserService {
   ) {
     final sorted = List<FileEntry>.from(entries);
     sorted.sort((a, b) {
-      // ディレクトリを常に先頭に
+      // 目录始终排在最前
       if (a.isDirectory && !b.isDirectory) return -1;
       if (!a.isDirectory && b.isDirectory) return 1;
 
@@ -181,7 +180,7 @@ class SftpBrowserService {
     return sorted;
   }
 
-  /// 隠しファイルをフィルタリング
+  /// 过滤隐藏文件
   List<FileEntry> filterHidden(List<FileEntry> entries, bool showHidden) {
     if (showHidden) return entries;
     return entries.where((e) => !e.isHidden).toList();

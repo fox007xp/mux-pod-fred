@@ -1,7 +1,7 @@
-// P5: SshResourceManager テスト（計画 §L4 テスト6）。
-// attachJumpClients → disposeAll の close 順序・attach は認証待ち前に行われ
-// target 認証失敗でも jump が閉じる（M5）・facade の SshProxyConnectionError
-// pass-through（テスト3(d) の facade 側アサート）。
+// P5: SshResourceManager 测试（计划 §L4 测试6）。
+// attachJumpClients → disposeAll 的 close 顺序、attach 在等待认证之前执行，
+// target 认证失败时也会关闭 jump（M5）、facade 对 SshProxyConnectionError
+// 的 pass-through（测试3(d) 的 facade 侧断言）。
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -15,7 +15,7 @@ import 'package:flutter_muxpod/services/ssh/ssh_resource_manager.dart';
 import 'helpers/ssh_client_fakes.dart' show FakeRawSshClient, FakeSocket;
 import 'helpers/ssh_proxy_fakes.dart';
 
-/// close 順序を記録する target client。
+/// 记录 close 顺序的 target client。
 class LoggedRawClient extends FakeRawSshClient {
   LoggedRawClient(this.log, this.name);
 
@@ -29,7 +29,7 @@ class LoggedRawClient extends FakeRawSshClient {
   }
 }
 
-/// close 順序を記録する hop client。
+/// 记录 close 顺序的 hop client。
 class LoggedHopClient extends FakeProxyHopClient {
   LoggedHopClient(this.log, this.name);
 
@@ -43,7 +43,7 @@ class LoggedHopClient extends FakeProxyHopClient {
   }
 }
 
-/// トランスポートが即座に死ぬ転送チャネル（target 認証失敗の再現用）。
+/// 传输层立即失效的转发通道（用于复现 target 认证失败）。
 class BrokenForwardChannel implements SSHForwardChannel {
   final _sink = StreamController<List<int>>();
   bool closed = false;
@@ -71,7 +71,7 @@ class BrokenForwardChannel implements SSHForwardChannel {
   Future<void> flush() async {}
 }
 
-/// forwardLocal が壊れたチャネルを返す hop client（target 認証失敗の再現用）。
+/// forwardLocal 返回损坏通道的 hop client（用于复现 target 认证失败）。
 class BrokenForwardHopClient extends FakeProxyHopClient {
   final brokenChannel = BrokenForwardChannel();
 
@@ -87,7 +87,7 @@ class BrokenForwardHopClient extends FakeProxyHopClient {
   }
 }
 
-/// 常に hop 座標付きエラーを投げる fake tunneler。
+/// 总是抛出带 hop 坐标错误的 fake tunneler。
 class ThrowingTunneler extends SshProxyTunneler {
   ThrowingTunneler() : super(l10n: () => null);
 
@@ -139,7 +139,7 @@ void main() {
       manager.attachJumpClients([jump0, jump1]);
       await manager.disposeAll();
 
-      expect(log, ['target', 'jump1', 'jump0'], reason: '後ろから close（MR-2）');
+      expect(log, ['target', 'jump1', 'jump0'], reason: '从后往前 close（MR-2）');
       expect(socket.closed, isTrue);
       expect(jump0.closed, isTrue);
       expect(jump1.closed, isTrue);
@@ -169,9 +169,9 @@ void main() {
         );
         final client = SshClient(proxyTunneler: tunneler);
 
-        // target の転送チャネルが即座に死ぬ → target 認証失敗
-        // （SSHAuthAbortError は facade の既存 catch で SshConnectionError に
-        // wrap される。型の分岐は既存挙動のまま・ここでの検証対象は資源掃除）
+        // target 的转发通道立即失效 → target 认证失败
+        // （SSHAuthAbortError 会被 facade 现有的 catch 包装成 SshConnectionError。
+        // 类型分支保持既有行为、这里验证的是资源清理）
         await expectLater(
           client.connect(
             host: 'target.test',
@@ -182,17 +182,17 @@ void main() {
           throwsA(isA<SshConnectionError>()),
         );
 
-        // attachJumpClients が認証待ち前に行われているため、
-        // _cleanup → disposeAll が jump を閉じられる
+        // 因为 attachJumpClients 在等待认证之前就已执行，
+        // _cleanup → disposeAll 才能关闭 jump
         expect(hopClients, hasLength(1));
         expect(hopClients.single.closed, isTrue);
-        // keepalive 解決も認証待ち前に適用されている（1 hop 自動 = 10 + 5）
+        // keepalive 解析也已在等待认证之前应用（1 hop 自动 = 10 + 5）
         expect(client.keepAliveProbeTimeoutSeconds, 15);
         await client.dispose();
       },
     );
 
-    test('facade は SshProxyConnectionError の hop 座標付きメッセージを透過する', () async {
+    test('facade 透传 SshProxyConnectionError 带 hop 坐标的消息', () async {
       final client = SshClient(proxyTunneler: ThrowingTunneler());
 
       await expectLater(
@@ -215,7 +215,7 @@ void main() {
         ),
       );
 
-      // wrap 前メッセージが lastError へ（最終表示メッセージ・H1）
+      // wrap 之前的消息进入 lastError（最终显示消息、H1）
       expect(
         client.lastError,
         'Host key verification for jump host hop0.test:2222 failed',

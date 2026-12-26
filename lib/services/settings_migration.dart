@@ -1,6 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 設定マイグレーションの基底クラス
+/// 设置迁移基类
 abstract class SettingsMigration {
   int get version;
   Future<void> migrate(SharedPreferences prefs);
@@ -35,7 +35,7 @@ class MigrateAutoFitToAdjustMode extends SettingsMigration {
   }
 }
 
-/// マイグレーションランナー
+/// 迁移执行器
 class SettingsMigrationRunner {
   static const String _versionKey = 'settings_migration_version';
 

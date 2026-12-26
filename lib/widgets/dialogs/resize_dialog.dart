@@ -1,11 +1,11 @@
-/// resize ダイアログ群の集約 re-export（互換性のための thin re-export）。
+/// 尺寸调整对话框的聚合导出（仅为兼容保留的轻量转发）。
 ///
-/// 実装は責務ベース再設計（P2）により `resize/` 配下に分割されている。
-/// 本ファイルはロジックを持たず、既存の import 元（terminal_screen.dart /
-/// resize_dialog_test.dart）との互換のため公開面（シンボル名・シグネチャ）を
-/// 維持する。
+/// 具体实现已在按职责拆分（P2）时移入 `resize/` 子目录。
+/// 本文件不含业务逻辑，仅为保持与现有引用方（terminal_screen.dart、
+/// resize_dialog_test.dart）的 import 路径兼容而维持原有导出面
+/// （类名与方法签名不变）。
 ///
-/// 各シンボルの実装先:
+/// 各符号的实际实现位置：
 /// - [ResizeResult] → `resize/resize_result.dart`
 /// - [HerdrResizePaneDialog] → `resize/herdr_pane_resize_dialog.dart`
 /// - [ResizePaneDialog] → `resize/pane_resize_dialog.dart`

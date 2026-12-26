@@ -11,13 +11,13 @@ import '../widgets/sftp_markdown_image.dart';
 import 'markdown_code_block.dart';
 import 'markdown_scroll_keys.dart';
 
-/// Markdown プレビュー画面の状態→ビュー構築（プレゼンテーション層）。
+/// Markdown 预览画面的状态 → 视图构建（表现层）。
 ///
-/// 状態・コントローラ・トグル比率連動・再読込は親の
-/// [MarkdownPreviewScreen]（State）が所有し、本 widget は props
-/// （state / controllers / showRendered / mdBaseDirectory / onReload）を
-/// 受けて表示のみを行う。スクロール安定キーは中立
-/// [MarkdownScrollKeys] を参照する（画面本体を import しない・相互循環防止）。
+/// 状态、控制器、切换比例联动、重新加载都由父级
+/// [MarkdownPreviewScreen]（State）持有，本 widget 只接收 props
+/// （state / controllers / showRendered / mdBaseDirectory / onReload）
+/// 并只负责显示。滚动稳定键引用中立的
+/// [MarkdownScrollKeys]（不 import 画面本体，防止相互循环引用）。
 class MarkdownPreviewBody extends StatelessWidget {
   const MarkdownPreviewBody({
     super.key,
@@ -29,20 +29,20 @@ class MarkdownPreviewBody extends StatelessWidget {
     required this.onReload,
   });
 
-  /// Markdown の状態（provider 由来・読み取り専用）。
+  /// Markdown 的状态（来自 provider，只读）。
   final MarkdownPreviewState state;
 
-  /// raw / rendered の各ビュー用スクロールコントローラ（親所有）。
+  /// raw / rendered 各视图用的滚动控制器（父级持有）。
   final ScrollController rawController;
   final ScrollController renderedController;
 
-  /// 表示中ビュー（true = Rendered）。
+  /// 当前显示的视图（true = Rendered）。
   final bool showRendered;
 
-  /// 相対画像の SFTP 解決基準ディレクトリ（親所有）。
+  /// 相对路径图片的 SFTP 解析基准目录（父级持有）。
   final String mdBaseDirectory;
 
-  /// 再読込コールバック（エラー時の再試行ボタン）。
+  /// 重新加载回调（出错时的重试按钮）。
   final VoidCallback onReload;
 
   @override
@@ -54,21 +54,21 @@ class MarkdownPreviewBody extends StatelessWidget {
     }
 
     if (state.error != null) {
-      // 取得失敗（mdLoadFailed は Provider 層でラップ済み）・SSH 切断
-      // （mdSshLost）は再試行で復旧できる（再接続後に再読み込み）。
+      // 获取失败（mdLoadFailed 已在 Provider 层包装）、SSH 断开
+      // （mdSshLost）都能通过重试恢复（重连后重新加载）。
       return PreviewStatusView.error(error: state.error!, onRetry: onReload);
     }
 
     if (state.isTooLarge) {
-      // 20MB 超は拒否＋警告（合意#1）。静的メッセージのみ・SFTP 非アクセス。
-      // size は実サイズ MB（切り上げ・LOW-1 対応）。
+      // 超过 20MB 一律拒绝并警告（共识#1）。只显示静态文案，不访问 SFTP。
+      // size 为实际大小的 MB（向上取整，对应 LOW-1）。
       return PreviewStatusView.tooLarge(sizeMb: state.size ?? 0);
     }
 
     if (state.isBinary) {
-      // バイナリ判定: Markdown として読み込まず専用メッセージ（合意#1）。
-      // isBinary && isTruncated の複合時もバイナリ表示を優先（レビュー #3
-      // LOW-2: content を表示しないため切詰めバナーは無意味）。
+      // 判定为二进制: 不按 Markdown 读取，显示专用文案（共识#1）。
+      // isBinary && isTruncated 同时成立时也优先显示二进制（评审 #3
+      // LOW-2: 不显示 content，截断横幅没有意义）。
       return const PreviewStatusView.binary();
     }
 
@@ -76,7 +76,7 @@ class MarkdownPreviewBody extends StatelessWidget {
       return const PreviewStatusView.empty();
     }
 
-    // 本文表示（能動ビューのみ構築・切詰めバナーは本文があるときだけ）
+    // 显示正文（只构建当前活动的视图，截断横幅仅在有正文时出现）
     return Column(
       children: [
         if (state.isTruncated) const PreviewTruncatedBanner(),
@@ -89,7 +89,7 @@ class MarkdownPreviewBody extends StatelessWidget {
     );
   }
 
-  /// Rendered ビュー（MarkdownBody・per-view scroll controller 付き）。
+  /// Rendered 视图（MarkdownBody，带 per-view scroll controller）。
   Widget _buildRenderedView(
     BuildContext context,
     MarkdownPreviewState state,
@@ -101,8 +101,8 @@ class MarkdownPreviewBody extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: MarkdownBody(
         data: state.content,
-        // C-2: syntaxHighlighter は言語を渡せないため不使用。
-        // code 要素の class 属性（language-xxx）から言語を抽出してハイライト。
+        // C-2: syntaxHighlighter 无法传入语言，因此不使用。
+        // 从 code 元素的 class 属性（language-xxx）提取语言做高亮。
         builders: {'code': MarkdownCodeElementBuilder(isDark: isDark)},
         imageBuilder: (uri, title, alt) =>
             _buildImage(context, uri, title, alt),
@@ -111,7 +111,7 @@ class MarkdownPreviewBody extends StatelessWidget {
     );
   }
 
-  /// Raw ビュー（生テキスト・per-view scroll controller 付き）。
+  /// Raw 视图（原始文本，带 per-view scroll controller）。
   Widget _buildRawView(MarkdownPreviewState state, bool isDark) {
     return SingleChildScrollView(
       key: MarkdownScrollKeys.rawScrollKey,
@@ -129,13 +129,13 @@ class MarkdownPreviewBody extends StatelessWidget {
     );
   }
 
-  /// 画像リクエストの安全解決（#10/#11・imageBuilder）。
+  /// 图片请求的安全解析（#10/#11、imageBuilder）。
   ///
-  /// 判定は [SftpMarkdownImage.resolveImage] に委譲:
-  /// - 相対パス → [SftpMarkdownImage]（SFTP 解決・5MB 上限・validatePath
-  ///   不通過は placeholder）
-  /// - https/http（localhost / private IP 以外のみ）→ Image.network
-  /// - data URI・その他スキーム・拒否 → placeholder＋alt（合意#7）
+  /// 判定委托给 [SftpMarkdownImage.resolveImage]:
+  /// - 相对路径 → [SftpMarkdownImage]（SFTP 解析、5MB 上限、validatePath
+  ///   未通过时用 placeholder）
+  /// - https/http（仅限非 localhost / private IP）→ Image.network
+  /// - data URI、其他 scheme、被拒绝 → placeholder＋alt（共识#7）
   Widget _buildImage(
     BuildContext context,
     Uri uri,
@@ -163,7 +163,7 @@ class MarkdownPreviewBody extends StatelessWidget {
                 alt: alt,
                 title: title,
                 isDark: isDark,
-                // ブロック時（broken_image）と区別する
+                // 与被拦截（broken_image）的情况区分开
                 icon: Icons.image_not_supported,
               ),
         );
@@ -177,11 +177,11 @@ class MarkdownPreviewBody extends StatelessWidget {
   }
 }
 
-/// リンクタップ時の scheme ガード（計画 §L2-4・L-2）。
+/// 点击链接时的 scheme 守卫（计划 §L2-4、L-2）。
 ///
-/// 判定と起動は util（lib/utils/external_links.dart・単一ソース）へ委譲する。
-/// https/http のみ外部ブラウザで起動し、`#anchor`（scheme 無し）・`mailto:`・
-/// `data:`・`javascript:`・`file:` 等は何もしない（タップ無視）。
+/// 判定与启动委托给 util（lib/utils/external_links.dart，唯一来源）。
+/// 只有 https/http 会用外部浏览器打开，`#anchor`（无 scheme）、`mailto:`、
+/// `data:`、`javascript:`、`file:` 等一律不做处理（忽略点击）。
 void markdownOnTapLink(String text, String? href, String title) {
   if (href == null) return;
   final uri = tryParseExternalHttpUri(href);

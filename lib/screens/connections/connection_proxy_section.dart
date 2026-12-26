@@ -8,10 +8,10 @@ import '../../services/connection/proxy_config.dart';
 import '../../theme/design_colors.dart';
 import 'connection_form_components.dart';
 
-/// hop 行の入力状態（view 用の参照・チェーン順）。
+/// hop 行的输入状态（供 view 使用的引用与链顺序）。
 ///
-/// controller の所有者は親（[ConnectionFormScreen] の State）で、
-/// このクラスは参照を運ぶだけのデータ。
+/// controller 归父级（[ConnectionFormScreen] 的 State）持有，
+/// 这个类只负责携带引用。
 class ProxyHopRowData {
   const ProxyHopRowData({
     required this.index,
@@ -23,30 +23,30 @@ class ProxyHopRowData {
     required this.selectedKeyId,
   });
 
-  /// チェーン順（0 始まり）。proxy_password キーの hopIndex と対応する。
+  /// 链顺序（从 0 开始）。与 proxy_password 键的 hopIndex 对应。
   final int index;
 
   final TextEditingController hostController;
   final TextEditingController portController;
   final TextEditingController usernameController;
 
-  /// パスワード入力（編集時の空欄 = 既存値維持）。
+  /// 密码输入（编辑时留空 = 保持原值）。
   final TextEditingController passwordController;
 
-  /// 認証方式（`'password'` | `'key'`）。
+  /// 认证方式（`'password'` | `'key'`）。
   final String authMethod;
 
-  /// 鍵認証時に選択された鍵 ID。
+  /// 密钥认证时选中的密钥 ID。
   final String? selectedKeyId;
 }
 
-/// ジャンプホストセクションの表示（🤝1: AuthSection 後・index 7+ 配置）。
+/// 跳板机区块的展示（🤝1：位于 AuthSection 之后、index 7+）。
 ///
-/// 🤝2 multi-hop: hop 動的行（追加 / 削除・上限 [maxProxyHops]）・hop ごとの
-/// Host / Port / Username / 認証方式 / credential 入力を担う。
-/// 状態を持たない view。状態とコールバックは親から受領する。
-/// 既存 `TextFormField.at(0..6)` の index 固定テストを壊さないよう、
-/// 本セクションの全フィールドは [Key] ベースで参照する。
+/// 🤝2 multi-hop：hop 动态行（新增 / 删除、上限 [maxProxyHops]）以及每个 hop 的
+/// Host / Port / Username / 认证方式 / credential 输入。
+/// 不持有状态的 view，状态与回调都由父级传入。
+/// 为不破坏现有基于 `TextFormField.at(0..6)` index 的测试，
+/// 本区块所有字段都通过 [Key] 引用。
 class ConnectionProxySection extends StatelessWidget {
   const ConnectionProxySection({
     super.key,
@@ -63,34 +63,34 @@ class ConnectionProxySection extends StatelessWidget {
     required this.onHopKeySelected,
   });
 
-  /// 鍵一覧状態（AuthSection と同一の [KeyNotifier] 由来）。
+  /// 密钥列表状态（与 AuthSection 同源，来自 [KeyNotifier]）。
   final KeysState keysState;
 
-  /// 編集モードかどうか（新規時は hop パスワード必須・AuthSection と同一規約）。
+  /// 是否为编辑模式（新建时 hop 密码必填，规则与 AuthSection 一致）。
   final bool isEditing;
 
-  /// ジャンプホスト経由スイッチの状態。
+  /// 「经跳板机连接」开关的状态。
   final bool enabled;
 
-  /// hop 行一覧（チェーン順）。
+  /// hop 行列表（按链顺序）。
   final List<ProxyHopRowData> hopRows;
 
   final TextEditingController forwardHostController;
   final TextEditingController forwardPortController;
 
-  /// スイッチの切替（選択値を親へ通知）。
+  /// 切换开关（把选中值通知父级）。
   final ValueChanged<bool> onEnabledChanged;
 
-  /// 「ホップを追加」のタップ。
+  /// 点击「添加 hop」。
   final VoidCallback onHopAdded;
 
-  /// hop 行の削除タップ（[ProxyHopRowData.index] を親へ通知）。
+  /// 点击删除 hop 行（把 [ProxyHopRowData.index] 通知父级）。
   final ValueChanged<int> onHopRemoved;
 
-  /// hop の認証方式変更（index と方式を親へ通知）。
+  /// 修改 hop 的认证方式（把 index 与方式通知父级）。
   final void Function(int index, String method) onHopAuthChanged;
 
-  /// hop の鍵選択（index と鍵 ID を親へ通知）。
+  /// 选择 hop 的密钥（把 index 与密钥 ID 通知父级）。
   final void Function(int index, String? keyId) onHopKeySelected;
 
   @override
@@ -140,14 +140,14 @@ class ConnectionProxySection extends StatelessWidget {
     );
   }
 
-  /// port 入力の正規化（空欄 = 22）を重複判定に使うための共通化。
+  /// 端口输入归一化（留空 = 22），供重复判定共用。
   static int _normalizedPort(String raw) {
     final text = raw.trim();
     if (text.isEmpty) return 22;
     return int.tryParse(text) ?? 0;
   }
 
-  /// チェーン内 host:port 重複の検証（🤝2・connector validate と共用文言）。
+  /// 校验链内 host:port 是否重复（🤝2，文案与 connector validate 共用）。
   String? _validateHopDuplicate(
     BuildContext context,
     List<ProxyHopRowData> rows,
@@ -317,7 +317,7 @@ class ConnectionProxySection extends StatelessWidget {
       validator: (value) {
         final text = value?.trim() ?? '';
         if (text.isEmpty) {
-          return null; // 空欄は既定 22 扱い
+          return null; // 留空按默认 22 处理
         }
         final port = int.tryParse(text);
         if (port == null || port < 1 || port > 65535) {
@@ -440,7 +440,7 @@ class ConnectionProxySection extends StatelessWidget {
         showFocusedBorder: true,
       ),
       validator: (value) {
-        // 編集時の空欄 = 既存値維持（削除しない）。
+        // 编辑时留空 = 保持原值（不删除）。
         if (!isEditing && (value == null || value.isEmpty)) {
           return context.l10n.connPasswordRequired;
         }
@@ -543,7 +543,7 @@ class ConnectionProxySection extends StatelessWidget {
                 validator: (value) {
                   final text = value?.trim() ?? '';
                   if (text.isEmpty) {
-                    return null; // 空欄は target ポート扱い
+                    return null; // 留空按 target 端口处理
                   }
                   final port = int.tryParse(text);
                   if (port == null || port < 1 || port > 65535) {

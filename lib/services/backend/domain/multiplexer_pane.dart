@@ -1,31 +1,31 @@
-/// 共通マルチプレクサのペイン（tmux pane / herdr pane 相当）。
+/// 通用多路复用器的窗格模型（对应 tmux pane / herdr pane）。
 ///
-/// 表示に使うフィールドのみを保持する不変クラス。
-/// 既存の tmux/herdr モデルは変更せず、変換は各 backend の
-/// `*_to_domain.dart` 側で行う。
+/// 只保存界面展示所需字段的不可变类。
+/// 原有 tmux/herdr 模型保持不变，类型转换在各后端的
+/// `*_to_domain.dart` 中完成。
 class MultiplexerPane {
-  /// インデックス（tmux: pane.index / herdr: pane_id から数値抽出、不能ならリスト順）。
+  /// 索引（tmux：pane.index；herdr：从 pane_id 提取数字，提取失败则取列表顺序）。
   final int index;
 
-  /// ペイン ID（tmux: "%0" / herdr: "w1:p1"）。
+  /// 窗格 ID（tmux: "%0" / herdr: "w1:p1"）。
   final String id;
 
-  /// フォーカス中かどうか。
+  /// 是否处于聚焦状态。
   final bool active;
 
-  /// プロセスのカレントディレクトリ。
+  /// 进程当前工作目录。
   final String? currentPath;
 
-  /// 表示領域の左端（絶対座標。不明なら 0）。
+  /// 显示区域左边缘（绝对坐标，未知则为 0）。
   final int left;
 
-  /// 表示領域の上端（絶対座標。不明なら 0）。
+  /// 显示区域顶边缘（绝对坐标，未知则为 0）。
   final int top;
 
-  /// 表示領域の文字幅（不明なら 0）。
+  /// 显示区域字符宽度（未知则为 0）。
   final int width;
 
-  /// 表示領域の文字高さ（不明なら 0）。
+  /// 显示区域字符高度（未知则为 0）。
   final int height;
 
   const MultiplexerPane({

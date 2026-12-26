@@ -1,21 +1,21 @@
-/// コマンド実行の汎用抽象。
+/// 命令执行的通用抽象。
 ///
-/// backend（SSH / tmux / herdr）に依存しない中立レイヤー。
-/// [BackendAdapter] がこの interface を実装する（Codex 根本設計レビュー・
-/// バグ2 根本対応）。従来の `exec` / `execPersistent` / `execWithExitCode` /
-/// `execPersistentWithExitCode` の直積を [CommandRequest] に統合する。
+/// 不依赖 backend（SSH / tmux / herdr）的中立层。
+/// 由 [BackendAdapter] 实现该 interface（Codex 根本设计评审、
+/// bug2 根本修复）。把原有的 `exec` / `execPersistent` / `execWithExitCode` /
+/// `execPersistentWithExitCode` 的笛卡尔积整合进 [CommandRequest]。
 library;
 
 import 'command_request.dart';
 import 'command_result.dart';
 
-/// コマンド実行の抽象。
+/// 命令执行的抽象。
 abstract interface class CommandExecutor {
-  /// [request] に基づいてコマンドを実行する。
+  /// 按 [request] 执行命令。
   ///
-  /// - transport / output の要件は [CommandRequest] で明示する。
-  /// - 失敗は [CommandResult] の exitCode または例外（接続断・タイムアウト等）。
-  /// - timeout は `execute()` 全体の deadline。timeout 後にコマンドの自動
-  ///   再実行はしない（実行結果が不明のため）。
+  /// - transport / output 的要求在 [CommandRequest] 中明确。
+  /// - 失败通过 [CommandResult] 的 exitCode 或异常（连接断开、超时等）体现。
+  /// - timeout 是整个 `execute()` 的 deadline。超时后不会自动
+  ///   重跑命令（因为执行结果未知）。
   Future<CommandResult> execute(CommandRequest request);
 }

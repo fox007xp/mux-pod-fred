@@ -4,16 +4,16 @@ import '../../services/backend/backend_type.dart';
 import '../../services/backend/multiplexer_config.dart';
 import '../../services/connection/proxy_config.dart';
 
-/// 接続毎 keepalive プローブタイムアウトの下限（秒・🤝3）。
+/// 单连接 keepalive 探测超时下限（秒，🤝3）。
 const int minKeepaliveSeconds = 5;
 
-/// 接続毎 keepalive プローブタイムアウトの上限（秒・🤝3）。
+/// 单连接 keepalive 探测超时上限（秒，🤝3）。
 const int maxKeepaliveSeconds = 300;
 
-/// フォーム hop 行の生入力（正規化前）。
+/// 表单 hop 行的原始输入（未归一化）。
 ///
-/// [ConnectionFormValues] は controller を知らないため、画面側が
-/// controller 群からこの形へ収集して渡す。
+/// [ConnectionFormValues] 不感知 controller，由界面层
+/// 从各 controller 收集为该结构后传入。
 class ProxyHopInput {
   const ProxyHopInput({
     required this.hostText,
@@ -24,29 +24,29 @@ class ProxyHopInput {
     this.keyId,
   });
 
-  /// ホストの入力文字列。
+  /// 主机输入字符串。
   final String hostText;
 
-  /// ポートの入力文字列（空欄は [buildProxy] で 22 になる）。
+  /// 端口输入字符串（留空时由 [buildProxy] 取 22）。
   final String portText;
 
-  /// ユーザー名の入力文字列。
+  /// 用户名输入字符串。
   final String usernameText;
 
-  /// 認証方式（`'password'` | `'key'`）。
+  /// 认证方式（`'password'` | `'key'`）。
   final String authMethod;
 
-  /// パスワードの入力文字列（空欄 = 既存値維持・保存時に書き換えない）。
+  /// 密码输入字符串（留空 = 保留原值，保存时不覆写）。
   final String passwordText;
 
-  /// 鍵認証時に選択された鍵 ID。
+  /// 密钥认证时选中的密钥 ID。
   final String? keyId;
 }
 
-/// フォーム入力値の不変集約。
+/// 表单输入值的不可变聚合对象。
 ///
-/// 接続テスト・保存の両方で同じ読み取り規則（トリム等）を使用するため、
-/// コントローラから収集する処理をここに集約する。Riverpod には依存しない。
+/// 连接测试与保存共用同一套读取规则（如去空白），
+/// 因此将从控制器收集输入的逻辑集中在此处，不依赖 Riverpod。
 class ConnectionFormValues {
   const ConnectionFormValues({
     required this.name,
@@ -69,7 +69,7 @@ class ConnectionFormValues {
   final String name;
   final String host;
 
-  /// ポート番号の入力文字列（バリデーション後にパース）。
+  /// 端口号输入字符串（校验后解析）。
   final String portText;
   final String username;
   final String password;
@@ -79,42 +79,42 @@ class ConnectionFormValues {
   final String? keyId;
   final BackendType backend;
 
-  /// ジャンプホスト経由スイッチの状態。
+  /// 是否经过跳板机（jump host）开关状态。
   final bool proxyEnabled;
 
-  /// hop 全行の生入力（チェーン順）。
+  /// 所有 hop 行的原始输入（按链路顺序）。
   final List<ProxyHopInput> proxyHops;
 
-  /// 転送先ホストの入力文字列（任意）。
+  /// 转发目标主机输入字符串（可选）。
   final String forwardHostText;
 
-  /// 転送先ポートの入力文字列（任意）。
+  /// 转发目标端口输入字符串（可选）。
   final String forwardPortText;
 
-  /// 接続毎 keepalive の入力文字列（空欄 = 未設定・自動）。
+  /// 单连接 keepalive 输入字符串（留空 = 未设置，自动）。
   final String keepaliveText;
 
-  /// ポート番号（未入力・不正時は 22）。
+  /// 端口号（未输入或非法时为 22）。
   int get port => int.tryParse(portText) ?? 22;
 
-  /// トリム後の multiplexer パス（空なら null）。
+  /// 去除首尾空白后的 multiplexer 路径（为空则返回 null）。
   String? get executablePath {
     final path = multiplexerPath.trim();
     return path.isEmpty ? null : path;
   }
 
-  /// トリム後の deep link ID（空なら null）。
+  /// 去除首尾空白后的 deep link ID（为空则返回 null）。
   String? get deepLinkIdOrNull {
     final id = deepLinkId.trim();
     return id.isEmpty ? null : id;
   }
 
-  /// hop 全行を集約して [ProxyConfig] を組み立てる（🤝2 multi-hop）。
+  /// 汇总所有 hop 行构建 [ProxyConfig]（🤝2 多跳）。
   ///
-  /// - [proxyEnabled] が false、または有効行が 0 の場合は null（直接接続）。
-  /// - 空文字正規化（M6）: 転送先ホストの空文字は未指定扱い。
-  ///   転送先ホスト未指定時は転送先ポートのみの入力を無視する
-  ///   （転送先ホストなしのポートは意味を持たないため）。
+  /// - [proxyEnabled] 为 false 或有效行数为 0 时返回 null（直连）。
+  /// - 空串归一化（M6）：转发目标主机为空串视为未指定。
+  ///   未指定目标主机时忽略仅填了目标端口的输入
+  ///   （没有目标主机的端口无意义）。
   ProxyConfig? buildProxy() {
     if (!proxyEnabled) return null;
     final hops = <ProxyHop>[];
@@ -143,11 +143,11 @@ class ConnectionFormValues {
     );
   }
 
-  /// 接続毎 keepalive の入力を nullable int へパースする（🤝3）。
+  /// 将单连接 keepalive 输入解析为可空 int（🤝3）。
   ///
-  /// 空欄 = 未設定（null・自動）。範囲外（[minKeepaliveSeconds] 未満・
-  /// [maxKeepaliveSeconds] 超過）や非数は null（バリデーションで
-  /// 保存がブロックされるため、ここでは防御的に未設定扱いにする）。
+  /// 留空 = 未设置（null，自动）。超出范围（小于 [minKeepaliveSeconds] 或
+  /// 大于 [maxKeepaliveSeconds]）或非数字时返回 null（表单校验会
+  /// 阻止保存，此处防御性按未设置处理）。
   int? get keepAliveTimeoutSecondsOrNull {
     final text = keepaliveText.trim();
     if (text.isEmpty) return null;
@@ -159,7 +159,7 @@ class ConnectionFormValues {
     return value;
   }
 
-  /// 選択中の [BackendType] に応じた [MultiplexerConfig] を組み立てる。
+  /// 根据所选 [BackendType] 构建 [MultiplexerConfig]。
   MultiplexerConfig buildMultiplexer() {
     return backend == BackendType.herdr
         ? MultiplexerConfig(
@@ -169,7 +169,7 @@ class ConnectionFormValues {
         : MultiplexerConfig.tmux(executablePath);
   }
 
-  /// フォームのコントローラ群から入力値を収集する。
+  /// 从表单的各控制器收集输入值。
   factory ConnectionFormValues.fromControllers({
     required TextEditingController nameController,
     required TextEditingController hostController,

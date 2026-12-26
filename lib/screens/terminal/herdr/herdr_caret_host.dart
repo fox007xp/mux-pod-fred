@@ -1,6 +1,6 @@
-/// herdr caret / リンク読取の合成ファクトリ（[HerdrCaretComposer]）が必要と
-/// する外部依存の抽象（[HerdrCaretHost]）と、その controller 向けのコール
-/// バック実装（[HerdrCaretHostImpl]）。
+/// herdr caret / 链接读取合成工厂（[HerdrCaretComposer]）所需外部依赖
+/// 的抽象（[HerdrCaretHost]），及其面向 controller 的回调实现
+/// （[HerdrCaretHostImpl]）。
 library;
 
 import 'package:flutter/foundation.dart' show VoidCallback;
@@ -17,10 +17,10 @@ import '../../../services/herdr/hyperlink/herdr_scrollback_link_helper_manager.d
 import '../../../services/herdr/hyperlink/herdr_scrollback_link_reader.dart';
 import '../../../services/herdr/hyperlink/scrollback_link_cache.dart';
 
-/// 合成ファクトリが required とする外部依存（root が提供）。
+/// 合成工厂要求的外部依赖（由 root 提供）。
 ///
-/// caret / frame reader の生成に必要な herdr state（cache / adapter / reader /
-/// status）と、画面側の反映先（frameReader・view caret）への接続を抽象化する。
+/// 抽象化创建 caret / frame reader 所需的 herdr state（cache / adapter / reader /
+/// status）以及与画面侧落点（frameReader、view caret）的连接。
 abstract interface class HerdrCaretHost {
   WidgetRef get ref;
 
@@ -34,12 +34,12 @@ abstract interface class HerdrCaretHost {
 
   HerdrSnapshotCache? get snapshotCache;
 
-  /// テスト注入用 reader（`TerminalScreen.herdrCaretReader`）。
+  /// 测试注入用 reader（`TerminalScreen.herdrCaretReader`）。
   HerdrCaretSnapshotReader? get injectedReader;
 
-  /// テスト注入用 hyperlink reader（`TerminalScreen.herdrHyperlinkReader`・
-  /// herdr OSC 8 ハイパーリンク実験機能）。[injectedReader] と同じ
-  /// 経路（本番は null）。
+  /// 测试注入用 hyperlink reader（`TerminalScreen.herdrHyperlinkReader`，
+  /// herdr OSC 8 超链接实验功能），与 [injectedReader] 走同一
+  /// 注入路径（正式运行时为 null）。
   HerdrHyperlinkReader? get injectedHyperlinkReader;
 
   HerdrCaretSnapshotReader? get caretReader;
@@ -50,68 +50,68 @@ abstract interface class HerdrCaretHost {
 
   set caretStatus(HerdrStatus? value);
 
-  /// 通常表示のハイパーリンク reader（herdr OSC 8 ハイパーリンク実験機能）。
+  /// 普通显示模式的超链接 reader（herdr OSC 8 超链接实验功能）。
   HerdrHyperlinkReader? get hyperlinkReader;
 
   set hyperlinkReader(HerdrHyperlinkReader? value);
 
-  /// 構築した frame reader をポーリングループへ反映する（session 側）。
+  /// 将构建好的 frame reader 应用到轮询循环（session 侧）。
   void setFrameReader(HerdrPaneFrameReader reader);
 
-  /// OFF 遷移時・切替時に view の caret をクリアする（session 側）。
+  /// 切换到 OFF 或发生切换时清除 view 的 caret（session 侧）。
   void clearViewCaret();
 
-  /// 現在表示対象の pane ID（`HerdrController.paneId` への即時委譲）。
+  /// 当前显示目标的 pane ID（直接委托给 `HerdrController.paneId`）。
   String? get currentPaneId;
 
-  /// スクロールモードのリンクキャッシュ。
+  /// 滚动模式的链接缓存。
   ScrollbackLinkCache? get scrollbackLinkCache;
 
   set scrollbackLinkCache(ScrollbackLinkCache? value);
 
-  /// スクロールモードのリンク読取。
+  /// 滚动模式的链接读取。
   HerdrScrollbackLinkReader? get scrollbackLinkReader;
 
   set scrollbackLinkReader(HerdrScrollbackLinkReader? value);
 
-  /// テスト注入用 scrollback-links helper runner（`TerminalScreen.
-  /// herdrScrollbackLinkHelperRunner`）。[injectedReader] と同じ経路
-  /// （本番は null）。
+  /// 测试注入用 scrollback-links helper runner（`TerminalScreen.
+  /// herdrScrollbackLinkHelperRunner`），与 [injectedReader] 走同一
+  /// 路径（正式运行时为 null）。
   HerdrScrollbackLinkHelperRunner? get injectedScrollbackLinkHelperRunner;
 
-  /// スクロールモードの現在の本文行（プレーンテキスト）。
+  /// 滚动模式当前的正文行（纯文本）。
   List<String> Function() get bodyLinesFor;
 
-  /// バックグラウンド中でないか。
+  /// 是否不在后台。
   bool Function() get isActive;
 
-  /// スクロールモードのリンク取得結果が更新されたときの再描画通知。
+  /// 滚动模式链接获取结果更新时的重绘通知。
   void Function() get notifyScrollbackLinksUpdated;
 
-  /// 現在のスクロールモードのスナップショット identity。
+  /// 当前滚动模式的快照 identity。
   ({Object? identity, int generation})? Function() get currentSnapshotIdentity;
 
-  /// 現在 select モードか（herdr OSC 8 ハイパーリンク実験機能）。
-  /// [HerdrCaretComposer.setupScrollbackLinkReader] の manifest 読込中
-  /// （await 中）に届いた viewport 確定は、reader が未代入のため
-  /// `_host.scrollbackLinkReader?.` で捨てられる。reader 代入完了時に
-  /// [HerdrCaretComposer.onScrollbackLinkReaderAssigned] から 1 回だけ
-  /// 送り直す際、モードが変わっていないか（select を抜けた・エンジン
-  /// 再構築で resetTerminalMode が先に走った等）を確認するために使う。
+  /// 当前是否处于 select 模式（herdr OSC 8 超链接实验功能）。
+  /// 在 [HerdrCaretComposer.setupScrollbackLinkReader] 加载 manifest
+  /// （await 中）期间到达的 viewport 确定事件，会因 reader 尚未赋值而被
+  /// `_host.scrollbackLinkReader?.` 丢弃。在 reader 赋值完成后通过
+  /// [HerdrCaretComposer.onScrollbackLinkReaderAssigned] 补发一次时，
+  /// 用它来确认模式是否已改变（退出了 select、引擎重建先执行了
+  /// resetTerminalMode 等）。
   bool Function() get isSelectModeActive;
 
-  /// [HerdrScrollbackLinkReader] の時計（省略時 `DateTime.now`）。
-  /// `env.clock`（`TerminalScreen.herdrCacheClock`。既存の
-  /// [HerdrSnapshotCache] と同じテスト注入経路）をそのまま渡す。テストで
-  /// 実時間（`DateTime.now()`）と `flutter test` の仮想クロック
-  /// （`tester.pump` が進める Timer 用クロック）がずれることで、
-  /// `HerdrScrollbackLinkReader` の開始間隔 2 秒（[HerdrScrollbackLinkReader.
-  /// minInterval]）ゲートが実時間側では絶対に満たされず、2 回目以降の
-  /// 往復が `pump` をどれだけ進めても発生しない事故を避ける。
+  /// [HerdrScrollbackLinkReader] 的时钟（默认 `DateTime.now`）。
+  /// 原样传入 `env.clock`（`TerminalScreen.herdrCacheClock`，与既有
+  /// [HerdrSnapshotCache] 相同的测试注入路径）。避免测试时
+  /// 真实时间（`DateTime.now()`）与 `flutter test` 的虚拟时钟
+  /// （`tester.pump` 推进的 Timer 时钟）不一致，导致
+  /// `HerdrScrollbackLinkReader` 的 2 秒最小间隔（[HerdrScrollbackLinkReader.
+  /// minInterval]）在真实时间侧永远不满足、第二次及以后的
+  /// 往返无论怎么 `pump` 都不会触发的故障。
   DateTime Function()? get scrollbackLinkClock;
 }
 
-/// [HerdrCaretHost] のコールバック実装（controller が組み立てる・cycle 回避）。
+/// [HerdrCaretHost] 的回调实现（由 controller 组装，避免循环引用）。
 class HerdrCaretHostImpl implements HerdrCaretHost {
   HerdrCaretHostImpl({
     required this.ref,

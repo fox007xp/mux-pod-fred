@@ -74,7 +74,7 @@ void main() {
           options: SshConnectOptions(password: 'pw'),
         );
 
-        // 最初のシェルを切断状態にして再起動を誘発する
+        // 让第一个 shell 处于断开状态以诱发重启
         shells.first.error = PersistentShellError('Shell session closed');
         final result = await client.execute(
           const CommandRequest(
@@ -84,7 +84,7 @@ void main() {
           ),
         );
 
-        expect(shells, hasLength(3)); // 初期2 + 再起動1
+        expect(shells, hasLength(3)); // 初始 2 + 重启 1
         expect(result.outputSeparation, CommandOutputSeparation.merged);
         expect(result.mergedOutput, 'ping');
         expect(result.exitCode, 0);
@@ -123,7 +123,7 @@ void main() {
           ),
         );
 
-        // exec チャネルの stdout/stderr を閉じて結果を確定させる。
+        // 关闭 exec 通道的 stdout/stderr 以确定结果。
         final session = rawClient.execSessions.single;
         await session.finishAll();
 

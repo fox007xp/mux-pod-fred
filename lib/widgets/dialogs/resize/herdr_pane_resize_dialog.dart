@@ -7,40 +7,40 @@ import 'resize_previews.dart';
 import 'resize_result.dart';
 import 'resize_shared.dart';
 
-/// herdr ペインの絶対値リサイズダイアログ（tmux の [ResizePaneDialog] と同構造）。
+/// herdr pane 的绝对值调整大小对话框（与 tmux 的 [ResizePaneDialog] 结构相同）。
 ///
-/// ユーザーレビューにより tmux と同じ「プレビュー → 警告 → Cols/Rows 数値入力 →
-/// 絶対値プリセット → Cancel/Resize」の構成に改修された。方向パッド・相対量
-/// プリセット・ステッパー・現在サイズ表示は削除（ユーザー決定）。
+/// 根据用户评审，改成与 tmux 相同的「预览 → 警告 → Cols/Rows 数值输入 →
+/// 绝对值预设 → Cancel/Resize」结构。方向键、相对量
+/// 预设、步进器、当前尺寸显示已删除（用户决定）。
 ///
-/// - プレビューは [simulatePaneResizeAbsolute]（絶対 cols/rows）で概算表示し、
-///   「概算(estimated)」ラベルを付ける（条件8）。サイズ不明（width/height
-///   <= 0）の pane は「サイズ不明」表記（E1）。
-/// - 警告は pane 2 枚以上のときのみ表示（条件4・tmux と同レベル）。
-/// - 戻り値は tmux 共通の [ResizeResult]（絶対 cols/rows）。
+/// - 预览用 [simulatePaneResizeAbsolute]（绝对 cols/rows）做概算显示，
+///   并标注「概算(estimated)」标签（条件8）。尺寸未知（width/height
+///   <= 0）的 pane 标注为「尺寸未知」（E1）。
+/// - 警告只在 pane 有 2 个以上时显示（条件4，与 tmux 同级别）。
+/// - 返回值是与 tmux 共用的 [ResizeResult]（绝对 cols/rows）。
 class HerdrResizePaneDialog extends StatefulWidget {
-  /// プレビュー・警告判定用の pane 一覧（空可: プレビュー非表示・警告非表示）。
+  /// 用于预览与警告判断的 pane 列表（可为空: 不显示预览、不显示警告）。
   final List<MultiplexerPane> panes;
 
-  /// リサイズ対象の pane ID（例: "w1:p1"）。
+  /// 要调整大小的 pane ID（例: "w1:p1"）。
   final String targetPaneId;
 
-  /// 現在の文字幅（セル数・pane rect の width）。
+  /// 当前字符宽度（单元格数，即 pane rect 的 width）。
   final int currentCols;
 
-  /// 現在の文字高さ（セル数・pane rect の height）。
+  /// 当前字符高度（单元格数，即 pane rect 的 height）。
   final int currentRows;
 
-  /// 画面の論理幅（Match Screen プリセットの算出用）。
+  /// 屏幕逻辑宽度（用于计算 Match Screen 预设）。
   final double screenWidth;
 
-  /// 画面の論理高さ（Match Screen プリセットの算出用）。
+  /// 屏幕逻辑高度（用于计算 Match Screen 预设）。
   final double screenHeight;
 
-  /// 現在のフォントサイズ（Match Screen プリセットの算出用）。
+  /// 当前字体大小（用于计算 Match Screen 预设）。
   final double fontSize;
 
-  /// 現在のフォントファミリー（Match Screen プリセットの算出用）。
+  /// 当前字体族（用于计算 Match Screen 预设）。
   final String fontFamily;
 
   const HerdrResizePaneDialog({
@@ -70,7 +70,7 @@ class _HerdrResizePaneDialogState extends State<HerdrResizePaneDialog> {
     _rows = widget.currentRows;
   }
 
-  /// 絶対値プリセット（tmux と共通・80x24 等）。
+  /// 绝对值预设（与 tmux 共用，如 80x24）。
   List<SizePreset> get _presets => SizePreset.standardSet(
     l10n: context.l10n,
     screenWidth: widget.screenWidth,
@@ -96,8 +96,8 @@ class _HerdrResizePaneDialogState extends State<HerdrResizePaneDialog> {
       onConfirm: () =>
           Navigator.pop(context, ResizeResult(cols: _cols, rows: _rows)),
       content: [
-        // プレビュー（絶対 cols/rows で概算シミュレーション・条件8）。
-        // 空リストは非表示・サイズ不明 pane はタイル内「サイズ不明」表記。
+        // 预览（用绝对 cols/rows 做概算模拟，条件8）。
+        // 空列表不显示，尺寸未知的 pane 在卡片内标注「尺寸未知」。
         if (widget.panes.isEmpty)
           const SizedBox.shrink()
         else
@@ -111,7 +111,7 @@ class _HerdrResizePaneDialogState extends State<HerdrResizePaneDialog> {
             showEstimatedLabel: true,
           ),
         const SizedBox(height: 12),
-        // 警告: pane 2 枚以上のときのみ（条件4・tmux と同レベル）。
+        // 警告: 只在 pane 有 2 个以上时显示（条件4，与 tmux 同级别）。
         if (widget.panes.length >= 2)
           WarningBox(message: context.l10n.resizeWarningOtherPanes),
         const SizedBox(height: 12),

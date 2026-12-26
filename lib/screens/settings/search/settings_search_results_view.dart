@@ -7,21 +7,21 @@ import 'settings_search_item.dart';
 import 'settings_search_provider.dart';
 import '../widgets/settings_section_header.dart';
 
-/// 検索結果ビュー。
+/// 搜索结果视图。
 ///
-/// クエリ非空のときに、一覧（カテゴリ ListTile）の代わりに表示する。
-/// - カテゴリ別グループ: カテゴリ名見出し（Semantics heading は P3-C10 で付与）
-///   の下に、ヒットした [SettingsSearchItem] の ListTile を表示
-/// - タイル: タイトル = 項目名 / subtitle = 所属カテゴリ・グループ名 /
-///   leading = 該当項目のアイコンの流用（DR-12・設計 §4.4）
-/// - 空状態: settingsNoResults + settingsNoResultsHint + クリアボタン
-/// - 結果タップ: スマホ = カテゴリ詳細へ push（クエリ保持）/
-///   タブレット = カテゴリ選択 + クエリ clear（§L2-2）
+/// 查询非空时，替代列表（分类 ListTile）显示。
+/// - 按分类分组：分类名标题（Semantics heading 在 P3-C10 中添加）
+///   下方显示命中的 [SettingsSearchItem] 的 ListTile
+/// - 条目：标题 = 条目名 / subtitle = 所属分类与分组名 /
+///   leading = 复用对应条目的图标（DR-12，设计 §4.4）
+/// - 空状态：settingsNoResults + settingsNoResultsHint + 清除按钮
+/// - 点击结果：手机 = push 到分类详情（保留查询）/
+///   平板 = 选中分类 + 清除查询（§L2-2）
 class SettingsSearchResultsView extends ConsumerWidget {
-  /// 結果タイルのタップ時コールバック。
+  /// 点击结果条目时的回调。
   ///
-  /// スマホ: カテゴリ詳細画面への push / タブレット: カテゴリ選択 +
-  /// クエリ clear。クエリ保持の有無もコールバック側で制御する。
+  /// 手机：push 到分类详情页 / 平板：选中分类 +
+  /// 清除查询。是否保留查询也由回调侧控制。
   final void Function(BuildContext context, SettingsSearchItem item)
   onResultTap;
 
@@ -37,7 +37,7 @@ class SettingsSearchResultsView extends ConsumerWidget {
       );
     }
 
-    // カテゴリ別にグループ化する（結果は filtered で既にカテゴリ順）。
+    // 按分类分组（结果在 filtered 中已按分类排序）。
     final grouped = <SettingsCategory, List<SettingsSearchHit>>{};
     for (final hit in hits) {
       grouped.putIfAbsent(hit.item.category, () => []).add(hit);
@@ -56,7 +56,7 @@ class SettingsSearchResultsView extends ConsumerWidget {
           ),
         ),
         for (final entry in grouped.entries) ...[
-          // グループ見出し = カテゴリ名（Semantics heading は P3-C10）
+          // 分组标题 = 分类名（Semantics heading 在 P3-C10）
           SettingsSectionHeader(title: entry.key.labelKey(l10n)),
           for (final hit in entry.value)
             ListTile(
@@ -76,7 +76,7 @@ class SettingsSearchResultsView extends ConsumerWidget {
   }
 }
 
-/// 空結果（クエリが存在するが一致なし）。
+/// 空结果（查询存在但无匹配）。
 class _EmptyResults extends StatelessWidget {
   final VoidCallback onClear;
 

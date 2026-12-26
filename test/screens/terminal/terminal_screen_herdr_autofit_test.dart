@@ -6,7 +6,7 @@ import 'helpers/herdr_test_helpers.dart';
 
 void main() {
   group('TerminalScreen herdr AutoFit (bug1)', () {
-    testWidgets('layout の pane rect から paneWidth が解決され AutoFit に反映される', (
+    testWidgets('从 layout 的 pane rect 解析出 paneWidth 并用于 AutoFit', (
       tester,
     ) async {
       await TerminalTestScaffold.pumpTerminalScreen(
@@ -20,8 +20,8 @@ void main() {
         settle: false,
       );
 
-      // ポーリングで snapshot cache の layout rect（120x24）が解決され、
-      // _viewNotifier の paneWidth / paneHeight が更新される。
+      // 轮询解析出 snapshot cache 里的 layout rect（120x24），
+      // _viewNotifier 的 paneWidth / paneHeight 随之更新。
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 500));
 
@@ -29,16 +29,16 @@ void main() {
       expect(
         terminal.paneWidth,
         120,
-        reason: 'herdr の snapshot layout rect から paneWidth が解決されること',
+        reason: '应从 herdr 快照 layout rect 解析出 paneWidth',
       );
       expect(
         terminal.paneHeight,
         24,
-        reason: 'herdr の snapshot layout rect から paneHeight が解決されること',
+        reason: '应从 herdr 快照 layout rect 解析出 paneHeight',
       );
     });
 
-    testWidgets('zoom 中は pane rect でなく layout.area（タブ全面）の幅で AutoFit が計算される', (
+    testWidgets('缩放中 AutoFit 按 layout.area（整页区域）而非 pane rect 宽度计算', (
       tester,
     ) async {
       await TerminalTestScaffold.pumpTerminalScreen(
@@ -56,15 +56,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       final terminal = tester.widget<AnsiTextView>(find.byType(AnsiTextView));
-      // pane rect は非 zoom 値（width 40）だが、表示はタブ全面（area 120）。
-      expect(
-        terminal.paneWidth,
-        120,
-        reason: 'zoom 中は pane rect でなく layout.area の幅が使われること',
-      );
+      // pane rect 是非缩放尺寸（宽 40），但显示区域按整页（area 宽 120）计算。
+      expect(terminal.paneWidth, 120, reason: '缩放期间应使用 layout.area 的宽度');
     });
 
-    testWidgets('layout が無い（rect 取得不能）場合は既定 80 のまま（spec.md:75 フォールバック）', (
+    testWidgets('缺少 layout（无法取得 rect）时保持默认宽度 80（spec.md:75 回退规则）', (
       tester,
     ) async {
       await TerminalTestScaffold.pumpTerminalScreen(
@@ -82,12 +78,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       final terminal = tester.widget<AnsiTextView>(find.byType(AnsiTextView));
-      // _viewNotifier の既定値は paneWidth 80（_TerminalViewData 既定）。
-      expect(
-        terminal.paneWidth,
-        80,
-        reason: 'rect 取得不能時は既定 80 幅で AutoFit が計算される',
-      );
+      // _viewNotifier 默认 paneWidth 为 80（_TerminalViewData 默认值）。
+      expect(terminal.paneWidth, 80, reason: '无法取得 rect 时按默认宽度 80 计算 AutoFit');
     });
   });
 }

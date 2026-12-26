@@ -7,7 +7,7 @@
 # arena) is intentionally NOT scriptable and is covered by widget tests /
 # on-device checks (Implementation Plan Phase 0 #4).
 #
-# Each B result is recorded as PASS / FAIL / SKIPPED(未実施) / OBSERVED.
+# Each B result is recorded as PASS / FAIL / SKIPPED(未执行) / OBSERVED.
 # Missing tools or an unreachable herdr server are recorded as SKIPPED, never
 # as a hard failure (the wheelSend flip stays false under D11 until measured).
 #
@@ -66,7 +66,7 @@ record() {
 
 # hex (no whitespace) of the byte stream read by a receiver pane
 hex_of() {
-  # "$1" が実在ファイルなら読み、`-`（stdin）ならパイプから読む
+  # "$1" 若是真实文件则读取它；若是 `-`（stdin）则从管道读取
   if [[ -n "${1:-}" && "$1" != "-" && -e "$1" ]]; then
     tr -d ' \n' <"$1"
   else

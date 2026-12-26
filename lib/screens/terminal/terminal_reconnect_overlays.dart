@@ -1,19 +1,19 @@
-// P4/#125: 切断UXのオーバーレイ部品。
+// P4/#125：断连 UX 的浮层组件。
 //
-// 通信エラーパネル（画面下部）と再接続詳細パネル（ヘッダー直下）を、
-// シェル（terminal_view_shell.dart）から切り出した責務単位のウィジェット。
-// 状態は root State（TerminalReconnectPanelController 経由）が所有し、
-// 本ファイルは props のみを受け取る。
+// 将通信错误面板（屏幕底部）与重连详情面板（标题栏正下方）
+// 从 shell（terminal_view_shell.dart）拆分出的职责独立 widget。
+// 状态由 root State 持有（经 TerminalReconnectPanelController 管理），
+// 本组件只通过构造参数接收 props。
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'widgets/comm_error_panel.dart';
 import 'widgets/reconnect_detail_panel.dart';
 
-/// 通信エラーパネル（下からスライドしてフェードイン）。
+/// 通信错误面板（从底部滑入并渐显）。
 ///
-/// 切断検知・初期接続エラー時に表示し、× 押下または接続復帰で閉じるまで
-/// 表示し続ける。
+/// 在断线或初次连接报错时显示，直到点击 × 或恢复连接才关闭
+/// 持续保持显示。
 class TerminalCommErrorOverlay extends StatelessWidget {
   final String? title;
   final String? body;
@@ -84,9 +84,9 @@ class TerminalCommErrorOverlay extends StatelessWidget {
   }
 }
 
-/// 再接続詳細パネル（ヘッダーの ReconnectingIndicator タップで開閉）。
+/// 重连详情面板（点击标题栏的重连状态指示器展开/收起）。
 ///
-/// [headerLink] でヘッダー下端に追従させる。
+/// 通过 [headerLink] 跟随标题栏下边缘定位。
 class TerminalReconnectDetailOverlay extends StatelessWidget {
   final LayerLink headerLink;
   final bool visible;

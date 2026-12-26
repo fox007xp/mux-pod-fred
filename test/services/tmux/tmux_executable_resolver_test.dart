@@ -105,7 +105,7 @@ void main() {
       // A tmux client speaks UTF-8 only when $TMUX, LC_ALL, LC_CTYPE or LANG
       // says so, and an SSH command channel carries none of them. Without -u
       // tmux runs every -F field through utf8_sanitize(), which rewrites each
-      // byte outside 0x20..0x7e to '_': a session named 'プロジェクト' comes
+      // byte outside 0x20..0x7e to '_': 名为 '中文档' 的会话会变为
       // back as '______' and attaching to that name cannot match.
       expect(resolver.resolve('tmux list-sessions'), 'tmux -u list-sessions');
     });

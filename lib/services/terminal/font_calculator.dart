@@ -3,46 +3,46 @@ import 'dart:developer' as developer;
 import 'package:flutter/painting.dart';
 import 'terminal_font_styles.dart';
 
-/// フォントサイズ計算結果
+/// 字体大小计算结果
 typedef FontCalculateResult = ({double fontSize, bool needsScroll});
 
-/// ターミナルフォントサイズ計算サービス
+/// 终端字体大小计算服务
 ///
-/// ペインの文字幅と画面幅から最適なフォントサイズを計算する。
+/// 根据窗格字符列数与屏幕宽度计算合适的字体大小。
 class FontCalculator {
-  /// デフォルトのフォントサイズ
+  /// 默认字体大小
   static const double defaultFontSize = 14.0;
 
-  /// ターミナル行の高さ比率（行ピッチ = fontSize × この値）
+  /// 终端行高比例（行距 = fontSize × 该比例值）
   ///
-  /// AnsiTextView の itemExtent / TextStyle.height と同一値を参照し、
-  /// 行高係数の不整合（過去の 1.4 ハードコードとの乖離）を構造的に防ぐ。
+  /// 与 AnsiTextView 的 itemExtent / TextStyle.height 引用同一个常量，
+  /// 从结构上防止行高系数不一致（避免过去硬编码 1.4 带来的偏差）。
   static const double lineHeightRatio = 1.2;
 
-  /// 文字幅比率のキャッシュ（フォントファミリー → 比率）
+  /// 字符宽度比例缓存（字体族名 → 比例）
   static final Map<String, double> _charWidthRatioCache = {};
 
-  /// デフォルトのペイン幅（文字数）
+  /// 默认窗格宽度（字符列数）
   static const int defaultPaneWidth = 80;
 
-  /// 最小ペイン幅（文字数）- これより狭いペインはこの値にクランプ
+  /// 最小窗格宽度（字符列数），窄于此值的窗格会被夹到该值
   static const int minPaneWidth = 10;
 
-  /// 画面幅とペイン文字数からフォントサイズを計算
+  /// 根据屏幕宽度和窗格字符数计算字体大小
   ///
-  /// [screenWidth] 利用可能なスクリーン幅（ピクセル）
-  /// [paneCharWidth] ペインの横幅（文字数）
-  /// [fontFamily] フォントファミリー
-  /// [minFontSize] 最小フォントサイズ（下限）
+  /// [screenWidth] 可用屏幕宽度（像素）
+  /// [paneCharWidth] 窗格宽度（字符列数）
+  /// [fontFamily] 字体族名
+  /// [minFontSize] 最小字体大小（下限）
   ///
-  /// Returns: (fontSize, needsScroll) のRecord
+  /// 返回：(fontSize, needsScroll) 记录
   static FontCalculateResult calculate({
     required double screenWidth,
     required int paneCharWidth,
     required String fontFamily,
     required double minFontSize,
   }) {
-    // T031: ペイン幅が0以下の場合はデフォルト80にフォールバック
+    // T031：窗格宽度小于等于 0 时回退为默认的 80
     int effectivePaneWidth = paneCharWidth;
     if (paneCharWidth <= 0) {
       developer.log(
@@ -51,7 +51,7 @@ class FontCalculator {
       );
       effectivePaneWidth = defaultPaneWidth;
     }
-    // T032: 極端に狭いペイン（10文字未満）は最小値にクランプ
+    // T032：极窄窗格（少于 10 列）夹到最小值
     else if (paneCharWidth < minPaneWidth) {
       developer.log(
         'Narrow pane ($paneCharWidth chars), clamping to minimum: $minPaneWidth',
@@ -60,7 +60,7 @@ class FontCalculator {
       effectivePaneWidth = minPaneWidth;
     }
 
-    // 無効なスクリーン幅の場合はデフォルト値を返す
+    // 屏幕宽度无效时返回默认值
     if (screenWidth <= 0) {
       developer.log(
         'Invalid screen width ($screenWidth), returning default font size',
@@ -69,7 +69,7 @@ class FontCalculator {
       return (fontSize: defaultFontSize, needsScroll: false);
     }
 
-    // 文字幅比率を測定
+    // 测量字符宽度比例
     final charWidthRatio = measureCharWidthRatio(fontFamily);
 
     // 計算: fontSize = screenWidth / (paneWidth × charWidthRatio)
@@ -79,11 +79,11 @@ class FontCalculator {
     if (calculatedSize >= minFontSize) {
       result = (fontSize: calculatedSize, needsScroll: false);
     } else {
-      // 最小フォントサイズを下回る場合は水平スクロールが必要
+      // 计算结果低于最小字体大小时需要开启横向滚动
       result = (fontSize: minFontSize, needsScroll: true);
     }
 
-    // T034: フォントサイズ計算結果をログ出力
+    // T034：打印字体大小计算结果日志
     developer.log(
       'Calculated: screen=${screenWidth.toStringAsFixed(1)}px, '
       'pane=${effectivePaneWidth}chars, '
@@ -95,20 +95,20 @@ class FontCalculator {
     return result;
   }
 
-  /// フォントファミリーの文字幅比率を測定（キャッシュ使用）
+  /// 测量字体族的字符宽度比例（带缓存）
   ///
-  /// 等幅フォントでは、1文字の幅 = fontSize × charWidthRatio
-  /// 基準フォントサイズ100で測定し、比率を返す。
-  /// 精度向上のため、10文字分の幅を測定して平均を取る。
+  /// 等宽字体下，单字宽度 = fontSize × charWidthRatio。
+  /// 以基准字号 100 测量并返回该比例。
+  /// 为提高精度，测量 10 个字符的总宽再取平均值。
   static double measureCharWidthRatio(String fontFamily) {
-    // キャッシュから取得
+    // 优先从缓存读取
     if (_charWidthRatioCache.containsKey(fontFamily)) {
       return _charWidthRatioCache[fontFamily]!;
     }
 
     const baseFontSize = 100.0;
-    // 等幅フォントでも数字とアルファベットで微妙にメトリクスが異なる場合があるため、
-    // 典型的なパターンを含めて平均を取る
+    // 即使是等宽字体，数字和字母的字形度量也可能略有差异，
+    // 因此混入典型字符样本一起测量取均值
     const testString = '0123456789';
 
     final painter = TextPainter(
@@ -122,14 +122,14 @@ class FontCalculator {
       textDirection: TextDirection.ltr,
     )..layout();
 
-    // 平均幅を算出
-    // 0.8文字分左にずれる（charWidthが小さい）という報告があるため、
-    // 計算結果が小さくなりすぎないよう、ごくわずかなバッファ(0.01%)を持たせるか検討したが、
-    // そもそも 'M' (幅広) だけでなく '0' (標準的) も含めることで自然に補正されることを期待。
-    // それでも足りない場合はオフセット調整が必要だが、まずは測定文字種の変更で対応。
+    // 计算平均宽度
+    // 曾有反馈说字符位置会向左偏约 0.8 个字符宽（charWidth 偏小），
+    // 考虑过给计算结果加极小余量（0.01%）防止偏小；
+    // 不过更根本的修正思路是同时测 'M'（宽字符）和 '0'（标准字符）来自然校准。
+    // 若仍不够再做偏移补偿，先通过调整测量字符样本解决。
     final ratio = (painter.width / testString.length) / baseFontSize;
 
-    // キャッシュに保存
+    // 写入缓存
     _charWidthRatioCache[fontFamily] = ratio;
 
     developer.log(
@@ -140,14 +140,14 @@ class FontCalculator {
     return ratio;
   }
 
-  /// キャッシュをクリア（テスト用またはフォント変更時）
+  /// 清空缓存（供测试或切换字体时调用）
   static void clearCache() {
     _charWidthRatioCache.clear();
   }
 
-  /// ターミナルの表示幅（ピクセル）を計算
+  /// 计算终端显示宽度（像素）
   ///
-  /// 水平スクロールコンテナのサイズ計算に使用。
+  /// 供横向滚动容器的尺寸计算使用。
   static double calculateTerminalWidth({
     required int paneCharWidth,
     required double fontSize,
@@ -157,10 +157,10 @@ class FontCalculator {
     return paneCharWidth * charWidthRatio * fontSize;
   }
 
-  /// 指定されたフォントサイズでの正確な文字幅を測定
+  /// 测量指定字体大小下精确的单字宽度
   ///
-  /// ヒンティングやピクセルアライメントによる非線形なスケーリングを考慮し、
-  /// 実際に使用するフォントサイズで測定を行う。
+  /// 考虑到字体 hinting 与像素对齐造成的非线性缩放，
+  /// 直接按实际要使用的字体大小进行测量。
   static double measureCharWidth(String fontFamily, double fontSize) {
     const testString = '0123456789';
     final painter = TextPainter(
@@ -174,22 +174,21 @@ class FontCalculator {
     return painter.width / testString.length;
   }
 
-  /// ターミナルのカラム位置（cursorX）をコードユニットオフセットに変換
+  /// 将终端列位置（cursorX）转换为代码单元偏移量
   ///
-  /// 全角文字（日本語、中国語、韓国語など）は2カラム分の幅を占めるため、
-  /// tmuxのcursor_x（カラム位置）と文字数は異なる。
-  /// この関数はカラム位置から正しいコードユニットオフセットを計算する。
+  /// 全角字符（CJK 汉字等）占 2 列宽度，因此 tmux 的 cursor_x（列位置）
+  /// 与字符数不相等，需要通过本函数换算出正确的代码单元偏移。
   ///
-  /// 絵文字の異体字セレクタ（VS16など）も考慮し、グラフィームクラスター
-  /// 単位での正確な変換を行う。
+  /// 同时考虑 emoji 的异体字选择符（如 VS16），按字素簇（grapheme cluster）
+  /// 做准确转换。
   ///
-  /// 注意: BMP外の文字（絵文字等）はサロゲートペアとして2コードユニットを
-  /// 使用するため、runeカウントではなくコードユニットカウントを返す。
+  /// 注意：BMP 之外的字符（如 emoji）以代理对形式占 2 个代码单元，
+  /// 因此返回代码单元数而非 rune 个数。
   ///
-  /// [text] 対象のテキスト
-  /// [columnPosition] ターミナルのカラム位置（0-based）
+  /// [text] 目标文本
+  /// [columnPosition] 终端列位置（0 起）
   ///
-  /// Returns: コードユニットオフセット（TextPositionに渡す値）
+  /// 返回：代码单元偏移量（传给 TextPosition 的值）
   static int columnToCharOffset(String text, int columnPosition) {
     int currentColumn = 0;
     int codeUnitOffset = 0;
@@ -202,19 +201,18 @@ class FontCalculator {
       }
 
       final rune = runes[i];
-      // 次のコードポイントを先読み（VS16チェック用）
+      // 预读下一个码点（用于判断是否跟有 VS16）
       final nextRune = (i + 1 < runes.length) ? runes[i + 1] : null;
 
       final charWidth = getCharDisplayWidthWithContext(rune, nextRune);
       currentColumn += charWidth;
-      // BMP外の文字（U+10000以上）は2コードユニット、それ以外は1コードユニット
+      // BMP 之外（U+10000 及以上）占 2 个代码单元，其余占 1 个
       codeUnitOffset += _runeCodeUnitCount(rune);
       i++;
     }
 
-    // 続く幅0の文字（VS16、結合文字など）をスキップ
-    // これらは前の文字と一緒に描画されるため、TextPositionとしては
-    // これらの後を指す必要がある
+    // 跳过紧随的零宽字符（VS16、组合附加符等）：
+    // 它们与前一个字符合成绘制，TextPosition 应落在它们之后
     while (i < runes.length) {
       final rune = runes[i];
       final nextRune = (i + 1 < runes.length) ? runes[i + 1] : null;
@@ -228,45 +226,44 @@ class FontCalculator {
     return codeUnitOffset;
   }
 
-  /// runeのコードユニット数を取得
+  /// 获取一个 rune 占用的代码单元数
   ///
-  /// BMP（Basic Multilingual Plane、U+0000〜U+FFFF）内の文字は1コードユニット、
-  /// BMP外の文字（U+10000以上、絵文字など）は2コードユニット（サロゲートペア）。
+  /// BMP（基本多文种平面，U+0000~U+FFFF）内字符占 1 个代码单元，
+  /// BMP 外字符（U+10000 及以上，如 emoji）占 2 个代码单元（代理对）。
   static int _runeCodeUnitCount(int rune) {
     return rune > 0xFFFF ? 2 : 1;
   }
 
-  /// 文字のターミナル表示幅を取得（コンテキスト付き）
+  /// 获取字符的终端显示列宽（结合后续字符上下文判断）
   ///
-  /// 次のコードポイントがVS16（U+FE0F）の場合、絵文字スタイルとして
-  /// 幅2を返す。
+  /// 若下一个码点是 VS16（U+FE0F），按 emoji 样式处理，返回宽度 2。
   static int getCharDisplayWidthWithContext(int codePoint, int? nextCodePoint) {
-    // 幅0の文字（結合文字、異体字セレクタなど）
+    // 零宽字符（组合符、异体字选择符等）
     if (_isZeroWidthChar(codePoint)) {
       return 0;
     }
 
-    // 次がVS16（絵文字スタイル）の場合、多くの文字が幅2になる
+    // 若后接 VS16（emoji 样式），多数字符会渲染为 2 列宽
     if (nextCodePoint == 0xFE0F) {
-      // 既に幅2の文字はそのまま
+      // 本身已是 2 列宽的保持原宽
       final baseWidth = getCharDisplayWidth(codePoint);
       if (baseWidth == 2) return 2;
-      // VS16付きで絵文字表示になる文字は幅2
+      // 带 VS16 会显示为 emoji 的字符宽为 2
       if (_canBeEmoji(codePoint)) return 2;
     }
 
     return getCharDisplayWidth(codePoint);
   }
 
-  /// 幅0の文字かどうか判定
+  /// 判断是否为零宽字符
   static bool _isZeroWidthChar(int codePoint) {
     // 制御文字
     if (codePoint < 0x20) return true;
     if (codePoint >= 0x7F && codePoint < 0xA0) return true;
 
-    // 異体字セレクタ（Variation Selectors）
+    // 异体字选择符（Variation Selectors）
     if (codePoint >= 0xFE00 && codePoint <= 0xFE0F) return true;
-    // 異体字セレクタ補助（Variation Selectors Supplement）
+    // 异体字选择符补充平面（Variation Selectors Supplement）
     if (codePoint >= 0xE0100 && codePoint <= 0xE01EF) return true;
 
     // Zero Width Joiner / Non-Joiner
@@ -276,21 +273,21 @@ class FontCalculator {
     // Word Joiner
     if (codePoint == 0x2060) return true;
 
-    // 結合文字（Combining Diacritical Marks）
+    // 组合字符（Combining Diacritical Marks）
     if (codePoint >= 0x0300 && codePoint <= 0x036F) return true;
-    // 結合文字拡張
+    // 组合字符扩展
     if (codePoint >= 0x1AB0 && codePoint <= 0x1AFF) return true;
     if (codePoint >= 0x1DC0 && codePoint <= 0x1DFF) return true;
     if (codePoint >= 0x20D0 && codePoint <= 0x20FF) return true;
     if (codePoint >= 0xFE20 && codePoint <= 0xFE2F) return true;
 
-    // Regional Indicator の肌色修飾子
+    // 修饰肤色的组合符（在区域指示符之后等场景）
     if (codePoint >= 0x1F3FB && codePoint <= 0x1F3FF) return true;
 
     return false;
   }
 
-  /// VS16付きで絵文字表示になりうる文字か判定
+  /// 判断是否为带 VS16 时可显示为 emoji 的字符
   static bool _canBeEmoji(int codePoint) {
     // Miscellaneous Symbols
     if (codePoint >= 0x2600 && codePoint <= 0x26FF) return true;
@@ -308,14 +305,14 @@ class FontCalculator {
     if (codePoint >= 0x1FA00 && codePoint <= 0x1FA6F) return true;
     // Symbols and Pictographs Extended-B
     if (codePoint >= 0x1FA70 && codePoint <= 0x1FAFF) return true;
-    // その他の絵文字になりうる記号
+    // 其它可呈现为 emoji 的符号
     if (codePoint >= 0x2300 && codePoint <= 0x23FF) {
       return true; // Misc Technical
     }
     if (codePoint >= 0x2B50 && codePoint <= 0x2B55) return true; // Stars etc
-    // 数字キーキャップ用
+    // 数字键帽（keycap）字符
     if (codePoint >= 0x0023 && codePoint <= 0x0039) return true; // # 0-9
-    // その他のテキスト/絵文字両用記号
+    // 其它兼具文本与 emoji 形态的二义符号
     if (codePoint == 0x00A9 || codePoint == 0x00AE) return true; // © ®
     if (codePoint == 0x2122) return true; // ™
     if (codePoint >= 0x2194 && codePoint <= 0x21AA) return true; // Arrows
@@ -377,51 +374,51 @@ class FontCalculator {
     return false;
   }
 
-  /// 文字のターミナル表示幅を取得（0, 1, または 2）
+  /// 获取字符的终端显示列宽（返回 0、1 或 2）
   ///
-  /// Unicode East Asian Width プロパティに基づいて、
-  /// 全角文字は2、半角文字は1、結合文字等は0を返す。
+  /// 按 Unicode East Asian Width 属性判断：
+  /// 全角返回 2，半角返回 1，组合字符等返回 0。
   static int getCharDisplayWidth(int codePoint) {
-    // 幅0の文字
+    // 零宽字符
     if (_isZeroWidthChar(codePoint)) {
       return 0;
     }
 
-    // 全角文字の判定（East Asian Width: F, W, A の一部）
-    // CJK統合漢字
+    // 全角字符判定（East Asian Width 的 F、W 及部分 A）：
+    // CJK 统一表意文字
     if (codePoint >= 0x4E00 && codePoint <= 0x9FFF) return 2;
-    // CJK統合漢字拡張A
+    // CJK 统一汉字扩展A
     if (codePoint >= 0x3400 && codePoint <= 0x4DBF) return 2;
-    // CJK統合漢字拡張B-G
+    // CJK 统一汉字扩展B-G
     if (codePoint >= 0x20000 && codePoint <= 0x3FFFF) return 2;
-    // ひらがな
+    // 日文平假名
     if (codePoint >= 0x3040 && codePoint <= 0x309F) return 2;
-    // カタカナ
+    // 日文片假名
     if (codePoint >= 0x30A0 && codePoint <= 0x30FF) return 2;
-    // 半角・全角形（全角部分）
+    // 半角/全角字符块（其中的全角部分）
     if (codePoint >= 0xFF01 && codePoint <= 0xFF60) return 2;
     if (codePoint >= 0xFFE0 && codePoint <= 0xFFE6) return 2;
-    // 韓国語（ハングル音節）
+    // 韩文（谚文音节）
     if (codePoint >= 0xAC00 && codePoint <= 0xD7AF) return 2;
-    // 韓国語（ハングル字母）
+    // 韩文（谚文字母）
     if (codePoint >= 0x1100 && codePoint <= 0x11FF) return 2;
     if (codePoint >= 0x3130 && codePoint <= 0x318F) return 2;
-    // CJK記号・句読点
+    // CJK 符号与标点
     if (codePoint >= 0x3000 && codePoint <= 0x303F) return 2;
     // CJK互換用文字
     if (codePoint >= 0x3300 && codePoint <= 0x33FF) return 2;
     if (codePoint >= 0xFE30 && codePoint <= 0xFE4F) return 2;
-    // 囲み文字
+    // 带圈包围字符
     if (codePoint >= 0x3200 && codePoint <= 0x32FF) return 2;
-    // 絵文字（一般的に2幅）
+    // emoji（通常占 2 列）
     if (codePoint >= 0x1F300 && codePoint <= 0x1F9FF) return 2;
     if (codePoint >= 0x1FA00 && codePoint <= 0x1FAFF) return 2;
 
-    // その他は半角
+    // 其余按半角 1 列处理
     return 1;
   }
 
-  /// 指定フォントサイズで画面幅に収まる最大カラム数を計算
+  /// 计算指定字体大小时屏幕宽度能容纳的最大列数
   static int calculateMaxCols({
     required double screenWidth,
     required double fontSize,
@@ -433,7 +430,7 @@ class FontCalculator {
     return (screenWidth / charWidth).floor().clamp(10, 999);
   }
 
-  /// 指定フォントサイズで画面高さに収まる最大行数を計算
+  /// 计算指定字体大小时屏幕高度能容纳的最大行数
   static int calculateMaxRows({
     required double screenHeight,
     required double fontSize,
@@ -445,9 +442,9 @@ class FontCalculator {
     return (screenHeight / lineHeight).floor().clamp(5, 999);
   }
 
-  /// テキストのターミナル表示幅（カラム数）を計算
+  /// 计算文本的终端显示总宽度（列数）
   ///
-  /// 異体字セレクタ（VS16等）を考慮した正確な幅計算を行う。
+  /// 计入异体字选择符（如 VS16）进行精确宽度计算。
   static int getTextDisplayWidth(String text) {
     int width = 0;
     final runes = text.runes.toList();

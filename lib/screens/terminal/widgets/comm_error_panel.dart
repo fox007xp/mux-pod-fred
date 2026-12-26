@@ -3,36 +3,36 @@ import 'package:flutter/material.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../theme/design_colors.dart';
 
-/// 通信エラーパネル（画面下部固定）。
+/// 通信错误面板（固定在页面底部）。
 ///
-/// 赤枠の角丸パネル。ヘッダー行: 「⚠ 通信エラー」+ 詳細展開トグル +
-/// 「今すぐ再接続」+「×」。折りたたみ時はタイトル行のみ表示し、
-/// 展開すると本文と例外詳細をスクロールして読める。
+/// 带红色边框的圆角面板。标题行包含错误提示与详情展开开关、
+/// 立即重连按钮和关闭按钮。折叠时仅显示标题行，
+/// 展开后可滚动查看正文与异常详情。
 ///
-/// 表示/折りたたみの状態は親が保持し（[expanded] / [onToggleExpanded]）、
-/// パネル自身は描画のみを担う。
+/// 展开/折叠状态由父级持有（[expanded] / [onToggleExpanded]），
+/// 面板自身只负责绘制。
 class CommErrorPanel extends StatelessWidget {
-  /// 展開時に表示する本文（例: 「サーバーとの接続が切断されました。」）。
+  /// 展开时显示的正文（例如连接断开说明）。
   final String body;
 
   final String title;
 
-  /// 展開したときに表示する例外詳細。
+  /// 展开时显示的异常详情。
   final String detail;
 
-  /// 例外詳細を展開表示しているかどうか。
+  /// 当前是否已展开显示异常详情。
   final bool expanded;
 
-  /// 詳細展開トグルのタップ処理。
+  /// 点击详情展开开关的处理。
   final VoidCallback onToggleExpanded;
 
-  /// 「今すぐ再接続」タップ処理。
+  /// 点击「立即重连」的处理。
   final VoidCallback onRetry;
 
   /// "编辑服务器"点击处理（仅认证失败时传入；null 时不显示该动作）。
   final VoidCallback? onEditServer;
 
-  /// 「×」タップ処理。
+  /// 点击关闭按钮的处理。
   final VoidCallback onClose;
 
   const CommErrorPanel({
@@ -68,10 +68,10 @@ class CommErrorPanel extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ヘッダー行: ⚠ 通信エラー [▾] ... 今すぐ再接続 [×]
+          // 标题行：错误提示图标与文字 [展开箭头] ... 立即重连 [关闭]
           Row(
             children: [
-              // タイトル+詳細展開トグル（タップ領域を広めに取る）
+              // 标题 + 详情展开开关（提供较大的点击热区）
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -132,7 +132,7 @@ class CommErrorPanel extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
               ],
-              // 今すぐ再接続
+              // 立即重连
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: onRetry,
@@ -149,7 +149,7 @@ class CommErrorPanel extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              // × 閉じる
+              // 关闭按钮
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: onClose,

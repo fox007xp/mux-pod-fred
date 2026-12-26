@@ -1,14 +1,14 @@
 import '../command/command_executor.dart';
 
-/// backend 入力トランスポートの回復可能な失敗。
+/// 后端输入传输的可恢复失败。
 ///
-/// [BackendInputTransport.sendNoWait] 等で発生し、呼出側が再起動や
-/// exec fallback を判断できるようにする。
+/// 在 [BackendInputTransport.sendNoWait] 等处抛出，供调用方用于重启或
+/// 使调用方能判断是否走了 exec 回退。
 class BackendTransportException implements Exception {
-  /// エラーメッセージ
+  /// 错误提示消息
   final String message;
 
-  /// 元の例外（任意）
+  /// 原始异常对象（可选）
   final Object? cause;
 
   BackendTransportException(this.message, [this.cause]);
@@ -17,44 +17,44 @@ class BackendTransportException implements Exception {
   String toString() => 'BackendTransportException: $message';
 }
 
-/// backend 層が SSH 層から必要とする入力シェル能力。
+/// backend 层需要从 SSH 层获得的输入 shell 能力。
 ///
-/// 持続的シェル（persistent shell）の具象型を backend 層に露出させないための
-/// 汎用な最小限のインターフェース。
+/// 用于在 backend 层屏蔽持久 shell 具体实现类的
+/// 通用且最小化的接口。
 abstract interface class BackendInputTransport {
-  /// 入力シェルが開始されているかどうか。
+  /// 入力shell 是否已启动。
   bool get isStarted;
 
-  /// 出力を待たずに [data] を送信する。
+  /// 发送 [data] 且不等待输出返回。
   ///
-  /// 送信不能な場合は [BackendTransportException] を投げる。
+  /// 无法发送时抛出 [BackendTransportException]。
   void sendNoWait(String data);
 }
 
-/// backend 非依存の transport 能力。
+/// 与 backend 无关的传输能力。
 ///
-/// [SshClient] は [BackendAdapter]（互換名 [TmuxBackend]）としてこのインターフェースを
-/// 実装する。backend 層は具象型ではなくこの抽象に依存する。
+/// [SshClient] 作为 [BackendAdapter]（兼容名 [TmuxBackend]）实现此接口，
+/// 来实现。backend 层依赖此抽象接口而非具体类型。
 ///
-/// [CommandExecutor] を実装し、コマンド実行は [CommandRequest] / [CommandResult]
-/// ベースで行う（Codex 根本設計レビュー・バグ2 根本対応）。
+/// 实现 [CommandExecutor]，命令执行统一经由 [CommandRequest] / [CommandResult]
+/// 的基础上进行（Codex 根因设计评审，针对 Bug 2 根治）。
 abstract interface class BackendAdapter implements CommandExecutor {
-  /// 接続中かどうか。
+  /// 当前是否处于已连接状态。
   bool get isConnected;
 
-  /// データを書き込む。
+  /// 写入数据。
   void write(String data);
 
-  /// ユーザーが接続設定で指定した実行ファイルパス。
+  /// 用户在连接配置中指定的可执行文件路径。
   String? get userExecutablePath;
 
-  /// 入力専用の持続的シェル。
+  /// 专用于发送输入的持久 shell。
   BackendInputTransport? get inputTransport;
 
-  /// 入力専用シェルを再起動する。
+  /// 重启输入专用 shell。
   Future<void> restartInputTransport();
 
-  /// 入力シェルが再起動した際に呼ばれるコールバック。
+  /// 输入 shell 重启时触发的回调。
   void Function()? get onInputTransportRebooted;
   set onInputTransportRebooted(void Function()? value);
 }

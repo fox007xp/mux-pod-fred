@@ -5,17 +5,17 @@ import 'package:flutter/services.dart';
 
 import '../theme/design_colors.dart';
 
-/// 画面下部へスクロールするボタン
+/// 滚动到页面底部的按钮
 ///
-/// ESC/TABバーの上に配置され、タップで最下部にスクロールする。
-/// アクティブ時は塗りつぶし背景で表示、非アクティブ時は薄い白枠+白矢印+透明背景。
+/// 放在 ESC/TAB 条上方，点击后滚动到最底部。
+/// 激活时用实心背景显示，未激活时用半透明白框 + 白箭头 + 透明背景。
 class ScrollToBottomButton extends StatefulWidget {
   final VoidCallback onPressed;
 
-  /// 長押し時（最下部ロック）のコールバック。null なら長押しは無効。
+  /// 长按（锁定最底部）时的回调。为 null 则禁用长按。
   final VoidCallback? onLongPress;
 
-  /// 最下部ロック中は常時表示・アクティブ表示を維持する。
+  /// 锁定最底部期间始终显示并保持激活态。
   final bool locked;
 
   const ScrollToBottomButton({
@@ -34,8 +34,8 @@ class ScrollToBottomButtonState extends State<ScrollToBottomButton> {
   bool _visible = false;
   Timer? _fadeTimer;
 
-  /// ボタンをアクティブ表示にし、3秒後に非アクティブに遷移する。
-  /// ロック中は常時アクティブ表示のためフェードタイマーを予約しない。
+  /// 把按钮置为激活显示，3 秒后转为非激活。
+  /// 锁定期间始终是激活显示，因此不预约淡出定时器。
   void show() {
     if (!mounted) return;
     _fadeTimer?.cancel();
@@ -52,7 +52,7 @@ class ScrollToBottomButtonState extends State<ScrollToBottomButton> {
     });
   }
 
-  /// ボタンを完全に非表示にする
+  /// 完全隐藏按钮
   void hide() {
     if (!mounted) return;
     _fadeTimer?.cancel();
@@ -65,7 +65,7 @@ class ScrollToBottomButtonState extends State<ScrollToBottomButton> {
   @override
   void didUpdateWidget(ScrollToBottomButton oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // ロック解除後も表示中なら 3 秒フェードを予約する（残留対策）。
+    // 解锁后若仍在显示，则预约 3 秒淡出（防残留）。
     if (oldWidget.locked && !widget.locked && _visible) {
       _fadeTimer?.cancel();
       _fadeTimer = Timer(const Duration(seconds: 3), () {

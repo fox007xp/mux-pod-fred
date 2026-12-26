@@ -1,9 +1,9 @@
-/// herdr_scrollback_link_helper_manager.dart のテスト。
+/// herdr_scrollback_link_helper_manager.dart 的测试。
 ///
-/// install 経路自体は caret の `herdr_caret_helper_manager_test.dart` で
-/// 検証済みのため、ここでは skip 経路（既存ハッシュ一致）だけを使って
-/// manager 固有の差分（引数構築・JSON 検証）に絞る。protocol の値は生成物
-/// の定数（[kHerdrScrollbackLinkSupportedProtocols]）を参照する。
+/// install 路径本身已由 caret 的 `herdr_caret_helper_manager_test.dart`
+/// 前置校验已由前置测试覆盖，这里只走哈希一致的 skip 路径
+/// 聚焦于 manager 自身差异（参数构造、JSON 校验）。protocol 值由生成物提供
+/// 常量（[kHerdrScrollbackLinkSupportedProtocols]）。
 library;
 
 import 'dart:convert';
@@ -24,7 +24,7 @@ import '../../../helpers/fake_ssh_client.dart';
 class _CountingSshClient extends FakeSshClient {
   int openSftpCalls = 0;
 
-  /// 非0終了時に返す stderr（既定は空。busy 抽出テストでのみ差し替える）。
+  /// 非 0 退出码时返回的 stderr（默认空字符串，仅 busy 识别测试替换）。
   String stderrOverride = '';
 
   @override
@@ -73,7 +73,7 @@ HerdrCaretHelperManifest _manifest([Uint8List? bytes, String? sha]) =>
       }),
     );
 
-/// 対応 protocol の1つ（allow-list の中身に依存しないよう先頭を使う）。
+/// 受支持的某个 protocol 版本（取列表第一个，避免依赖白名单具体顺序内容）。
 int get _supportedProtocol => kHerdrScrollbackLinkSupportedProtocols.first;
 
 Map<String, Object?> _window({
@@ -103,7 +103,7 @@ Map<String, Object?> _window({
   'rowHashes': rowHashes,
 };
 
-/// `scrollback-links` の出力形式どおりの fixture。
+/// 符合 `scrollback-links` 输出格式的 fixture。
 String _scrollbackLinksJson({
   String paneId = 'w1:p2',
   int? protocolVersion,
@@ -134,8 +134,8 @@ class _Env {
 
   final Uint8List _bytes;
 
-  /// この env が使う helper の sha256（既定はグローバル [helperSha]。
-  /// バージョン別 lock-dir テストでは別の値を渡す）。
+  /// 此环境变量使用的 helper 的 sha256（默认取全局 [helperSha]。
+  /// 不同版本 lock-dir 的测试会传其它值）。
   final String sha;
 
   late final _CountingSshClient ssh;
@@ -188,7 +188,7 @@ void main() {
   });
 
   group('run 成功', () {
-    test('正常 JSON を ScrollbackLinksResult へ変換する', () async {
+    test('将正常 JSON 转换为 ScrollbackLinksResult', () async {
       final env = _Env()..setUpLinux();
       final result = await env.run();
 
@@ -207,7 +207,7 @@ void main() {
         throwsUnsupportedError,
       );
 
-      // skip 経路（既存ハッシュ一致）では SFTP を開かない。
+      // 跳过路径（已有哈希一致）不打开 SFTP。
       expect(env.ssh.openSftpCalls, 0);
       final cmd = env.ssh.execCommands.firstWhere(
         (c) => c.contains('scrollback-links'),
@@ -216,7 +216,7 @@ void main() {
       expect(cmd, contains("--window '120'"));
       expect(cmd, contains("--restore-budget-ms '700'"));
       expect(cmd, contains("--max-output-bytes '60000'"));
-      // lock-dir は sha256 ディレクトリの親。
+      // lock-dir 是 sha256 目录的父目录。
       expect(
         cmd,
         contains("--lock-dir '${env.cacheBase}/mux-pod/herdr-caret/locks'"),
@@ -224,8 +224,8 @@ void main() {
       expect(cmd, isNot(contains('--rows')));
     });
 
-    test('異なる sha256（remotePath）でも同じ --lock-dir が渡る'
-        '（バージョン違いの端末間でも同じ pane への排他が効くこと）', () async {
+    test('不同的 sha256（remotePath）也传入相同的 --lock-dir'
+        '（不同版本客户端之间也能对同一 pane 生效互斥）', () async {
       final envA = _Env()..setUpLinux();
       final envB = _Env(
         helperBytesOverride: _helperBytes(1),
@@ -240,7 +240,7 @@ void main() {
           (c) => c.contains('scrollback-links'),
         );
         final match = RegExp(r"--lock-dir '([^']*)'").firstMatch(cmd);
-        expect(match, isNotNull, reason: '--lock-dir が見つからない: $cmd');
+        expect(match, isNotNull, reason: '找不到 --lock-dir: $cmd');
         return match!.group(1)!;
       }
 
@@ -249,7 +249,7 @@ void main() {
       expect(lockDirArgOf(envA), '${envA.cacheBase}/mux-pod/herdr-caret/locks');
     });
 
-    test('複数窓（--window 最大3）を要求順に照合する', () async {
+    test('多个窗口（--window 最多 3 个）按请求顺序对应', () async {
       final env = _Env()
         ..setUpLinux(
           output: _scrollbackLinksJson(
@@ -272,7 +272,7 @@ void main() {
   });
 
   group('run 失敗（前提条件）', () {
-    test('allow-list 外の protocol は unsupportedProtocol', () async {
+    test('不在 allow-list 内的 protocol 返回 unsupportedProtocol', () async {
       final env = _Env()..setUpLinux();
       await expectLater(
         env.run(status: env.status(protocol: 999)),
@@ -280,7 +280,7 @@ void main() {
       );
     });
 
-    test('API socket が無ければ unsupported', () async {
+    test('无 API socket 时返回 unsupported', () async {
       final env = _Env()..setUpLinux();
       await expectLater(
         env.run(status: env.status(socket: null)),
@@ -288,7 +288,7 @@ void main() {
       );
     });
 
-    test('offsetsFromBottom が空なら invalidOutput', () async {
+    test('offsetsFromBottom 为空时返回 invalidOutput', () async {
       final env = _Env()..setUpLinux();
       await expectLater(
         env.run(offsetsFromBottom: const []),
@@ -296,7 +296,7 @@ void main() {
       );
     });
 
-    test('offsetsFromBottom が4個以上なら invalidOutput', () async {
+    test('offsetsFromBottom 有 4 个及以上时返回 invalidOutput', () async {
       final env = _Env()..setUpLinux();
       await expectLater(
         env.run(offsetsFromBottom: const [0, 1, 2, 3]),
@@ -305,8 +305,8 @@ void main() {
     });
   });
 
-  group('run 失敗（helper 実行）', () {
-    test('helper 非 0 終了は execFailed', () async {
+  group('run 失败（helper 执行）', () {
+    test('helper 非 0 退出返回 execFailed', () async {
       final env = _Env()..setUpLinux(exitCode: 1);
       await expectLater(
         env.run(),
@@ -314,15 +314,15 @@ void main() {
       );
     });
 
-    test('stderr が {"error":"busy"} なら helperErrorKind が busy になる'
-        '（executor の busy 抽出自体は herdr_caret_helper_executor_test.dart'
-        ' で検証済みだが、manager が透過することをここで確認する）', () async {
+    test('stderr 为 {"error":"busy"} 时 helperErrorKind 为 busy'
+        '（executor 自身的 busy 提取见 herdr_caret_helper_executor_test.dart'
+        ' 中已验证，这里确认 manager 也能透传）', () async {
       final env = _Env()
         ..setUpLinux(exitCode: 1)
         ..ssh.stderrOverride = '{"error":"busy"}';
       try {
         await env.run();
-        fail('non-zero exit のはずが成功した');
+        fail('本应以非 0 退出却成功了');
       } on HerdrCaretHelperException catch (e) {
         expect(e.failure, HerdrCaretHelperFailure.execFailed);
         expect(e.helperErrorKind, HerdrHelperErrorKind.busy);
@@ -330,8 +330,8 @@ void main() {
     });
   });
 
-  group('run 失敗（JSON 検証）', () {
-    test('paneId 不一致は invalidOutput', () async {
+  group('run 失败（JSON 验证）', () {
+    test('paneId 不匹配返回 invalidOutput', () async {
       final env = _Env()
         ..setUpLinux(output: _scrollbackLinksJson(paneId: 'w2:p9'));
       await expectLater(
@@ -340,7 +340,7 @@ void main() {
       );
     });
 
-    test('protocolVersion 不一致は invalidOutput', () async {
+    test('protocolVersion 不匹配返回 invalidOutput', () async {
       final mismatched = _supportedProtocol == 999 ? 998 : 999;
       final env = _Env()
         ..setUpLinux(output: _scrollbackLinksJson(protocolVersion: mismatched));
@@ -350,7 +350,7 @@ void main() {
       );
     });
 
-    test('restore が4値以外なら invalidOutput', () async {
+    test('restore 不是 4 个值时返回 invalidOutput', () async {
       final env = _Env()
         ..setUpLinux(output: _scrollbackLinksJson(restore: 'weird'));
       await expectLater(
@@ -359,7 +359,7 @@ void main() {
       );
     });
 
-    test('windows の数が要求数と不一致なら invalidOutput', () async {
+    test('windows 数量与请求数量不一致时返回 invalidOutput', () async {
       final env = _Env()
         ..setUpLinux(
           output: _scrollbackLinksJson(
@@ -375,7 +375,7 @@ void main() {
       );
     });
 
-    test('requestedOffset が要求順・値と不一致なら invalidOutput', () async {
+    test('requestedOffset 与请求顺序、数值不一致时返回 invalidOutput', () async {
       final env = _Env()
         ..setUpLinux(
           output: _scrollbackLinksJson(windows: [_window(requestedOffset: 60)]),
@@ -386,7 +386,7 @@ void main() {
       );
     });
 
-    test('actualOffset が負なら invalidOutput', () async {
+    test('actualOffset 为负数时返回 invalidOutput', () async {
       final env = _Env()
         ..setUpLinux(
           output: _scrollbackLinksJson(windows: [_window(actualOffset: -1)]),
@@ -397,7 +397,7 @@ void main() {
       );
     });
 
-    test('窓内の rowHashes 重複は invalidOutput（hyperlinks と同じ検証）', () async {
+    test('窗口内 rowHashes 重复返回 invalidOutput（与 hyperlinks 相同校验）', () async {
       final env = _Env()
         ..setUpLinux(
           output: _scrollbackLinksJson(
@@ -417,7 +417,7 @@ void main() {
       );
     });
 
-    test('窓内の links[].url の制御文字は invalidOutput（hyperlinks と同じ検証）', () async {
+    test('窗口内 links[].url 含控制字符返回 invalidOutput（与 hyperlinks 相同校验）', () async {
       final env = _Env()
         ..setUpLinux(
           output: _scrollbackLinksJson(

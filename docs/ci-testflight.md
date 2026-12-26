@@ -1,9 +1,10 @@
-# TestFlight 自動デプロイ
+# TestFlight 自动部署
 
-`v*.*.*` タグを push すると、self-hosted runner 上で署名付き IPA をビルドし
-TestFlight へアップロードする。
+> 说明：fork 已关闭 `testflight.yml` 的 tag push 自动触发，现在仅保留 `workflow_dispatch` 手动触发。下图为原自动部署流程示意。
 
-## 全体像
+在手动触发（或原 tag push 流程）`testflight.yml` 时，会在 self-hosted runner 上构建带签名的 IPA 并上传到 TestFlight。
+
+## 整体结构
 
 ```
 git tag v0.2.2 && git push origin v0.2.2
@@ -12,105 +13,82 @@ git tag v0.2.2 && git push origin v0.2.2
 .github/workflows/testflight.yml
         │  runs-on: [self-hosted, macOS, ARM64, muxpod]
         ▼
-192.168.10.2 (moxs-Mac-mini) / ユーザ muxpod-ci
+192.168.10.2 (moxs-Mac-mini) / 用户 muxpod-ci
         │
         ├─ fastlane match  ──> git@github.com:moezakura/muxpod-certificates
-        │                      （AES 暗号化された証明書とプロファイル）
+        │                      （AES 加密的证书与描述文件）
         ├─ flutter build ios --config-only
-        ├─ fastlane gym    ──> MuxPod.ipa（手動署名）
+        ├─ fastlane gym    ──> MuxPod.ipa（手动签名）
         └─ fastlane pilot  ──> App Store Connect / TestFlight
 ```
 
-## ビルドマシン
+## 构建机
 
-| 項目 | 値 |
+| 项目 | 值 |
 |---|---|
-| ホスト | `192.168.10.2` (moxs-Mac-mini.local) |
+| 主机 | `192.168.10.2` (moxs-Mac-mini.local) |
 | OS | macOS 15.6 / Apple Silicon |
-| 実行ユーザ | `muxpod-ci`（標準ユーザ。管理者権限なし） |
+| 运行用户 | `muxpod-ci`（标准用户，无管理员权限） |
 | Xcode | 26.1.1 |
 | Flutter | 3.44.9（mise 管理） |
 | Ruby | 3.3.12（mise 管理） |
 | fastlane / CocoaPods | 2.237.0 / 1.17.0 |
 | runner | `muxpod-mac-mini` / labels `self-hosted,macOS,ARM64,xcode,muxpod` |
 
-ツールはすべて `muxpod-ci` のホーム配下にインストールしてあり、
-CI の実行に sudo は不要。
+所有工具都安装在 `muxpod-ci` 的家目录下，CI 执行不需要 sudo。
 
-### 注意点
+### 注意事项
 
-- **Flutter のバージョン指定**: リポジトリの `.mise.toml` は
-  `flutter = "3.44.9-stable"` を指定しているが、これは古い mise
-  (asdf プラグイン方式) 向けの表記。ビルドマシンの mise 2026.7.x は
-  ここから URL を組み立てる際に `-stable` を二重に付けてしまい 404 になる。
+- **Flutter 版本指定**：仓库的 `.mise.toml` 指定了 `flutter = "3.44.9-stable"`，这是面向旧版 mise（asdf 插件方式）的写法。构建机的 mise 2026.7.x 在据此拼接下载 URL 时会把 `-stable` 重复拼两次，导致 404：
 
   ```
-  flutter_macos_arm64_3.44.9-stable-stable.zip  ← 存在しない
+  flutter_macos_arm64_3.44.9-stable-stable.zip  ← 不存在
   ```
 
-  ローカル開発環境 (mise 2024.9.x) では現在の表記で動作しているため
-  `.mise.toml` は変更せず、workflow の `MISE_FLUTTER_VERSION: '3.44.9'` で
-  CI 側だけ上書きしている。環境変数は設定ファイルより優先される。
+  由于本地开发环境（mise 2024.9.x）使用当前写法可以正常工作，因此不修改 `.mise.toml`，而是在 workflow 中用 `MISE_FLUTTER_VERSION: '3.44.9'` 仅在 CI 侧覆盖。环境变量优先级高于配置文件。
 
-  将来ローカルの mise を更新した際は `.mise.toml` を `3.44.9` に直し、
-  この上書きを削除してよい。
-- **libyaml**: macOS には libyaml のヘッダが無いため、mise の Ruby ビルドで
-  psych が入らない。`~/.local` に libyaml 0.2.5 を自前ビルドし、
-  `RUBY_CONFIGURE_OPTS=--with-libyaml-dir=$HOME/.local` で解決している。
-- **ロケール**: fastlane と CocoaPods は UTF-8 ロケールを要求する。
-  workflow と LaunchDaemon の両方で `LANG=en_US.UTF-8` を設定している。
+  将来本地 mise 升级后，可以把 `.mise.toml` 改为 `3.44.9` 并删掉这个覆盖。
+- **libyaml**：macOS 没有 libyaml 头文件，直接构建 mise 的 Ruby 不会包含 psych。构建机自行编译了 libyaml 0.2.5 到 `~/.local`，并通过 `RUBY_CONFIGURE_OPTS=--with-libyaml-dir=$HOME/.local` 解决。
+- **Locale**：fastlane 和 CocoaPods 要求 UTF-8 locale。workflow 和 LaunchDaemon 中都设置了 `LANG=en_US.UTF-8`。
 
-## runner の常駐
+## runner 常驻
 
-LaunchAgent ではなく **LaunchDaemon** で常駐させている。LaunchAgent は GUI
-ログインセッションを必要とし、ヘッドレス運用や再起動後の自動復帰ができないため。
-`UserName` で `muxpod-ci` として動かし、`SessionCreate` により
-codesign / keychain 操作に必要なセキュリティセッションを作らせている。
+runner 以 **LaunchDaemon**（而非 LaunchAgent）常驻运行。LaunchAgent 需要 GUI 登录会话，无法在无头运行或重启后自动恢复。通过 `UserName` 让进程以 `muxpod-ci` 运行，并通过 `SessionCreate` 建立 codesign / keychain 操作所需的安全会话。
 
 ```bash
-# 状態確認
+# 查看状态
 sudo launchctl print system/com.muxpod.actions-runner | grep -E 'state|pid'
 
-# ログ
+# 查看日志
 tail -f /Users/muxpod-ci/Library/Logs/com.muxpod.actions-runner/stdout.log
 
-# 停止 / 起動
+# 停止 / 启动
 sudo launchctl bootout   system/com.muxpod.actions-runner
 sudo launchctl bootstrap system /Library/LaunchDaemons/com.muxpod.actions-runner.plist
 ```
 
-## 署名
+## 签名
 
-`fastlane match` で管理する。証明書の秘密鍵とプロビジョニングプロファイルは
-`MATCH_PASSWORD` で AES 暗号化した上で private リポジトリ
-`moezakura/muxpod-certificates` に保存される。
+使用 `fastlane match` 管理。证书私钥与描述文件使用 `MATCH_PASSWORD` 进行 AES 加密后，保存在私有仓库 `moezakura/muxpod-certificates` 中。
 
-ビルドマシンからこのリポジトリへは SSH deploy key（`~/.ssh/match_deploy_key`、
-write 権限）でアクセスする。GitHub Secrets に PAT を置く必要はない。
+构建机通过 SSH deploy key（`~/.ssh/match_deploy_key`，写权限）访问该仓库，因此无需在 GitHub Secrets 中放置 PAT。
 
-CI では実行ごとに使い捨ての keychain を作り、そこへ証明書を取り込んでから
-ビルドし、終了時に削除する（ログインキーチェーンは解錠されていないため）。
+CI 每次执行都会创建一次性 keychain，导入证书后再构建，结束时删除（因为登录 keychain 未解锁）。
 
-`ios/Runner.xcodeproj` はリポジトリ上では自動署名のままにしてある。
-手動署名の設定は `update_code_signing_settings` で **Runner ターゲットの
-Release 構成にだけ** 書き込む。CI の checkout は毎回作り直されるので
-pbxproj への書き込みは残らない。
+`ios/Runner.xcodeproj` 在仓库中保持自动签名设置。手动签名配置由 `update_code_signing_settings` **仅写入 Runner target 的 Release 配置**。CI 每次重新 checkout，因此对 pbxproj 的写入不会残留。
 
-### なぜ xcargs ではないのか
+### 为什么不用 xcargs
 
-`xcodebuild` のコマンドライン引数は全ターゲットに適用される。
-`PROVISIONING_PROFILE_SPECIFIER` をそこで渡すと、プロファイルを受け付けない
-Pods のフレームワークターゲットが軒並み失敗する。
+`xcodebuild` 的命令行参数会应用到所有 target。如果通过它传 `PROVISIONING_PROFILE_SPECIFIER`，不接受描述文件的 Pods framework target 会批量失败：
 
 ```
 error: Pods-Runner does not support provisioning profiles, but provisioning
 profile match AppStore si.mox.mux-pod has been manually specified.
 ```
 
-### CODE_SIGN_IDENTITY を 2 回書く理由
+### 为什么写两次 CODE_SIGN_IDENTITY
 
-プロジェクトレベルに `"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer"`
-があり、素の形だけを書いてもこの条件付き指定が残って開発用証明書を探しに行く。
+项目级配置中有 `"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer"`，只写不带条件的裸键无法覆盖这个条件指定，仍会去查找开发用证书：
 
 ```
 error: No signing certificate "iOS Development" found:
@@ -118,70 +96,61 @@ No "iOS Development" signing certificate matching team ID "MUBKJR7U7A"
 with a private key was found. (in target 'Runner' from project 'Runner')
 ```
 
-そのため `update_code_signing_settings` を `sdk: nil` と
-`sdk: "iphoneos*"` の 2 回呼んで両方の形を書き込んでいる。
+因此调用两次 `update_code_signing_settings`，分别以 `sdk: nil` 和 `sdk: "iphoneos*"` 写入两种形式。
 
-証明書名は match が `sigh_<bundle-id>_appstore_certificate-name` という
-環境変数に入れてくれるので、それを使う。
+证书名称使用 match 写入的环境变量 `sigh_<bundle-id>_appstore_certificate-name`。
 
 ## GitHub Secrets
 
 | Secret | 内容 |
 |---|---|
-| `ASC_ISSUER_ID` | App Store Connect API の Issuer ID |
-| `ASC_KEY_ID` | API キー ID |
-| `ASC_KEY_P8_BASE64` | `.p8` を base64 したもの |
-| `MATCH_PASSWORD` | match の暗号化パスフレーズ |
+| `ASC_ISSUER_ID` | App Store Connect API 的 Issuer ID |
+| `ASC_KEY_ID` | API 密钥 ID |
+| `ASC_KEY_P8_BASE64` | `.p8` 文件的 base64 编码 |
+| `MATCH_PASSWORD` | match 的加密口令 |
 
-ASC API キーのアクセス権限は **Admin** が必要。`App Manager` では match が
-証明書を作成する API を呼べない。
+ASC API 密钥权限需要 **Admin**。`App Manager` 权限无法调用 match 创建证书的 API。
 
-`.p8` の base64 化は macOS では次のようにする（`-w0` は使えない）。
+在 macOS 上将 `.p8` 做 base64 编码（不能使用 `-w0`）：
 
 ```bash
 base64 -i AuthKey_XXXXXXXXXX.p8 | tr -d '\n' | gh secret set ASC_KEY_P8_BASE64 -R moezakura/mux-pod
 ```
 
-## バージョンとビルド番号
+## 版本号与构建号
 
-タグ `vX.Y.Z[-suffix]` から算出する。
+从标签 `vX.Y.Z[-suffix]` 计算：
 
 ```
-build_name   = タグの v 接頭辞と -suffix を除いた X.Y.Z
-build_number = GitHub Actions の run_number（リポジトリ全体で単調増加する連番）
+build_name   = 去掉标签的 v 前缀和 -suffix 后的 X.Y.Z
+build_number = GitHub Actions 的 run_number（全仓库单调递增的序号）
 ```
 
-- Apple に提出するバージョン (CFBundleShortVersionString) は常に
-  `X.Y.Z` のみ。プレリリースタグの `-suffix`（例: `v0.7.0-pre1` の
-  `-pre1`）は取り除かれる。
-- プレリリースと正式版の区別はビルド番号（run_number）で行う。
-  ビルド番号が重複しないため、同じ `0.7.0` のビルドが TestFlight 上で共存できる。
+- 提交给 Apple 的版本（CFBundleShortVersionString）始终是 `X.Y.Z`。预发布标签的 `-suffix`（如 `v0.7.0-pre1` 的 `-pre1`）会被去掉。
+- 预发布与正式版通过构建号（run_number）区分。因为构建号不重复，相同 `0.7.0` 的不同构建可以在 TestFlight 上共存。
 
-例: タグ `v0.7.0-pre1` / run_number `350` → build_name `0.7.0` /
-build_number `350`。
+例：标签 `v0.7.0-pre1` / run_number `350` → build_name `0.7.0` / build_number `350`。
 
-## 手動実行
+## 手动执行
 
-`workflow_dispatch` に対応している。`version` を省略すると
-`pubspec.yaml` の値を使う。`version` にプレリリース形式
-（例: `0.8.0-rc1`）を指定した場合も `-suffix` は取り除かれる。
+支持 `workflow_dispatch`。省略 `version` 时使用 `pubspec.yaml` 中的值。指定预发布格式的 `version`（例如 `0.8.0-rc1`）时也会去掉 `-suffix`。
 
 ```bash
 gh workflow run testflight.yml -R moezakura/mux-pod -f version=0.2.2
 ```
 
-## マシンの再構築
+## 机器重建
 
 ```bash
-# 1. CI 専用アカウントの作成（Mac mini で root として実行）
+# 1. 创建 CI 专用账号（在 Mac mini 上以 root 执行）
 sudo bash scripts/ci/create-muxpod-ci-user.sh
 
-# 2. ツールチェーン（muxpod-ci として実行）
+# 2. 工具链（以 muxpod-ci 执行）
 curl -fsSL https://mise.run | sh
 export PATH=$HOME/.local/bin:$PATH
 mise use -g flutter@3.44.9
 
-#    Ruby は libyaml を先に用意してからでないと psych が入らない
+#    必须先准备好 libyaml，否则 Ruby 构建不会包含 psych
 curl -fsSL -o yaml.tar.gz https://github.com/yaml/libyaml/releases/download/0.2.5/yaml-0.2.5.tar.gz
 tar xzf yaml.tar.gz && cd yaml-0.2.5
 ./configure --prefix=$HOME/.local && make -j8 && make install && cd ..
@@ -190,7 +159,7 @@ RUBY_CONFIGURE_OPTS="--with-libyaml-dir=$HOME/.local" mise use -g ruby@3.3
 export PATH=$HOME/.local/share/mise/shims:$PATH
 gem install --no-document fastlane cocoapods
 
-# 3. runner の取得と登録
+# 3. 获取并注册 runner
 mkdir -p ~/actions-runner && cd ~/actions-runner
 curl -fsSL -o runner.tar.gz \
   https://github.com/actions/runner/releases/download/v2.336.0/actions-runner-osx-arm64-2.336.0.tar.gz
@@ -200,15 +169,15 @@ tar xzf runner.tar.gz && rm runner.tar.gz
   --name muxpod-mac-mini --labels self-hosted,macOS,ARM64,xcode,muxpod \
   --work _work --unattended --replace
 
-#    runsvc.sh が読む PATH を設定しておく
+#    设置 runsvc.sh 读取的 PATH
 printf '%s\n' "$HOME/.local/share/mise/shims:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
   > ~/actions-runner/.path
 
 # 4. match 用 deploy key
 ssh-keygen -t ed25519 -N "" -C "muxpod-ci@mac-mini match" -f ~/.ssh/match_deploy_key
-#    表示された公開鍵を muxpod-certificates の Deploy keys に write 権限で登録し、
-#    ~/.ssh/config で github.com にこの鍵を使わせる
+#    将输出的公钥以 write 权限注册到 muxpod-certificates 的 Deploy keys，
+#    并在 ~/.ssh/config 中让 github.com 使用该密钥
 
-# 5. LaunchDaemon として常駐（Mac mini で root として実行）
+# 5. 作为 LaunchDaemon 常驻（在 Mac mini 上以 root 执行）
 sudo bash scripts/ci/install-runner-daemon.sh
 ```

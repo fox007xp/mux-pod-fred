@@ -6,7 +6,7 @@ import 'package:image/image.dart' as img;
 
 import '../../l10n/app_localizations.dart';
 
-/// 画像出力フォーマット
+/// 图片输出格式
 enum ImageOutputFormat {
   original,
   png,
@@ -24,7 +24,7 @@ enum ImageOutputFormat {
   }
 }
 
-/// 画像変換結果
+/// 图片转换结果
 class ImageConvertResult {
   final Uint8List bytes;
   final String extension;
@@ -32,20 +32,20 @@ class ImageConvertResult {
   const ImageConvertResult({required this.bytes, required this.extension});
 }
 
-/// 画像フォーマット変換 + リサイズサービス
+/// 图片格式转换与缩放服务
 ///
-/// `image` パッケージを使用し、Isolate でバックグラウンド実行する。
-/// HEIC/HEIF は `flutter_image_compress` でネイティブAPI経由でJPEGに事前変換する。
+/// 使用 `image` 包在 Isolate 中后台执行。
+/// HEIC/HEIF 先通过 `flutter_image_compress` 调用原生 API 转成 JPEG。
 class ImageConverter {
-  /// 画像のフォーマット変換とリサイズを行う
+  /// 执行图片格式转换与尺寸缩放
   ///
-  /// [bytes] 元の画像バイトデータ
-  /// [format] 出力フォーマット（original/png/jpeg）
+  /// [bytes] 原始图片字节数据
+  /// [format] 输出格式（original/png/jpeg）
   /// [jpegQuality] JPEG品質（1-100）
-  /// [autoResize] リサイズを行うか
-  /// [maxWidth] 最大幅（0 = 無制限）
-  /// [maxHeight] 最大高さ（0 = 無制限）
-  /// [l10n] は任意。null の場合は英語フォールバック（テスト互換）。
+  /// [autoResize] 是否执行尺寸缩放
+  /// [maxWidth] 最大宽度（0 = 无限制）
+  /// [maxHeight] 最大高度（0 = 不限制）
+  /// [l10n] 可选。为 null 时回退英文（兼容测试）。
   static Future<ImageConvertResult> convert({
     required Uint8List bytes,
     required ImageOutputFormat format,
@@ -57,7 +57,7 @@ class ImageConverter {
   }) async {
     final detectedExt = detectExtension(bytes);
 
-    // HEIC/HEIF はネイティブAPIでJPEGに事前変換
+    // HEIC/HEIF 通过原生 API 预先转换为 JPEG
     Uint8List processedBytes = bytes;
     String effectiveExt = detectedExt;
     if (detectedExt == 'heic') {
@@ -66,12 +66,12 @@ class ImageConverter {
       effectiveExt = converted.extension;
     }
 
-    // 変換不要の場合はそのまま返す
+    // 无需转换时原样返回
     if (format == ImageOutputFormat.original && !autoResize) {
       return ImageConvertResult(bytes: processedBytes, extension: effectiveExt);
     }
 
-    // Isolate でバックグラウンド実行（UIスレッドブロック防止）
+    // 在 Isolate 中后台执行（避免阻塞 UI 线程）
     return await Isolate.run(
       () => _processImage(
         bytes: processedBytes,
@@ -86,7 +86,7 @@ class ImageConverter {
     );
   }
 
-  /// HEIC/HEIF をネイティブAPIでJPEGに変換
+  /// 将 HEIC/HEIF 通过原生 API 转换为 JPEG
   static Future<ImageConvertResult> _preProcessHeic(
     Uint8List bytes,
     AppLocalizations? l10n,
@@ -116,7 +116,7 @@ class ImageConverter {
     }
   }
 
-  /// Isolate 内で実行される画像処理
+  /// 在 Isolate 内部执行的图片处理
   static ImageConvertResult _processImage({
     required Uint8List bytes,
     required ImageOutputFormat format,
@@ -136,13 +136,13 @@ class ImageConverter {
 
     var processed = image;
 
-    // リサイズ
+    // 尺寸缩放
     if (autoResize) {
       final needsResize =
           (maxWidth > 0 && processed.width > maxWidth) ||
           (maxHeight > 0 && processed.height > maxHeight);
       if (needsResize) {
-        // アスペクト比を維持してリサイズ
+        // 保持宽高比进行缩放
         final widthRatio = maxWidth > 0 ? processed.width / maxWidth : 0.0;
         final heightRatio = maxHeight > 0 ? processed.height / maxHeight : 0.0;
         final ratio = widthRatio > heightRatio ? widthRatio : heightRatio;
@@ -156,7 +156,7 @@ class ImageConverter {
       }
     }
 
-    // フォーマット変換
+    // 格式转换
     switch (format) {
       case ImageOutputFormat.png:
         return ImageConvertResult(
@@ -171,7 +171,7 @@ class ImageConverter {
           extension: 'jpg',
         );
       case ImageOutputFormat.original:
-        // リサイズのみ（元フォーマットで再エンコード）
+        // 仅缩放尺寸（按原格式重新编码）
         final ext = sourceExtension;
         if (ext == 'jpg' || ext == 'jpeg') {
           return ImageConvertResult(
@@ -188,7 +188,7 @@ class ImageConverter {
     }
   }
 
-  /// バイトデータのマジックバイトからファイルフォーマットを検出
+  /// 根据字节数据的文件头魔数（magic bytes）识别文件格式
   static String detectExtension(Uint8List bytes) {
     if (bytes.length >= 3 &&
         bytes[0] == 0xFF &&
@@ -230,6 +230,6 @@ class ImageConverter {
         return 'heic';
       }
     }
-    return 'png'; // デフォルト
+    return 'png'; // 默认格式
   }
 }

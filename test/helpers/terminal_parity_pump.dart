@@ -1,9 +1,8 @@
-// P4 回帰テスト専用の最小 pump ヘルパー。
+// 仅供 P4 回归测试使用的最小 pump 辅助函数。
 //
-// 既存 `test/helpers/terminal_test_scaffold.dart` は override を固定している。
-// P4 回帰テスト（ダウンロード SnackBar / deactivate 切断）では downloadProvider /
-// sshProvider をカスタム notifier で差し替える必要があるため、scaffold の本体を
-// 複製して「追加 override」を注入できるようにした（新規ファイル・既存の編集なし）。
+// 现有 `test/helpers/terminal_test_scaffold.dart` 把 override 固定写死了。
+// P4 回归测试（下载 SnackBar / deactivate 断连）需要用自定义 notifier 替换 downloadProvider /
+// sshProvider，因此复制了 scaffold 主体使其支持注入「额外 override」（新文件，未改动原文件）。
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,10 +30,10 @@ import 'fake_ssh_client.dart';
 import 'fake_ssh_notifier.dart';
 import 'fake_tmux_notifier.dart';
 
-/// `TerminalTestScaffold.pumpTerminalScreen` と同等のポンプに、
-/// `extraOverrides` で provider をさらに差し替えられるようにした版。
+/// 与 `TerminalTestScaffold.pumpTerminalScreen` 等效的 pump 方式，
+/// 但额外支持通过 `extraOverrides` 覆盖更多 provider。
 ///
-/// 引数は scaffold と互換（一部のみ必要に応じて引き継いだ）。
+/// 参数与 scaffold 保持兼容（按需继承了其中一部分）。
 class TerminalParityPump {
   static Future<FakeSshClient> pumpTerminalScreen(
     WidgetTester tester, {
@@ -53,7 +52,7 @@ class TerminalParityPump {
     Connection? connection,
     Map<String, String>? secureStorageValues,
     FakeSshClient Function()? clientFactory,
-    // deactivate 時の切断を観測するテスト用: SSH notifier を差し替える。
+    // 用于观测 deactivate 断开行为的测试：替换 SSH notifier。
     SshNotifier Function(FakeSshClient client)? sshNotifierFactory,
     String? initialPaneId,
     PaneContentReader? paneContentReader,
@@ -211,7 +210,7 @@ class _FakeAlertPanesNotifier extends AlertPanesNotifier {
   AlertPanesState build() => const AlertPanesState();
 }
 
-/// download 進捗 publish を駆動するための最小 notifier（NG-1 回帰検証用）。
+/// 用于驱动下载进度上报的最小 notifier（验证 NG-1 回归用）。
 class _IdleDownloadNotifier extends DownloadNotifier {
   @override
   DownloadState build() => const DownloadState();

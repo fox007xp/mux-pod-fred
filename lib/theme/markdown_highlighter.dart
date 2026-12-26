@@ -4,47 +4,47 @@ import 'package:highlight/languages/all.dart';
 
 import 'design_colors.dart';
 
-/// Markdown コードブロックのシンタックスハイライトを担うテーマ部品。
+/// 负责 Markdown 代码块语法高亮的主题部件。
 ///
-/// highlight 0.7.0 を同期実行で使い、コードを [TextSpan] の木へ変換する。
+/// 同步执行 highlight 0.7.0，把代码转换为 [TextSpan] 树。
 ///
-/// ## 言語取得（計画 §L3 C-2・syntaxHighlighter は不使用）
-/// flutter_markdown_plus の `SyntaxHighlighter.format(String)` は言語を
-/// 渡せないため使わず、`MarkdownBody(builders: {'code': …})` の
-/// `md.Element.attributes['class']`（`language-xxx`）から
-/// [languageFromClassAttribute] で抽出して言語付きハイライトする。
+/// ## 语言获取（计划 §L3 C-2，不使用 syntaxHighlighter）
+/// flutter_markdown_plus 的 `SyntaxHighlighter.format(String)` 无法传入语言，
+/// 因此不使用它，而是从 `MarkdownBody(builders: {'code': …})` 的
+/// `md.Element.attributes['class']`（`language-xxx`）中
+/// 用 [languageFromClassAttribute] 抽取语言后做带语言的高亮。
 ///
-/// ## 長さ上限（計画 §L3 M-3）
-/// highlight は build 中に同期実行されるため、対象コードが
-/// [kMaxHighlightChars] を超える場合はハイライトせずプレーン表示に
-/// 割り切る（UI ジャンク / ANR 回避）。
+/// ## 长度上限（计划 §L3 M-3）
+/// highlight 在 build 期间同步执行，因此目标代码超过
+/// [kMaxHighlightChars] 时不做高亮，直接按纯文本显示
+/// （避免 UI 卡顿 / ANR）。
 ///
 /// ## 色（Pattern Map）
-/// 色は DesignColors のみを使用する（インライン HEX 禁止）。ライトテーマは
-/// 配色を黒方向へ暗色化（[Color.lerp]）してコントラストを確保する。
+/// 颜色只使用 DesignColors（禁止内联 HEX）。亮色主题
+/// 把配色向黑色方向压暗（[Color.lerp]）以保证对比度。
 class MarkdownHighlighter {
   MarkdownHighlighter({required this.isDark});
 
-  /// ハイライト対象コードブロックの長さ上限（文字数）。
+  /// 参与高亮的代码块长度上限（字符数）。
   ///
-  /// 超過時はプレーン表示（M-3）。目安 20K chars。
+  /// 超过时按纯文本显示（M-3）。参考值 20K chars。
   static const int kMaxHighlightChars = 20000;
 
-  /// highlight 0.7.0 のエンジン（プロセス内で 1 回だけ生成し再利用）。
+  /// highlight 0.7.0 的引擎（进程内只创建一次并复用）。
   static final Highlight _highlight = Highlight()
     ..registerLanguages(allLanguages);
 
-  /// ダークテーマかどうか（色マップ切替）。
+  /// 是否为暗色主题（用于切换颜色映射）。
   final bool isDark;
 
-  /// コードをハイライトして [TextSpan] として返す。
+  /// 对代码做高亮并以 [TextSpan] 返回。
   ///
-  /// [language] は highlight の言語名（`language-dart` の `dart` 部分）。
-  /// 不明な言語・null は plaintext 扱い（ハイライトなし・既定色）。
-  /// [baseStyle] は基底スタイル（モノスペース等）。null なら TextSpan は
-  /// スタイルなし（親の DefaultTextStyle に従う）。
+  /// [language] 是 highlight 的语言名（`language-dart` 中的 `dart` 部分）。
+  /// 未知语言或 null 按 plaintext 处理（不高亮，使用默认色）。
+  /// [baseStyle] 是基础样式（等宽等）。为 null 时 TextSpan
+  /// 不带样式（跟随父级 DefaultTextStyle）。
   TextSpan highlight(String code, String? language, {TextStyle? baseStyle}) {
-    // 長さ上限: 超過はプレーン表示に割り切る（M-3・同期実行のジャンク回避）
+    // 长度上限：超过则直接按纯文本显示（M-3，规避同步执行的卡顿）
     if (code.length > kMaxHighlightChars) {
       return TextSpan(style: baseStyle, text: code);
     }
@@ -52,17 +52,17 @@ class MarkdownHighlighter {
     final spans = <InlineSpan>[];
     _visitNodes(result.nodes ?? const [], spans);
     if (spans.isEmpty) {
-      // パース結果が空（極端な入力等）はプレーンで表示する
+      // 解析结果为空（极端输入等）时按纯文本显示
       return TextSpan(style: baseStyle, text: code);
     }
     return TextSpan(style: baseStyle, children: spans);
   }
 
-  /// `class` 属性（`language-xxx`）から言語名を抽出する。
+  /// 从 `class` 属性（`language-xxx`）中抽取语言名。
   ///
-  /// markdown 7.3.1 の `FencedCodeBlockSyntax` がフェンスドコードブロックの
-  /// `code` 要素に `class = 'language-$lang'` を設定する（言語指定時のみ）。
-  /// プレフィクス不一致・空は null（インラインコード・言語なしブロック）。
+  /// markdown 7.3.1 的 `FencedCodeBlockSyntax` 会给围栏代码块的
+  /// `code` 元素设置 `class = 'language-$lang'`（仅在指定语言时）。
+  /// 前缀不匹配或为空时返回 null（行内代码、无语言的代码块）。
   static String? languageFromClassAttribute(String? className) {
     if (className == null) return null;
     const prefix = 'language-';
@@ -71,11 +71,11 @@ class MarkdownHighlighter {
     return name.isEmpty ? null : name;
   }
 
-  /// highlight のノード木を [InlineSpan] のリストへ変換する。
+  /// 把 highlight 的节点树转换为 [InlineSpan] 列表。
   ///
-  /// highlight のノードは className を持つラッパー（children）と値を持つ
-  /// リーフが分離している。リーフ自体は className を持たないため、親の
-  /// 配色を [inheritedStyle] として引き継いで色を付ける（実測確認済み）。
+  /// highlight 的节点分为带 className 的包装节点（children）与带值的
+  /// 叶子节点。叶子本身没有 className，因此把父级
+  /// 配色作为 [inheritedStyle] 继承下来再上色（已实测确认）。
   void _visitNodes(
     List<Node> nodes,
     List<InlineSpan> out, [
@@ -94,7 +94,7 @@ class MarkdownHighlighter {
     }
   }
 
-  /// クラス名に対応する [TextStyle]（未登録クラス・null は既定色のみ）。
+  /// 类名对应的 [TextStyle]（未注册的类或 null 只用默认色）。
   TextStyle? _spanStyle(String? className) {
     if (className == null) return null;
     final color = _colorFor(className);
@@ -109,13 +109,13 @@ class MarkdownHighlighter {
     return style;
   }
 
-  /// クラス名 → 色（isDark で切替）。未登録は既定色（null）。
+  /// 类名 → 颜色（按 isDark 切换）。未注册则为默认色（null）。
   Color? _colorFor(String className) {
     final map = isDark ? _darkColors : _lightColors;
     return map[className];
   }
 
-  /// ダークテーマの配色（DesignColors ベース）。
+  /// 暗色主题的配色（基于 DesignColors）。
   static const Map<String, Color> _darkColors = {
     'comment': DesignColors.textMuted,
     'keyword': DesignColors.terminalMagenta,
@@ -145,7 +145,7 @@ class MarkdownHighlighter {
     'deletion': DesignColors.error,
   };
 
-  /// ライトテーマの配色（ダーク配色を暗色化してコントラスト確保）。
+  /// 亮色主题的配色（把暗色配色压暗以保证对比度）。
   static final Map<String, Color> _lightColors = {
     for (final entry in _darkColors.entries)
       entry.key: Color.lerp(entry.value, Colors.black, 0.25)!,

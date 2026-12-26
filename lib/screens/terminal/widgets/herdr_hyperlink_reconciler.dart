@@ -1,14 +1,14 @@
-// Herdr OSC 8 ハイパーリンク（通常表示）: PaneHyperlinks を本文の解析済み行へ
-// 重ね合わせる。
+// Herdr OSC 8 超链接（普通显示）：把 PaneHyperlinks 叠加到正文已解析的行
+// 上。
 //
-// [HerdrRowFingerprint] / [resolveHerdrHyperlinkAlignedLinks]（frame 幅の
-// sanity チェック・整列・行ごとの抑制を合成した純関数）と
-// [overlayHerdrHyperlinks] を `PaneHyperlinks` に対して結線する
-// 層。純関数のみ（I/O・backend 依存なし）。
+// 把 [HerdrRowFingerprint] / [resolveHerdrHyperlinkAlignedLinks]（合成 frame 宽
+// sanity 检查、对齐、按行抑制的纯函数）与
+// [overlayHerdrHyperlinks] 接到 `PaneHyperlinks` 上的
+// 一层。只含纯函数（无 I/O、无 backend 依赖）。
 //
-// スクロールモード（`TerminalMode.select`）はこの経路を使わない
-// （スクロールモード中は、通常表示で取得した viewport のリンクは
-// 重ねない）。呼び出し側（[AnsiTextView]）がモードで切り替える。
+// 滚动模式（`TerminalMode.select`）不走这条路径
+// （滚动模式中，普通显示下取得的 viewport 链接不
+// 叠加）。由调用方（[AnsiTextView]）按模式切换。
 library;
 
 import '../../../services/backend/domain/pane_frame_reader.dart';
@@ -17,30 +17,30 @@ import '../../../services/terminal/ansi_parser.dart';
 import '../session/session_models.dart' show paneHyperlinksEquals;
 import 'herdr_hyperlink_overlay.dart';
 
-/// 通常表示のリンク重ね合わせ（整列・抑制ルールの合成）。
+/// 普通显示的链接叠加（对齐与抑制规则的合成）。
 ///
-/// - [bodyLines]: `AnsiDisplayModel.parsedLines()` の結果（本文の解析済み行）。
-/// - [parser]: [bodyLines] を生成した `AnsiDisplayModel.parser`。実際の行の
-///   重ね合わせ（[overlayHerdrHyperlinks]）へそのまま橋渡しする。
-/// - [hyperlinks]: helper `hyperlinks` サブコマンド由来の取得結果。`null`
-///   （未取得・設定 OFF・非 herdr backend）なら [bodyLines] をそのまま返す。
-/// - [paneWidth]: 現在の計算には使わない（helper が実 pty サイズを Dart から
-///   渡した値より優先して使うようになったため、frame 幅の判定は「依頼幅との
-///   一致」を見なくなった）。入力定義（解析結果・リンク結果・paneWidth・
-///   paneHeight）に含まれるため、[HerdrHyperlinkReconcileMemo] のメモの
-///   キーには引き続き含める（[paneHeight] と同じ扱い）。
+/// - [bodyLines]：`AnsiDisplayModel.parsedLines()` 的结果（正文已解析的行）。
+/// - [parser]：生成 [bodyLines] 的 `AnsiDisplayModel.parser`。直接
+///   桥接到实际的行叠加（[overlayHerdrHyperlinks]）。
+/// - [hyperlinks]：helper `hyperlinks` 子命令的获取结果。为 `null`
+///   （未获取、设置关闭、非 herdr backend）时原样返回 [bodyLines]。
+/// - [paneWidth]：当前计算不再使用（helper 改为优先使用实际 pty 尺寸，
+///   而不是 Dart 传入的值，因此 frame 宽度不再检查「与请求宽度
+///   是否一致」）。因为它属于输入定义（解析结果、链接结果、paneWidth、
+///   paneHeight），所以仍计入 [HerdrHyperlinkReconcileMemo] 的缓存键
+///   （与 [paneHeight] 同等对待）。
 ///
-/// 適用する抑制ルール:
-/// - frame 幅: helper が実際に使った frame 幅（[PaneHyperlinks.frameWidth]）の
-///   sanity チェックのみ（`frameWidth <= 0` なら抑制）。幅の不一致（本文と
-///   frame で実際の折り返しが違う場合）は行フィンガープリントの不一致として
-///   次の 2 ルールが捕捉する。
-/// - 整列: 多数決で本文行とフレーム行の対応（差 k）が決まらない窓は全リンクを
-///   抑制する。
-/// - 行フィンガープリント: 整列後、対応する本文行とフレーム行のフィンガー
-///   プリントが一致しない行は、その行のリンクだけを抑制する。
+/// 适用的抑制规则：
+/// - frame 宽度：只做 helper 实际使用的 frame 宽度（[PaneHyperlinks.frameWidth]）的
+///   sanity 检查（`frameWidth <= 0` 则抑制）。宽度不一致（正文与
+///   frame 的实际折行不同）会表现为行指纹不一致，
+///   由下面 2 条规则捕获。
+/// - 对齐：无法用多数表决出正文行与 frame 行对应关系（差 k）的窗口，
+///   抑制其全部链接。
+/// - 行指纹：对齐后，对应的正文行与 frame 行指纹
+///   不一致的行，只抑制该行的链接。
 ///
-/// throw しない。
+/// 不 throw。
 List<ParsedLine> reconcileHerdrHyperlinks({
   required List<ParsedLine> bodyLines,
   required AnsiParser parser,
@@ -66,8 +66,8 @@ List<ParsedLine> reconcileHerdrHyperlinks({
     growable: false,
   );
 
-  // PaneHyperlinks.links（url ごとにまとめられている）を、整列の入力形
-  // （フレーム行番号 → その行のリンク範囲）へ組み替える。
+  // 把 PaneHyperlinks.links（按 url 聚合）改组成对齐的输入形式
+  // （frame 行号 → 该行的链接区间）。
   final frameLinksByRow = <int, List<HerdrHyperlinkRange>>{};
   for (final link in hyperlinks.links) {
     for (final range in link.ranges) {
@@ -81,13 +81,13 @@ List<ParsedLine> reconcileHerdrHyperlinks({
     }
   }
 
-  // 通常表示は Herdr のスクロール位置を動かさない。窓の位置
-  // offset_from_bottom は常に 0。
+  // 普通显示不会改变 Herdr 的滚动位置。窗口位置
+  // offset_from_bottom 恒为 0。
   const windowOffset = 0;
 
-  // 行フィンガープリントによる整列（多数決）と frame 幅・行ごとの抑制の合成
-  // （純関数に委譲）。frame 幅は helper が実際に使った frameWidth の
-  // sanity チェックのみ。
+  // 基于行指纹的对齐（多数表决）与 frame 宽度、按行抑制的合成
+  // （委托给纯函数）。frame 宽度只做 helper 实际使用的 frameWidth 的
+  // sanity 检查。
   final aligned = resolveHerdrHyperlinkAlignedLinks(
     frameLinksByRow: frameLinksByRow,
     bodyFingerprints: bodyFingerprints,
@@ -95,8 +95,8 @@ List<ParsedLine> reconcileHerdrHyperlinks({
     frameWidth: hyperlinks.frameWidth,
     windowOffset: windowOffset,
   );
-  if (aligned == null) return bodyLines; // frame 幅の sanity チェックまたは整列で失敗
-  if (aligned.linksByBodyLine.isEmpty) return bodyLines; // 行ごとの除外で全行が抑制された
+  if (aligned == null) return bodyLines; // frame 宽度 sanity 检查或对齐失败
+  if (aligned.linksByBodyLine.isEmpty) return bodyLines; // 按行排除后所有行都被抑制
 
   return overlayHerdrHyperlinks(
     parser: parser,
@@ -105,18 +105,18 @@ List<ParsedLine> reconcileHerdrHyperlinks({
   );
 }
 
-/// [reconcileHerdrHyperlinks] の直近1回の呼び出し結果をメモ化する
-/// （入力（本文の解析結果・リンク
-/// 結果・paneWidth・paneHeight）が同じなら前回の結果をそのまま返す）。
+/// 缓存 [reconcileHerdrHyperlinks] 最近一次调用结果
+/// （输入（正文的解析结果、链接
+/// 结果、paneWidth、paneHeight）相同时直接返回上次的结果）。
 ///
-/// [AnsiTextViewState] が1インスタンスを保持し、`build()` ごとに [reconcile]
-/// を呼ぶ想定。呼び出し元を1つに限定するため、直近1回分だけを覚える
-/// （不特定多数の入力組を溜め込まない）。
+/// 预期由 [AnsiTextViewState] 持有 1 个实例，每次 `build()` 调用 [reconcile]。
+/// 为把调用方限制为 1 个，只记住最近 1 次
+/// （不堆积大量不同输入组合）。
 ///
-/// 呼び出し規約は [reconcileHerdrHyperlinks] と同じ（throw しない・sync・
-/// 副作用はこのメモの更新のみ）。[bodyLines] は identity、[hyperlinks] は
-/// identity または [paneHyperlinksEquals] のいずれかが一致すれば、前回と
-/// 同じ結果（同一インスタンス）を返す。
+/// 调用约定与 [reconcileHerdrHyperlinks] 相同（不 throw、同步、
+/// 副作用只有更新这份缓存）。[bodyLines] 按 identity、[hyperlinks] 按
+/// identity 或 [paneHyperlinksEquals] 任一匹配时，返回与上次
+/// 相同的结果（同一实例）。
 class HerdrHyperlinkReconcileMemo {
   List<ParsedLine>? _lastBodyLines;
   PaneHyperlinks? _lastHyperlinks;
@@ -124,14 +124,14 @@ class HerdrHyperlinkReconcileMemo {
   int? _lastPaneHeight;
   List<ParsedLine>? _lastResult;
 
-  /// [reconcileHerdrHyperlinks] のメモ化された呼び出し。
+  /// [reconcileHerdrHyperlinks] 的带缓存调用。
   ///
-  /// [paneWidth]・[paneHeight] は現在の [reconcileHerdrHyperlinks] の計算
-  /// には使わないが（[paneWidth] は frame 幅の判定から外れた。[paneHeight]
-  /// はもともと未使用）、入力定義（解析結果・リンク結果・
-  /// paneWidth・paneHeight）に含まれるため、メモのキーには含める（将来
-  /// どちらかが計算に関わる変更が入っても、キャッシュキーの見直しを
-  /// 忘れない防御）。
+  /// [paneWidth]、[paneHeight] 不参与当前 [reconcileHerdrHyperlinks] 的计算
+  /// （[paneWidth] 已从 frame 宽度判定中移除。[paneHeight]
+  /// 本来就没用到），但它们属于输入定义（解析结果、链接结果、
+  /// paneWidth、paneHeight），所以仍计入缓存键（防御：将来
+  /// 无论哪个改成参与计算，都不会忘记
+  /// 重新审视缓存键）。
   List<ParsedLine> reconcile({
     required List<ParsedLine> bodyLines,
     required AnsiParser parser,

@@ -2,20 +2,20 @@ import '../l10n/app_localizations.dart';
 import '../services/background/foreground_task_service.dart';
 import '../services/sftp/file_entry.dart';
 
-/// 転送通知テキスト（l10n 解決・バイト表示含む）の組み立てと fire-and-forget 発行を行う。
+/// 负责组装传输通知文本（解析 l10n，含字节格式化）并以 fire-and-forget 方式发送。
 ///
-/// shell（[DownloadNotifier]）はセマンティックなイベント（進捗・完了・キャンセル・
-/// 失敗・エラー）を渡すだけで、テキスト組み立て・文言・バイト表示はここに一元化する
-/// （M3 の二重通知防止・文言差の混入防止）。発行失敗は握りつぶし（転送に影響させない）。
+/// 上层（[DownloadNotifier]）只传递语义事件（进度、完成、取消、
+/// 失败、错误），文本组装、措辞与字节显示统一收拢到这里
+/// （防止 M3 重复通知与措辞偏差）。发送失败静默忽略（不影响传输）。
 class DownloadNotificationSink {
   DownloadNotificationSink({TransferNotificationService? notificationService})
     : _notification = notificationService ?? SshForegroundTaskService();
 
-  /// 転送通知の更新窓口（テストでは FakeSshForegroundTaskService を注入）。
-  /// 既定は既存の SshForegroundTaskService（シングルトン）。
+  /// 传输通知更新入口（测试中注入 FakeSshForegroundTaskService）。
+  /// 默认使用现有的 SshForegroundTaskService（单例）。
   final TransferNotificationService _notification;
 
-  /// 進捗通知（100ms 間引き publish と同期・n/total・%・bytes・速度）。
+  /// 进度通知（与 100ms 节流 publish 同步，含 n/total、百分比、字节数与速度）。
   Future<void> progress({
     required AppLocalizations l10n,
     required int index,
@@ -35,7 +35,7 @@ class DownloadNotificationSink {
     );
   }
 
-  /// 完了サマリ（成功 [completed] / 失敗 [failed] / スキップ [skipped]）。
+  /// 完成汇总（成功 [completed] / 失败 [failed] / 跳过 [skipped]）。
   Future<void> complete({
     required AppLocalizations l10n,
     required int completed,
@@ -45,12 +45,12 @@ class DownloadNotificationSink {
     await _notify(l10n.notifDownloadComplete(completed, failed, skipped));
   }
 
-  /// ユーザーキャンセル通知。
+  /// 用户取消通知。
   Future<void> cancelled({required AppLocalizations l10n}) async {
     await _notify(l10n.notifDownloadCancelled);
   }
 
-  /// 失敗理由の通知更新（[error] は sshConnectionLost 等の詳細メッセージ）。
+  /// 更新失败原因通知（[error] 为 sshConnectionLost 等详细信息）。
   Future<void> failed({
     required AppLocalizations l10n,
     required String error,
@@ -58,21 +58,21 @@ class DownloadNotificationSink {
     await _notify(l10n.notifDownloadFailed(error));
   }
 
-  /// バッチ全体エラー通知（fileDownloadError）。
+  /// 整个批次错误通知（fileDownloadError）。
   Future<void> error({required AppLocalizations l10n}) async {
     await _notify(l10n.fileDownloadError);
   }
 
-  /// 転送通知をベストエフォートで更新する（失敗は握りつぶし・転送に影響させない）。
+  /// 以尽力而为方式更新传输通知（失败忽略，不影响传输）。
   Future<void> _notify(String? text) async {
     try {
       await _notification.updateTransferNotification(text: text);
     } catch (_) {
-      // 通知更新の失敗（サービス未起動含む）は no-op（転送自体を不成立にしない）。
+      // 通知更新失败（包括服务未启动）视为 no-op（不影响传输本身）。
     }
   }
 
-  /// バイト表示（Concern 4: 既存 [FileEntry.formattedSize] を流用・再実装しない）。
+  /// 字节格式化（关注项 4：复用现有 [FileEntry.formattedSize]，不重复实现）。
   String _bytesLabel(int bytes) => FileEntry(
     name: '',
     fullPath: '',

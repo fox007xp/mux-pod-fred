@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Space Grotesk のテキストテーマと JetBrains Mono のモノスペーススタイルを定義する。
+/// 定义 Space Grotesk 的文本主题与 JetBrains Mono 的等宽样式。
 class AppTextTheme {
   AppTextTheme._();
 
-  /// Space Grotesk ベースのテキストテーマ（暗/明共通）。
+  /// 基于 Space Grotesk 的文本主题（暗/明通用）。
   static TextTheme get spaceGrotesk {
     return GoogleFonts.spaceGroteskTextTheme(
       const TextTheme(
@@ -28,7 +28,7 @@ class AppTextTheme {
     );
   }
 
-  /// JetBrains Mono モノスペースフォント。
+  /// JetBrains Mono 等宽字体。
   static TextStyle get mono {
     return GoogleFonts.jetBrainsMono(fontWeight: FontWeight.w400);
   }

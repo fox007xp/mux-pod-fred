@@ -7,10 +7,10 @@ import 'helpers/markdown_preview_pump.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  group('MarkdownPreviewScreen - リンクガード（#11・L-2）', () {
+  group('MarkdownPreviewScreen - 链接守卫（#11、L-2）', () {
     const channel = MethodChannel('plugins.flutter.io/url_launcher');
 
-    /// url_launcher プラットフォームチャンネルをモックし呼び出しを記録する。
+    /// mock url_launcher 平台通道并记录调用。
     List<MethodCall> mockUrlLauncher(WidgetTester tester) {
       final calls = <MethodCall>[];
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
@@ -28,7 +28,7 @@ void main() {
       return calls;
     }
 
-    testWidgets('https リンクのみ外部ブラウザへ launch する', (tester) async {
+    testWidgets('只有 https 链接会 launch 到外部浏览器', (tester) async {
       final calls = mockUrlLauncher(tester);
       await pumpScreen(
         tester,
@@ -50,11 +50,11 @@ void main() {
         (launches.single.arguments as Map)['url'],
         'https://example.com/page',
       );
-      // スキームガード前の canLaunch 経由で起動する（about_section パターン）
+      // 经由 scheme 守卫之前的 canLaunch 启动（about_section 模式）
       expect(calls.where((c) => c.method == 'canLaunch'), hasLength(1));
     });
 
-    testWidgets('mailto / #anchor リンクはタップ無視される', (tester) async {
+    testWidgets('mailto / #anchor 链接的点击被忽略', (tester) async {
       final calls = mockUrlLauncher(tester);
       await pumpScreen(
         tester,
@@ -71,7 +71,11 @@ void main() {
       _invokeLinkTap(tester, 'secref');
       await tester.pump();
 
-      expect(calls, isEmpty, reason: '非 https/http は canLaunch も launch も呼ばない');
+      expect(
+        calls,
+        isEmpty,
+        reason: '非 https/http 时既不调用 canLaunch 也不调用 launch',
+      );
     });
   });
 }
@@ -95,4 +99,4 @@ void _invokeLinkTap(WidgetTester tester, String linkText) {
   fail('link span not found: $linkText');
 }
 
-/// TextSpan 木を再帰的に走査し、色 + テキストを持つスパンが存在するか判定する。
+/// 递归遍历 TextSpan 树，判断是否存在同时带颜色与文本的 span。

@@ -12,8 +12,8 @@ import 'package:flutter_muxpod/widgets/scroll_to_bottom_button.dart';
 
 import '../../helpers/terminal_test_scaffold.dart';
 
-// G4 実測のスナップショット fixture（workspace label は lab-ws1 / pane は w1:p1）。
-// ターミナルというより画面の前提として target 解決にのみ使う。
+// G4 实测的 snapshot fixture（workspace label 为 lab-ws1 / pane 为 w1:p1）。
+// 与其说是终端内容，不如说是画面前提，只用于 target 解析。
 const kHerdrSnapshotFixture =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -30,7 +30,7 @@ const kHerdrSnapshotFixture =
     '"pane_count":1,"tab_count":1,"workspace_id":"w1"}]},'
     '"type":"session_snapshot"}}';
 
-/// ポーリング応答をスクリプト制御する reader（既存 epoch テストの踏襲）。
+/// 用脚本控制轮询响应的 reader（沿用既有 epoch 测试）。
 class _ScriptedHerdrPaneContentReader implements PaneContentReader {
   String pollContent = '';
 
@@ -55,7 +55,7 @@ Connection _herdrConnection() {
   );
 }
 
-/// 固定フォント設定（fontSize 10・adjustMode none → lineHeight = 12px）。
+/// 固定字体设置（fontSize 10、adjustMode none → lineHeight = 12px）。
 const _kFixedFontSettings = AppSettings(
   keepScreenOn: false,
   adjustMode: 'none',
@@ -64,7 +64,7 @@ const _kFixedFontSettings = AppSettings(
 
 String _lines(int n) => List.generate(n, (i) => 'line $i').join('\n');
 
-/// 横方向にビューポートをはみ出す行（axis フィルタ検証用）。
+/// 横向超出视口的行（用于验证 axis 过滤）。
 String _wideLines(int n) => List.generate(n, (i) => 'x' * 200).join('\n');
 
 Finder _verticalTerminalScrollable() => find.descendant(
@@ -82,30 +82,30 @@ bool _fabLocked(WidgetTester tester) => tester
     .widget<ScrollToBottomButton>(find.byType(ScrollToBottomButton))
     .locked;
 
-/// コンテンツの伸縮を伴うポーリング（適応型ポーリングの上限 2000ms を超える
-/// 2500ms を pump して必ず 1 回はポーリングを発火させる・既存 epoch
-/// テストと同様）。フレーム後コールバック（followToBottom）の実行分は追加の
-/// pump() で消化する。
+/// 伴随内容伸缩的轮询（pump 超过自适应轮询上限 2000ms 的
+/// 2500ms，保证至少触发 1 次轮询，与既有 epoch
+/// 测试相同）。帧后回调（followToBottom）的执行部分用额外的
+/// pump() 消化。
 Future<void> _pumpPoll(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 2500));
   await tester.pump();
 }
 
-/// FAB タップ/長押しの `scrollToBottom()`（animateTo 300ms）を消化する。
+/// 消化 FAB 点击/长按的 `scrollToBottom()`（animateTo 300ms）。
 ///
-/// `scrollToBottom()` は `addPostFrameCallback` を登録するだけでフレームを
-/// 予約しないため、テスト側で明示的にフレームを要求する。また Ticker は
-/// 最初のフレームで startTime を設定し elapsed=0 になるため、duration 付き
-/// pump を 2 回使って経過分を反映させる。
+/// `scrollToBottom()` 只注册 `addPostFrameCallback`，不会预约帧，
+/// 所以测试侧要显式请求帧。另外 Ticker 会在
+/// 第一帧设置 startTime、elapsed=0，所以用 2 次带 duration 的
+/// pump 来反映经过的时间。
 Future<void> _pumpScrollToBottom(WidgetTester tester) async {
   tester.binding.scheduleFrame();
-  await tester.pump(); // postFrameCallback → animateTo 開始
-  await tester.pump(const Duration(milliseconds: 100)); // 初回ティック（startTime 設定）
-  await tester.pump(const Duration(milliseconds: 400)); // 経過 300ms を消化
+  await tester.pump(); // postFrameCallback → animateTo 开始
+  await tester.pump(const Duration(milliseconds: 100)); // 首次 tick（设置 startTime）
+  await tester.pump(const Duration(milliseconds: 400)); // 消化经过的 300ms
 }
 
-/// 初期表示: 300 行のコンテンツで ListView をスクロール可能にし、
-/// 初回 _scrollToCaret（100ms 遅延）→ 末尾アライン（animateTo 300ms）を消化する。
+/// 初始显示: 用 300 行内容让 ListView 可滚动，
+/// 并消化首次 _scrollToCaret（延迟 100ms）→ 末尾对齐（animateTo 300ms）。
 Future<void> _pumpTerminal(
   WidgetTester tester,
   _ScriptedHerdrPaneContentReader reader,
@@ -120,12 +120,12 @@ Future<void> _pumpTerminal(
     settings: _kFixedFontSettings,
     settle: false,
   );
-  // 初回 _scrollToCaret（100ms 遅延）→ 末尾アライン（animateTo 300ms）を消化。
+  // 消化首次 _scrollToCaret（延迟 100ms）→ 末尾对齐（animateTo 300ms）。
   await tester.pump(const Duration(milliseconds: 100));
   await tester.pump(const Duration(milliseconds: 500));
 }
 
-/// 設定メニュー → Select Mode 選択（ライブポーリング中は pumpAndSettle 不可のため手動 pump）。
+/// 设置菜单 → 选择 Select Mode（实时轮询中不能用 pumpAndSettle，所以手动 pump）。
 Future<void> _enterSelectMode(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.settings));
   await tester.pump();
@@ -136,8 +136,8 @@ Future<void> _enterSelectMode(WidgetTester tester) async {
 }
 
 void main() {
-  group('TerminalScreen follow-scroll (Issue #87 + FAB ロック)', () {
-    testWidgets('最下部表示中にコンテンツが伸びると次ポーリング後 offset == maxScrollExtent（自動追従）', (
+  group('TerminalScreen follow-scroll (Issue #87 + FAB 锁定)', () {
+    testWidgets('显示在底部时内容增长，下一次轮询后 offset == maxScrollExtent（自动跟随）', (
       tester,
     ) async {
       final reader = _ScriptedHerdrPaneContentReader()
@@ -148,11 +148,11 @@ void main() {
       expect(
         position.maxScrollExtent,
         greaterThan(0),
-        reason: 'コンテンツがビューポートを超えスクロール可能な状態であること',
+        reason: '内容超出视口、处于可滚动状态',
       );
       expect(position.pixels, closeTo(position.maxScrollExtent, 1.0));
 
-      // コンテンツを 300 → 330 行へ伸長 → 次ポーリング後に追従する。
+      // 内容从 300 行增长到 330 行 → 下一次轮询后跟随。
       reader.pollContent = _lines(330);
       await _pumpPoll(tester);
 
@@ -160,46 +160,42 @@ void main() {
       expect(
         after.pixels,
         closeTo(after.maxScrollExtent, 1.0),
-        reason: '最下部表示中はコンテンツ伸長に追従して maxScrollExtent に到達すること',
+        reason: '显示在底部时跟随内容增长并到达 maxScrollExtent',
       );
     });
 
-    testWidgets('最下部から上へドラッグすると追従をやめる（offset 変化なし）', (tester) async {
+    testWidgets('从底部向上拖动后停止跟随（offset 不变）', (tester) async {
       final reader = _ScriptedHerdrPaneContentReader()
         ..pollContent = _lines(300);
       await _pumpTerminal(tester, reader);
 
-      // 指を下方向へドラッグ（上スクロール = 履歴方向）して最下部を離れる。
+      // 手指向下拖动（向上滚动 = 往历史方向）离开底部。
       await tester.drag(_verticalTerminalScrollable(), const Offset(0, 300));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500)); // 弾性スクロール消化
+      await tester.pump(const Duration(milliseconds: 500)); // 消化弹性滚动
 
       final dragged = _scrollPosition(tester);
       expect(
         dragged.pixels,
         lessThan(dragged.maxScrollExtent - 50),
-        reason: 'ドラッグで最下部から離れていること',
+        reason: '已通过拖动离开底部',
       );
       final draggedPixels = dragged.pixels;
 
-      // コンテンツ伸長しても追従しない（offset は変わらない）。
+      // 内容增长也不跟随（offset 不变）。
       reader.pollContent = _lines(360);
       await _pumpPoll(tester);
 
       final after = _scrollPosition(tester);
-      expect(
-        after.pixels,
-        closeTo(draggedPixels, 1.0),
-        reason: '最下部にいないときはコンテンツ伸長に追従しないこと',
-      );
+      expect(after.pixels, closeTo(draggedPixels, 1.0), reason: '不在底部时不跟随内容增长');
     });
 
-    testWidgets('上部から FAB タップで最下部へ戻り、以後コンテンツ伸長に追従する', (tester) async {
+    testWidgets('从上部点击 FAB 回到底部，之后跟随内容增长', (tester) async {
       final reader = _ScriptedHerdrPaneContentReader()
         ..pollContent = _lines(300);
       await _pumpTerminal(tester, reader);
 
-      // 最下部を離れてから FAB タップで最下部へ戻る。
+      // 离开底部后点击 FAB 回到最底部。
       await tester.drag(_verticalTerminalScrollable(), const Offset(0, 300));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
@@ -211,59 +207,55 @@ void main() {
       final position = _scrollPosition(tester);
       expect(position.pixels, closeTo(position.maxScrollExtent, 1.0));
 
-      // タップ後は追従が有効化される。
+      // 点击后跟随重新生效。
       reader.pollContent = _lines(380);
       await _pumpPoll(tester);
       final after = _scrollPosition(tester);
       expect(
         after.pixels,
         closeTo(after.maxScrollExtent, 1.0),
-        reason: 'FAB タップで最下部へ戻った後はコンテンツ伸長に追従すること',
+        reason: '点击 FAB 回到底部后跟随内容增长',
       );
     });
 
-    testWidgets('FAB 長押しでロック → 上へドラッグでロック解除 → コンテンツ伸長しても追従しない', (tester) async {
+    testWidgets('长按 FAB 锁定 → 向上拖动解除锁定 → 内容增长也不跟随', (tester) async {
       final reader = _ScriptedHerdrPaneContentReader()
         ..pollContent = _lines(300);
       await _pumpTerminal(tester, reader);
 
-      // 最下部を離れてから FAB 長押しで最下部ロック。
+      // 离开底部后长按 FAB 锁定在最底部。
       await tester.drag(_verticalTerminalScrollable(), const Offset(0, 300));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
       await tester.longPress(find.byType(ScrollToBottomButton));
       await tester.pump();
-      expect(
-        _fabLocked(tester),
-        isTrue,
-        reason: '長押しで locked prop が true になること',
-      );
-      await tester.pump(const Duration(milliseconds: 400)); // scrollToBottom 消化
+      expect(_fabLocked(tester), isTrue, reason: '长按后 locked prop 变为 true');
+      await tester.pump(const Duration(milliseconds: 400)); // 消化 scrollToBottom
       expect(
         _scrollPosition(tester).pixels,
         closeTo(_scrollPosition(tester).maxScrollExtent, 1.0),
-        reason: 'ロック時に最下部へスクロールすること',
+        reason: '锁定时滚动到最底部',
       );
 
-      // 上へドラッグ（履歴方向）で手動スクロール → ロック解除。
+      // 向上拖动（历史方向）手动滚动 → 解除锁定。
       await tester.drag(_verticalTerminalScrollable(), const Offset(0, 300));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      expect(_fabLocked(tester), isFalse, reason: '手動スクロールでロックが解除されること');
+      expect(_fabLocked(tester), isFalse, reason: '手动滚动会解除锁定');
       final draggedPixels = _scrollPosition(tester).pixels;
 
-      // ロック解除後はコンテンツ伸長しても追従しない。
+      // 解除锁定后内容增长也不跟随。
       reader.pollContent = _lines(400);
       await _pumpPoll(tester);
       expect(
         _scrollPosition(tester).pixels,
         closeTo(draggedPixels, 1.0),
-        reason: 'ロック解除後はコンテンツ伸長に追従しないこと',
+        reason: '解除锁定后不跟随内容增长',
       );
     });
 
-    testWidgets('ロック中に FAB タップするとロック解除のみ（スクロール位置は変わらない）', (tester) async {
+    testWidgets('锁定中点击 FAB 只解除锁定（滚动位置不变）', (tester) async {
       final reader = _ScriptedHerdrPaneContentReader()
         ..pollContent = _lines(300);
       await _pumpTerminal(tester, reader);
@@ -271,24 +263,20 @@ void main() {
       await tester.longPress(find.byType(ScrollToBottomButton));
       await tester.pump();
       expect(_fabLocked(tester), isTrue);
-      await tester.pump(const Duration(milliseconds: 400)); // scrollToBottom 消化
+      await tester.pump(const Duration(milliseconds: 400)); // 消化 scrollToBottom
 
       final before = _scrollPosition(tester).pixels;
       await tester.tap(find.byType(ScrollToBottomButton));
       await tester.pump();
-      expect(
-        _fabLocked(tester),
-        isFalse,
-        reason: 'ロック中タップで locked が false に戻ること',
-      );
+      expect(_fabLocked(tester), isFalse, reason: '锁定中点击后 locked 变回 false');
       expect(
         _scrollPosition(tester).pixels,
         closeTo(before, 1.0),
-        reason: 'ロック中タップではスクロール位置が変わらないこと',
+        reason: '锁定中点击不会改变滚动位置',
       );
     });
 
-    testWidgets('ロック中に select モードへ遷移するとロックが解除される', (tester) async {
+    testWidgets('锁定中切换到 select 模式会解除锁定', (tester) async {
       final reader = _ScriptedHerdrPaneContentReader()
         ..pollContent = _lines(300);
       await _pumpTerminal(tester, reader);
@@ -298,10 +286,10 @@ void main() {
       expect(_fabLocked(tester), isTrue);
 
       await _enterSelectMode(tester);
-      expect(_fabLocked(tester), isFalse, reason: 'モード遷移（select）でロックが解除されること');
+      expect(_fabLocked(tester), isFalse, reason: '模式切换（select）会解除锁定');
     });
 
-    testWidgets('ロック中に scrollSend モードへ遷移するとロックが解除される', (tester) async {
+    testWidgets('锁定中切换到 scrollSend 模式会解除锁定', (tester) async {
       final reader = _ScriptedHerdrPaneContentReader()
         ..pollContent = _lines(300);
       await _pumpTerminal(tester, reader);
@@ -318,15 +306,11 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(
-        _fabLocked(tester),
-        isFalse,
-        reason: 'モード遷移（scrollSend）でロックが解除されること',
-      );
+      expect(_fabLocked(tester), isFalse, reason: '模式切换（scrollSend）会解除锁定');
     });
 
-    testWidgets('横方向のドラッグではロックが解除されない（axis フィルタ）', (tester) async {
-      // 横にはみ出す行で horizontal SingleChildScrollView を存在させる。
+    testWidgets('横向拖动不会解除锁定（axis 过滤）', (tester) async {
+      // 用横向溢出的行让 horizontal SingleChildScrollView 存在。
       final reader = _ScriptedHerdrPaneContentReader()
         ..pollContent = _wideLines(300);
       await _pumpTerminal(tester, reader);
@@ -336,58 +320,54 @@ void main() {
       expect(_fabLocked(tester), isTrue);
       await tester.pump(const Duration(milliseconds: 400));
 
-      // 純横方向ドラッグ: horizontal ScrollView の通知（dragDetails 付き）が
-      // NotificationListener へバブリングするが、axis フィルタで無視される。
+      // 纯横向拖动: horizontal ScrollView 的通知（带 dragDetails）
+      // 会冒泡到 NotificationListener，但被 axis 过滤忽略。
       await tester.drag(_verticalTerminalScrollable(), const Offset(-200, 0));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(
-        _fabLocked(tester),
-        isTrue,
-        reason: '横スクロールは「自分でスクロール」に含めずロックを維持すること',
-      );
+      expect(_fabLocked(tester), isTrue, reason: '横向滚动不算「用户自己滚动」，保持锁定');
     });
 
-    testWidgets('FAB タップのアニメ中にコンテンツが伸びてもタップ後の追従が無効化されない', (tester) async {
+    testWidgets('点击 FAB 的动画期间内容增长，点击后的跟随也不会失效', (tester) async {
       final reader = _ScriptedHerdrPaneContentReader()
         ..pollContent = _lines(300);
       await _pumpTerminal(tester, reader);
 
-      // 最下部を離れる。
+      // 离开底部。
       await tester.drag(_verticalTerminalScrollable(), const Offset(0, 300));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      // FAB タップ → animateTo（300ms）開始。
+      // 点击 FAB → animateTo（300ms）开始。
       await tester.tap(find.byType(ScrollToBottomButton));
       tester.binding.scheduleFrame();
-      await tester.pump(); // postFrameCallback → animateTo 開始
+      await tester.pump(); // postFrameCallback → animateTo 开始
 
-      // アニメ完了前に Enter キー送信（ポーリングブースト・50ms）→
-      // アニメ中にポーリングが発火してコンテンツが伸びる
-      // （Issue #87 の「最下部で Enter → 新しい行へ追従」シナリオ）。
+      // 动画完成前发送 Enter 键（轮询加速、50ms）→
+      // 动画期间触发轮询、内容增长
+      // （Issue #87 的「在底部按 Enter → 跟随到新行」场景）。
       reader.pollContent = _lines(340);
       await tester.tap(find.byIcon(Icons.keyboard_return));
-      await tester.pump(const Duration(milliseconds: 100)); // ブーストポーリング発火
-      await tester.pump(); // followToBottom（postFrame）実行
-      await tester.pump(const Duration(milliseconds: 400)); // animateTo 残りを消化
+      await tester.pump(const Duration(milliseconds: 100)); // 触发加速轮询
+      await tester.pump(); // 执行 followToBottom（postFrame）
+      await tester.pump(const Duration(milliseconds: 400)); // 消化剩余的 animateTo
 
       final position = _scrollPosition(tester);
       expect(
         position.pixels,
         closeTo(position.maxScrollExtent, 1.0),
-        reason: 'アニメ中のコンテンツ伸長にも追従して最下部に到達すること',
+        reason: '动画期间的内容增长也要跟随并到达底部',
       );
 
-      // タップによる追従がその後も有効（中間通知でピンが false 化していない）。
+      // 点击带来的跟随此后仍然有效（中间通知没有把 pin 置为 false）。
       reader.pollContent = _lines(380);
       await _pumpPoll(tester);
       final after = _scrollPosition(tester);
       expect(
         after.pixels,
         closeTo(after.maxScrollExtent, 1.0),
-        reason: 'タップ後の追従がアニメ中の競合で失われていないこと',
+        reason: '点击后的跟随没有因动画期间的竞争而丢失',
       );
     });
   });

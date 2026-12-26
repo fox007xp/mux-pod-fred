@@ -7,9 +7,9 @@ import '../../theme/design_colors.dart';
 import '../../l10n/l10n_ext.dart';
 import 'pane_layout_painter.dart';
 
-/// ペインレイアウトをインタラクティブに表示するウィジェット
+/// 交互式展示窗格布局的组件
 ///
-/// 各ペインをタップで選択可能。ペイン番号も表示。
+/// 可点击选择各窗格，并显示窗格编号。
 class PaneLayoutVisualizer extends StatefulWidget {
   final List<MultiplexerPane> panes;
   final String? activePaneId;
@@ -31,16 +31,16 @@ class PaneLayoutVisualizer extends StatefulWidget {
 }
 
 class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
-  /// 分割モードが有効なペインID（nullなら通常表示）
+  /// 处于分割选择模式的窗格 ID（为 null 时正常展示）
   String? _splitModeActivePaneId;
 
   @override
   Widget build(BuildContext context) {
     if (widget.panes.isEmpty) return const SizedBox.shrink();
 
-    // ウィンドウ全体のサイズを計算（全ペインを含む範囲）。herdr の layout rect
-    // は 0 起点でないため（実測 x:26 / y:1）、min を 0 起点へ正規化する
-    // （tmux は 0 起点パースのため正規化は恒等）。
+    // 计算整个窗口尺寸（覆盖所有窗格的范围）。herdr 的 layout rect
+    // 不是从 0 开始（实测 x:26 / y:1），因此把最小坐标归一化为 0
+    // （tmux 解析时已从 0 开始，归一化等同于恒等变换）。
     int minLeft = widget.panes.first.left;
     int minTop = widget.panes.first.top;
     int maxRight = 0;
@@ -56,11 +56,11 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
 
     if (maxRight == 0 || maxBottom == 0) return const SizedBox.shrink();
 
-    // 0 起点へ正規化した全体サイズ
+    // 归一化到 0 起点后的整体尺寸
     maxRight -= minLeft;
     maxBottom -= minTop;
 
-    // アスペクト比を計算
+    // 计算宽高比
     final aspectRatio = maxRight / maxBottom;
 
     return Container(
@@ -72,7 +72,7 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
             final containerWidth = constraints.maxWidth;
             final containerHeight = constraints.maxHeight;
 
-            // スケール係数を計算
+            // 计算缩放系数
             final scaleX = containerWidth / maxRight;
             final scaleY = containerHeight / maxBottom;
             const gap = 2.0;
@@ -82,7 +82,7 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
                 final isActive = pane.id == widget.activePaneId;
                 final isSplitMode = _splitModeActivePaneId == pane.id;
 
-                // 実際の位置とサイズからRectを計算（0 起点へ正規化済み）
+                // 根据实际位置和尺寸计算 Rect（已归一化到 0 起点）
                 final left = (pane.left - minLeft) * scaleX;
                 final top = (pane.top - minTop) * scaleY;
                 final width = pane.width * scaleX - gap;
@@ -130,7 +130,7 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
     );
   }
 
-  /// インライン分割アイコンが収まる最小サイズ
+  /// 能容纳行内分割图标的最小尺寸
   static const _minInlineWidth = 80.0;
   static const _minInlineHeight = 60.0;
 
@@ -142,10 +142,10 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
   ) {
     if (isActive && widget.onSplitRequested != null) {
       if (width < _minInlineWidth || height < _minInlineHeight) {
-        // 小さいペイン → モーダルダイアログで分割方向を選択
+        // 小窗格 → 通过模态对话框选择分割方向
         _showSplitDialog(pane);
       } else {
-        // 大きいペイン → インラインで分割モード切り替え
+        // 大窗格 → 直接在行内切换分割模式
         setState(() {
           _splitModeActivePaneId = _splitModeActivePaneId == pane.id
               ? null
@@ -153,7 +153,7 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
         });
       }
     } else {
-      // 非アクティブペインをタップ → ペイン選択
+      // 点击非活跃窗格 → 选中该窗格
       widget.onPaneSelected(pane.id);
     }
   }
@@ -220,7 +220,7 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
     required double height,
   }) {
     if (isActive && isSplitMode) {
-      // 分割モード: アイコンボタン表示
+      // 分割模式：显示图标按钮
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

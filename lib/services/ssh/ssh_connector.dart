@@ -11,13 +11,12 @@ import 'ssh_authentication_error.dart';
 import 'ssh_models.dart';
 import 'ssh_proxy_tunneler.dart';
 
-/// 接続確立の執行者。
+/// 建立 SSH 连接的执行器。
 ///
-/// ソケット接続・認証方式選択・ホスト鍵検証・鍵パース・fingerprint 移行を
-/// 実行し、SSHClient / SSHSocket を生成する。結果は戻り値として返し、
-/// 登録（attach）は facade が [SshResourceManager] に対して行う。
-/// `options.proxy != null` の場合はソケット生成を [SshProxyTunneler] へ
-/// 委譲する（target の SSHClient 組立はどちらの経路もこのクラスが担当）。
+/// 执行 socket 连接、认证方式选择、主机密钥校验、私钥解析与指纹格式迁移，
+/// 创建并返回 SSHClient / SSHSocket。返回结果后，挂载登记（attach）由门面
+/// 调用 [SshResourceManager] 完成。当 `options.proxy != null` 时，socket 创建
+/// 委托给 [SshProxyTunneler]（目标 SSHClient 的组装无论哪条路径都由本类负责）。
 class SshConnector {
   SshConnector({
     required this.connectionFactory,
@@ -28,11 +27,11 @@ class SshConnector {
   }) : _tunneler =
            tunneler ?? SshProxyTunneler(l10n: l10n, socketDialer: socketDialer);
 
-  /// 接続確立の注入（テスト用）。
+  /// 外部注入的连接建立函数（测试用）。
   ///
-  /// **型契約は不変**（Issue #56 で拡張しない）: factory は「ダイヤルを含む
-  /// 接続全体のすり替え」の意味論のため、jump は存在せず、戻り record は
-  /// `jumpClients: const []` として包まれる。
+  /// **类型契约不变**（Issue #56 起不再扩展）：factory 的语义是「整体替换
+  /// 包含拨号过程的连接流程」，因此不包含跳板链，返回的 record 统一包装为
+  /// `jumpClients: const []`。
   final Future<({SSHSocket socket, SSHClient client})> Function(
     String host,
     int port,
@@ -43,27 +42,27 @@ class SshConnector {
   )?
   connectionFactory;
 
-  /// ローカライズ文字列プロバイダ（現在値を返すクロージャ）。
+  /// 本地化字符串获取器（返回当前语言的闭包）。
   final AppLocalizations? Function() l10n;
 
-  /// lastError の書込先（フック。facade が state controller へ配線する）。
+  /// lastError 的写入回调（由门面接到 state controller）。
   final void Function(String?) setLastError;
 
-  /// 直接接続経路のソケットダイヤル（テスト用注入・既定は実物）。
+  /// 直连路径的 socket 拨号函数（测试可注入，默认使用真实实现）。
   final SshProxySocketDialer socketDialer;
 
-  /// ジャンプ経路のトンネル構築者（未注入時は本番実装）。
+  /// 跳板链隧道的构建器（未注入时使用生产实现）。
   final SshProxyTunneler _tunneler;
 
-  /// 旧形式（MD5 hex）保存値からの移行保留。
+  /// 等待从旧格式（MD5 hex）迁移指纹的暂存项。
   ///
-  /// dartssh2 2.18.0+ でホスト鍵 fingerprint が `SHA256:<base64>` の UTF-8 バイトに
-  /// 変更された（BREAKING）。旧形式で保存済みの値は再検証できないため、
-  /// 接続実績のあるサーバーとして受理し、**ユーザー認証成功後にのみ**
-  /// 正規形式へ更新する（[applyPendingMigrationOnAuthenticated]）。
+  /// dartssh2 2.18.0 起，主机密钥指纹从 MD5 原始字节改为 `SHA256:<base64>`
+  /// 字符串的 UTF-8 字节（BREAKING 变更）。已按旧格式保存的指纹无法直接比对，
+  /// 因此对已连接过的服务器先放行，并**仅在用户认证成功后**
+  /// 更新为规范格式（[applyPendingMigrationOnAuthenticated]）。
   ///
-  /// jump + target の両方が旧形式で保留になる（跳び先検証が先に起きる）ため
-  /// List で保持する。
+  /// 跳板机和目标机可能同时处于旧格式待迁移状态（跳板机先校验），
+  /// 因此用 List 保存多项。
   List<({String host, int port, String type, String fingerprint})>?
   _pendingFingerprintMigrations;
 
@@ -76,7 +75,7 @@ class SshConnector {
   /// 主机密钥不一致（直连目标和跳板机 hop 都会置位）。
   bool get hostKeyChanged => _hostKeyChanged;
 
-  /// 接続パラメータをバリデート（HEAD `SshClient._validateConnectionParams` 相当）。
+  /// 校验连接参数（对应 HEAD 的 `SshClient._validateConnectionParams`）。
   void validateConnectionParams(
     String host,
     int port,
@@ -105,12 +104,12 @@ class SshConnector {
     _validateProxy(options.proxy);
   }
 
-  /// ジャンプ経路の接続前検証（MR-7・転送先 M6）。
+  /// 跳板链连接前参数校验（MR-7，转发目标遵循 M6）。
   ///
-  /// hop host 非空 / port 1..65535 / username 非空 / credential 存在 /
-  /// hops 非空 / 上限 [maxProxyHops] / hops 内 host:port 重複拒否 /
-  /// forwardHost 非空なら forwardPort 1..65535。runtime 形
-  /// （[SshProxyOptions]）には解決済み credential が載っている前提で検証する。
+  /// 校验内容：hop host 非空、port 在 1..65535、username 非空、凭据存在、
+  /// hops 非空、跳数不超过 [maxProxyHops]、hops 内 host:port 不重复、
+  /// 若 forwardHost 非空则 forwardPort 在 1..65535。前提是运行时结构
+  ///（[SshProxyOptions]）上已经带有解析好的凭据。
   void _validateProxy(SshProxyOptions? proxy) {
     if (proxy == null) return;
 
@@ -158,8 +157,7 @@ class SshConnector {
       }
     }
 
-    // M6: forwardHost が非空のときだけ forwardPort を検証する
-    //（forwardPort のみ入力は無視）。
+    // M6：仅当 forwardHost 非空时才校验 forwardPort（只填端口时忽略）。
     if (proxy.forwardHost.trim().isNotEmpty &&
         (proxy.forwardPort < 1 || proxy.forwardPort > 65535)) {
       throw SshConnectionError(
@@ -169,11 +167,10 @@ class SshConnector {
     }
   }
 
-  /// SSH 接続を確立して接続資源を返す（HEAD `SshClient.connect` の接続部相当）。
+  /// 建立 SSH 连接并返回连接资源（相当于 HEAD 中 `SshClient.connect` 的连接部分）。
   ///
-  /// 戻り record は Issue #56 で `jumpClients` 付きへ拡張した。**
-  /// `connectionFactory` の型契約は不変**（factory 経路は
-  /// `jumpClients: const []`）。
+  /// 返回 record 在 Issue #56 中扩展了 `jumpClients`。**`connectionFactory` 的
+  /// 类型契约保持不变**（factory 路径的 `jumpClients` 固定为 `const []`）。
   Future<({SSHSocket socket, SSHClient client, List<SSHClient> jumpClients})>
   connect({
     required String host,
@@ -182,7 +179,7 @@ class SshConnector {
     required SshConnectOptions options,
     required void Function() onAuthenticated,
   }) async {
-    // 前回接続の移行保留をリセット（成功・失敗どちらでも次回に持ち越さない）
+    // 清空上次连接的待迁移暂存项（无论成败都不带入下一次连接）
     _pendingFingerprintMigrations = null;
     _hostKeyChanged = false;
 
@@ -202,7 +199,7 @@ class SshConnector {
           acceptNewHostKeys: options.acceptNewHostKeys,
         ),
       );
-      // factory は jump を含まない（型契約不変・空で包む）
+      // factory 路径不含跳板链（类型契约不变，以空列表包装）
       return (
         socket: connection.socket,
         client: connection.client,
@@ -214,7 +211,7 @@ class SshConnector {
     final SSHSocket socket;
     final List<SSHClient> jumpClients;
     if (proxy != null) {
-      // ジャンプ経路: ソケット生成を tunneler へ委譲する
+      // 跳板路径：socket 创建委托给 tunneler
       final tunnel = await _tunneler.tunnel(
         proxy: proxy,
         options: options,
@@ -229,7 +226,7 @@ class SshConnector {
       socket = tunnel.socket;
       jumpClients = tunnel.jumpClients;
     } else {
-      // 直接経路: ソケット接続（現行経路）
+      // 直连路径：直接建立 socket 连接（常规路径）
       socket = await socketDialer(
         host,
         port,
@@ -254,9 +251,9 @@ class SshConnector {
       );
       return (socket: socket, client: client, jumpClients: jumpClients);
     } catch (e) {
-      // C1: tunnel 後〜return の窓。失敗時は proxy 経路なら構築済み jump
-      // を後ろから close、非 proxy 経路なら socket を close して rethrow
-      // （既存の socket リーク欠陥も同窓のため一緒に塞ぐ）。
+      // C1：tunnel 完成到 return 之间的异常窗口。失败时若走代理路径则从后往前
+      // 关闭已建立的 jump 客户端；非代理路径则关闭 socket 后 rethrow
+      //（原有的 socket 泄漏缺陷也在同一窗口内，顺带一并补上）。
       for (final jump in jumpClients.reversed) {
         jump.close();
       }
@@ -267,7 +264,7 @@ class SshConnector {
     }
   }
 
-  /// 認証方式に応じた target SSHClient を組立る（同期・鍵パース失敗は throw）。
+  /// 按认证方式组装目标 SSHClient（同步执行，私钥解析失败直接抛出）。
   SSHClient _buildClient(
     SSHSocket socket,
     String username,
@@ -275,13 +272,13 @@ class SshConnector {
     void Function() onAuthenticated,
     Future<bool> Function(String type, Uint8List fingerprint) onVerifyHostKey,
   ) {
-    // 握手・認証の沈黙点防御: TCP は張れたが対端が何も返さない場合、dartssh2 は
-    // 既定で authenticated を無限に待つ（hop 経路は per-hop で同じ防御済み）。
-    // ダイヤル超时を握手・認証それぞれの时限に使い、超過時は dartssh2 側が
-    // 転送層を閉じて authenticated がエラーで完了する。
+    // 防御握手与认证的静默挂起点：TCP 已连通但对端不返回任何数据时，
+    // dartssh2 默认会无限等待 authenticated（各 hop 路径已有 per-hop 同等防护）。
+    // 把拨号超时同时作为握手和认证各自的时限，超时后由 dartssh2 关闭传输层，
+    // 使 authenticated 以错误完成。
     final timeout = Duration(seconds: options.timeout);
     if (options.privateKey != null) {
-      // 鍵認証
+      // 密钥认证
       return SSHClient(
         socket,
         username: username,
@@ -295,7 +292,7 @@ class SshConnector {
       );
     }
     if (options.password != null) {
-      // パスワード認証
+      // 密码认证
       return SSHClient(
         socket,
         username: username,
@@ -311,18 +308,16 @@ class SshConnector {
   }
 
   // inventory: SSH-LIFE-017
-  /// ホスト鍵フィンガープリントを検証する。
+  /// 校验主机密钥指纹。
   ///
-  /// dartssh2 2.18.0 以降は OpenSSH 形式 `SHA256:<base64>` 文字列の UTF-8 バイトが
-  /// 渡される（2.18.0 で BREAKING: それ以前は MD5 生バイト）。
+  /// dartssh2 2.18.0 起传入的是 OpenSSH 格式 `SHA256:<base64>` 字符串的
+  /// UTF-8 字节（2.18.0 BREAKING 变更：此前为 MD5 原始字节）。
   ///
-  /// - 初回接続時: [acceptNewHostKeys] が true なら受け入れて保存し、
-  ///   false なら拒否する。
-  /// - 保存値が正規形式（`SHA256:` プレフィックス）: 比較して一致なら受理、
-  ///   不一致なら拒否。
-  /// - 保存値が旧形式（MD5 hex・`SHA256:` プレフィックスなし）: 再検証不能なため
-  ///   接続実績のあるサーバーとして受理し、[connect] がユーザー認証成功後に
-  ///   正規形式へ更新する（[_pendingFingerprintMigration]）。
+  /// - 首次连接：[acceptNewHostKeys] 为 true 则接受并保存，为 false 则拒绝。
+  /// - 已保存值是规范格式（带 `SHA256:` 前缀）：比对一致则接受，不一致则拒绝。
+  /// - 已保存值是旧格式（MD5 hex，无 `SHA256:` 前缀）：无法直接复核，
+  ///   作为有连接历史的服务器先放行，待 [connect] 中用户认证成功后
+  ///   更新为规范格式（[_pendingFingerprintMigration]）。
   Future<bool> _onVerifyHostKey(
     String host,
     int port,
@@ -345,8 +340,8 @@ class SshConnector {
     }
 
     if (!known.startsWith('SHA256:')) {
-      // 旧形式（MD5 hex）の保存値。認証成功後に正規形式へ更新する。
-      // jump + target の両方が保留になり得るため List に積む。
+      // 旧格式（MD5 hex）的已保存值，待认证成功后更新为规范格式。
+      // jump 与 target 可能同时产生待迁移项，因此放入 List。
       if (acceptNewHostKeys) {
         final pending = _pendingFingerprintMigrations ??= [];
         pending.add((
@@ -375,10 +370,10 @@ class SshConnector {
     return false;
   }
 
-  /// 秘密鍵をパース
+  /// 解析私钥
   List<SSHKeyPair> _parsePrivateKey(String privateKey, String? passphrase) {
     try {
-      // SSHKeyPair.fromPem は List<SSHKeyPair> を返す
+      // SSHKeyPair.fromPem 返回的是 List<SSHKeyPair>
       final keyPairs = SSHKeyPair.fromPem(privateKey, passphrase);
       if (keyPairs.isEmpty) {
         throw SshAuthenticationError(
@@ -406,8 +401,8 @@ class SshConnector {
     }
   }
 
-  /// ユーザー認証成功後に旧形式保存値を正規形式へ更新する
-  /// （HEAD `SshClient.connect` 内の移行適用相当・保留は複数件あり得る）。
+  /// 用户认证成功后将旧格式保存的指纹更新为规范格式
+  ///（相当于 HEAD 在 `SshClient.connect` 内应用的迁移，待迁移项可能有多条）。
   Future<void> applyPendingMigrationOnAuthenticated() async {
     final pending = _pendingFingerprintMigrations;
     _pendingFingerprintMigrations = null;

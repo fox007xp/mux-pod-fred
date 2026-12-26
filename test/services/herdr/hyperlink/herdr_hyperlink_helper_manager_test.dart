@@ -1,14 +1,14 @@
-/// herdr_hyperlink_helper_manager.dart のテスト。
+/// herdr_hyperlink_helper_manager.dart 的测试。
 ///
-/// FakeSshClient で SSH コマンド列を記録・fixture 応答し、`hyperlinks`
-/// サブコマンドの実行（引数・64KB 打ち切り・JSON 検証）と失敗分類を
-/// 検証する。install 経路自体（sha256sum skip / upload / chmod）は caret の
-/// `herdr_caret_helper_manager_test.dart` で検証済みのため、ここでは
-/// skip 経路（既存ハッシュ一致）だけを使って manager 固有の差分に絞る。
+/// 用 FakeSshClient 记录 SSH 命令序列并返回 fixture 响应，验证 `hyperlinks`
+/// 子命令的执行（参数、64KB 截断、JSON 校验）与失败分类。
+/// install 路径本身（sha256sum skip / upload / chmod）已在 caret 的
+/// `herdr_caret_helper_manager_test.dart` 中验证过，这里
+/// 只用 skip 路径（既有哈希一致），聚焦 manager 特有的差异。
 ///
-/// protocol の値は生成物の定数（[kHerdrHyperlinkSupportedProtocols]）を
-/// 参照する（allow-list の中身が変わってもテストを
-/// 直す必要が無いようにする）。
+/// protocol 的值引用生成物的常量（[kHerdrHyperlinkSupportedProtocols]），
+/// （这样 allow-list 内容变化时也不必
+/// 修改测试）。
 library;
 
 import 'dart:convert';
@@ -27,7 +27,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/fake_sftp_client.dart';
 import '../../../helpers/fake_ssh_client.dart';
 
-/// openSftp 呼び出しを計数する SshClient fake（skip 経路では 0 回のはず）。
+/// 统计 openSftp 调用的 SshClient fake（skip 路径下应为 0 次）。
 class _CountingSshClient extends FakeSshClient {
   int openSftpCalls = 0;
 
@@ -61,10 +61,10 @@ HerdrCaretHelperManifest _manifest() => HerdrCaretHelperManifest.fromJson(
   }),
 );
 
-/// 対応 protocol の1つ（allow-list の中身に依存しないよう先頭を使う）。
+/// 支持的 protocol 之一（用首个，避免依赖 allow-list 的具体内容）。
 int get _supportedProtocol => kHerdrHyperlinkSupportedProtocols.first;
 
-/// `hyperlinks` の出力形式どおりの fixture。
+/// 与 `hyperlinks` 输出格式一致的 fixture。
 String _hyperlinkJson({
   String paneId = 'w1:p2',
   int? protocolVersion,
@@ -115,8 +115,8 @@ class _Env {
   String get remoteDir => '$cacheBase/mux-pod/herdr-caret/$helperSha';
   String get remotePath => '$remoteDir/herdr-caret-helper';
 
-  /// install を skip 経路（既存ハッシュ一致）に固定し、`hyperlinks` 応答を
-  /// 差し込む。
+  /// 把 install 固定为 skip 路径（既有哈希一致），
+  /// 并注入 `hyperlinks` 响应。
   void setUpLinux({String? hyperlinkOutput, int? hyperlinkExitCode}) {
     ssh.execOutputs['uname -s'] = 'Linux\n';
     ssh.execOutputs['uname -m'] = 'x86_64\n';
@@ -158,7 +158,7 @@ void main() {
   });
 
   group('run 成功', () {
-    test('正常 JSON を PaneHyperlinks へ変換する（unmodifiable collections）', () async {
+    test('把正常 JSON 转换为 PaneHyperlinks（unmodifiable collections）', () async {
       final env = _Env()..setUpLinux();
       final result = await env.run();
 
@@ -175,20 +175,20 @@ void main() {
       expect(
         () => result.links.add(result.links.first),
         throwsUnsupportedError,
-        reason: 'links は unmodifiable であること',
+        reason: 'links 应为 unmodifiable',
       );
       expect(
         () => result.links.single.ranges.add(result.links.single.ranges.first),
         throwsUnsupportedError,
-        reason: 'ranges は unmodifiable であること',
+        reason: 'ranges 应为 unmodifiable',
       );
       expect(
         () => result.rowFingerprints[99] = 'x',
         throwsUnsupportedError,
-        reason: 'rowFingerprints は unmodifiable であること',
+        reason: 'rowFingerprints 应为 unmodifiable',
       );
 
-      // skip 経路（既存ハッシュ一致）では SFTP を開かない。
+      // skip 路径（既有哈希一致）下不打开 SFTP。
       expect(env.ssh.openSftpCalls, 0);
       expect(env.ssh.execCommands, anyElement(contains('hyperlinks')));
       expect(
@@ -197,8 +197,8 @@ void main() {
       );
     });
 
-    test('hyperlinks の実行コマンドには --api-socket が渡る（helper が実 pty '
-        'サイズを読めればそれを使い、読めなければ --cols/--rows へフォールバック）', () async {
+    test('hyperlinks 的执行命令带 --api-socket（helper 能读到真实 pty '
+        '尺寸就用它，读不到则回退到 --cols/--rows）', () async {
       final env = _Env()..setUpLinux();
       await env.run();
 
@@ -208,7 +208,7 @@ void main() {
       );
     });
 
-    test('リンクが無い pane は空リストで返る', () async {
+    test('没有链接的 pane 返回空列表', () async {
       final env = _Env()
         ..setUpLinux(
           hyperlinkOutput: jsonEncode({
@@ -227,8 +227,8 @@ void main() {
     });
   });
 
-  group('run 失敗（前提条件）', () {
-    test('allow-list 外の protocol は unsupportedProtocol', () async {
+  group('run 失败（前提条件）', () {
+    test('allow-list 之外的 protocol 为 unsupportedProtocol', () async {
       final env = _Env()..setUpLinux();
       await expectLater(
         env.run(status: env.status(protocol: 999)),
@@ -236,7 +236,7 @@ void main() {
       );
     });
 
-    test('API socket が無ければ unsupported', () async {
+    test('没有 API socket 时为 unsupported', () async {
       final env = _Env()..setUpLinux();
       await expectLater(
         env.run(status: env.status(socket: null)),
@@ -244,7 +244,7 @@ void main() {
       );
     });
 
-    test('不正な paneId は invalidOutput', () async {
+    test('非法的 paneId 为 invalidOutput', () async {
       final env = _Env()..setUpLinux();
       await expectLater(
         env.run(paneId: 'w1:p\x01'),
@@ -252,7 +252,7 @@ void main() {
       );
     });
 
-    test('範囲外の cols/rows は invalidOutput', () async {
+    test('超出范围的 cols/rows 为 invalidOutput', () async {
       final env = _Env()..setUpLinux();
       await expectLater(
         env.run(cols: -1),
@@ -261,8 +261,8 @@ void main() {
     });
   });
 
-  group('run 失敗（helper 実行）', () {
-    test('helper 非 0 終了は execFailed', () async {
+  group('run 失败（helper 执行）', () {
+    test('helper 非 0 退出为 execFailed', () async {
       final env = _Env()..setUpLinux(hyperlinkExitCode: 1);
       await expectLater(
         env.run(),
@@ -271,8 +271,8 @@ void main() {
     });
   });
 
-  group('run 失敗（JSON 検証。型・寸法・範囲の境界）', () {
-    test('JSON でない出力は invalidOutput', () async {
+  group('run 失败（JSON 校验: 类型、尺寸、范围边界）', () {
+    test('非 JSON 输出为 invalidOutput', () async {
       final env = _Env()..setUpLinux(hyperlinkOutput: 'not json');
       await expectLater(
         env.run(),
@@ -280,7 +280,7 @@ void main() {
       );
     });
 
-    test('paneId 不一致は invalidOutput（誤応答・stale の検出）', () async {
+    test('paneId 不一致为 invalidOutput（检测错误响应与 stale）', () async {
       final env = _Env()
         ..setUpLinux(hyperlinkOutput: _hyperlinkJson(paneId: 'w2:p9'));
       await expectLater(
@@ -289,8 +289,8 @@ void main() {
       );
     });
 
-    test('protocolVersion が要求した status.serverProtocol と不一致なら'
-        ' invalidOutput（allow-list 内でも不一致は拒否）', () async {
+    test('protocolVersion 与请求的 status.serverProtocol 不一致时'
+        ' 为 invalidOutput（allow-list 内不一致也拒绝）', () async {
       final mismatched = _supportedProtocol == 999 ? 998 : 999;
       final env = _Env()
         ..setUpLinux(
@@ -302,7 +302,7 @@ void main() {
       );
     });
 
-    test('range の row が frameHeight 以上なら invalidOutput（境界チェック）', () async {
+    test('range 的 row 不小于 frameHeight 时为 invalidOutput（边界检查）', () async {
       final env = _Env()
         ..setUpLinux(
           hyperlinkOutput: _hyperlinkJson(
@@ -323,7 +323,7 @@ void main() {
       );
     });
 
-    test('range の endCol が frameWidth 以上なら invalidOutput（境界チェック）', () async {
+    test('range 的 endCol 不小于 frameWidth 时为 invalidOutput（边界检查）', () async {
       final env = _Env()
         ..setUpLinux(
           hyperlinkOutput: _hyperlinkJson(
@@ -344,7 +344,7 @@ void main() {
       );
     });
 
-    test('rowHashes の row が frameHeight 以上なら invalidOutput', () async {
+    test('rowHashes 的 row 不小于 frameHeight 时为 invalidOutput', () async {
       final env = _Env()
         ..setUpLinux(
           hyperlinkOutput: _hyperlinkJson(
@@ -360,7 +360,7 @@ void main() {
       );
     });
 
-    test('rowHashes の hex が16桁小文字hex書式でなければ invalidOutput', () async {
+    test('rowHashes 的 hex 不是 16 位小写 hex 格式时为 invalidOutput', () async {
       final env = _Env()
         ..setUpLinux(
           hyperlinkOutput: _hyperlinkJson(
@@ -375,7 +375,7 @@ void main() {
       );
     });
 
-    test('links[].url が空文字列なら invalidOutput', () async {
+    test('links[].url 为空字符串时为 invalidOutput', () async {
       final env = _Env()
         ..setUpLinux(
           hyperlinkOutput: _hyperlinkJson(
@@ -395,8 +395,8 @@ void main() {
       );
     });
 
-    test('rowHashes の row が重複していれば invalidOutput（'
-        'Map 変換での黙った上書きを防ぐ）', () async {
+    test('rowHashes 的 row 重复时为 invalidOutput（'
+        '防止转 Map 时被静默覆盖）', () async {
       final env = _Env()
         ..setUpLinux(
           hyperlinkOutput: _hyperlinkJson(
@@ -412,7 +412,7 @@ void main() {
       );
     });
 
-    test('range の startCol > endCol は invalidOutput', () async {
+    test('range 的 startCol > endCol 为 invalidOutput', () async {
       final env = _Env()
         ..setUpLinux(
           hyperlinkOutput: _hyperlinkJson(
@@ -432,7 +432,7 @@ void main() {
       );
     });
 
-    test('links[].ranges が空配列なら invalidOutput', () async {
+    test('links[].ranges 为空数组时为 invalidOutput', () async {
       final env = _Env()
         ..setUpLinux(
           hyperlinkOutput: _hyperlinkJson(
@@ -447,8 +447,8 @@ void main() {
       );
     });
 
-    test('links[].url に制御文字（C0/DEL）を含むと invalidOutput（'
-        'スキーム許可判定はしない）', () async {
+    test('links[].url 含控制字符（C0/DEL）时为 invalidOutput（'
+        '不做 scheme 许可判定）', () async {
       final env = _Env()
         ..setUpLinux(
           hyperlinkOutput: _hyperlinkJson(
@@ -468,7 +468,7 @@ void main() {
       );
     });
 
-    test('検証失敗の例外メッセージに stdout 本文・URL・socket path を含まない', () async {
+    test('校验失败的异常消息不含 stdout 正文、URL、socket path', () async {
       const secretUrl = 'https://secret.example.com/token=abc123';
       final env = _Env()
         ..setUpLinux(
@@ -485,14 +485,14 @@ void main() {
         );
       try {
         await env.run();
-        fail('invalidOutput のはずが成功した');
+        fail('本应为 invalidOutput 却成功了');
       } on HerdrCaretHelperException catch (e) {
         expect(e.message, isNot(contains(secretUrl)));
         expect(e.message, isNot(contains('/tmp/herdr.sock')));
       }
     });
 
-    test('truncated が bool でなければ invalidOutput', () async {
+    test('truncated 不是 bool 时为 invalidOutput', () async {
       final env = _Env()
         ..setUpLinux(
           hyperlinkOutput: jsonEncode({

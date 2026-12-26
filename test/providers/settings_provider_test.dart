@@ -1,16 +1,16 @@
-// settings_provider の永続化・状態管理を検証するテスト。
+// 验证 settings_provider 持久化与状态管理的测试。
 //
-// - scrollSendInput / invertScrollSendDirection（Scroll Send 設定）の
-//   永続化・copyWith 検証（scroll-emulation 由来）。
-// - SettingsNotifier.setLanguage() が SharedPreferences の 'settings_language'
-//   キーへ保存し、新しいコンテナ（アプリ再起動相当）の再読込（reload() /
-//   build() 内の _loadSettings）で復元されることを確認する。
+// - scrollSendInput / invertScrollSendDirection（Scroll Send 设置）的
+//   持久化、copyWith 验证（源自 scroll-emulation）。
+// - 确认 SettingsNotifier.setLanguage() 会写入 SharedPreferences 的 'settings_language'
+//   键，并在新容器（相当于应用重启）重新读取（reload() /
+//   build() 内的 _loadSettings）后被恢复。
 //
-// 注意: SettingsNotifier.build()/_loadSettings() は
-// SystemChrome.setPreferredOrientations を呼ぶため、テストでは
-// SystemChannels.platform を no-op にモックする。
-// （_applyRefreshRate は Platform.isAndroid ガードによりテストホストでは
-// 実行されない。）
+// 注意: SettingsNotifier.build()/_loadSettings() 会
+// 调用 SystemChrome.setPreferredOrientations，因此测试中
+// 把 SystemChannels.platform mock 成 no-op。
+// （_applyRefreshRate 受 Platform.isAndroid 守卫限制，在测试宿主上
+// 不会执行。）
 library;
 
 import 'package:flutter/material.dart';
@@ -23,16 +23,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _languageKey = 'settings_language';
 
-/// SettingsNotifier.build() は fire-and-forget で _loadSettings() を開始するため、
-/// 素の ProviderContainer テストでは dispose 前に非同期完了が保証されない。
-/// testWidgets + pumpAndSettle で確実に完了させてから検証する。
+/// SettingsNotifier.build() 会以 fire-and-forget 方式启动 _loadSettings()，
+/// 因此在裸 ProviderContainer 测试中，无法保证 dispose 之前异步流程已完成。
+/// 用 testWidgets + pumpAndSettle 确保完成后再验证。
 // inventory: TEST-SETTINGS-PROVIDER-001
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    // _loadSettings() 内の SystemChrome.setPreferredOrientations を no-op 化
+    // 把 _loadSettings() 内的 SystemChrome.setPreferredOrientations 变成 no-op
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
   });
@@ -40,7 +40,7 @@ void main() {
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, null);
-    // l10n 言語キャッシュが他テストへ波及しないようリセットする。
+    // 重置 l10n 语言缓存，避免影响其他测试。
     setCachedLanguage(null);
   });
 
@@ -54,9 +54,9 @@ void main() {
           child: const MaterialApp(home: Scaffold(body: SizedBox())),
         ),
       );
-      // read で build() をトリガーしてから、fire-and-forget の _loadSettings を
-      // pumpAndSettle で確実に完了させる（read は同期でデフォルトを返すため、
-      // この直後の read は更新後の state を返す）
+      // 先用 read 触发 build()，再用 pumpAndSettle 确保 fire-and-forget 的 _loadSettings
+      // 完成（read 是同步返回默认值，
+      // 所以紧接着的 read 会返回更新后的 state）
       container.read(settingsProvider);
       await tester.pumpAndSettle();
       return container;
@@ -166,8 +166,8 @@ void main() {
     });
   });
 
-  group('SettingsNotifier language 永続化', () {
-    test('未保存時はデフォルト "system" になる', () async {
+  group('SettingsNotifier language 持久化', () {
+    test('未保存时默认为 "system"', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
@@ -178,35 +178,35 @@ void main() {
       expect(prefs.containsKey(_languageKey), isFalse);
     });
 
-    test('setLanguage で state が更新され SharedPreferences に保存される', () async {
+    test('setLanguage 会更新 state 并保存到 SharedPreferences', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      // build() 内の fire-and-forget _loadSettings 完了を待ってから変更する
-      // （pending のまま state を変えると riverpod がエラーを投げる）
+      // 等 build() 内 fire-and-forget 的 _loadSettings 完成后再修改
+      // （还在 pending 时修改 state，riverpod 会抛错）
       await container.read(settingsProvider.notifier).reload();
-      await container.read(settingsProvider.notifier).setLanguage('ja');
+      await container.read(settingsProvider.notifier).setLanguage('zh');
 
-      expect(container.read(settingsProvider).language, 'ja');
+      expect(container.read(settingsProvider).language, 'zh');
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString(_languageKey), 'ja');
+      expect(prefs.getString(_languageKey), 'zh');
     });
 
-    test('保存した言語は新規コンテナ（再起動相当）の再読込で復元される', () async {
+    test('保存的语言在新容器（相当于重启）重新读取后被恢复', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await container.read(settingsProvider.notifier).reload();
-      await container.read(settingsProvider.notifier).setLanguage('ja');
+      await container.read(settingsProvider.notifier).setLanguage('zh');
 
-      // アプリ再起動を模擬: 新しい ProviderContainer で読み直す
+      // 模拟应用重启: 用新的 ProviderContainer 重新读取
       final restarted = ProviderContainer();
       addTearDown(restarted.dispose);
       await restarted.read(settingsProvider.notifier).reload();
 
-      expect(restarted.read(settingsProvider).language, 'ja');
+      expect(restarted.read(settingsProvider).language, 'zh');
     });
 
-    test('"en" と "system" もラウンドトリップで復元される', () async {
+    test('"en" 与 "system" 也能通过往返被恢复', () async {
       for (final language in ['en', 'system']) {
         SharedPreferences.setMockInitialValues({});
 
@@ -223,13 +223,13 @@ void main() {
         expect(
           restarted.read(settingsProvider).language,
           language,
-          reason: 'language="$language" が再読込後も保持されること',
+          reason: 'language="$language" 在重新读取后仍被保留',
         );
       }
     });
 
-    test('reload() は SharedPreferences の保存値を再適用する', () async {
-      // 事前に保存済みの値がある状態（アプリ再起動直後相当）
+    test('reload() 会重新应用 SharedPreferences 中保存的值', () async {
+      // 事先已有保存值的状态（相当于应用刚重启）
       SharedPreferences.setMockInitialValues({_languageKey: 'en'});
 
       final container = ProviderContainer();
@@ -238,18 +238,18 @@ void main() {
 
       expect(container.read(settingsProvider).language, 'en');
 
-      // 保存値を書き換えて reload() → 反映される
+      // 改写保存值后 reload() → 被反映
       await container.read(settingsProvider.notifier).setLanguage('system');
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_languageKey, 'ja');
       await container.read(settingsProvider.notifier).reload();
 
-      expect(container.read(settingsProvider).language, 'ja');
+      expect(container.read(settingsProvider).language, 'zh');
     });
   });
 
-  group('SettingsNotifier cjkMode 永続化', () {
-    test('未保存時はデフォルト false になる', () async {
+  group('SettingsNotifier cjkMode 持久化', () {
+    test('未保存时默认为 false', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
@@ -260,7 +260,7 @@ void main() {
       expect(prefs.containsKey('settings_cjk_mode'), isFalse);
     });
 
-    test('setCjkMode で state が更新され SharedPreferences に保存される', () async {
+    test('setCjkMode 会更新 state 并保存到 SharedPreferences', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
@@ -272,7 +272,7 @@ void main() {
       expect(prefs.getBool('settings_cjk_mode'), isTrue);
     });
 
-    test('保存した cjkMode は新規コンテナ（再起動相当）の再読込で復元される', () async {
+    test('保存的 cjkMode 在新容器（相当于重启）重新读取后被恢复', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await container.read(settingsProvider.notifier).reload();
@@ -285,7 +285,7 @@ void main() {
       expect(restarted.read(settingsProvider).cjkMode, isTrue);
     });
 
-    test('copyWith は cjkMode を指定しない場合他の設定のみ変更する', () {
+    test('copyWith 未指定 cjkMode 时只修改其他设置', () {
       const base = AppSettings(cjkMode: true);
       final updated = base.copyWith(keepScreenOn: false);
       expect(updated.cjkMode, isTrue);
@@ -344,8 +344,8 @@ void main() {
     });
   });
 
-  group('SettingsNotifier keepKeyboardOnEnter 永続化', () {
-    test('未保存時はデフォルト true になる', () async {
+  group('SettingsNotifier keepKeyboardOnEnter 持久化', () {
+    test('未保存时默认为 true', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
@@ -356,24 +356,21 @@ void main() {
       expect(prefs.containsKey('settings_keep_keyboard_on_enter'), isFalse);
     });
 
-    test(
-      'setKeepKeyboardOnEnter で state が更新され SharedPreferences に保存される',
-      () async {
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
+    test('setKeepKeyboardOnEnter 会更新 state 并保存到 SharedPreferences', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
 
-        await container.read(settingsProvider.notifier).reload();
-        await container
-            .read(settingsProvider.notifier)
-            .setKeepKeyboardOnEnter(true);
+      await container.read(settingsProvider.notifier).reload();
+      await container
+          .read(settingsProvider.notifier)
+          .setKeepKeyboardOnEnter(true);
 
-        expect(container.read(settingsProvider).keepKeyboardOnEnter, isTrue);
-        final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getBool('settings_keep_keyboard_on_enter'), isTrue);
-      },
-    );
+      expect(container.read(settingsProvider).keepKeyboardOnEnter, isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('settings_keep_keyboard_on_enter'), isTrue);
+    });
 
-    test('保存した keepKeyboardOnEnter は新規コンテナ（再起動相当）の再読込で復元される', () async {
+    test('保存的 keepKeyboardOnEnter 在新容器（相当于重启）重新读取后被恢复', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await container.read(settingsProvider.notifier).reload();
@@ -388,7 +385,7 @@ void main() {
       expect(restarted.read(settingsProvider).keepKeyboardOnEnter, isTrue);
     });
 
-    test('copyWith は keepKeyboardOnEnter を指定しない場合他の設定のみ変更する', () {
+    test('copyWith 未指定 keepKeyboardOnEnter 时只修改其他设置', () {
       const base = AppSettings(keepKeyboardOnEnter: true);
       final updated = base.copyWith(keepScreenOn: false);
       expect(updated.keepKeyboardOnEnter, isTrue);
@@ -399,8 +396,8 @@ void main() {
     });
   });
 
-  group('SettingsNotifier experimentalHerdrCaretPositionEnabled 永続化', () {
-    test('未保存時はデフォルト false になる', () async {
+  group('SettingsNotifier experimentalHerdrCaretPositionEnabled 持久化', () {
+    test('未保存时默认为 false', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
@@ -418,7 +415,7 @@ void main() {
     });
 
     test(
-      'setExperimentalHerdrCaretPositionEnabled で state が更新され SharedPreferences に保存される',
+      'setExperimentalHerdrCaretPositionEnabled 会更新 state 并保存到 SharedPreferences',
       () async {
         final container = ProviderContainer();
         addTearDown(container.dispose);
@@ -443,7 +440,7 @@ void main() {
     );
 
     test(
-      '保存した experimentalHerdrCaretPositionEnabled は新規コンテナ（再起動相当）の再読込で復元される',
+      '保存的 experimentalHerdrCaretPositionEnabled 在新容器（相当于重启）重新读取后被恢复',
       () async {
         final container = ProviderContainer();
         addTearDown(container.dispose);
@@ -465,24 +462,21 @@ void main() {
       },
     );
 
-    test(
-      'copyWith は experimentalHerdrCaretPositionEnabled を指定しない場合他の設定のみ変更する',
-      () {
-        const base = AppSettings(experimentalHerdrCaretPositionEnabled: true);
-        final updated = base.copyWith(keepScreenOn: false);
-        expect(updated.experimentalHerdrCaretPositionEnabled, isTrue);
-        expect(updated.keepScreenOn, isFalse);
+    test('copyWith 未指定 experimentalHerdrCaretPositionEnabled 时只修改其他设置', () {
+      const base = AppSettings(experimentalHerdrCaretPositionEnabled: true);
+      final updated = base.copyWith(keepScreenOn: false);
+      expect(updated.experimentalHerdrCaretPositionEnabled, isTrue);
+      expect(updated.keepScreenOn, isFalse);
 
-        final toggled = base.copyWith(
-          experimentalHerdrCaretPositionEnabled: false,
-        );
-        expect(toggled.experimentalHerdrCaretPositionEnabled, isFalse);
-      },
-    );
+      final toggled = base.copyWith(
+        experimentalHerdrCaretPositionEnabled: false,
+      );
+      expect(toggled.experimentalHerdrCaretPositionEnabled, isFalse);
+    });
   });
 
-  group('SettingsNotifier experimentalHerdrHyperlinksEnabled 永続化', () {
-    test('未保存時はデフォルト false になる', () async {
+  group('SettingsNotifier experimentalHerdrHyperlinksEnabled 持久化', () {
+    test('未保存时默认为 false', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
@@ -500,7 +494,7 @@ void main() {
     });
 
     test(
-      'setExperimentalHerdrHyperlinksEnabled で state が更新され SharedPreferences に保存される',
+      'setExperimentalHerdrHyperlinksEnabled 会更新 state 并保存到 SharedPreferences',
       () async {
         final container = ProviderContainer();
         addTearDown(container.dispose);
@@ -523,7 +517,7 @@ void main() {
     );
 
     test(
-      '保存した experimentalHerdrHyperlinksEnabled は新規コンテナ（再起動相当）の再読込で復元される',
+      '保存的 experimentalHerdrHyperlinksEnabled 在新容器（相当于重启）重新读取后被恢复',
       () async {
         final container = ProviderContainer();
         addTearDown(container.dispose);
@@ -543,19 +537,14 @@ void main() {
       },
     );
 
-    test(
-      'copyWith は experimentalHerdrHyperlinksEnabled を指定しない場合他の設定のみ変更する',
-      () {
-        const base = AppSettings(experimentalHerdrHyperlinksEnabled: true);
-        final updated = base.copyWith(keepScreenOn: false);
-        expect(updated.experimentalHerdrHyperlinksEnabled, isTrue);
-        expect(updated.keepScreenOn, isFalse);
+    test('copyWith 未指定 experimentalHerdrHyperlinksEnabled 时只修改其他设置', () {
+      const base = AppSettings(experimentalHerdrHyperlinksEnabled: true);
+      final updated = base.copyWith(keepScreenOn: false);
+      expect(updated.experimentalHerdrHyperlinksEnabled, isTrue);
+      expect(updated.keepScreenOn, isFalse);
 
-        final toggled = base.copyWith(
-          experimentalHerdrHyperlinksEnabled: false,
-        );
-        expect(toggled.experimentalHerdrHyperlinksEnabled, isFalse);
-      },
-    );
+      final toggled = base.copyWith(experimentalHerdrHyperlinksEnabled: false);
+      expect(toggled.experimentalHerdrHyperlinksEnabled, isFalse);
+    });
   });
 }

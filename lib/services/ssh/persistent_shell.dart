@@ -16,62 +16,62 @@ export 'pending_shell_command.dart';
 export 'persistent_shell_error.dart';
 
 // inventory: SHELL-001
-/// 持続的シェルセッション
+/// 持久 shell 会话
 ///
-/// コマンドを書き込み、マーカーで出力終了を検知して結果を返す。
-/// チャネル開閉のオーバーヘッドを排除し、1 RTT程度でコマンド実行可能。
+/// 写入命令，通过标记符检测输出结束并返回结果。
+/// 消除开关通道开销，命令执行只需约 1 个 RTT。
 ///
-/// 責務は「シェルセッションのライフサイクル（start/dispose/restart/sendNoWait）
-/// とコマンド実行の調整（exec/execWithExitCode/timeout/poison、PENDING 管理）」。
-/// マーカー構築は [ShellMarkerProtocol]（インスタンス毎 nonce・SHELL-002）、
-/// バイト走査は [ShellMarkerScanner]、出力の意味解釈は [ShellOutputParser] に
-/// 委譲し、ここではそれらを合成する。
+/// 职责聚焦于「shell 会话生命周期管理（start/dispose/restart/sendNoWait）
+/// 与命令执行协调（exec/execWithExitCode/timeout/poison 及 PENDING 管理）」。
+/// 标记构造由 [ShellMarkerProtocol] 负责（每实例独立 nonce·SHELL-002），
+/// 字节扫描交给 [ShellMarkerScanner]，输出语义解析交给 [ShellOutputParser]
+/// 各自委托给底层客户端，在这里将它们组装为完整结果。
 class PersistentShell implements TmuxInputTransport {
   final SSHClient _sshClient;
   SSHSession? _session;
 
-  /// ローカライズ文字列（null 時は英語フォールバック）。
+  /// 本地化字符串（为 null 时回退为英文）。
   final AppLocalizations? _l10n;
 
-  /// マーカーの構築（nonce はこのインスタンスごとに生成）。
+  /// 构造标记符（nonce 按每个实例独立生成）。
   ///
-  /// シングルトン・static 共有は禁止（共有するとユーザーのペイン内プログラム
-  /// が END マーカーを予測してキャプチャ出力を偽装できてしまう）。
+  /// 禁止单例或 static 共享（共享会导致用户窗格内的程序
+  /// 借此预测 END 标记并伪造捕获输出）。
   final ShellMarkerProtocol _markerProtocol = ShellMarkerProtocol();
 
-  /// マーカー間出力を O(n) で抽出するインクリメンタルスキャナ
+  /// 以 O(n) 复杂度提取标记间输出的增量扫描器
   ///
-  /// shell インスタンス単位で共有するのではなく、コマンド実行ごとに新しく
-  /// 生成する（[PendingShellCommand.scanner]）。timeout 後に旧コマンドの
-  /// 遅延フレームが届いても、新コマンドの scanner には影響しない（バグ2
-  /// 根本対応: stale frame 混入防止）。
+  /// 不按 shell 实例共享，而是每次命令执行都新建
+  /// 创建的扫描器（[PendingShellCommand.scanner]）。超时后旧命令迟到的
+  /// 即便有迟到帧到达也不会影响新命令的扫描器（Bug 2 修复）
+  /// 根本解决: stale frame 混入防止）。
   late final ShellMarkerScanner _sharedScanner = ShellMarkerScanner(
     startMarker: utf8.encode(_markerProtocol.startMarker),
     endMarker: utf8.encode(_markerProtocol.endMarker),
   );
 
-  /// 実行中のコマンド（per-command の状態）。
+  /// 正在执行的命令上下文（按单次命令隔离的状态）。
   ///
-  /// 従来は shell 全体の可変フィールド（`_pendingCommand` / `_captureExitCode` /
-  /// `_lastExitCode` / `_scanner`）で管理していたが、実行単位に集約する
-  /// （Codex 根本設計レビュー）。timeout 時に [close] で shell を破棄するため、
-  /// 旧コマンドの遅延フレームが新コマンドに混入しない。
+  /// 原先维护在 shell 实例级可变字段上（`_pendingCommand` / `_captureExitCode` /
+  /// `_lastExitCode` / `_scanner`）维护改为按单次执行单元聚合管理
+  /// （Codex 根本设计评审）。超时时通过 [close] 销毁 shell，因此
+  /// 确保上一条命令的迟到输出帧不会混入新命令。
   PendingShellCommand? _pendingCommand;
 
   // inventory: SHELL-005
-  /// シェルが開始されているかどうか
+  /// shell 是否已启动
   @override
   // inventory: LEGACY-0051
   bool get isStarted => _session != null;
 
-  /// セッション切断検知用
+  /// 用于检测会话断开
   bool _isClosed = false;
 
-  /// 実行中のコマンドが存在するか（再入検出用）。
+  /// 当前是否有命令正在执行（用于重入检测）。
   bool get hasPendingCommand =>
       _pendingCommand != null && !_pendingCommand!.isCompleted;
 
-  /// stdoutサブスクリプション
+  /// stdout 订阅
   StreamSubscription<Uint8List>? _stdoutSubscription;
 
   // inventory: SHELL-006
@@ -79,15 +79,15 @@ class PersistentShell implements TmuxInputTransport {
 
   // inventory: SHELL-008
   // inventory: LEGACY-0052
-  /// シェルセッションを開始
+  /// 启动 shell 会话
   Future<void> start() async {
     if (_session != null) {
-      return; // すでに開始済み
+      return; // 已经启动过了
     }
 
     _session = await _sshClient.shell(
       pty: SSHPtyConfig(
-        type: 'dumb', // 最小限のPTY（エスケープシーケンスを抑制）
+        type: 'dumb', // 最小配置的 PTY（关闭终端转义序列处理）
         width: 200,
         height: 50,
       ),
@@ -95,7 +95,7 @@ class PersistentShell implements TmuxInputTransport {
 
     _isClosed = false;
 
-    // stdout監視を開始
+    // 开始监听 stdout
     _stdoutSubscription = _session!.stdout.listen(
       // inventory: SHELL-011
       _onData,
@@ -105,19 +105,19 @@ class PersistentShell implements TmuxInputTransport {
       onError: _onError,
     );
 
-    // シェル初期化を待つ（プロンプトが出力されるまで少し待機）
+    // 等待 shell 初始化（短暂等待直到提示符出现）
     await Future.delayed(const Duration(milliseconds: 100));
 
-    // SSHログイン時にfishへ切り替える設定があっても、以降の制御文字を
-    // BashのANSI-C quotingで送信できるよう、内部シェルをbashに固定する。
-    // fishのWelcomeバナーなど、exec前に届いた初期出力は破棄する。
+    // 即使 SSH 登录配置包含切换到 fish，后续的控制字符也不会
+    // 为了能够使用 Bash 的 ANSI-C quoting 发送，将内部 shell 固定为 bash。
+    // 丢弃 exec 前到达的初始输出（如 fish 的欢迎横幅）。
     _sharedScanner.reset();
     _session!.write(utf8.encode('exec bash --norc\n'));
     await Future.delayed(const Duration(milliseconds: 100));
 
-    // Bashのヒストリー記録を無効化し、プロンプトを抑制する。
-    // - export HISTFILE=... : スタートアップファイル後にも履歴を保存しない
-    // - set +H : 入力中のリテラル`!`のヒストリー展開を無効化
+    // 关闭 Bash 历史记录并抑制提示符。
+    // - export HISTFILE=... ：在启动初始化文件后也不保存历史
+    // - set +H ：关闭输入时字面 `!` 的历史展开
     _session!.write(
       utf8.encode(
         'export HISTFILE=/dev/null HISTSIZE=0 HISTFILESIZE=0 SAVEHIST=0 2>/dev/null;'
@@ -127,17 +127,17 @@ class PersistentShell implements TmuxInputTransport {
     );
     await Future.delayed(const Duration(milliseconds: 100));
 
-    // バッファをクリア（bash起動・初期化コマンドのエコーを破棄）
+    // 清空缓冲区（丢弃 bash 启动与初始化命令的回显）
     _sharedScanner.reset();
   }
 
   // inventory: SHELL-009
   // inventory: LEGACY-0053
-  /// コマンドを実行して結果を取得
+  /// 执行命令并获取结果
   ///
-  /// [command] 実行するコマンド
-  /// [timeout] タイムアウト（デフォルト: 5秒）
-  /// 戻り値: コマンドの標準出力
+  /// [command] 要执行的命令
+  /// [timeout] 超时时间（默认：5 秒）
+  /// 返回值：命令的标准输出文本
   Future<String> exec(String command, {Duration? timeout}) async {
     final result = await _execFramed(
       command,
@@ -147,17 +147,17 @@ class PersistentShell implements TmuxInputTransport {
     return result.output;
   }
 
-  /// コマンドを実行し、終了コードも取得する。
+  /// 执行命令并同时获取退出码。
   ///
-  /// [exec] と同じマーカー方式で、コマンド末尾に終了コードの RC エコーを
-  /// 付与して捕捉する。herdr は [BackendAdapter.execWithExitCode] の代替として
-  /// exit code と stderr でエラー分類（target-not-found / server-down）を
-  /// 行うため、persistent shell 経由でも終了コードを失わない必要がある
-  /// （バグ2: 描画遅延の修正。チャネル再利用 + エラー分類の両立）。
+  /// 采用与 [exec] 相同的标记机制，在命令末尾附带退出码 RC 回显
+  /// 进行包装捕获。herdr 在需要替代 [BackendAdapter.execWithExitCode] 时
+  /// 根据退出码和 stderr 进行错误分类（target-not-found / server-down）
+  /// 传输，因此即便走 persistent shell 也不能丢失退出码
+  /// （Bug 2：修复渲染延迟，同时兼顾通道复用与错误分类）。
   ///
-  /// 戻り値: マーカー間の標準出力（RC エコーは除去済み）と終了コード。
-  /// stderr は persistent shell（PTY）では stdout に混ざるため分離せず、
-  /// 呼び出し側（[SshClient.execPersistentWithExitCode]）が分類を担う。
+  /// 返回值：标记符之间的标准输出（已剔除 RC 回显）及退出码。
+  /// stderr 在持久 shell（PTY）中会混入 stdout，因此不分离而是
+  /// 由调用方（[SshClient.execPersistentWithExitCode]）负责错误分类。
   Future<({String output, int? exitCode})> execWithExitCode(
     String command, {
     Duration? timeout,
@@ -165,17 +165,17 @@ class PersistentShell implements TmuxInputTransport {
     return _execFramed(command, timeout: timeout, captureExitCode: true);
   }
 
-  /// [exec] / [execWithExitCode] の共通実装。
+  /// [exec] 与 [execWithExitCode] 的共用实现。
   ///
-  /// [captureExitCode] が true のとき、コマンド直後に RC エコーを付与して
-  /// 終了コードをマーカー内に埋め込み、[ShellOutputParser] が出力から抽出する。
-  /// false のときは従来の [exec] と同じラップ（RC エコーなし）を維持する
-  /// （tmux の既存 [exec] 利用者に影響を与えない）。
+  /// [captureExitCode] 为 true 时，在命令后紧跟输出 RC 回显并
+  /// 将退出码嵌入结束标记内，由 [ShellOutputParser] 从输出中提取。
+  /// 为 false 时保持与原有 [exec] 相同的包装（不带 RC 回显）
+  /// （不影响 tmux 现有 [exec] 调用方）。
   ///
-  /// **timeout 時は shell を破棄・再起動する**（stale frame 混入防止）:
-  /// 遅延して届いた旧コマンドの START/END フレームが、次のコマンド結果として
-  /// 扱われるのを防ぐため、timeout したコマンドの自動再実行はしない
-  /// （実行結果が不明のため・mutation の二重適用防止）。
+  /// **timeout 时销毁并重启 shell**（防止过期帧混入）：
+  /// 迟到的上一条命令起止标记帧不会被误当成下一条命令的结果
+  /// 为避免被当作成功执行，超时后的命令不做自动重跑
+  /// （因为不确定上次是否已执行成功，避免 mutation 重复生效）。
   Future<({String output, int? exitCode})> _execFramed(
     String command, {
     Duration? timeout,
@@ -208,23 +208,23 @@ class PersistentShell implements TmuxInputTransport {
     );
     _pendingCommand = pending;
 
-    // マーカーでラップしたコマンド文字列を構築して送信（構築は
-    // ShellMarkerProtocol が担う。printfでマーカーを出力（\x01バイトを含む））
+    // 构造带起止标记的命令字符串并发送（构造委托给
+    // 由 ShellMarkerProtocol 负责。用 printf 输出标记（含 \x01 字节））
     _session!.write(
       utf8.encode(
         _markerProtocol.buildCommand(command, captureExitCode: captureExitCode),
       ),
     );
 
-    // タイムアウト付きで結果を待機
+    // 带超时时间等待结果
     final effectiveTimeout = timeout ?? const Duration(seconds: 5);
     try {
       final output = await pending.completer.future.timeout(effectiveTimeout);
       _pendingCommand = null;
       return (output: output, exitCode: pending.exitCode);
     } on TimeoutException {
-      // timeout 後は shell を破棄して再起動する（stale frame 混入防止）。
-      // 破棄のため pending はエラーで完了し、次回 exec は再起動後に受付ける。
+      // 超时后销毁并重启 shell（防止过期帧混入）。
+      // shell 被销毁因此以错误结束当前 pending，下次 exec 在 shell 重启后再执行。
       await _poisonAfterTimeout();
       throw PersistentShellError(
         _l10n?.sshCommandTimedOut ?? 'Command execution timed out',
@@ -232,12 +232,12 @@ class PersistentShell implements TmuxInputTransport {
     }
   }
 
-  /// timeout 発生時の shell 破棄処理。
+  /// 超时发生时的 shell 销毁处理。
   ///
-  /// pending をエラーで完了し、stdout 購読を解除して session を閉じ、
-  /// 再起動可能な状態にする。旧 session の遅延フレームが新 session に
-  /// 届くことはない（subscription 解除 + session close で物理的に遮断）。
-  /// timeout したコマンドの自動再実行はしない。
+  /// 以错误完成 pending，取消 stdout 订阅并关闭 session，
+  /// 恢复到可重启状态，避免旧 session 的迟到数据帧混入新 session
+  /// 到达上层（已通过取消订阅 + 关闭 session 物理阻断）。
+  /// 不对超时的命令自动重跑。
   Future<void> _poisonAfterTimeout() async {
     final pending = _pendingCommand;
     if (pending != null && !pending.isCompleted) {
@@ -260,14 +260,14 @@ class PersistentShell implements TmuxInputTransport {
   }
 
   // inventory: SHELL-010
-  /// コマンドを書き込むが出力は待たない（fire-and-forget）。
+  /// 写入命令但不等待输出（fire-and-forget）。
   ///
-  /// tmux send-keys のような出力を持たない・待つ必要のないコマンド専用。
-  /// 効果はポーリングで観測されるため結果を待つ必要がなく、チャネル開閉・
-  /// execロック・往復待ちをすべて排除して高遅延回線でも即座に送信できる。
+  /// 专用于像 tmux send-keys 这样无输出、无需等待的命令。
+  /// 效果通过后续轮询观察即可，无需等待返回，省去开关通道和
+  /// 完全去掉 exec 锁与往返等待，在高延迟网络下也能立即发送。
   ///
-  /// マーカーを付与しないため、このシェルでは決して [exec] を併用しないこと
-  /// （併用すると入力バイトが混線する）。専用チャネルでのみ使用する。
+  /// 因为不带标记符，禁止在此 shell 上混用 [exec]
+  /// （混用会导致输入字节串扰）。只在独立专用通道上使用。
   @override
   // inventory: LEGACY-0054
   void sendNoWait(String command) {
@@ -292,16 +292,16 @@ class PersistentShell implements TmuxInputTransport {
     }
   }
 
-  /// stdout受信時の処理
+  /// 收到 stdout 时的处理
   void _onData(Uint8List data) {
-    // 待機中のコマンドがない、または完了済みの場合は無視
+    // 没有等待中的命令或命令已完成时忽略
     final pending = _pendingCommand;
     if (pending == null || pending.isCompleted) {
       return;
     }
 
-    // デバッグ: UTF-8境界分割の検出（debugビルドのみ）
-    // （parser の責務外・診断用途のため本体に残す）
+    // 调试用途：检测 UTF-8 字符边界被截断（仅 debug 构建）
+    // （属于解析器职责之外的诊断辅助逻辑，保留在主类中）
     assert(() {
       final chunkDecoded = utf8.decode(data, allowMalformed: true);
       if (chunkDecoded.contains('\uFFFD')) {
@@ -317,13 +317,13 @@ class PersistentShell implements TmuxInputTransport {
       return true;
     }());
 
-    // マーカー間の出力をインクリメンタルに抽出（O(n)スキャン）
+    // 在标记之间增量提取输出（O(n) 扫描）
     final between = pending.scanner.feed(data);
     if (between == null) {
       return;
     }
 
-    // 抽出結果の意味解釈（UTF8デコード・CR正規化・RCエコー抽出・trim）
+    // 对提取结果做语义解析（UTF-8 解码、CR 规范化、提取 RC 退出码、trim）
     final parsed = ShellOutputParser.parse(
       between,
       rcMarker: _markerProtocol.rcMarker,
@@ -331,12 +331,12 @@ class PersistentShell implements TmuxInputTransport {
     );
     pending.exitCode = parsed.exitCode;
 
-    // Completerを先にnullにしてから完了（再入防止）
+    // 先将 Completer 置为 null 再完成（防止重入）
     _pendingCommand = null;
     pending.completer.complete(parsed.output);
   }
 
-  /// セッション終了時の処理
+  /// 会话结束时的清理处理
   void _onDone() {
     _isClosed = true;
     final pending = _pendingCommand;
@@ -350,7 +350,7 @@ class PersistentShell implements TmuxInputTransport {
     _pendingCommand = null;
   }
 
-  /// エラー発生時の処理
+  /// 发生错误时的处理
   void _onError(Object error) {
     _isClosed = true;
     final pending = _pendingCommand;
@@ -364,9 +364,9 @@ class PersistentShell implements TmuxInputTransport {
 
   // inventory: SHELL-014
   // inventory: LEGACY-0055
-  /// シェルセッションを再起動
+  /// 重启 shell 会话
   ///
-  /// セッションが切断された場合に呼び出す
+  /// 会话断开时调用
   Future<void> restart() async {
     // inventory: SHELL-015
     // inventory: LEGACY-0056
@@ -374,7 +374,7 @@ class PersistentShell implements TmuxInputTransport {
     await start();
   }
 
-  /// リソースを解放
+  /// 释放资源
   Future<void> dispose() async {
     _isClosed = true;
 

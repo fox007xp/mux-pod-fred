@@ -7,8 +7,8 @@ import 'helpers/markdown_preview_pump.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  group('MarkdownPreviewScreen - 言語別ハイライト（C-2・M-3）', () {
-    testWidgets('言語指定フェンスドコードはハイライト（色付きスパン）で表示する', (tester) async {
+  group('MarkdownPreviewScreen - 按语言高亮（C-2、M-3）', () {
+    testWidgets('指定语言 fenced code 以高亮（带颜色 span）方式显示', (tester) async {
       await pumpScreen(
         tester,
         sftpClient: FakeSftpClient(
@@ -22,7 +22,7 @@ void main() {
       expect(find.byType(MarkdownCodeBlock), findsOneWidget);
       final codeBlock = find.byType(MarkdownCodeBlock);
 
-      // ブロック内の RichText に色指定されたテキストスパンがある（ハイライト）
+      // 代码块内的 RichText 含有指定颜色的文本 span（高亮）
       final rich = tester.widget<RichText>(
         find.descendant(of: codeBlock, matching: find.byType(RichText)),
       );
@@ -30,13 +30,13 @@ void main() {
       expect(
         _hasColoredTextSpan(rich.text),
         isTrue,
-        reason: 'keyword/number/string 等に DesignColors 由来の色が付く',
+        reason: 'keyword/number/string 等带有来自 DesignColors 的颜色',
       );
-      // コード内容が表示される
+      // 显示代码内容
       expect(find.textContaining('void main'), findsOneWidget);
     });
 
-    testWidgets('言語なしフェンスドコードは既定描画へフォールバックする（D-2）', (tester) async {
+    testWidgets('未指定语言的 fenced code 回退到默认绘制（D-2）', (tester) async {
       await pumpScreen(
         tester,
         sftpClient: FakeSftpClient(
@@ -47,31 +47,31 @@ void main() {
           },
         ),
       );
-      // class 属性なし → MarkdownCodeBlock は生成されない（既定 pre 描画）
+      // 无 class 属性 → 不生成 MarkdownCodeBlock（默认 pre 绘制）
       expect(find.byType(MarkdownCodeBlock), findsNothing);
       expect(find.textContaining('plain block'), findsWidgets);
     });
 
-    test('MarkdownHighlighter: 20K 文字超はプレーン表示（M-3）', () {
+    test('MarkdownHighlighter: 超过 20K 字符时以纯文本显示（M-3）', () {
       final longCode = 'a' * (MarkdownHighlighter.kMaxHighlightChars + 1);
       final span = MarkdownHighlighter(
         isDark: false,
       ).highlight(longCode, 'dart');
       expect(span.children, isNull);
-      expect(span.text, longCode); // ハイライトされずそのまま
+      expect(span.text, longCode); // 未高亮，原样返回
     });
 
-    test('MarkdownHighlighter: comment は斜体・isDark で色が切替わる', () {
+    test('MarkdownHighlighter: comment 为斜体，颜色随 isDark 切换', () {
       const code = '// comment\nfinal x = 1; // trailing';
       final dark = MarkdownHighlighter(isDark: true).highlight(code, 'dart');
       final light = MarkdownHighlighter(isDark: false).highlight(code, 'dart');
 
       final darkSpans = _flatten(dark);
       final lightSpans = _flatten(light);
-      // 両方とも色付きスパンを持つ（言語不明でもプレーンにはならない）
+      // 两者都带有颜色 span（语言未知时也不会退化为纯文本）
       expect(darkSpans.any((s) => s.style?.color != null), isTrue);
       expect(lightSpans.any((s) => s.style?.color != null), isTrue);
-      // コメントは斜体
+      // 注释为斜体
       final italic = darkSpans.where(
         (s) => s.style?.fontStyle == FontStyle.italic,
       );
@@ -80,7 +80,7 @@ void main() {
   });
 
   group('MarkdownHighlighter.languageFromClassAttribute', () {
-    test('language-xxx から言語名を抽出する', () {
+    test('从 language-xxx 中提取语言名', () {
       expect(
         MarkdownHighlighter.languageFromClassAttribute('language-dart'),
         'dart',
@@ -95,7 +95,7 @@ void main() {
       );
     });
 
-    test('プレフィクス不一致・空・null は null を返す', () {
+    test('前缀不匹配、为空、为 null 时返回 null', () {
       expect(MarkdownHighlighter.languageFromClassAttribute(null), isNull);
       expect(MarkdownHighlighter.languageFromClassAttribute(''), isNull);
       expect(

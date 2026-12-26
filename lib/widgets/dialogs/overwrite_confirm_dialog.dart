@@ -3,44 +3,44 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n_ext.dart';
 import '../../services/sftp/overwrite_choice.dart';
 
-/// 上書き確認ダイアログの結果。
+/// 覆盖确认对话框的结果。
 ///
-/// [choice] はユーザーが選択した [OverwriteChoice]。
-/// [applyToAll] は batch モードで「全ファイルに適用」がチェックされた場合のみ true。
+/// [choice] 是用户选中的 [OverwriteChoice]。
+/// 仅在批量模式下勾选了「应用到所有文件」时 [applyToAll] 才为 true。
 ///
-/// 呼び出し規約:
-/// - null 許容: [showOverwriteConfirmDialog] の戻り値は null を返し得る
-///   （barrier/back で dismiss = 操作中断）。
-/// - 失敗: throw しない（結果値で返す）。
-/// - sync/async: async。
-/// - 副作用: ダイアログ表示のみ。決定の適用（上書き/リネーム実行等）は呼び出し側（#40/#41）の責務。
+/// 调用约定：
+/// - 可空：[showOverwriteConfirmDialog] 返回值可能为 null
+///   （点击遮罩或返回键关闭弹窗 = 中止操作）。
+/// - 失败处理：不抛异常，通过结果对象返回。
+/// - 同步/异步：异步。
+/// - 副作用：仅展示对话框。应用用户选择（执行覆盖/重命名等）由调用方负责（#40/#41）。
 class OverwriteConfirmResult {
   const OverwriteConfirmResult({required this.choice, this.applyToAll = false});
 
   final OverwriteChoice choice;
 
-  /// batch モードで「全ファイルに適用」がチェックされたか。
+  /// 批量模式下是否勾选了「应用到所有文件」。
   ///
-  /// 契約 C-8: applyToAll = 選択した choice を**残り全衝突**に適用する
-  /// （skip+applyToAll = 以降の全衝突をスキップして転送継続／
-  ///   rename+applyToAll = 全衝突を自動リネーム）。
+  /// 约定 C-8：applyToAll 表示把所选 choice **应用到后续全部同名冲突**
+  ///（skip + applyToAll = 跳过之后所有冲突继续传输；
+  ///   rename + applyToAll = 后续冲突全部自动重命名）。
   final bool applyToAll;
 }
 
-/// 上書き確認ダイアログを表示する helper 関数。
+/// 展示覆盖确认对话框的辅助函数。
 ///
-/// `lib/screens/settings/pickers/clear_host_keys_confirmation.dart` の
-/// helper 関数方式（`showDialog<T>` + AlertDialog + context.l10n）を踏襲する。
+/// 沿用 `lib/screens/settings/pickers/clear_host_keys_confirmation.dart` 中的
+/// 辅助函数写法（`showDialog<T>` + AlertDialog + context.l10n）。
 ///
-/// 表示する選択肢は [mode] で切り替わる:
-/// - [OverwriteDialogMode.batch]（#40 用）: 上書き / リネーム / スキップ
-///   + [showApplyToAll] が true のとき「全ファイルに適用」チェックボックス。
-/// - [OverwriteDialogMode.single]（#41 用）: 上書き / リネーム / キャンセル。
+/// 显示的选项由 [mode] 决定：
+/// - [OverwriteDialogMode.batch]（#40 用）：覆盖 / 重命名 / 跳过，且当 [showApplyToAll]
+///   为 true 时附带「应用到所有文件」复选框。
+/// - [OverwriteDialogMode.single]（#41 用）：覆盖 / 重命名 / 取消。
 ///
-/// 呼び出し規約:
-/// - 戻り値: 選択確定時は [OverwriteConfirmResult]、dismiss（barrier/back）時は **null**。
-///   null = 操作中断（batch ではバッチ中断 / single ではキャンセルと同義・契約 C-8）。
-/// - 副作用: ダイアログ表示のみ。決定の適用は呼び出し側の責務。
+/// 调用约定：
+/// - 返回值：明确选择时返回 [OverwriteConfirmResult]；被关闭（遮罩/返回键）时返回 **null**。
+///   null 表示中止操作（批量模式中止整批；单个模式等同取消，约定 C-8）。
+/// - 副作用：仅展示对话框，应用选择结果由调用方负责。
 Future<OverwriteConfirmResult?> showOverwriteConfirmDialog(
   BuildContext context, {
   required String fileName,
@@ -54,7 +54,7 @@ Future<OverwriteConfirmResult?> showOverwriteConfirmDialog(
   return showDialog<OverwriteConfirmResult>(
     context: context,
     builder: (dialogContext) {
-      // batch モードの「全ファイルに適用」チェックボックスは StatefulBuilder で状態管理。
+      // 批量模式的「应用到所有文件」复选框状态由 StatefulBuilder 管理。
       return StatefulBuilder(
         builder: (dialogContext, setState) {
           return AlertDialog(
@@ -64,7 +64,7 @@ Future<OverwriteConfirmResult?> showOverwriteConfirmDialog(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 長いファイル名は ellipsis で省略（OQ6）
+                  // 过长的文件名用省略号截断（OQ6）
                   Text(
                     fileName,
                     maxLines: 2,
@@ -87,7 +87,7 @@ Future<OverwriteConfirmResult?> showOverwriteConfirmDialog(
             actions: [
               if (isBatch)
                 TextButton(
-                  // #40 batch: 「スキップ」（個別継続）
+                  // #40 批量模式：「跳过」（继续处理后续文件）
                   onPressed: () => Navigator.of(dialogContext).pop(
                     OverwriteConfirmResult(
                       choice: OverwriteChoice.skip,
@@ -98,7 +98,7 @@ Future<OverwriteConfirmResult?> showOverwriteConfirmDialog(
                 )
               else
                 TextButton(
-                  // #41 single: 「キャンセル」（全体中止）
+                  // #41 单个模式：「取消」（中止本次操作）
                   onPressed: () => Navigator.of(dialogContext).pop(
                     const OverwriteConfirmResult(
                       choice: OverwriteChoice.cancel,

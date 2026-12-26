@@ -1,4 +1,4 @@
-// P5: カスタムキー provider テスト（分割・責務: row0 カスタム行の配置・persist・未知トークン破棄）。
+// P5：自定义按键 provider 测试（拆分，职责：row0 自定义行配置、persist、丢弃未知 token）。
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';

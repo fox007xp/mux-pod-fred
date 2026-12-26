@@ -11,7 +11,7 @@ void main() {
     expect(
       manifest,
       contains('android:allowBackup="false"'),
-      reason: '鍵データのバックアップ復元（破損鍵の発生）を防ぐため allowBackup="false" が必要',
+      reason: '为防止密钥数据被备份恢复（产生损坏密钥），必须设置 allowBackup="false"',
     );
   });
 }

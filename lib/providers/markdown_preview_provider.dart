@@ -11,17 +11,17 @@ import '../services/ssh/ssh_client.dart';
 
 import 'ssh_provider.dart';
 
-/// Markdown プレビューのサイズ上限（20MB・合意#1 確定値）。
+/// Markdown 预览大小上限（20MB、约定#1 确定值）。
 ///
-/// 遷移前の [FileEntry.size] チェックと open 後の stat チェックの両方で使う。
-/// 実メモリ保護は [SftpBrowserService.readFileAsBytes] の
-/// `readBytes(length: maxBytes + 1)` で担保される。
+/// 跳转前的 [FileEntry.size] 检查和 open 之后的 stat 检查都用它。
+/// 实际内存保护由 [SftpBrowserService.readFileAsBytes] 的
+/// `readBytes(length: maxBytes + 1)` 保证。
 const int maxPreviewBytes = 20 * 1024 * 1024;
 
-/// Markdown プレビュー画面の状態
+/// Markdown 预览页面的状态
 ///
-/// content はプレビュー画面の lifetime のみ保持し永続化しない（L2-3）。
-/// size は [mdFileTooLargeMessage] に渡す MB 表記（実サイズ切り上げ・LOW-1）。
+/// content 只在预览页面存续期间持有，不持久化（L2-3）。
+/// size 是传给 [mdFileTooLargeMessage] 的 MB 文案（实际大小向上取整、LOW-1）。
 class MarkdownPreviewState {
   final String path;
   final String content;
@@ -66,17 +66,17 @@ class MarkdownPreviewState {
   }
 }
 
-/// Markdown プレビューを管理する Notifier
+/// 管理 Markdown 预览的 Notifier
 ///
-/// [Notifier] を使用し、プレビュー画面を閉じたら自動的に破棄される
-/// （[markdownPreviewProvider] で `isAutoDispose: true` を指定）。
-/// [load] は画面側（初回 ref.watch 確立直後）から呼ばれる前提（H-3）。
-/// Provider 内で自己起動しない。
+/// 使用 [Notifier]，关闭预览页面后自动销毁
+/// （在 [markdownPreviewProvider] 里指定 `isAutoDispose: true`）。
+/// [load] 假定由页面侧（首次 ref.watch 建立后立即）调用（H-3）。
+/// 不在 Provider 内部自行启动。
 class MarkdownPreviewNotifier extends Notifier<MarkdownPreviewState> {
-  /// 並走対策用バージョン番号（古いリクエストの結果を破棄する）
+  /// 并发防护用的版本号（丢弃旧请求的结果）
   int _readVersion = 0;
 
-  /// SSH 接続状態監視
+  /// SSH 连接状态监听
   StreamSubscription<SshConnectionState>? _connectionSub;
 
   @override
@@ -87,13 +87,13 @@ class MarkdownPreviewNotifier extends Notifier<MarkdownPreviewState> {
     return const MarkdownPreviewState();
   }
 
-  /// Markdown ファイルを読み込む
+  /// 读取 Markdown 文件
   ///
-  /// フロー（§L3 図1）: 遷移前サイズチェック（[FileEntry.size]・>20MB は
-  /// 読み取りせず拒否）→ openSftp → [SftpBrowserService.readFileAsBytes]
-  /// （[maxPreviewBytes] 上限）→ バイナリ検知（バイナリは decode しない）→
-  /// テキストのみ `utf8.decode(allowMalformed: true)`。
-  /// 失敗は throw せず state.error に反映する。
+  /// 流程（§L3 图1）：跳转前大小检查（[FileEntry.size]、>20MB 时
+  /// 不读取直接拒绝）→ openSftp → [SftpBrowserService.readFileAsBytes]
+  /// （[maxPreviewBytes] 上限）→ 二进制检测（二进制不 decode）→
+  /// 仅文本走 `utf8.decode(allowMalformed: true)`。
+  /// 失败不 throw，体现在 state.error 上。
   ///
   /// [maxBytes] 是本次读取的大小上限，默认 [maxPreviewBytes]（20MB）。
   /// 文本预览传入更小的上限，同一套读取路径对两个预览都适用。
@@ -105,8 +105,8 @@ class MarkdownPreviewNotifier extends Notifier<MarkdownPreviewState> {
     final version = ++_readVersion;
     state = MarkdownPreviewState(path: entry.fullPath, isLoading: true);
 
-    // 遷移前サイズチェック（ブラウザ一覧の報告値・目安・合意#1）。
-    // 超過時は SFTP に触れない（H-3）。
+    // 跳转前大小检查（浏览器列表的汇报值、仅供参考、约定#1）。
+    // 超限时不动 SFTP（H-3）。
     final entrySize = entry.size;
     if (entrySize != null && entrySize > maxBytes) {
       state = MarkdownPreviewState(
@@ -128,11 +128,11 @@ class MarkdownPreviewNotifier extends Notifier<MarkdownPreviewState> {
         maxBytes: maxBytes,
       );
 
-      // 並走対策: 古いリクエストの結果は破棄
+      // 并发防护：丢弃旧请求的结果
       if (version != _readVersion) return;
 
       if (SftpBrowserService.isLikelyBinary(result.bytes)) {
-        // バイナリ判定: Markdown として読み込まず表示（合意#1）
+        // 二进制判定：不当作 Markdown 读取，只显示（约定#1）
         state = MarkdownPreviewState(
           path: entry.fullPath,
           isBinary: true,
@@ -150,7 +150,7 @@ class MarkdownPreviewNotifier extends Notifier<MarkdownPreviewState> {
       );
     } on PreviewTooLargeException catch (e) {
       if (version != _readVersion) return;
-      // stat 超過（読取前・合意#1）: 拒否＋警告
+      // stat 超限（读取前、约定#1）：拒绝并告警
       state = MarkdownPreviewState(
         path: entry.fullPath,
         isTooLarge: true,
@@ -185,16 +185,16 @@ class MarkdownPreviewNotifier extends Notifier<MarkdownPreviewState> {
     });
   }
 
-  /// バイト数を MB に変換（切り上げ・実サイズ表示・LOW-1 対応）。
+  /// 把字节数换算成 MB（向上取整、显示实际大小、对应 LOW-1）。
   int _toMb(int bytes) => (bytes / (1024 * 1024)).ceil();
 
   int? _toMbOrNull(int? bytes) => bytes == null ? null : _toMb(bytes);
 }
 
-/// Markdown プレビュー Provider
+/// Markdown 预览 Provider
 ///
-/// riverpod 3 では autoDispose は Notifier に統合されており、
-/// `isAutoDispose: true` で画面破棄時の自動破棄（onDispose 実行）を実現する。
+/// riverpod 3 里 autoDispose 已并入 Notifier，
+/// 用 `isAutoDispose: true` 实现页面销毁时自动销毁（执行 onDispose）。
 final markdownPreviewProvider =
     NotifierProvider<MarkdownPreviewNotifier, MarkdownPreviewState>(
       MarkdownPreviewNotifier.new,

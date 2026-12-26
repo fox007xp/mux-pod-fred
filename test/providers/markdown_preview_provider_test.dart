@@ -14,7 +14,7 @@ import '../helpers/fake_sftp_client.dart';
 import '../helpers/fake_ssh_client.dart';
 import '../helpers/fake_ssh_notifier.dart';
 
-/// open 呼び出しを数える FakeSftpClient（遷移前サイズ拒否の「SFTP 非アクセス」検証用）。
+/// 统计 open 调用次数的 FakeSftpClient（用于验证打开前尺寸拒绝时不访问 SFTP）。
 class _CountingSftpClient extends FakeSftpClient {
   int openCalls = 0;
 
@@ -30,7 +30,7 @@ class _CountingSftpClient extends FakeSftpClient {
   }
 }
 
-/// 初回の open のみ遅延させる FakeSftpClient（_readVersion stale 検証用）。
+/// 仅让第一次 open 延迟完成的 FakeSftpClient（用于测试 _readVersion 防过期）。
 class _OnceDelayedSftpClient extends FakeSftpClient {
   final Completer<void> openGate = Completer<void>();
   int openCalls = 0;
@@ -50,7 +50,7 @@ class _OnceDelayedSftpClient extends FakeSftpClient {
   }
 }
 
-/// open で例外を投げる FakeSftpClient（IO エラー検証用）。
+/// open 时抛异常的 FakeSftpClient（用于验证 IO 错误）。
 class _ThrowingSftpClient extends FakeSftpClient {
   @override
   Future<SftpFile> open(
@@ -61,8 +61,8 @@ class _ThrowingSftpClient extends FakeSftpClient {
   }
 }
 
-/// 内容は軽量のまま stat だけが上限超えを報告する FakeSftpClient
-/// （stat 超過 → PreviewTooLargeException 検証用）。
+/// 实际内容很小但 stat 报告超限的 FakeSftpClient
+/// （stat 超過 → PreviewTooLargeException 验证用）。
 class _StatOversizedSftpClient extends FakeSftpClient {
   @override
   Future<SftpFile> open(
@@ -77,7 +77,7 @@ class _StatOversizedSftpClient extends FakeSftpClient {
   }
 }
 
-/// stat() が size 不明（null）を返す FakeSftpFile（切詰め保険の発動条件）。
+/// stat() 返回大小未知（null）的 FakeSftpFile（触发截断保护的条件）。
 class _UnknownSizeFile extends FakeSftpFile {
   _UnknownSizeFile(super.client, super.content);
 
@@ -91,7 +91,7 @@ class _UnknownSizeFile extends FakeSftpFile {
   }
 }
 
-/// 常に size 不明の FakeSftpFile を返す FakeSftpClient（isTruncated 検証用）。
+/// 始终返回大小未知 FakeSftpFile 的 FakeSftpClient（用于验证 isTruncated）。
 class _UnknownSizeSftpClient extends FakeSftpClient {
   _UnknownSizeSftpClient({super.contentsByPath});
 
@@ -126,8 +126,8 @@ void main() {
         sshProvider.overrideWith(() => FakeSshNotifier(client: sshClient)),
       ],
     );
-    // isAutoDispose: true のプロバイダは購読が 0 になると破棄されるため、
-    // テスト中は listen で保持する（riverpod の標準パターン）。
+    // isAutoDispose: true 的 provider 在订阅数为 0 时会被销毁，因此
+    // 测试中通过 listen 保持订阅（Riverpod 标准做法）。
     container.listen(markdownPreviewProvider, (_, _) {});
     addTearDown(container.dispose);
     return container;
@@ -172,9 +172,9 @@ void main() {
   test(
     'load decodes japanese utf8 text without false binary detection',
     () async {
-      const jpText = '# 日本語の見出し\n\nこれはテストです。\n- 箇条書き\n';
+      const cnText = '# 中文标题\n\n这是一段测试正文。\n- 列表项\n';
       final sftpClient = FakeSftpClient(
-        contentsByPath: {'/home/user/readme.md': _bytes(jpText)},
+        contentsByPath: {'/home/user/readme.md': _bytes(cnText)},
       );
       final sshClient = FakeSshClient()..sftpClient = sftpClient;
       final container = makeContainer(sshClient: sshClient);
@@ -186,12 +186,12 @@ void main() {
 
       final state = container.read(markdownPreviewProvider);
       expect(state.isBinary, isFalse);
-      expect(state.content, jpText);
+      expect(state.content, cnText);
     },
   );
 
   test('load detects binary content and does not decode', () async {
-    // 先頭ブロック（8KB）内に NUL を含む疑似 .md
+    // 首块（8KB）内含 NUL 字节的伪 .md 文件
     final binary = Uint8List.fromList([
       ...utf8.encode('# fake md\n'),
       0x00,
@@ -212,7 +212,7 @@ void main() {
 
     final state = container.read(markdownPreviewProvider);
     expect(state.isBinary, isTrue);
-    expect(state.content, isEmpty); // decode されない
+    expect(state.content, isEmpty); // 不会被解码
     expect(state.isLoading, isFalse);
     expect(state.error, isNull);
   });
@@ -241,12 +241,12 @@ void main() {
       expect(state.error, isNull);
       expect(state.content, isEmpty);
       expect(state.size, (oversize / (1024 * 1024)).ceil()); // 21
-      expect(sftpClient.openCalls, 0); // SFTP に一切触れない（H-3）
+      expect(sftpClient.openCalls, 0); // 完全不触碰 SFTP（H-3）
     },
   );
 
   test('load sets isTooLarge when stat().size exceeds limit', () async {
-    // entry.size は不明（null）だが、open 後の stat が 20MB 超を報告する
+    // entry.size 未知（null），但 open 后的 stat 报告大小超过 20MB
     final sftpClient = _StatOversizedSftpClient();
     final sshClient = FakeSshClient()..sftpClient = sftpClient;
     final container = makeContainer(sshClient: sshClient);
@@ -264,7 +264,7 @@ void main() {
   });
 
   test('load reports isTruncated for unknown-size oversized file', () async {
-    // 20MB+1 バイト（'a' 埋め）。stat は size 不明 → 切詰め保険が発動する
+    // 20MB+1 字节（填充 'a'）。stat 返回大小未知 → 截断保护触发
     final bigContent = Uint8List(maxPreviewBytes + 1)
       ..fillRange(0, maxPreviewBytes + 1, 0x61);
     final sftpClient = _UnknownSizeSftpClient(
@@ -297,7 +297,7 @@ void main() {
 
     final state = container.read(markdownPreviewProvider);
     expect(state.error, isNotNull);
-    expect(state.error, contains('sftp io failure')); // mdLoadFailed ラップ
+    expect(state.error, contains('sftp io failure')); // 包装为 mdLoadFailed
     expect(state.isLoading, isFalse);
     expect(state.isTooLarge, isFalse);
   });
@@ -312,13 +312,13 @@ void main() {
 
     final notifier = container.read(markdownPreviewProvider.notifier);
 
-    // 1 回目: open が遅延 → 後に stale となる
+    // 第 1 次：open 延迟 → 之后变为过期
     final firstLoad = notifier.load(connectionId: 'conn1', entry: _mdEntry());
-    // 2 回目: 直ちに完了（勝ち残る）
+    // 第 2 次：立即完成（胜出）
     sftpClient.contentsByPath['/home/user/readme.md'] = _bytes('# fast\n');
     await notifier.load(connectionId: 'conn1', entry: _mdEntry());
 
-    // 1 回目を解放（stale・破棄されるはず）
+    // 释放第 1 次（过期，应被丢弃）
     sftpClient.openGate.complete();
     await firstLoad;
 
@@ -344,7 +344,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     final state = container.read(markdownPreviewProvider);
-    expect(state.error, 'SSH connection lost'); // mdSshLost・テスト環境は en
+    expect(state.error, 'SSH connection lost'); // mdSshLost，测试环境为英文（en）
     expect(state.isLoading, isFalse);
   });
 
@@ -353,7 +353,7 @@ void main() {
       contentsByPath: {'/home/user/readme.md': _bytes(_mdText())},
     );
     final sshClient = FakeSshClient()..sftpClient = sftpClient;
-    // 手動 dispose のため makeContainer は使わず直接構築する
+    // 因测试需要手动 dispose，不用 makeContainer 而直接构造容器
     final container = ProviderContainer(
       overrides: [
         sshProvider.overrideWith(() => FakeSshNotifier(client: sshClient)),
@@ -367,8 +367,8 @@ void main() {
 
     container.dispose();
 
-    // 購読が解除されていれば、dispose 後の setConnected でも例外は出ない
-    // （解除漏れがあれば listener が破棄済み state を書き換えようとして throw する）
+    // 只要已取消订阅，即使在 dispose 后再调用 setConnected 也不会抛异常
+    // （若漏取消订阅，listener 会尝试写入已销毁的 state 而抛异常）
     sshClient.setConnected(SshConnectionState.disconnected);
     await Future<void>.delayed(Duration.zero);
   });

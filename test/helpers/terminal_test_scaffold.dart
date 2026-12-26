@@ -109,10 +109,10 @@ class _FakeAlertPanesNotifier extends AlertPanesNotifier {
   AlertPanesState build() => const AlertPanesState();
 }
 
-/// TerminalScreen 用のテストフィクスチャ。
+/// TerminalScreen 的测试夹具。
 ///
-/// ProviderScope で各 provider を fake で上書きし、ネットワークや
-/// SharedPreferences / SecureStorage への依存を排除する。
+/// 通过 ProviderScope 将各 provider 覆盖为 fake，排除网络与
+/// SharedPreferences / SecureStorage 的依赖。
 class TerminalTestScaffold {
   static Future<FakeSshClient> pumpTerminalScreen(
     WidgetTester tester, {
@@ -131,29 +131,29 @@ class TerminalTestScaffold {
     FakeImageTransferNotifier? imageTransferNotifier,
     Connection? connection,
     Map<String, String>? secureStorageValues,
-    // テスト用に FakeSshClient を差し替える（遅延・特殊応答の再現）。
-    // 指定が無ければ内部で生成する。
+    // 为测试替换 FakeSshClient（模拟延迟与特殊响应）。
+    // 未指定时内部自行创建。
     FakeSshClient Function()? clientFactory,
     String? initialPaneId,
     PaneContentReader? paneContentReader,
-    // テスト用: herdr caret snapshot reader の注入（設定 ON 時のみ有効）。
-    // 設定 OFF では呼び出し・副作用とも一切起きないことを検証できる。
+    // 测试用：注入 herdr caret snapshot reader（仅在设置开启时生效）。
+    // 设置关闭时不会触发任何调用或副作用。
     HerdrCaretSnapshotReader? herdrCaretReader,
-    // テスト用: 通常表示のハイパーリンク reader の注入（herdr OSC 8
-    // ハイパーリンク実験機能）。herdrCaretReader と同じ経路
-    // （設定 ON 時のみ有効・設定 OFF では呼び出し・副作用とも一切起きない）。
+    // 测试用：注入普通显示的 hyperlink reader（herdr OSC 8
+    // 超链接实验功能）。与 herdrCaretReader 走同一路径
+    //（仅在设置开启时生效，关闭时无任何调用与副作用）。
     HerdrHyperlinkReader? herdrHyperlinkReader,
-    // テスト用: スクロールモードのリンク読取の SSH 境界（helper runner）の
-    // 注入（herdr OSC 8 ハイパーリンク実験機能）。herdrCaretReader と
-    // 同じ経路（設定 ON 時のみ有効）。reader 本体は本番と同じものが動く。
+    // 测试用：注入滚动模式链接读取的 SSH 边界（helper runner）
+    //（herdr OSC 8 超链接实验功能）。与 herdrCaretReader
+    // 走同一注入路径（仅设置开启时生效），reader 本体与生产环境一致。
     HerdrScrollbackLinkHelperRunner? herdrScrollbackLinkHelperRunner,
-    // cache TTL 動作の検証用: fake clock（例: `() => tester.binding.clock.now()`）。
+    // 验证 cache TTL 行为用：fake clock（例如 `() => tester.binding.clock.now()`）。
     DateTime Function()? herdrCacheClock,
-    // tmuxProvider の初期状態（T9: stale tmuxProvider が herdr セッション確立
-    // 時に clear() されることを検証するテスト用。未指定なら空状態）
+    // tmuxProvider 的初始状态（用于验证 T9：herdr 会话建立时 stale 的 tmuxProvider
+    // 被 clear() 清空的测试；未指定则为空状态）。
     TmuxState tmuxInitialState = const TmuxState(),
-    // ライブポーリングが動く間は pumpAndSettle が終わらないため
-    // herdr 系テストでは false にして手動 pump する
+    // 实时轮询运行时 pumpAndSettle 不会结束，因此
+    // herdr 相关测试设 false 并手动 pump。
     bool settle = true,
   }) async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -234,7 +234,7 @@ class TerminalTestScaffold {
     if (settle) {
       await tester.pumpAndSettle();
     } else {
-      // 接続 + 初回ポーリング分だけ進める
+      // 仅推进一次连接与首次轮询所需的时长
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 200));

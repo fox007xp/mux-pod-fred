@@ -193,7 +193,7 @@ void main() {
 
       expect(find.text('Pane title'), findsOneWidget);
       expect(find.text('120x40'), findsOneWidget);
-      // leading badge に pane.index が表示される
+      // leading badge 上显示 pane.index
       expect(find.text('0'), findsOneWidget);
     });
 
@@ -214,7 +214,7 @@ void main() {
       );
 
       expect(find.text('Pane title'), findsOneWidget);
-      // badge + title のみ（subtitle は null のため非表示）
+      // 只有 badge + title（subtitle 为 null 所以不显示）
       expect(find.byType(Text), findsNWidgets(2));
     });
 

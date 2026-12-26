@@ -1,17 +1,17 @@
-// Repro: バグ3 ボトムシートを開くと一瞬表示され、すぐに閉じてしまう
+// Repro: 缺陷 3 打开底部弹窗后只闪现一下就立刻关闭
 //
-// 再現条件（静的解析による推定）:
-// - _showMultiplexerSheet は showModalBottomSheet(isDismissible: true,
-//   enableDrag: true) でシートを表示する（terminal_screen.dart:3941-3948）
-// - 親 (TerminalScreen) の rebuild は sshProvider リスナーの setState
-//   （L788-791）が唯一の経路。ポーリング（L2411-2413 コメント）や
-//   tmuxProvider（L794-803 コメント）は親 rebuild を起こさない設計
-// - シート表示中に sshProvider の state が変化すると親が rebuild され、
-//   シートが閉じる可能性がある
+// 复现条件（基于静态分析的推断）:
+// - _showMultiplexerSheet 用 showModalBottomSheet(isDismissible: true,
+//   enableDrag: true) 显示弹窗（terminal_screen.dart:3941-3948）
+// - 父级 (TerminalScreen) 的 rebuild 只有 sshProvider 监听器的 setState
+//   （L788-791）这一条路径。轮询（L2411-2413 注释）与
+//   tmuxProvider（L794-803 注释）在设计上不会触发父级 rebuild
+// - 弹窗显示期间若 sshProvider 的 state 变化，父级会被 rebuild，
+//   弹窗就可能被关闭
 //
-// このテストは「sshProvider の state 変化 → 親 rebuild → シートが閉じるか」を
-// widget テストで確認する。実機では SSH 接続状態の遷移（keep-alive タイムアウト
-// → 再接続、ネットワーク断など）が同様の変化を引き起こす。
+// 本测试用 widget 测试确认“sshProvider 的 state 变化 → 父级 rebuild → 弹窗是否关闭”。
+// 真机上 SSH 连接状态迁移（keep-alive 超时
+// → 重连、网络断开等）会引发同样的变化。
 @Tags(['repro'])
 library;
 
@@ -28,7 +28,7 @@ import 'package:flutter_muxpod/services/backend/multiplexer_config.dart';
 import '../helpers/fake_ssh_notifier.dart';
 import '../helpers/terminal_test_scaffold.dart';
 
-// T10 テストと同じ herdr 2-workspace snapshot fixture。
+// 与 T10 测试相同的 herdr 2-workspace snapshot fixture。
 const _kHerdrTwoWorkspaceSnapshot =
     '{"id":"cli:api:snapshot","result":{"snapshot":{"agents":[],'
     '"focused_pane_id":"w1:p1","focused_tab_id":"w1:t1",'
@@ -67,8 +67,8 @@ Connection _herdrConnection() {
 }
 
 void main() {
-  group('Repro BUG-3: ボトムシートが sshProvider 変化で閉じる', () {
-    testWidgets('セレクタ表示中に sshProvider の state が変化するとシートが閉じる', (tester) async {
+  group('Repro BUG-3: 底部弹窗因 sshProvider 变化而关闭', () {
+    testWidgets('选择器显示期间 sshProvider 的 state 变化时弹窗关闭', (tester) async {
       await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: _herdrConnection(),
@@ -81,18 +81,18 @@ void main() {
         settle: false,
       );
 
-      // workspace セレクタ（Select Session）を開く
+      // 打开 workspace 选择器（Select Session）
       await tester.tap(find.text('lab-ws1'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(
         find.text('Select Session'),
         findsOneWidget,
-        reason: '前提: シートが表示されている',
+        reason: '前提: 弹窗处于显示状态',
       );
 
-      // sshProvider の state を変更（再接続 → disconnected に遷移）し、
-      // 親 rebuild（L788-791 の setState）を誘発する。
+      // 修改 sshProvider 的 state（重连 → 迁移到 disconnected），
+      // 诱发父级 rebuild（L788-791 的 setState）。
       final container = ProviderScope.containerOf(
         tester.element(find.byType(TerminalScreen)),
       );
@@ -101,29 +101,29 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // シートがまだ表示されているか（バグがあれば閉じている）
+      // 弹窗是否仍在显示（若有缺陷则已关闭）
       final sheetStillVisible = find
           .text('Select Session')
           .evaluate()
           .isNotEmpty;
       debugPrint(
-        '[Repro BUG-3] sshProvider 変化後のシート表示状態: '
-        '${sheetStillVisible ? "表示継続" : "閉じた"}',
+        '[Repro BUG-3] sshProvider 变化后的弹窗显示状态: '
+        '${sheetStillVisible ? "继续显示" : "已关闭"}',
       );
-      // NOTE: これは再現観察用。テスト環境では実機と挙動が異なる可能性があるため、
-      // ここでは「閉じた場合にバグとして記録する」形にせず、観察結果を出力する。
+      // NOTE: 这里用于复现观察。测试环境的行为可能与真机不同，
+      // 所以不写成“关闭即记录为缺陷”，而是输出观察结果。
       expect(
         sheetStillVisible,
         isTrue,
         reason:
-            'バグ再現: sshProvider の state 変化でボトムシートが閉じた。'
-            '実機では SSH 接続状態遷移（keep-alive タイムアウト / 再接続 / '
-            'ネットワーク断）が同様にシートを閉じる',
+            '缺陷复现: sshProvider 的 state 变化导致底部弹窗关闭。'
+            '真机上 SSH 连接状态迁移（keep-alive 超时 / 重连 / '
+            '网络断开）同样会关闭弹窗',
       );
     });
 
-    testWidgets('セレクタ表示中に sshProvider が変化しなければシートは安定表示される'
-        '（比較対象: T10 正常系）', (tester) async {
+    testWidgets('选择器显示期间 sshProvider 不变化时弹窗稳定显示'
+        '（对照: T10 正常流程）', (tester) async {
       await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: _herdrConnection(),
@@ -141,13 +141,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Select Session'), findsOneWidget);
 
-      // 状態変化なしでポーリングを進めてもシートは表示されたまま
+      // 状态不变时推进轮询，弹窗仍然保持显示
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump(const Duration(milliseconds: 500));
       expect(
         find.text('Select Session'),
         findsOneWidget,
-        reason: 'sshProvider が変化しない限りシートは安定表示される',
+        reason: '只要 sshProvider 不变化，弹窗就稳定显示',
       );
     });
   });

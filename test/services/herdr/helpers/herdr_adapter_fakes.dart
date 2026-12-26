@@ -1,8 +1,8 @@
 import '../../../helpers/fake_ssh_client.dart';
 
-/// herdr adapter テスト共用の fake 派生クラス（元ファイルから verbatim 抽出
-/// し、private→public に改名したもの）。
-/// stderr を返す [FakeSshClient] のスタブ。
+/// herdr adapter 测试共用的 fake 派生类（从原文件逐字提取
+/// 并把 private 改名为 public）。
+/// 返回 stderr 的 [FakeSshClient] 桩。
 class FakeSshClientWithStderr extends FakeSshClient {
   final String stderr;
   FakeSshClientWithStderr(this.stderr);
@@ -17,11 +17,11 @@ class FakeSshClientWithStderr extends FakeSshClient {
   }
 }
 
-/// exitCode null・出力なしで戻す [FakeSshClient] のスタブ。
+/// 以 exitCode null、无输出返回的 [FakeSshClient] 桩。
 ///
-/// SSH exec チャネルが終了コードも出力も返さず閉じた（SSH 断・transport 層の
-/// 異常）ケースを模す。実機では `herdr command failed (exit code: null)` として
-/// 「No herdr pane found」に誤って swallow されていた経路（TERM-HERDR 診断）。
+/// 模拟 SSH exec 通道既不返回退出码也不返回输出就关闭（SSH 断开、transport 层
+/// 异常）的场景。真机上曾以 `herdr command failed (exit code: null)` 的形式
+/// 被误吞成“No herdr pane found”的路径（TERM-HERDR 诊断）。
 class FakeSshClientNullExit extends FakeSshClient {
   @override
   Future<({String stdout, String stderr, int? exitCode})> execWithExitCode(
@@ -33,10 +33,10 @@ class FakeSshClientNullExit extends FakeSshClient {
   }
 }
 
-/// exitCode null だが stdout は返す [FakeSshClient] のスタブ。
+/// exitCode 为 null 但仍返回 stdout 的 [FakeSshClient] 桩。
 ///
-/// 出力は得られたが終了コードだけ欠落したケース（dartssh2 の exit-status
-/// 欠落）を模し、stdout が成功扱いで返ることを検証する。
+/// 模拟已得到输出但只缺退出码的场景（dartssh2 的 exit-status
+/// 缺失），验证 stdout 会被当作成功返回。
 class FakeSshClientNullExitWithOutput extends FakeSshClient {
   final String output;
   FakeSshClientNullExitWithOutput(this.output);

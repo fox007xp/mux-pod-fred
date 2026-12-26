@@ -2,20 +2,20 @@ import 'dart:math' as math;
 
 import '../../../services/backend/domain/multiplexer_pane.dart';
 
-/// tmux の resize-pane を簡易シミュレーションする（絶対 cols/rows・旧ロジック移植）。
+/// 简易模拟 tmux 的 resize-pane（绝对 cols/rows，移植旧逻辑）。
 ///
-/// サイズを先に決め、位置を全て再計算する。
-/// 1. ウィンドウサイズとセパレータを算出
-/// 2. 新しいサイズを決める（カラム幅、カラム内高さ配分）
-/// 3. 位置を上から・左から再計算
-/// 4. 結果組み立て（カラム内ペイン = copyWith / 左隣 = 幅のみ / その他 = 不変）
+/// 先确定尺寸，再全部重算位置。
+/// 1. 计算窗口尺寸和分隔符
+/// 2. 确定新尺寸（列宽、列内高度分配）
+/// 3. 从上到下、从左到右重算位置
+/// 4. 组装结果（列内 pane = copyWith / 左邻 = 只改宽度 / 其他 = 不变）
 ///
-/// [MultiplexerPane] ベースに一般化した（[TmuxPane] は呼び出し側で
-/// `toDomain()` 変換済み）。アルゴリズムは従来と同一のため、tmux 側
-/// [ResizePaneDialog] のプレビュー結果は従来と同一である（互換維持・H-6）。
+/// 已泛化为基于 [MultiplexerPane]（[TmuxPane] 由调用方
+/// 做好 `toDomain()` 转换）。算法与原来相同，所以 tmux 侧
+/// [ResizePaneDialog] 的预览结果与原来一致（保持兼容、H-6）。
 ///
-/// ガード/ identity 条件（panes 空 / 対象 ID 不在 / winW or winH == 0 のときは
-/// 入力リストをそのまま返す）。resize ダイアログのプレビュー描画専用の純関数。
+/// 守卫/identity 条件（panes 为空 / 找不到目标 ID / winW 或 winH == 0 时
+/// 原样返回输入列表）。是 resize 弹窗预览绘制专用的纯函数。
 List<MultiplexerPane> simulatePaneResizeAbsolute({
   required List<MultiplexerPane> panes,
   required String targetId,
@@ -29,7 +29,7 @@ List<MultiplexerPane> simulatePaneResizeAbsolute({
   );
   if (!panes.any((p) => p.id == targetId)) return panes;
 
-  // === Step 1: ウィンドウサイズ・セパレータ算出 ===
+  // === Step 1: 计算窗口尺寸与分隔符 ===
   int winW = 0, winH = 0;
   for (final p in panes) {
     winW = math.max(winW, p.left + p.width);
@@ -37,11 +37,11 @@ List<MultiplexerPane> simulatePaneResizeAbsolute({
   }
   if (winW == 0 || winH == 0) return panes;
 
-  // 同一カラム（targetと同じleft）
+  // 同一列（与 target 的 left 相同）
   final colPanes = panes.where((p) => p.left == target.left).toList()
     ..sort((a, b) => a.top.compareTo(b.top));
 
-  // 左隣ペイン（カラムの左に隣接し、垂直方向に重なるペイン）
+  // 左邻 pane（紧邻该列左侧、且在垂直方向有重叠的 pane）
   final leftNeighbors = panes
       .where(
         (p) =>
@@ -53,45 +53,45 @@ List<MultiplexerPane> simulatePaneResizeAbsolute({
       )
       .toList();
 
-  // 水平セパレータ（カラムと左隣の隙間）
-  int hSep = 1; // デフォルト
+  // 水平分隔符（列与左邻之间的空隙）
+  int hSep = 1; // 默认值
   if (leftNeighbors.isNotEmpty) {
     hSep = target.left - (leftNeighbors.first.left + leftNeighbors.first.width);
     if (hSep < 0) hSep = 1;
   }
 
-  // 垂直セパレータ（カラム内ペイン間の隙間）
-  int vSep = 1; // デフォルト
+  // 垂直分隔符（列内 pane 之间的空隙）
+  int vSep = 1; // 默认值
   if (colPanes.length >= 2) {
     vSep = colPanes[1].top - (colPanes[0].top + colPanes[0].height);
     if (vSep < 0) vSep = 1;
   }
 
-  // === Step 2: 新しいサイズを決める ===
+  // === Step 2: 确定新尺寸 ===
 
-  // カラム幅（clamp: 最小1、最大winW - hSep - 左隣最小1）
+  // 列宽（clamp：最小 1，最大 winW - hSep - 左邻最小 1）
   final maxColWidth = leftNeighbors.isNotEmpty ? winW - hSep - 1 : winW;
   final colWidth = newCols.clamp(1, maxColWidth);
 
-  // 左隣幅
+  // 左邻宽度
   final leftWidth = leftNeighbors.isNotEmpty
       ? math.max<int>(1, winW - hSep - colWidth)
       : 0;
 
-  // カラム内高さ配分
-  // カラムの総高さ（元のカラムが使っている高さ）
+  // 列内高度分配
+  // 列的总高度（原列占用的高度）
   final colTop = colPanes.first.top;
   final colBottom = colPanes.last.top + colPanes.last.height;
   final colTotalH = colBottom - colTop;
   final totalVSep = vSep * (colPanes.length - 1);
   final availableH = colTotalH - totalVSep;
 
-  // ターゲットの新しい高さ（clamp: 最小1、最大=使用可能-他ペイン最小各1）
+  // target 的新高度（clamp：最小 1，最大 = 可用高度 - 其他 pane 各最小 1）
   final otherCount = colPanes.length - 1;
-  final maxTargetH = availableH - otherCount; // 他ペインが各最小1
+  final maxTargetH = availableH - otherCount; // 其它窗格至少各占 1
   final targetH = newRows.clamp(1, math.max<int>(1, maxTargetH));
 
-  // 残りの高さを他ペインに元の比率で配分
+  // 剩余高度按原比例分给其他 pane
   final int remainingH = math.max<int>(0, availableH - targetH);
   final otherOriginalSum = colPanes
       .where((p) => p.id != targetId)
@@ -106,7 +106,7 @@ List<MultiplexerPane> simulatePaneResizeAbsolute({
     for (int i = 0; i < others.length; i++) {
       final p = others[i];
       if (i == others.length - 1) {
-        // 最後のペインに残りを全て割り当て（端数調整）
+        // 最后一个 pane 吃掉全部剩余（调整零头）
         newHeights[p.id] = math.max<int>(1, remainingH - distributed);
       } else {
         final h = math.max(
@@ -119,17 +119,17 @@ List<MultiplexerPane> simulatePaneResizeAbsolute({
     }
   }
 
-  // === Step 3: 位置を再計算 ===
+  // === Step 3: 重算位置 ===
 
-  // 左隣の新しいleft（元のまま）
+  // 左邻的新 left（保持原值）
   final newColLeft = leftNeighbors.isNotEmpty
       ? leftNeighbors.first.left + leftWidth + hSep
-      : target.left; // 左隣がなければ元の位置
+      : target.left; // 无左侧相邻窗格时保持原位
 
-  // 左隣がなく、右隣がある場合
-  // （カラムが左端にある場合は位置は0のまま）
+  // 没有左邻、但有右邻时
+  // （该列在最左侧时位置仍为 0）
 
-  // カラム内のtopを上から再計算
+  // 从上到下重算列内的 top
   final newTops = <String, int>{};
   var currentTop = colTop;
   for (final p in colPanes) {
@@ -137,10 +137,10 @@ List<MultiplexerPane> simulatePaneResizeAbsolute({
     currentTop += (newHeights[p.id] ?? p.height) + vSep;
   }
 
-  // === Step 4: 結果組み立て ===
+  // === Step 4: 组装结果 ===
   return panes.map((p) {
     if (colPanes.any((cp) => cp.id == p.id)) {
-      // カラム内ペイン
+      // 列内 pane
       return p.copyWith(
         left: newColLeft,
         top: newTops[p.id] ?? p.top,
@@ -148,10 +148,10 @@ List<MultiplexerPane> simulatePaneResizeAbsolute({
         height: newHeights[p.id] ?? p.height,
       );
     } else if (leftNeighbors.any((ln) => ln.id == p.id)) {
-      // 左隣ペイン（幅変更、位置は元のまま）
+      // 左邻 pane（改宽度，位置保持原值）
       return p.copyWith(width: leftWidth);
     } else {
-      // その他（変化なし）
+      // 其他（不变）
       return p;
     }
   }).toList();

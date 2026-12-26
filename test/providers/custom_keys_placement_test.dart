@@ -1,4 +1,4 @@
-// P5: カスタムキー provider テスト（分割・責務: placeToken/unusedTokens/shelf 移動・backspace 自動挿入・recreation 生存）。
+// P5: 自定义按键 provider 测试（拆分与职责: placeToken/unusedTokens/shelf 移动、backspace 自动插入、recreation 存活）。
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';

@@ -1,17 +1,17 @@
 // inventory: TMUX-PANE-PARSER-000
-/// tmux ペイン出力のパース
+/// tmux pane 输出的解析
 library;
 
 import '../tmux_delimiters.dart';
 import '../tmux_models.dart';
 import 'output_validator.dart';
 
-/// tmux ペイン出力のパース。
+/// tmux pane 输出的解析。
 class TmuxPaneParser {
   // inventory: TMUX-PARSER-008
-  /// ペイン一覧をパース
+  /// 解析 pane 列表
   ///
-  /// 対応フォーマット: `#{pane_index}\t#{pane_id}\t#{pane_active}\t#{pane_current_command}\t#{pane_title}\t#{pane_width}\t#{pane_height}\t#{cursor_x}\t#{cursor_y}`
+  /// 支持的格式：`#{pane_index}\t#{pane_id}\t#{pane_active}\t#{pane_current_command}\t#{pane_title}\t#{pane_width}\t#{pane_height}\t#{cursor_x}\t#{cursor_y}`
   static List<TmuxPane> parse(
     String output, {
     TmuxDelimiters delimiters = TmuxOutputValidator.defaultDelimiters,
@@ -33,7 +33,7 @@ class TmuxPaneParser {
   }
 
   // inventory: TMUX-PARSER-009
-  /// 単一のペイン行をパース
+  /// 解析单行 pane
   static TmuxPane? parseLine(
     String line, {
     String delimiter = TmuxDelimiters.legacyField,
@@ -61,9 +61,9 @@ class TmuxPaneParser {
   }
 
   // inventory: TMUX-PARSER-010
-  /// 簡易フォーマットでペインをパース
+  /// 用简易格式解析 pane
   ///
-  /// フォーマット: `#{pane_index}:#{pane_id}:#{pane_active}:#{pane_width}x#{pane_height}`
+  /// 格式：`#{pane_index}:#{pane_id}:#{pane_active}:#{pane_width}x#{pane_height}`
   static List<TmuxPane> parseSimple(String output) {
     final panes = <TmuxPane>[];
 
@@ -90,7 +90,7 @@ class TmuxPaneParser {
   }
 
   // inventory: TMUX-PARSER-015
-  /// サイズ文字列をパース（例: "80x24"）
+  /// 解析尺寸字符串（例："80x24"）
   static ({int width, int height}) _parseSize(String value) {
     final parts = value.split('x');
     return (

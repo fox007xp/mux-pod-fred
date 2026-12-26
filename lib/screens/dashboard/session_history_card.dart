@@ -9,9 +9,9 @@ import '../../providers/connection_provider.dart';
 import '../../providers/key_provider.dart';
 import '../../theme/design_colors.dart';
 
-/// セッション履歴カード 1 枚分（dashboard 画面内部用）。
+/// 单张会话历史卡片（供 dashboard 界面内部使用）。
 ///
-/// Dismissible のスワイプ削除・破損キー警告バッジ・相対時刻表示を保持する。
+/// 包含 Dismissible 滑动删除、损坏密钥警告徽标与相对时间显示。
 class SessionHistoryCard extends ConsumerWidget {
   final ActiveSession session;
   final VoidCallback onTap;
@@ -30,7 +30,7 @@ class SessionHistoryCard extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isAttached = session.isAttached;
 
-    // このセッションの接続が破損キー（秘密鍵を読み出せない鍵）を参照しているか
+    // 该会话所属连接是否引用了损坏密钥（无法读出私钥）
     final connectionsState = ref.watch(connectionsProvider);
     String? connectionKeyId;
     for (final c in connectionsState.connections) {
@@ -316,7 +316,7 @@ class SessionHistoryCard extends ConsumerWidget {
     }
   }
 
-  /// 破損キー使用中のバッジ
+  /// 正在使用损坏密钥的徽标
   Widget _buildDamagedKeyBadge(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Container(

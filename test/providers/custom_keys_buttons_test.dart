@@ -1,4 +1,4 @@
-// P5: カスタムキー provider テスト（分割・責務: ボタン CRUD・永続化・ロード時検証）。
+// P5: 自定义按键 provider 测试（拆分、职责: 按钮 CRUD、持久化、加载时校验）。
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';

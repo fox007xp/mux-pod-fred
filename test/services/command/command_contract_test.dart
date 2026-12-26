@@ -2,8 +2,8 @@ import 'package:flutter_muxpod/services/command/command_request.dart';
 import 'package:flutter_muxpod/services/command/command_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// CommandRequest / CommandResult の契約テスト
-// （Codex 根本設計レビュー・段階2 Step 1: 型追加と不変条件）。
+// CommandRequest / CommandResult 的契约测试
+// （Codex 根本设计评审、阶段2 Step 1: 类型追加与不变式）。
 
 void main() {
   group('CommandRequest', () {
@@ -32,7 +32,7 @@ void main() {
       expect(
         request.isValid,
         isFalse,
-        reason: 'persistent shell（PTY）は stdout/stderr を分離できないため拒否',
+        reason: 'persistent shell（PTY）无法分离 stdout/stderr，因此拒绝',
       );
     });
 

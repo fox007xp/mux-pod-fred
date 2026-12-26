@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
 
-/// 調整モード選択ダイアログ（RadioListTile 使用のため限定 ignore）。
+/// 调整模式选择弹窗（因使用 RadioListTile 而限定 ignore）。
 Future<void> showAdjustModePicker(
   BuildContext context,
   WidgetRef ref,

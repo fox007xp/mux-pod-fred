@@ -6,9 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
 
-/// ファイル名衝突ポリシー（確認 / 自動リネーム）選択ダイアログ（#41）。
+/// 文件名冲突策略（询问 / 自动重命名）选择弹窗（#41）。
 ///
-/// `output_format_picker.dart` と同じ SimpleDialog + RadioListTile パターン。
+/// 与 `output_format_picker.dart` 相同的 SimpleDialog + RadioListTile 模式。
 Future<void> showConflictPolicyPicker(
   BuildContext context,
   WidgetRef ref,

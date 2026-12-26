@@ -13,9 +13,9 @@ import 'helpers/herdr_test_helpers.dart';
 
 void main() {
   group('TerminalScreen herdr pane indicator (Phase 3)', () {
-    // pane indicator 用 pump ヘルパー: snapshot（layout 付き）を 1 つ以上供給する。
-    // [snapshotQueue] を渡すと [`_fetchHerdrSessions`] の force 再取得が順に消費する
-    // （接続時 resolve → setup indicator fetch（cache ヒット）→ 各 force 再取得）。
+    // pane indicator 用的 pump 辅助函数: 至少提供 1 个 snapshot（带 layout）。
+    // 传入 [snapshotQueue] 时，[`_fetchHerdrSessions`] 的强制重新获取会依次消费
+    // （连接时 resolve → setup indicator fetch（cache 命中）→ 每次强制重新获取）。
     Future<void> pumpHerdrForIndicator(
       WidgetTester tester, {
       required String snapshotFixture,
@@ -34,15 +34,15 @@ void main() {
             : {'herdr api snapshot': snapshotQueue},
         settle: false,
       );
-      // 接続時 resolve + setup の indicator 設定 + 初回ポーリングを進める。
+      // 推进连接时 resolve + setup 的 indicator 设置 + 首次轮询。
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    // 描画中の _PaneLayoutPainter（widget ツリーの CustomPaint）を 1 つ取得する。
+    // 取 1 个正在绘制的 _PaneLayoutPainter（widget 树里的 CustomPaint）。
     CustomPainter panePainterOf(WidgetTester tester) =>
         tester.widget<CustomPaint>(paneIndicatorPainter().first).painter!;
 
-    // painter に描画させ、drawRect された矩形一覧を返す（#18 正規化検証用）。
+    // 让 painter 绘制，返回所有 drawRect 的矩形（用于验证 #18 归一化）。
     List<Rect> paintedRects(CustomPainter painter, Size size) {
       final canvas = TestRecordingCanvas();
       painter.paint(canvas, size);
@@ -52,7 +52,7 @@ void main() {
           .toList();
     }
 
-    testWidgets('#8: herdr 接続 + 2 pane layout で pane indicator が表示される', (
+    testWidgets('#8: herdr 连接 + 2 pane layout 下显示 pane indicator', (
       tester,
     ) async {
       await pumpHerdrForIndicator(
@@ -60,7 +60,7 @@ void main() {
         snapshotFixture: kHerdrTwoPaneLayoutSnapshotFixture,
       );
       expect(paneIndicatorPainter(), findsWidgets);
-      // painter の入力は 2 pane（w1:p1 / w1:p2）。
+      // painter 的输入是 2 个 pane（w1:p1 / w1:p2）。
       final painter = panePainterOf(tester);
       final panes = List<MultiplexerPane>.from((painter as dynamic).panes);
       expect(panes, hasLength(2));
@@ -69,7 +69,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('#9: indicator タップで herdr 用 pane セレクタ（Select Pane）が開く', (
+    testWidgets('#9: 点击 indicator 打开 herdr 用的 pane 选择器（Select Pane）', (
       tester,
     ) async {
       await pumpHerdrForIndicator(
@@ -77,28 +77,28 @@ void main() {
         snapshotFixture: kHerdrTwoPaneLayoutSnapshotFixture,
       );
 
-      // indicator をタップ → _showHerdrPaneSelector（herdr 固有・HIGH-4）
+      // 点击 indicator → _showHerdrPaneSelector（herdr 专有、HIGH-4）
       await tester.tap(paneIndicatorPainter());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // herdr 固有要素で判定: Select Pane タイトル + MultiplexerPaneTile キー。
-      // （tmux 用 _showPaneSelector と誤同定しない粒度）
+      // 用 herdr 专有元素判定: Select Pane 标题 + MultiplexerPaneTile key。
+      // （粒度上不会误认成 tmux 用的 _showPaneSelector）
       expect(find.text('Select Pane'), findsOneWidget);
       expect(find.byKey(const ValueKey('mux-sel-pane-w1:p1')), findsOneWidget);
       expect(find.byKey(const ValueKey('mux-sel-pane-w1:p2')), findsOneWidget);
-      // A10: pane 表示名は cwd（/a・/b）優先。
+      // A10: pane 显示名优先用 cwd（/a、/b）。
       expect(find.text('/a'), findsOneWidget);
       expect(find.text('/b'), findsOneWidget);
 
-      // シートを閉じて pending タイマーを消化。
+      // 关闭面板并消化 pending 定时器。
       await tester.tapAt(const Offset(500, 100));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('#10: 単一 pane では indicator 非表示（panes<=1 ガード）', (tester) async {
+    testWidgets('#10: 单 pane 时不显示 indicator（panes<=1 守卫）', (tester) async {
       await pumpHerdrForIndicator(
         tester,
         snapshotFixture: kHerdrLargeLayoutSnapshotFixture,
@@ -108,24 +108,22 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('#11: zoom 中も非 zoom 下地の 2 pane 分割が描画される', (tester) async {
+    testWidgets('#11: zoom 中也绘制非 zoom 底层的 2 pane 分割', (tester) async {
       await pumpHerdrForIndicator(
         tester,
         snapshotFixture: kHerdrZoomedTwoPaneSnapshotFixture,
       );
       expect(paneIndicatorPainter(), findsWidgets);
-      // zoom 特別対応なし: 下地（非 zoom rect）の 2 pane が描画される。
+      // 不做 zoom 特殊处理: 绘制底层（非 zoom rect）的 2 个 pane。
       final painter = panePainterOf(tester);
       final panes = List<MultiplexerPane>.from((painter as dynamic).panes);
       expect(panes, hasLength(2));
-      expect(panes[0].width, 100, reason: '非 zoom 下地の rect が使われること');
+      expect(panes[0].width, 100, reason: '必须使用非 zoom 底层的 rect');
 
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('#12: mutation 後同期で同一 id・rect 変化（resize）が再描画される', (
-      tester,
-    ) async {
+    testWidgets('#12: mutation 后同步时同一 id 的 rect 变化（resize）会重绘', (tester) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
@@ -135,7 +133,7 @@ void main() {
           'herdr pane read': 'content\n',
         },
         execOutputQueues: {
-          // 接続時 resolve（force）: 2 pane → mutation 後同期（force）: resize 版
+          // 连接时 resolve（force）: 2 pane → mutation 后同步（force）: resize 版
           'herdr api snapshot': [
             kHerdrTwoPaneLayoutSnapshotFixture,
             kHerdrIndicatorResizeSnapshotFixture,
@@ -151,7 +149,7 @@ void main() {
       );
       expect(panesBefore.first.width, 100);
 
-      // mutation 後同期（H5/T18 単一経路）: force 再取得 → 同一 pane 再解決（switch なし）
+      // mutation 后同步（H5/T18 单一路径）: 强制重新获取 → 同一 pane 重新解析（无 switch）
       final dynamic state = tester.state(find.byType(TerminalScreen));
       await state.syncAfterHerdrMutationForTesting(
         eventLabel: 'test mutation sync',
@@ -159,7 +157,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      // indicator の panes が新レイアウト（同一 id・rect 変化）へ更新される。
+      // indicator 的 panes 更新为新布局（同一 id、rect 变化）。
       final painterAfter = panePainterOf(tester);
       final panesAfter = List<MultiplexerPane>.from(
         (painterAfter as dynamic).panes,
@@ -169,15 +167,15 @@ void main() {
       expect(
         panesAfter.first.width,
         130,
-        reason: '同一 id でも rect 変化（resize）が indicator に反映されること',
+        reason: '即使 id 相同，rect 变化（resize）也要反映到 indicator',
       );
-      // shouldRepaint: MultiplexerPane.== は id のみ比較だが、rect 明示比較で true。
+      // shouldRepaint: MultiplexerPane.== 只比较 id，但显式比较 rect 后为 true。
       expect(
         (painterAfter as dynamic).shouldRepaint(painterBefore),
         isTrue,
-        reason: '同一 id・rect のみ変化でも shouldRepaint が true になること（B-2）',
+        reason: '只有同一 id 的 rect 变化时 shouldRepaint 也要为 true（B-2）',
       );
-      // force 再取得が実 CLI で発行された（接続時 1 + mutation 後 1）。
+      // 强制重新获取确实通过 CLI 发出（连接时 1 次 + mutation 后 1 次）。
       expect(
         client.execCommands
             .where((c) => c.contains('herdr api snapshot'))
@@ -188,9 +186,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('#12b: mutation 後同期で pane 追加（2→3）が indicator に反映される', (
-      tester,
-    ) async {
+    testWidgets('#12b: mutation 后同步时新增 pane（2→3）反映到 indicator', (tester) async {
       await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
@@ -227,14 +223,14 @@ void main() {
       expect(
         panesAfter,
         hasLength(3),
-        reason: 'mutation（split）成功後の新レイアウトが indicator に反映されること',
+        reason: 'mutation（split）成功后的新布局要反映到 indicator',
       );
       expect(panesAfter.map((p) => p.id).toSet(), {'w1:p1', 'w1:p2', 'w1:p3'});
 
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('#13: 再接続後の同一 pane 再解決（switch なし）でも indicator が更新', (
+    testWidgets('#13: 重连后同一 pane 重新解析（无 switch）时 indicator 也会更新', (
       tester,
     ) async {
       await TerminalTestScaffold.pumpTerminalScreen(
@@ -247,8 +243,8 @@ void main() {
         },
         execOutputQueues: {
           'herdr api snapshot': [
-            kHerdrTwoPaneLayoutSnapshotFixture, // 接続時 resolve
-            kHerdrIndicatorResizeSnapshotFixture, // 再接続後再解決
+            kHerdrTwoPaneLayoutSnapshotFixture, // 连接时 resolve
+            kHerdrIndicatorResizeSnapshotFixture, // 重连后重新解析
           ],
         },
         settle: false,
@@ -260,7 +256,7 @@ void main() {
       );
       expect(panesBefore.first.width, 100);
 
-      // 再接続成功（同一 pane に再解決 → 切替コミットなしの早期 return 経路）。
+      // 重连成功（重新解析到同一 pane → 不提交切换的提前 return 路径）。
       final container = ProviderScope.containerOf(
         tester.element(find.byType(TerminalScreen)),
       );
@@ -270,8 +266,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump();
 
-      // 再接続中は notifier が null クリアされるが、再解決（早期 return 経路）の
-      // 共通末尾で再設定され、新レイアウトが反映される。
+      // 重连期间 notifier 会被清成 null，但在重新解析（提前 return 路径）的
+      // 公共末尾会重新设置，新布局得以反映。
       expect(paneIndicatorPainter(), findsWidgets);
       final panesAfter = List<MultiplexerPane>.from(
         (panePainterOf(tester) as dynamic).panes,
@@ -279,16 +275,16 @@ void main() {
       expect(
         panesAfter.first.width,
         130,
-        reason: '同 pane 再解決（switch なし）でも indicator が更新されること',
+        reason: '同一 pane 重新解析（无 switch）时 indicator 也要更新',
       );
 
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('#14: layout 無し（全 pane rect 0）では indicator 非表示（空ボックスなし）', (
+    testWidgets('#14: 无 layout（全部 pane rect 为 0）时不显示 indicator（无空盒子）', (
       tester,
     ) async {
-      // kHerdrSnapshotFixture: layout なし → 全 pane rect 0。
+      // kHerdrSnapshotFixture: 无 layout → 全部 pane rect 为 0。
       await pumpHerdrForIndicator(
         tester,
         snapshotFixture: kHerdrSnapshotFixture,
@@ -296,15 +292,13 @@ void main() {
       expect(
         paneIndicatorPainter(),
         findsNothing,
-        reason: '全 pane rect 0 では空の半透明ボックスを表示しない（HIGH-2）',
+        reason: '全部 pane rect 为 0 时不显示空的半透明盒子（HIGH-2）',
       );
 
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('#18: 非 0 起点 rect（x:26/y:1）でも 0 起点へ正規化されて描画される', (
-      tester,
-    ) async {
+    testWidgets('#18: 非 0 起点 rect（x:26/y:1）也会归一化为 0 起点后绘制', (tester) async {
       await pumpHerdrForIndicator(
         tester,
         snapshotFixture: kHerdrMinNormalizeSnapshotFixture,
@@ -312,20 +306,16 @@ void main() {
       expect(paneIndicatorPainter(), findsWidgets);
 
       final painter = panePainterOf(tester);
-      // 入力は非 0 起点のまま（正規化は paint 内・min を 0 へ引く）。
+      // 输入保持非 0 起点（归一化在 paint 内、减去 min 归到 0）。
       final panes = List<MultiplexerPane>.from((painter as dynamic).panes);
       expect(panes, hasLength(2));
       expect(panes.first.left, 26);
 
-      // 描画矩形の検証: 最初の pane の left/top が 0 起点化され、全矩形が領域内。
+      // 绘制矩形验证: 第一个 pane 的 left/top 归 0 起点，所有矩形都在区域内。
       final rects = paintedRects(painter, const Size(44, 44));
       expect(rects, isNotEmpty);
-      expect(
-        rects.first.left,
-        0,
-        reason: 'min（x:26）が引かれ 0 起点で描画されること（非正規化なら 26 分ずれる）',
-      );
-      expect(rects.first.top, 0, reason: 'min（y:1）が引かれ 0 起点で描画されること');
+      expect(rects.first.left, 0, reason: '减去 min（x:26）后以 0 起点绘制（不归一化会偏移 26）');
+      expect(rects.first.top, 0, reason: '减去 min（y:1）后以 0 起点绘制');
       for (final r in rects) {
         expect(r.left, greaterThanOrEqualTo(0));
         expect(r.top, greaterThanOrEqualTo(0));
@@ -336,18 +326,18 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets('#17: セレクタで別 pane へ切替すると indicator が切替後の状態へ更新', (tester) async {
+    testWidgets('#17: 用选择器切到另一个 pane 后 indicator 更新为切换后的状态', (tester) async {
       await pumpHerdrForIndicator(
         tester,
         snapshotFixture: kHerdrTwoPaneLayoutSnapshotFixture,
       );
 
-      // 初期: activePaneId = w1:p1
+      // 初始: activePaneId = w1:p1
       var painter = panePainterOf(tester);
       expect((painter as dynamic).activePaneId, 'w1:p1');
 
-      // pane セレクタを開いて w1:p2 を選択（_herdrSelectPane → _switchHerdrTarget →
-      // setter が switch 後に呼ばれる・CRITICAL-1 の順序検証）。
+      // 打开 pane 选择器并选择 w1:p2（_herdrSelectPane → _switchHerdrTarget →
+      // setter 在 switch 之后被调用、验证 CRITICAL-1 的顺序）。
       await tester.tap(paneIndicatorPainter());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -356,84 +346,83 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // switch 後の差し込みで activePaneId が更新される（旧値残留 = stale）。
+      // switch 之后的注入会让 activePaneId 更新（旧值残留 = stale）。
       painter = panePainterOf(tester);
       expect(
         (painter as dynamic).activePaneId,
         'w1:p2',
-        reason: 'セレクタ切替（switch 後 setter）で indicator が更新されること',
+        reason: '选择器切换（switch 后 setter）时 indicator 要更新',
       );
 
       await tester.pump(const Duration(milliseconds: 200));
     });
 
-    testWidgets(
-      '#19: 接続直後に layout 未取得でも poll 駆動の snapshot 再取得後に indicator が表示',
-      (tester) async {
-        await TerminalTestScaffold.pumpTerminalScreen(
-          tester,
-          connection: herdrConnection(),
-          sessionName: 'lab-ws1',
-          // TTL を fake time（tester.pump で進む clock）で駆動し、poll 経路の
-          // snapshot 再取得（接続後 5s 以降）をテスト内で再現する。
-          herdrCacheClock: () => tester.binding.clock.now(),
-          execOutputs: {
-            'herdr api snapshot': kHerdrSnapshotFixture,
-            'herdr pane read': 'content\n',
-          },
-          execOutputQueues: {
-            // 接続時 resolve（fetch#1）+ その後の cache 再取得は FIFO で消費される。
-            'herdr api snapshot': [
-              kHerdrTwoPaneNoLayoutSnapshotFixture, // 接続直後: layout 未取得
-              kHerdrTwoPaneLayoutSnapshotFixture, // poll 駆動再取得後: layout あり
-            ],
-          },
-          settle: false,
-        );
-        await tester.pump(const Duration(milliseconds: 100));
+    testWidgets('#19: 连接初期尚未取得 layout 时，poll 驱动的 snapshot 重新获取后显示 indicator', (
+      tester,
+    ) async {
+      await TerminalTestScaffold.pumpTerminalScreen(
+        tester,
+        connection: herdrConnection(),
+        sessionName: 'lab-ws1',
+        // 用 fake time（tester.pump 推进的 clock）驱动 TTL，在测试内复现 poll 路径的
+        // snapshot 重新获取（连接 5s 之后）。
+        herdrCacheClock: () => tester.binding.clock.now(),
+        execOutputs: {
+          'herdr api snapshot': kHerdrSnapshotFixture,
+          'herdr pane read': 'content\n',
+        },
+        execOutputQueues: {
+          // 连接时 resolve（fetch#1）+ 之后的 cache 重新获取按 FIFO 消费。
+          'herdr api snapshot': [
+            kHerdrTwoPaneNoLayoutSnapshotFixture, // 连接初期: 尚未取得 layout
+            kHerdrTwoPaneLayoutSnapshotFixture, // poll 驱动重新获取后: 有 layout
+          ],
+        },
+        settle: false,
+      );
+      await tester.pump(const Duration(milliseconds: 100));
 
-        // 接続直後は layout 無し（全 rect 0）→ HIGH-2 ガードで非表示。
-        expect(
-          paneIndicatorPainter(),
-          findsNothing,
-          reason: '接続直後（layout 未取得）は rect 0 により非表示',
-        );
+      // 连接初期无 layout（全部 rect 为 0）→ 因 HIGH-2 守卫不显示。
+      expect(
+        paneIndicatorPainter(),
+        findsNothing,
+        reason: '连接初期（未取得 layout）因 rect 为 0 而不显示',
+      );
 
-        // cache TTL(5s) を超えるまで時間を進め、poll 駆動の snapshot 再取得を走らせて
-        // layout 付き snapshot がキャッシュへ入るようにする（既存 poll 経路の定期再取得）。
-        await tester.pump(const Duration(seconds: 7));
-        await tester.pump();
+      // 推进时间直到超过 cache TTL(5s)，触发 poll 驱动的 snapshot 重新获取，
+      // 让带 layout 的 snapshot 进入缓存（既有 poll 路径的定期重新获取）。
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pump();
 
-        // 前提検証: poll 経路の cache 再取得で 2 件目の snapshot が実際に取得された。
-        final container = ProviderScope.containerOf(
-          tester.element(find.byType(TerminalScreen)),
-        );
-        final sshNotifier =
-            container.read(sshProvider.notifier) as FakeSshNotifier;
-        final client = sshNotifier.client as FakeSshClient;
-        final snapshotExecs = client.execCommands
-            .where((c) => c.contains('herdr api snapshot'))
-            .length;
-        expect(
-          snapshotExecs,
-          greaterThanOrEqualTo(2),
-          reason: 'poll 駆動で 2 件目の snapshot（layout 付き）が取得されていること',
-        );
+      // 前提验证: poll 路径的 cache 重新获取确实取到了第 2 个 snapshot。
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(TerminalScreen)),
+      );
+      final sshNotifier =
+          container.read(sshProvider.notifier) as FakeSshNotifier;
+      final client = sshNotifier.client as FakeSshClient;
+      final snapshotExecs = client.execCommands
+          .where((c) => c.contains('herdr api snapshot'))
+          .length;
+      expect(
+        snapshotExecs,
+        greaterThanOrEqualTo(2),
+        reason: 'poll 驱动下已取得第 2 个 snapshot（带 layout）',
+      );
 
-        // 再取得後の snapshot には layout があるため、indicator が表示されるべき。
-        // （現行コードは poll 経路で notifier を再設定しないため RED になる想定・#19）
-        expect(
-          paneIndicatorPainter(),
-          findsWidgets,
-          reason: 'layout 付き snapshot が届いたら indicator が表示されること',
-        );
-        final painter = panePainterOf(tester);
-        final panes = List<MultiplexerPane>.from((painter as dynamic).panes);
-        expect(panes, hasLength(2));
-        expect(panes.first.width, 100, reason: 'layout の rect が反映されること');
+      // 重新获取后的 snapshot 带有 layout，因此 indicator 应当显示。
+      // （现行代码在 poll 路径上不重新设置 notifier，预期为 RED、#19）
+      expect(
+        paneIndicatorPainter(),
+        findsWidgets,
+        reason: '收到带 layout 的 snapshot 后 indicator 要显示',
+      );
+      final painter = panePainterOf(tester);
+      final panes = List<MultiplexerPane>.from((painter as dynamic).panes);
+      expect(panes, hasLength(2));
+      expect(panes.first.width, 100, reason: 'layout 的 rect 要被反映');
 
-        await tester.pump(const Duration(milliseconds: 200));
-      },
-    );
+      await tester.pump(const Duration(milliseconds: 200));
+    });
   });
 }

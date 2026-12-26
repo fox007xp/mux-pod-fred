@@ -6,7 +6,7 @@ import 'package:flutter_muxpod/screens/terminal/input_dialog_content.dart';
 import 'package:flutter_muxpod/services/speech/speech_input_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 音声認識の差し替え実装（プラットフォーム依存なし）。
+/// 语音识别的替换实现（不依赖平台）。
 class FakeSpeechInputService implements SpeechInputService {
   FakeSpeechInputService({this.available = true, this.initializeGate});
 

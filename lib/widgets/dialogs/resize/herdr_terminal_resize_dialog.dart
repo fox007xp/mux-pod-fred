@@ -6,34 +6,34 @@ import 'resize_previews.dart';
 import 'resize_result.dart';
 import 'resize_shared.dart';
 
-/// herdr のターミナル全体 resize ダイアログ（Select Session の Resize 導線用）。
+/// herdr 的整终端 resize 对话框（用于 Select Session 的 Resize 入口）。
 ///
-/// tmux の [ResizeWindowDialog] と同一の操作フロー（サイズ入力行 + プリセット
-/// チップ + Cancel/Resize ボタン）を提供する。herdr はターミナル全体 = SSH PTY
-/// サイズを変更するため、ウィンドウグリッドプレビュー（window / panes）は
-/// 不要（ユーザー決定: グリッドプレビュー省略）。タイトルは 'Resize Terminal'
-/// （ユーザー決定: 文言変更しない）。
+/// 提供与 tmux 的 [ResizeWindowDialog] 相同的操作流程（尺寸输入行 + 预设
+/// 按钮组 + Cancel/Resize 按钮）。herdr 修改的是整个终端 = SSH PTY
+/// 尺寸，因此不需要窗口网格预览（window / panes）
+/// （用户决定：省略网格预览）。标题为 'Resize Terminal'
+/// （用户决定：不改文案）。
 ///
-/// プリセットタップ / サイズ入力で [_cols] / [_rows] を更新し、Resize ボタンで
-/// [ResizeResult] を返して閉じる。共通ビルダー（[SizeInputRow] /
-/// [PresetChips] / [SizePreset]）を [ResizeWindowDialog] と共用する。
+/// 点击预设或输入尺寸时更新 [_cols] / [_rows]，点击 Resize 按钮时
+/// 返回 [ResizeResult] 并关闭。通用构建器（[SizeInputRow] /
+/// [PresetChips] / [SizePreset]）与 [ResizeWindowDialog] 共用。
 class HerdrResizeTerminalDialog extends StatefulWidget {
-  /// 現在のターミナルサイズ（cols・文字セル単位）。初期値に使う。
+  /// 当前终端尺寸（cols，以字符单元格为单位）。用作初始值。
   final int currentCols;
 
-  /// 現在のターミナルサイズ（rows・文字セル単位）。初期値に使う。
+  /// 当前终端尺寸（rows，以字符单元格为单位）。用作初始值。
   final int currentRows;
 
-  /// 画面の論理幅（Match Screen プリセットの算出用）。
+  /// 屏幕逻辑宽度（用于计算 Match Screen 预设）。
   final double screenWidth;
 
-  /// 画面の論理高さ（Match Screen プリセットの算出用）。
+  /// 屏幕逻辑高度（用于计算 Match Screen 预设）。
   final double screenHeight;
 
-  /// 現在のフォントサイズ（Match Screen プリセットの算出用）。
+  /// 当前字体大小（用于计算 Match Screen 预设）。
   final double fontSize;
 
-  /// 現在のフォントファミリー（Match Screen プリセットの算出用）。
+  /// 当前字体族（用于计算 Match Screen 预设）。
   final String fontFamily;
 
   const HerdrResizeTerminalDialog({

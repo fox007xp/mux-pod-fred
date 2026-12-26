@@ -1,13 +1,13 @@
 // inventory: TMUX-CONTENT-PARSER-000
-/// tmux ペインコンテンツのパースと ANSI 除去
+/// 解析 tmux 窗格内容与 ANSI 转义剥离
 library;
 
 import '../tmux_models.dart';
 
-/// tmux ペインコンテンツのパースと ANSI 除去。
+/// 解析 tmux 窗格内容与 ANSI 转义剥离。
 class TmuxContentParser {
   // inventory: TMUX-PARSER-011
-  /// capture-pane出力をパース（ANSIエスケープ付き）
+  /// 解析 capture-pane 输出（含 ANSI 转义序列）
   static TmuxPaneContent parse(
     String output, {
     int? width,
@@ -31,14 +31,14 @@ class TmuxContentParser {
   }
 
   // inventory: TMUX-PARSER-012
-  /// capture-pane出力からプレーンテキストを抽出
+  /// 从 capture-pane 输出提取纯文本
   static String stripAnsi(String text) {
-    // ANSIエスケープシーケンスを削除
+    // 去除 ANSI 转义序列
     return text.replaceAll(RegExp(r'\x1b\[[0-9;]*[a-zA-Z]'), '');
   }
 
   // inventory: TMUX-PARSER-017
-  /// 行から幅を推測
+  /// 根据字符行推算终端宽度
   static int _guessWidth(List<String> lines) {
     if (lines.isEmpty) return 80;
     int maxWidth = 0;

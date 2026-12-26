@@ -5,12 +5,12 @@ import '../../l10n/l10n_ext.dart';
 import '../../providers/connection_provider.dart' show Connection;
 import '../../theme/design_colors.dart';
 
-/// 接続カードのヘッダー表示（status アイコン・接続情報・破損キー警告・展開）。
+/// 连接卡片的 header 显示（status 图标、连接信息、损坏密钥警告、展开）。
 ///
-/// 元は `_ConnectionCardState.build` のヘッダー部。**provider を watch しない**
-/// StatelessWidget（二重の再構築源を避けるため）。導出済みの値
-/// （`statusColor` / `hasActiveSessions` / `hasDamagedKey`）は呼出側 State が
-/// プロパティで渡す。
+/// 原本是 `_ConnectionCardState.build` 的 header 部分。**不 watch provider**
+/// 的 StatelessWidget（避免出现第二个重建来源）。已推导出的值
+/// （`statusColor` / `hasActiveSessions` / `hasDamagedKey`）由调用方 State
+/// 通过属性传入。
 class CardHeader extends StatelessWidget {
   final Connection connection;
   final bool isExpanded;
@@ -161,10 +161,10 @@ class CardHeader extends StatelessWidget {
   }
 }
 
-/// 破損キー使用中のバッジ。
+/// 正在使用损坏密钥的徽标。
 ///
-/// 元は `_ConnectionCardState._buildDamagedKeyBadge`（private）。`CardHeader`
-/// 内の Connection Info 領域に同居するため同一ファイルに置く。
+/// 原本是 `_ConnectionCardState._buildDamagedKeyBadge`（private）。因为与 `CardHeader`
+/// 内的 Connection Info 区域放在一起，所以放在同一个文件里。
 class DamagedKeyBadge extends StatelessWidget {
   const DamagedKeyBadge({super.key});
 

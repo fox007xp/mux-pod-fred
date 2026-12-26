@@ -1,17 +1,17 @@
 import '../../../services/herdr/herdr_models.dart';
 import '../../../services/tmux/pane_navigator.dart';
 
-/// herdr: 現在表示中の pane の各方向に隣接 pane が存在するかを返す（純関数）。
+/// herdr：判断当前显示 pane 的各方向上是否存在相邻 pane（纯函数）。
 ///
-/// snapshot の layout（pane の絶対座標 rect）から、[PaneNavigator] と同様の
-/// 隣接判定を行う。snapshot 未取得時は null（スワイプヒント非表示）。
+/// 根据快照 layout（pane 的绝对坐标 rect），做与 [PaneNavigator] 类似的相邻判定。
+/// 未获取到快照时返回 null（不显示滑动方向提示）。
 Map<SwipeDirection, bool>? herdrNavigableDirections({
   required String? paneId,
   required HerdrSnapshot? snapshot,
 }) {
   if (paneId == null || snapshot == null) return null;
 
-  // 現在の pane が属する layout（tab）を探す
+  // 查找当前 pane 所属的 layout（标签页）
   HerdrLayout? layout;
   for (final l in snapshot.layouts) {
     if (l.panes.any((p) => p.paneId == paneId)) {
@@ -30,7 +30,7 @@ Map<SwipeDirection, bool>? herdrNavigableDirections({
   };
 }
 
-/// herdr layout 内で [current] の [direction] 方向に隣接 pane があるか判定。
+/// 判断 herdr 布局内 [current] 在 [direction] 方向上是否存在相邻 pane。
 bool herdrHasAdjacentPane(
   List<HerdrLayoutPane> panes,
   HerdrLayoutPane current,
@@ -43,22 +43,22 @@ bool herdrHasAdjacentPane(
     final c = current.rect;
     switch (direction) {
       case SwipeDirection.right:
-        // 右: 左端が現在の右端以上 + 垂直方向の重なり
+        // 右：左边缘 ≥ 当前右边缘，且垂直方向有重叠
         if (r.x >= c.x + c.width && herdrVerticalOverlap(c, r)) {
           return true;
         }
       case SwipeDirection.left:
-        // 左: 右端が現在の左端以下 + 垂直方向の重なり
+        // 左：右边缘 ≤ 当前左边缘，且垂直方向有重叠
         if (r.x + r.width <= c.x && herdrVerticalOverlap(c, r)) {
           return true;
         }
       case SwipeDirection.down:
-        // 下: 上端が現在の下端以上 + 水平方向の重なり
+        // 下：上边缘 ≥ 当前下边缘，且水平方向有重叠
         if (r.y >= c.y + c.height && herdrHorizontalOverlap(c, r)) {
           return true;
         }
       case SwipeDirection.up:
-        // 上: 下端が現在の上端以下 + 水平方向の重なり
+        // 上：下边缘 ≤ 当前上边缘，且水平方向有重叠
         if (r.y + r.height <= c.y && herdrHorizontalOverlap(c, r)) {
           return true;
         }
@@ -73,7 +73,7 @@ bool herdrVerticalOverlap(HerdrRect a, HerdrRect b) =>
 bool herdrHorizontalOverlap(HerdrRect a, HerdrRect b) =>
     a.x < b.x + b.width && b.x < a.x + a.width;
 
-/// 方向の反転（`'right'` ↔ `'left'`・`'down'` ↔ `'up'`）。
+/// 方向取反（`'right'` ↔ `'left'`，`'down'` ↔ `'up'`）。
 String herdrOppositeDirection(String direction) {
   return switch (direction) {
     'right' => 'left',

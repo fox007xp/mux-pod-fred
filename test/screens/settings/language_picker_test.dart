@@ -15,7 +15,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    // settingsProvider の SystemChrome 呼び出しを no-op 化
+    // 将 settingsProvider 的 SystemChrome 调用置为空操作
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
     container = ProviderContainer();
@@ -29,7 +29,7 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.platform, null);
   });
 
-  testWidgets('言語ピッカーに 简体中文 があり、選ぶと language=zh になる', (tester) async {
+  testWidgets('语言选择器包含简体中文，选中后 language 变为 zh', (tester) async {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -55,7 +55,6 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.text('日本語'), findsOneWidget);
     expect(find.text('English'), findsOneWidget);
     expect(find.text('简体中文'), findsOneWidget);
 

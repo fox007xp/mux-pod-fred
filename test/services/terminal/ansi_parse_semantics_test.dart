@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/services/terminal/ansi_parser.dart';
 
-/// 責務ベース再設計（refactor-p1）で追加した規約のテスト。
+/// 职责重构（refactor-p1）新增约定的测试。
 ///
-/// ① [AnsiParser.parse] と [AnsiParser.parseLines] の経路分離の意味論
-///    （parse = 正規化なし入力全体スキャン、parseLines = CRLF/CR 正規化 + 行分割）
-/// ② 行パースキャッシュ: 同一行の再 parseLines で返る ParsedLine が
-///    [identical] であること（スパンキャッシュの前提）
-/// ③ スパンキャッシュ: 同一 ParsedLine への lineToTextSpan 2 回目が
-///    同一 [TextSpan] インスタンスを返すこと
-/// ④ ファサード委譲の assert: LineParser が生成していない ParsedLine は
-///    AssertionError になること（規約違反の早期検出）
+/// ① [AnsiParser.parse] 与 [AnsiParser.parseLines] 路径分离的语义
+///   （parse = 不做归一化的全输入扫描，parseLines = CRLF/CR 归一化 + 按行分割）
+/// ② 行解析缓存：对同一行再次 parseLines 返回的 ParsedLine
+///   [identical]（span 缓存的前提）
+/// ③ span 缓存：对同一 ParsedLine 第二次调用 lineToTextSpan 返回
+///   同一 [TextSpan] 实例
+/// ④ 外观委托的 assert：非 LineParser 生成的 ParsedLine
+///   抛出 AssertionError（及早发现违约调用）
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -20,25 +20,25 @@ void main() {
     defaultBackground: const Color(0xFF1E1E1E),
   );
 
-  group('経路分離: parse（正規化なし）と parseLines（正規化あり）', () {
-    test('parse は CR のみを正規化せずテキストのまま残す', () {
+  group('路径分离：parse（不归一化）与 parseLines（归一化）', () {
+    test('parse 不把单独的 CR 归一化而是保留在文本中', () {
       final parser = newParser();
-      // 単独 CR は parseLines では除去されるが、parse ではテキストに残る
+      // 单独 CR 在 parseLines 中会被去掉，但在 parse 中保留在文本里
       final segments = parser.parse('line1\rline2');
       expect(segments.length, 1);
       expect(segments[0].text, 'line1\rline2');
     });
 
-    test('parse は CRLF を正規化せずテキストのまま残す', () {
+    test('parse 不把 CRLF 归一化而是保留在文本中', () {
       final parser = newParser();
       final segments = parser.parse('a\r\nb');
       expect(segments.length, 1);
       expect(segments[0].text, 'a\r\nb');
     });
 
-    test('parse は改行混在でも行分割せず1ストリームで走査する', () {
+    test('即使混有换行，parse 也不切分而是按单一数据流扫描', () {
       final parser = newParser();
-      // SGR は解釈されるが、CR/LF はどれもテキストの一部として残る
+      // SGR 会被解析，而 CR/LF 都作为文本的一部分保留
       final segments = parser.parse('a\nb\rc\r\nd\x1b[31mRED');
       expect(segments.length, 2);
       expect(segments[0].text, 'a\nb\rc\r\nd');
@@ -47,7 +47,7 @@ void main() {
       expect(segments[1].style.foreground, const Color(0xFFCD3131));
     });
 
-    test('parseLines は CRLF を LF に正規化して行分割する', () {
+    test('parseLines 把 CRLF 归一化为 LF 并按行切分', () {
       final parser = newParser();
       final lines = parser.parseLines('a\r\nb\r\nc');
       expect(lines.length, 3);
@@ -56,30 +56,30 @@ void main() {
       expect(lines[2].segments.single.text, 'c');
     });
 
-    test('parseLines は単独 CR を除去する', () {
+    test('parseLines 去掉单独的 CR', () {
       final parser = newParser();
       final lines = parser.parseLines('line1\rline2');
       expect(lines.length, 1);
       expect(lines[0].segments.single.text, 'line1line2');
     });
 
-    test('同じ入力で parse と parseLines のセグメント内容が異なることを明示', () {
+    test('明确同一输入下 parse 与 parseLines 的 segment 内容不同', () {
       final parser = newParser();
       const input = 'a\r\nb\rc';
       final parseSegments = parser.parse(input);
       final parsedLines = parser.parseLines(input);
-      // parse: 1 セグメントに CR が残る
+      // parse：1 个 segment 中保留 CR
       expect(parseSegments.length, 1);
       expect(parseSegments[0].text, 'a\r\nb\rc');
-      // parseLines: 正規化後は 2 行（'a', 'bc'）
+      // parseLines：归一化后为 2 行（'a', 'bc'）
       expect(parsedLines.length, 2);
       expect(parsedLines[0].segments.single.text, 'a');
       expect(parsedLines[1].segments.single.text, 'bc');
     });
   });
 
-  group('行パースキャッシュ同一性（スパンキャッシュの前提）', () {
-    test('同一行の再 parseLines で返る ParsedLine が identical', () {
+  group('行解析缓存同一性（span 缓存的前提）', () {
+    test('同一行再次 parseLines 返回的 ParsedLine 相同（identical）', () {
       final parser = newParser();
       final first = parser.parseLines('l0\nl1\nl2');
       final second = parser.parseLines('l0\nl1\nl2');
@@ -88,15 +88,15 @@ void main() {
         expect(
           identical(first[i], second[i]),
           isTrue,
-          reason: 'line $i: 同一内容の再パースは同一インスタンスを返すこと',
+          reason: 'line $i：相同内容再次解析返回同一实例',
         );
       }
     });
 
-    test('位置が変わっても同一 (開始スタイル, テキスト) は同一インスタンス', () {
+    test('即使位置改变，相同（开始样式, 文本）也返回同一实例', () {
       final parser = newParser();
       final first = parser.parseLines('l0\nl1\nl2');
-      // 先頭行が消えて全行が上にシフトしても、内容が同じ行は再利用される
+      // 即使首行消失、所有行上移，内容相同的行仍被复用
       final second = parser.parseLines('l1\nl2\nl3');
       expect(identical(first[1], second[0]), isTrue);
       expect(identical(first[2], second[1]), isTrue);
@@ -104,8 +104,8 @@ void main() {
     });
   });
 
-  group('スパンキャッシュ同一性', () {
-    test('同一 ParsedLine への lineToTextSpan 2 回目が同一 TextSpan', () {
+  group('span 缓存同一性', () {
+    test('对同一 ParsedLine 第二次调用 lineToTextSpan 返回同一 TextSpan', () {
       final parser = newParser();
       final lines = parser.parseLines('hello \x1b[32mworld');
       final span1 = parser.lineToTextSpan(
@@ -121,7 +121,7 @@ void main() {
       expect(identical(span1, span2), isTrue);
     });
 
-    test('フォントサイズが違えば同一 TextSpan を返さない', () {
+    test('字体大小不同时不返回同一 TextSpan', () {
       final parser = newParser();
       final lines = parser.parseLines('x');
       final span1 = parser.lineToTextSpan(
@@ -138,10 +138,10 @@ void main() {
     });
   });
 
-  group('ファサード委譲の assert(identical) 規約', () {
-    test('LineParser が生成していない ParsedLine は AssertionError', () {
+  group('外观委托的 assert(identical) 约定', () {
+    test('非 LineParser 生成的 ParsedLine 抛出 AssertionError', () {
       final parser = newParser();
-      // キャッシュ外（parseLines 経由で取得していない）インスタンス
+      // 不在缓存中的实例（未经 parseLines 获取）
       final foreign = const ParsedLine(
         segments: [],
         endStyle: AnsiStyle.defaultStyle,
@@ -160,10 +160,10 @@ void main() {
       );
     });
 
-    test('parseLines が返した ParsedLine は assert を通過する', () {
+    test('parseLines 返回的 ParsedLine 能通过 assert', () {
       final parser = newParser();
       final lines = parser.parseLines('a');
-      // 例外なく返ること（throwsA でないこと）を検証
+      // 验证不抛异常返回（不以 throwsA 失败）
       expect(
         () => parser.effectiveLineBackgroundColor(lines[0]),
         returnsNormally,
@@ -179,15 +179,15 @@ void main() {
     });
   });
 
-  group('URL 次元のキー意味論 (🤝#2 行間 URL carry・既存 4 group の規約拡張)', () {
-    test('同一 (開始スタイル, 開始 URL 状態, テキスト) は identical', () {
+  group('URL 维度的键语义（🤝#2 跨行 URL carry，扩展现有 4 组约定）', () {
+    test('相同（开始样式, 开始 URL 状态, 文本）返回 identical', () {
       final parser = newParser();
       final first = parser.parseLines('\x1b]8;;u\x07l0\nl1');
       final second = parser.parseLines('\x1b]8;;u\x07l0\nl1');
       expect(identical(first[1], second[1]), isTrue);
     });
 
-    test('同一 (開始スタイル, テキスト) でも開始 URL 状態が異なれば非 identical', () {
+    test('即使（开始样式, 文本）相同，开始 URL 状态不同也非 identical', () {
       final parser = newParser();
       final linked = parser.parseLines('\x1b]8;;u\x07l1');
       final plain = parser.parseLines('l1');
@@ -200,14 +200,14 @@ void main() {
       expect(identical(linked.single, plain.single), isFalse);
     });
 
-    test('行跨ぎリンクの 2 行目は同一キーなら独立再パースでも identical', () {
+    test('跨行链接的第 2 行只要键相同，独立重新解析也返回 identical', () {
       final parser = newParser();
       final x = parser.parseLines('\x1b]8;;u\x07l0\nl1');
       final y = parser.parseLines('\x1b]8;;u\x07p\nl1');
       expect(identical(x[1], y[1]), isTrue);
     });
 
-    test('OSC 8 を含む行もファサード assert を通過する', () {
+    test('含 OSC 8 的行也能通过外观 assert', () {
       final parser = newParser();
       final lines = parser.parseLines('\x1b]8;;u\x07l0');
       expect(

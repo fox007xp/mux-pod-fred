@@ -2,50 +2,50 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// セキュアストレージサービス
+/// 安全加密存储服务
 class SecureStorageService {
   final FlutterSecureStorage _storage;
 
-  /// テスト用のインメモリストレージ。
+  /// 测试用内存存储。
   static Map<String, String>? _testValues;
 
-  /// テスト用: 読み取り時に例外（復号不能）を投げるキー一覧。
+  /// 测试用：读取时会抛异常（无法解密）的键名列表。
   static Set<String>? _testThrowKeys;
 
-  /// テスト用のストレージ値をセットする。
-  /// null を渡すとテストモードを解除する。
+  /// 设置测试用的存储键值对。
+  /// 传入 null 解除测试模式。
   static void setTestValues(Map<String, String>? values) {
     _testValues = values != null ? Map.of(values) : null;
   }
 
-  /// テスト用: 読み取り時に例外（PlatformException: 復号不能）を投げるキーを指定する。
-  /// null を渡すと解除する。
+  /// 测试用：指定读取时抛异常（PlatformException：无法解密）的键名。
+  /// 传入 null 解除设置。
   static void setTestThrowKeys(Set<String>? keys) {
     _testThrowKeys = keys != null ? Set.of(keys) : null;
   }
 
   SecureStorageService() : _storage = const FlutterSecureStorage();
 
-  // ===== パスワード管理 =====
+  // ===== 密码管理 =====
 
-  /// パスワードを保存
+  /// 保存密码
   Future<void> savePassword(String connectionId, String password) async {
     await _writeValue('password_$connectionId', password);
   }
 
-  /// パスワードを取得
+  /// 读取密码
   Future<String?> getPassword(String connectionId) async {
     return await _readValue('password_$connectionId');
   }
 
-  /// パスワードを削除
+  /// 删除密码
   Future<void> deletePassword(String connectionId) async {
     await _deleteValue('password_$connectionId');
   }
 
-  // ===== ジャンプホスト（proxy hop）パスワード管理 =====
+  // ===== 跳板机（proxy hop）密码管理 =====
 
-  /// ジャンプホストのパスワードを保存（キー: proxy_password_{id}_{hopIndex}）。
+  /// 保存跳板机密码（键名：proxy_password_{id}_{hopIndex}）。
   Future<void> saveProxyPassword(
     String connectionId,
     int hopIndex,
@@ -54,19 +54,19 @@ class SecureStorageService {
     await _writeValue('proxy_password_${connectionId}_$hopIndex', password);
   }
 
-  /// ジャンプホストのパスワードを取得。
+  /// 读取跳板机密码。
   Future<String?> getProxyPassword(String connectionId, int hopIndex) async {
     return await _readValue('proxy_password_${connectionId}_$hopIndex');
   }
 
-  /// ジャンプホストのパスワードを削除。
+  /// 删除跳板机密码。
   ///
-  /// [hopIndex] を指定すればその hop のみ削除する（hop 縮小時の orphan
-  /// 掃除用）。null の場合は接続に紐づく全 hop を削除する（接続削除・
-  /// proxy 無効化用）。全 hop 削除は接続 ID をプレフィックスに列挙して
-  /// 探すため、hop 数の上限変更や index 歯抜けがあっても残留しない。
-  /// 列挙に失敗（復号不能など）した場合は列挙分を諦めて続行する
-  /// （[deleteAllHostKeyFingerprints] と同一の方針）。
+  /// 指定 [hopIndex] 时仅删除该 hop（用于 hop 缩减时的孤儿数据
+  /// 定向清理）。传 null 时删除该连接关联的全部 hop（删除整个连接或
+  /// 用于禁用代理）。删除全部 hop 时按连接 ID 前缀枚举并
+  /// 逐个探测，因此 hop 上限调整或索引有空洞时也不会漏删残留。
+  /// 若枚举失败（如部分无法解密）则放弃枚举部分继续处理
+  /// （与 [deleteAllHostKeyFingerprints] 采用相同的清理策略）。
   Future<void> deleteProxyPassword(String connectionId, {int? hopIndex}) async {
     if (hopIndex != null) {
       await _deleteValue('proxy_password_${connectionId}_$hopIndex');
@@ -87,26 +87,26 @@ class SecureStorageService {
 
   // ===== SSH鍵管理 =====
 
-  /// 秘密鍵を保存
+  /// 保存私钥
   Future<void> savePrivateKey(String keyId, String privateKey) async {
     await _writeValue('privatekey_$keyId', privateKey);
   }
 
-  /// 秘密鍵を取得
+  /// 读取私钥
   ///
-  /// 復号不能（Keystore キー欠如など）の場合は例外を捕捉して null を返す。
-  /// それ以外の例外（一時障害・実装エラー）は再スローし、破損と誤判定しない。
+  /// 无法解密（如 Keystore 密钥丢失）时捕获异常并返回 null。
+  /// 其它异常（临时故障、实现缺陷）重新抛出，不误判为数据损坏。
   Future<String?> getPrivateKey(String keyId) async {
     try {
       return await _readValue('privatekey_$keyId');
     } on PlatformException catch (e) {
-      // Keystore 復号不能（Failed to unwrap key）など → 破損鍵として null 扱い
+      // Keystore 无法解密（Failed to unwrap key）等 → 视为损坏密钥返回 null
       debugPrint(
         '[SecureStorage] getPrivateKey failed for id=$keyId: ${e.code}',
       );
       return null;
     } catch (e) {
-      // 一時障害・実装エラーは再スロー（破損と誤判定しない）
+      // 临时故障或代码缺陷异常重新抛出（不误判为数据损坏）
       debugPrint(
         '[SecureStorage] getPrivateKey unexpected error for id=$keyId: $e',
       );
@@ -114,29 +114,29 @@ class SecureStorageService {
     }
   }
 
-  /// 秘密鍵を削除
+  /// 删除私钥
   Future<void> deletePrivateKey(String keyId) async {
     await _deleteValue('privatekey_$keyId');
   }
 
-  /// パスフレーズを保存
+  /// 保存密码短语（passphrase）
   Future<void> savePassphrase(String keyId, String passphrase) async {
     await _writeValue('passphrase_$keyId', passphrase);
   }
 
-  /// パスフレーズを取得
+  /// 读取密码短语（passphrase）
   Future<String?> getPassphrase(String keyId) async {
     return await _readValue('passphrase_$keyId');
   }
 
-  /// パスフレーズを削除
+  /// 删除密码短语（passphrase）
   Future<void> deletePassphrase(String keyId) async {
     await _deleteValue('passphrase_$keyId');
   }
 
-  // ===== ユーティリティ =====
+  // ===== 工具函数 =====
 
-  /// すべてのデータを削除
+  /// 删除全部数据
   Future<void> deleteAll() async {
     if (_testValues != null) {
       _testValues!.clear();
@@ -145,22 +145,22 @@ class SecureStorageService {
     await _storage.deleteAll();
   }
 
-  /// 指定プレフィックスのキー一覧を取得
+  /// 获取具有指定前缀的所有键名列表
   Future<List<String>> getKeysWithPrefix(String prefix) async {
     final all = await _readAllValues();
     return all.keys.where((key) => key.startsWith(prefix)).toList();
   }
 
-  // ===== 低レベルストレージ =====
+  // ===== 底层存储 =====
 
-  /// 任意の値を読み込む。
+  /// 读取指定任意键的值。
   Future<String?> readValue(String key) async => _readValue(key);
 
-  /// 任意の値を書き込む。
+  /// 写入指定任意键的值。
   Future<void> writeValue(String key, String value) async =>
       _writeValue(key, value);
 
-  /// 任意の値を削除する。
+  /// 删除指定任意键的值。
   Future<void> deleteValue(String key) async => _deleteValue(key);
 
   Future<String?> _readValue(String key) async {
@@ -196,18 +196,18 @@ class SecureStorageService {
     if (_testValues != null) {
       return Map.of(_testValues!);
     }
-    // resetOnError の既定は true で、Android の readAll() は 1 件でも復号
-    // 不能なエントリがあると secure storage 全体を消してから再試行する
-    // （パスワード・秘密鍵・接続設定まで飛ぶ）。列挙でその挙動は許容でき
-    // ないため、ここだけ明示的に無効化して例外として受け取る。
+    // resetOnError 默认为 true，Android 的 readAll() 只要有一条解密
+    // 若其中存在无法解密的条目，会清空整个安全存储后重试
+    // （连密码、私钥和连接配置都会被一起删掉），不能用全量列举的粗暴方式，
+    // 不具备该行为，因此仅在此处显式关闭以便捕获异常。
     return await _storage.readAll(
       aOptions: const AndroidOptions(resetOnError: false),
     );
   }
 
-  // ===== ホスト鍵検証 =====
+  // ===== 主机密钥校验 =====
 
-  /// ホスト鍵フィンガープリントを保存
+  /// 保存主机密钥指纹
   Future<void> saveHostKeyFingerprint(
     String host,
     int port,
@@ -219,7 +219,7 @@ class SecureStorageService {
     await _rememberHostKey(key);
   }
 
-  /// ホスト鍵フィンガープリントを取得
+  /// 读取主机密钥指纹
   Future<String?> getHostKeyFingerprint(
     String host,
     int port,
@@ -228,7 +228,7 @@ class SecureStorageService {
     return await _readValue(_hostKeyKey(host, port, type));
   }
 
-  /// ホスト鍵フィンガープリントを削除
+  /// 删除主机密钥指纹
   Future<void> deleteHostKeyFingerprint(
     String host,
     int port,
@@ -239,15 +239,15 @@ class SecureStorageService {
     await _forgetHostKey(key);
   }
 
-  /// 保存済みのホスト鍵フィンガープリントを全て削除し、削除件数を返す。
+  /// 删除所有已保存的主机密钥指纹并返回删除条数。
   ///
-  /// サーバーのホスト鍵が変わった / 保存状態が壊れた場合に、アプリデータ
-  /// 全体を消さず、次回接続でホスト鍵を再受諾できるようにする。
+  /// 服务器主机密钥变更或本地存储损坏时，清除应用数据
+  /// 无需清空全部数据即可让下次连接重新确认主机密钥。
   ///
-  /// 索引に載っているキーは個別削除する。個別削除は復号を伴わないので、
-  /// fingerprint の保存値が壊れていても成功する（この機能の本来の用途）。
-  /// 索引を持たない旧バージョンが書いた分は列挙で拾うが、列挙は復号を伴う
-  /// ため失敗し得る。失敗しても索引側の削除は続行する。
+  /// 索引中记录的键逐个删除。单独按键删除不需要解密内容，所以
+  /// 即使保存的 fingerprint 损坏也能成功（本功能的本意）。
+  /// 没有索引的旧版本遗留数据通过列举补上，但列举过程需要解密
+  /// 因此可能失败。即使失败也继续执行索引侧删除。
   Future<int> deleteAllHostKeyFingerprints() async {
     final keys = <String>{};
     try {
@@ -268,12 +268,12 @@ class SecureStorageService {
     return keys.length;
   }
 
-  // ===== ホスト鍵の索引 =====
+  // ===== 主机密钥索引 =====
   //
-  // 「どのキーを書いたか」だけを 1 エントリにまとめて保持する。fingerprint
-  // 本体とは別エントリなので、本体が復号不能になっても索引から鍵名を取り出
-  // して個別削除できる。索引キー自身も hostkey_ プレフィックスに属するため、
-  // 全消去時に一緒に消える。
+  // 只把「写了哪个键」归并为一条记录保存。fingerprint
+  // 索引与密钥正文分开存储，因此即使正文解密失败也能从索引读出键名
+  // 以便逐个删除。索引键本身也带 hostkey_ 前缀，因此
+  // 全部清空时一并被删除。
 
   Future<Set<String>> _hostKeyIndex() async {
     final raw = await _readValue(_hostKeyIndexKey);
@@ -295,7 +295,7 @@ class SecureStorageService {
 
   static const String _hostKeyPrefix = 'hostkey_';
 
-  /// 書き込んだホスト鍵キーの索引（鍵名のみ、値は含まない）。
+  /// 记录已写入主机密钥的键名索引（只存键名不存值）。
   static const String _hostKeyIndexKey = '${_hostKeyPrefix}index';
 
   String _hostKeyKey(String host, int port, String type) {

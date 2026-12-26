@@ -5,14 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/services/herdr/hyperlink/herdr_hyperlink_alignment.dart';
 
 void main() {
-  group('HerdrRowFingerprint (共有テストベクタ)', () {
-    // Rust 側 tools/herdr-caret-helper/src/tracker.rs::row_fingerprint と
-    // バイト単位で同じ値になることを、共通テストベクタで検証する。
+  group('HerdrRowFingerprint（共享测试向量）', () {
+    // 验证与 Rust 端 tools/herdr-caret-helper/src/tracker.rs::row_fingerprint
+    // 计算出的指纹值逐字节一致，共用同一份测试向量文件。
     final vectorsFile = File(
       'tools/herdr-caret-helper/testdata/fingerprint_vectors.json',
     );
 
-    test('共有テストベクタの全ケースで Rust 実装と同じ値を返す', () {
+    test('共享测试向量的全部用例都与 Rust 实现结果一致', () {
       final raw = vectorsFile.readAsStringSync();
       final vectors = jsonDecode(raw) as List<dynamic>;
       expect(vectors, isNotEmpty);
@@ -27,13 +27,13 @@ void main() {
         expect(
           actual,
           expected,
-          reason: 'case "$caseName" の displayText=$displayText で不一致',
+          reason: 'case "$caseName"  中 displayText=$displayText 指纹不匹配',
         );
       }
     });
 
-    test('well-known FNV-1a-64 reference vectors と一致する', () {
-      // http://www.isthe.com/chongo/tech/comp/fnv/（Rust 側テストと同じ参照値）。
+    test('符合公认的 FNV-1a-64 标准参考向量', () {
+      // http://www.isthe.com/chongo/tech/comp/fnv/（与 Rust 侧测试相同的参考值）。
       expect(
         HerdrRowFingerprint.fnv1a64Hex(utf8.encode('')),
         'cbf29ce484222325',
@@ -48,14 +48,14 @@ void main() {
       );
     });
 
-    test('末尾の半角スペースのみを除去し、除去後に空なら null', () {
+    test('只剔除行尾的半角空格，剔除后为空则返回 null', () {
       expect(HerdrRowFingerprint.rowFingerprint('   '), isNull);
       expect(HerdrRowFingerprint.rowFingerprint(''), isNull);
       expect(
         HerdrRowFingerprint.rowFingerprint('hello  '),
         HerdrRowFingerprint.rowFingerprint('hello'),
       );
-      // タブは対象外（半角スペースのみ除去）。
+      // 制表符不在剔除范围（只去掉半角空格）。
       expect(
         HerdrRowFingerprint.rowFingerprint('hello\t'),
         isNot(HerdrRowFingerprint.rowFingerprint('hello')),
@@ -64,8 +64,8 @@ void main() {
   });
 
   group('alignFrameRowToBodyLine', () {
-    test('k=0・a=0 で末尾一致のとき frame 行と body 行が 1:1 対応する', () {
-      // L=5, R=5, a=0, k=0 → r=i の恒等対応になる。
+    test('k=0 且 a=0 末尾对齐时，帧行与正文行呈 1:1 对应关系', () {
+      // L=5、R=5、a=0、k=0 → 呈恒等映射 r=i。
       for (var r = 0; r < 5; r++) {
         final i = alignFrameRowToBodyLine(
           frameRow: r,
@@ -78,7 +78,7 @@ void main() {
       }
     });
 
-    test('範囲外（k による補正で本文行数を超える）は null', () {
+    test('偏移越界（经 k 修正后超出正文行数范围）时返回 null', () {
       final i = alignFrameRowToBodyLine(
         frameRow: 0,
         frameRows: 3,
@@ -91,7 +91,7 @@ void main() {
   });
 
   group('resolveHerdrHyperlinkAlignment（多数決）', () {
-    test('出力が流れていない（k=0）とき、末尾一致から k=0 を採用する', () {
+    test('没有新输出滚动（k=0）时，由末尾匹配采用 k=0', () {
       final body = ['b0', 'b1', 'b2', 'b3', 'b4'];
       final frame = ['b0', 'b1', 'b2', 'b3', 'b4'];
 
@@ -105,11 +105,11 @@ void main() {
       expect(result!.k, 0);
     });
 
-    test('本文読取後にk行分の出力が流れた場合、多数決で k を正しく推定する', () {
-      // body 読取時点: a,b,c,d,e,f,g,h（L=8）。
-      // その後 i,j が新たに流れ、frame（R=6,a=0）は e,f,g,h,i,j を表示する。
-      // e,f,g,h は body 内で見つかるため、そこから k=2 が多数決で決まる。
-      // i,j は body に無いため投票に寄与しない（マッチなし）。
+    test('读取正文后又滚出了 k 行新输出时，能通过多数表决正确推算 k', () {
+      // body 读取时点: a,b,c,d,e,f,g,h（L=8）。
+      // 之后新滚出 i、j 两行，帧（R=6、a=0）显示 e、f、g、h、i、j。
+      // e、f、g、h 能在正文 body 中找到，由此多数表决得出 k=2。
+      // i、j 不在正文中无法贡献票数（未匹配）。
       final body = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
       final frame = ['e', 'f', 'g', 'h', 'i', 'j'];
 
@@ -123,9 +123,9 @@ void main() {
       expect(result!.k, 2);
     });
 
-    test('末尾の空行（null フィンガープリント）は投票対象から除外される', () {
+    test('末尾空行（指纹为 null）不参与投票', () {
       final body = ['b0', 'b1', 'b2', 'b3', 'b4'];
-      // 末尾行は空行（フレームの末尾に空行が残っている状態を模す）。
+      // 末尾行为空行（模拟帧底部留有空白行的状态）。
       final frame = ['b0', 'b1', 'b2', 'b3', null];
 
       final result = resolveHerdrHyperlinkAlignment(
@@ -134,22 +134,22 @@ void main() {
         windowOffset: 0,
       );
 
-      // 空でない行数は 4。4 行すべてが k=0 に投票し、閾値
-      // （50%以上かつ min(3,4)=3以上）と 2 位無しの条件を満たす。
+      // 非空行数为 4，4 行全部投给 k=0，满足阈值
+      // （≥50% 且 ≥ min(3,4)=3）且无并列第二名的条件。
       expect(result, isNotNull);
       expect(result!.k, 0);
     });
 
-    test('本文中に9回以上出現するフィンガープリントは投票に使わない', () {
-      // 'rep' を body 中に 9 回置き、残り 1 行だけを一意な内容にする。
+    test('在正文中出现 9 次及以上的行指纹不参与投票', () {
+      // 在正文中放置 9 行 'rep'，剩下 1 行设为唯一内容。
       final body = List<String>.filled(9, 'rep') + ['unique4'];
-      // frame は 'rep' 1 行 + 'unique4' に対応する行の 2 行構成。
-      // 'rep' は 9 回以上出現するため投票から除外され、'unique4' 側の
-      // 1 票だけで多数決が行われる。
+      // 帧共 2 行：1 行 'rep' 加 1 行对应 'unique4' 的内容。
+      // 'rep' 因出现超过 9 次被排除投票，只剩 'unique4'
+      // 一方的 1 票参与表决。
       final frame = ['rep', 'unique4'];
 
-      // frame row 0 ('rep') は windowOffset=0, frameRows=2 のとき d=1。
-      // frame row 1 ('unique4') は d=0。body の 'unique4' は index 9。
+      // 当 windowOffset=0、frameRows=2 时，帧第 0 行（'rep'）对应 d=1。
+      // 帧第 1 行（'unique4'）对应 d=0，正文里的 'unique4' 位于下标 9。
       // k = i - (L-1-d) = 9 - (9-0) = 0 （L=10）。
       final result = resolveHerdrHyperlinkAlignment(
         bodyFingerprints: body,
@@ -157,14 +157,14 @@ void main() {
         windowOffset: 0,
       );
 
-      // 'rep' 由来の（除外されなければ複数の）票が無いため、'unique4' の
-      // 1 票のみが候補になる。非空行数2・min(3,2)=2 のため 1 票では
-      // 閾値（top>=2）を満たさず、整列は失敗する。
+      // 由于 'rep' 产生的多票已被排除，候选中只剩 'unique4'
+      // 这 1 票。非空行数为 2、min(3,2)=2，1 票达不到
+      // 票数阈值（top>=2），对齐失败返回 null。
       expect(result, isNull);
     });
 
-    test('得票が僅少（空でない行数に対する閾値未達）のときは抑制される', () {
-      // 非空行数2、うち1行だけ本文に一致 → top=1 < min(3,2)=2 で抑制。
+    test('得票数过少（未达非空行数对应阈值）时结果被抑制', () {
+      // 非空行 2 行中仅 1 行匹配正文 → top=1 < min(3,2)=2，被抑制。
       final body = ['x0', 'x1', 'match', 'x3'];
       final frame = ['match', 'nomatch'];
 
@@ -177,27 +177,27 @@ void main() {
       expect(result, isNull);
     });
 
-    test('本文中の同一内容の複数出現から複数の k 候補が生じても、同点でなければ多数決で決まる', () {
-      // body に同じ内容の行を異なる位置に2つ用意し、frame の当該行が
-      // どちらの位置にもマッチする状況を作る。
-      // body: ['same','x1','x2','same'] → 'same' は 2 回出現（9回未満なので
-      // 投票対象）。frame 1 行だけが 'same' に一致すると、body 中の 2 つの
-      // 出現それぞれから異なる k 候補に票が入る。
+    test('正文中相同内容多次出现产生多个 k 候选时，只要票数不并列就由多数表决决定', () {
+      // 在正文的两个不同位置放置相同内容的行，使帧中的对应行
+      // 能同时匹配上这两个位置。
+      // body: ['same','x1','x2','same'] → 'same' 共出现 2 次（不到 9 次
+      // 仍参与投票）。当帧中有 1 行匹配 'same' 时，正文中这两处
+      // 出现位置会分别投给不同的 k 候选值。
       final body = ['same', 'x1', 'x2', 'same'];
       final frame = ['same', 'x1', 'x2'];
 
-      // frame row0='same' は body index0 と index3 の両方にマッチ →
-      // 2 つの異なる k 候補にそれぞれ 1 票。
-      // frame row1='x1' は body index1 にマッチ → その k に 1 票。
-      // frame row2='x2' は body index2 にマッチ → その k に 1 票。
+      // 帧第 0 行（'same'）同时匹配正文下标 0 和下标 3 →
+      // 分别给两个不同的 k 候选各投 1 票。
+      // 帧第 1 行（'x1'）匹配正文下标 1 → 给对应的 k 投 1 票。
+      // 帧第 2 行（'x2'）匹配正文下标 2 → 给对应的 k 投 1 票。
       // windowOffset=0, frameRows=3: d(r)=2-r → r0:d2,r1:d1,r2:d0。
-      // L=4なので L-1-d: r0→1, r1→2, r2→3。
+      // L=4，因此 L-1-d 分别为：r0→1、r1→2、r2→3。
       // row0: i=0→k=0-1=-1、i=3→k=3-1=2。
       // row1: i=1→k=1-2=-1。
       // row2: i=2→k=2-3=-1。
-      // k=-1 の得票: row0(i=0の分)+row1+row2 = 3。k=2 の得票: row0(i=3の分)=1。
-      // 3 対 1 で同点にならず、k=-1 が採用される（同点ケースは次のテストで
-      // 別構成により検証する）。
+      // k=-1 得票：row0（i=0 那份）+row1+row2 = 3 票；k=2 得票：row0（i=3 那份）= 1 票。
+      // 3 比 1 不并列，采用 k=-1（平票场景在下一个测试中
+      // 用另一种数据布局单独验证）。
       final result = resolveHerdrHyperlinkAlignment(
         bodyFingerprints: body,
         frameFingerprints: frame,
@@ -208,21 +208,21 @@ void main() {
       expect(result!.k, -1);
     });
 
-    test('候補の得票が完全に同数のときは全抑制する（同点ケース）', () {
-      // frame の全ての非空行が、body 中で「異なる k」を指す 2 箇所に
-      // ちょうど同数だけマッチする状況を作る。
-      // body 全体を 2 行の繰り返し（'p','q'）にし、frame も 'p','q' の
-      // 2 行にすると、'p' は body 中に複数出現し、それぞれ異なる k を
-      // 指す票を生む。9 回未満に保つため body は 4 行構成とする。
+    test('当各候选得票完全相同时全部抑制（平票场景）', () {
+      // 构造一种布局：帧的所有非空行在正文中都恰好
+      // 以相同次数匹配到指向「不同 k」的位置。
+      // 把正文设为两行重复模式（'p'、'q'），帧也设为 'p'、'q'
+      // 两行，这样 'p' 在正文中多次出现且各自指向不同的 k
+      // 票数。正文取 4 行是为了保持在 9 次阈值以内。
       final body = ['p', 'q', 'p', 'q'];
       final frame = ['p', 'q'];
 
       // windowOffset=0, frameRows=2: d(r)=1-r → r0:d1,r1:d0。L=4→L-1-d:
       // r0(d=1)→2, r1(d=0)→3。
-      // row0='p': body 'p' は index0,2 に出現 → k=0-2=-2, k=2-2=0。
-      // row1='q': body 'q' は index1,3 に出現 → k=1-3=-2, k=3-3=0。
-      // k=-2 の得票: row0(1)+row1(1)=2。k=0 の得票: row0(1)+row1(1)=2。
-      // 同点のため抑制される。
+      // row0='p'：正文 'p' 出现在下标 0、2 → k=0-2=-2 或 k=2-2=0。
+      // row1='q'：正文 'q' 出现在下标 1、3 → k=1-3=-2 或 k=3-3=0。
+      // k=-2 得票：row0(1)+row1(1)=2；k=0 得票：row0(1)+row1(1)=2。
+      // 因票数平票而被抑制。
       final result = resolveHerdrHyperlinkAlignment(
         bodyFingerprints: body,
         frameFingerprints: frame,
@@ -232,7 +232,7 @@ void main() {
       expect(result, isNull);
     });
 
-    test('窓が本文の範囲から完全に外れている場合は整列失敗（null）', () {
+    test('当窗口完全落在正文范围之外时对齐失败（返回 null）', () {
       final body = ['b0', 'b1', 'b2'];
       final frame = ['nomatch0', 'nomatch1'];
 
@@ -245,7 +245,7 @@ void main() {
       expect(result, isNull);
     });
 
-    test('フレームの空でない行が0件のときは null', () {
+    test('当帧内非空行数为 0 时返回 null', () {
       final result = resolveHerdrHyperlinkAlignment(
         bodyFingerprints: ['b0', 'b1'],
         frameFingerprints: [null, null],
@@ -255,16 +255,16 @@ void main() {
       expect(result, isNull);
     });
 
-    test('本文中に8回出現する行は投票に使われ、9回では除外される（同一構成・出現回数のみ変更）', () {
-      // frame: 繰り返し行 'rep' が 3 行 + 末尾に一致する一意な行 'tailU'。
-      // 'rep' は body 中で連続 8/9 回出現し、末尾一致（d=0 の行）の 'tailU' は
-      // 常に k=0 に 1 票入る。
+    test('在正文中出现 8 次的行参与投票，9 次则被排除（仅改变重复次数，布局相同）', () {
+      // 帧结构：3 行重复行 'rep' + 末尾 1 行唯一且能匹配正文的 'tailU'。
+      // 'rep' 在正文中连续出现 8 或 9 次；末尾对齐行（d=0）'tailU'
+      // 固定给 k=0 投 1 票。
       //
-      // 8 回（9回未満）: 投票対象になり、'rep' の対角上の一致から k=0 に
-      // 追加で 3 票入って合計 4 票（他の候補は最大 3 票）になり、一意な最多
-      // 得票として整列が成功する。
-      // 9 回: 投票から完全除外され、'tailU' の 1 票だけでは 50% 閾値
-      // （空でない行 4・2*1<4）を満たせず整列は失敗する。
+      // 8 次（少于 9 次）时：'rep' 参与投票，其与正文对角位置的匹配会给 k=0
+      // 额外投 3 票使 k=0 共得 4 票（其它候选最多 3 票），凭唯一最高
+      // 票数对齐成功。
+      // 9 次：被完全排除投票，只剩 'tailU' 的 1 票，达不到 50% 阈值
+      // （非空行 4，2*1<4），对齐失败。
       final frame = ['rep', 'rep', 'rep', 'tailU'];
 
       final body8 = List<String>.filled(8, 'rep') + ['tailU'];
@@ -285,10 +285,10 @@ void main() {
       expect(result9, isNull);
     });
 
-    test('50%閾値のちょうど境界: 空でない行8・得票3は抑制、空でない行6・得票3は採用', () {
-      // 前半3行 'm0'/'m1'/'m2' は body の同じ位置と一致し（k=0 に3票）、
-      // 残りはどの body 行とも一致しない一意な「雑音」フィンガープリント
-      // （0票・ただし空でない行数には数える）。
+    test('50% 阈值的精确边界：非空行 8 得票 3 被抑制，非空行 6 得票 3 被采用', () {
+      // 前 3 行 'm0'/'m1'/'m2' 与正文相同位置匹配（给 k=0 投 3 票），
+      // 其余行是匹配不到任何正文行的唯一「噪声」指纹
+      // （得 0 票，但计入非空行总数）。
       final body8 = ['m0', 'm1', 'm2', 'b3', 'b4', 'b5', 'b6', 'b7'];
       final frame8 = ['m0', 'm1', 'm2', 'n0', 'n1', 'n2', 'n3', 'n4'];
       final result8 = resolveHerdrHyperlinkAlignment(
@@ -296,7 +296,7 @@ void main() {
         frameFingerprints: frame8,
         windowOffset: 0,
       );
-      // 2*3=6 < 8 のため抑制される。
+      // 2*3=6 < 8，因此被抑制。
       expect(result8, isNull);
 
       final body6 = ['m0', 'm1', 'm2', 'b3', 'b4', 'b5'];
@@ -306,13 +306,13 @@ void main() {
         frameFingerprints: frame6,
         windowOffset: 0,
       );
-      // 2*3=6 >= 6 かつ min(3,6)=3 <= 3 のため採用される（k=0）。
+      // 2*3=6 >= 6 且 min(3,6)=3 <= 3，因此采用（k=0）。
       expect(result6, isNotNull);
       expect(result6!.k, 0);
     });
 
-    test('min(3, 空でない行数) 条件のみで抑制される（空でない行4・得票2）', () {
-      // 50%条件（2*2=4>=4）は満たすが、min(3,4)=3 に対して得票2は不足する。
+    test('仅因不满足 min(3, 非空行数) 条件而被抑制（非空行 4、得票 2）', () {
+      // 满足 50% 条件（2*2=4>=4），但得票 2 不足 min(3,4)=3。
       final body = ['m0', 'm1', 'b2', 'b3'];
       final frame = ['m0', 'm1', 'n0', 'n1'];
 
@@ -325,9 +325,9 @@ void main() {
       expect(result, isNull);
     });
 
-    test('windowOffset（a）> 0 でも正しい k が採用される（スクロールモードの窓）', () {
-      // a=10、本文50行、frame 5行が本文の index 37..41 に対応する構成で
-      // k=2 が採用されることを検証する（窓が本文の末尾より手前にある場合）。
+    test('即使 windowOffset（a）> 0 也能采用正确的 k（滚动模式窗口）', () {
+      // 在 a=10、正文 50 行、帧 5 行对应正文下标 37..41 的布局下
+      // 验证 k=2 被正确采用（窗口位于正文末尾之前的情况）。
       final body = List<String>.generate(50, (i) => 'r$i');
       final frame = ['r37', 'r38', 'r39', 'r40', 'r41'];
 
@@ -342,11 +342,11 @@ void main() {
     });
   });
 
-  group('resolveHerdrHyperlinkAlignedLinks（frameWidth 検証・整列・行単位の抑制の合成）', () {
-    test('frameWidth が 0 以下（壊れたデータ）なら null（整列失敗。'
-        'helper が実 pty サイズを優先するため「依頼幅との一致」は見ず、'
-        'frameWidth の妥当性チェックのみ行う。fingerprint が一致していても frameWidth '
-        'そのものが壊れていれば抑制する）', () {
+  group('resolveHerdrHyperlinkAlignedLinks（frameWidth 校验、对齐与逐行抑制的组合逻辑）', () {
+    test('frameWidth ≤ 0（数据损坏）时返回 null（对齐失败。'
+        '因为 helper 优先采用真实 PTY 尺寸，不检查「与请求宽度一致」，'
+        '只做 frameWidth 本身的有效性检查。即使指纹全部匹配，只要 frameWidth'
+        '本身非法就抑制返回）', () {
       final result = resolveHerdrHyperlinkAlignedLinks(
         frameLinksByRow: {
           0: const [HerdrHyperlinkRange(startCol: 0, endCol: 3, url: 'u')],
@@ -360,9 +360,9 @@ void main() {
       expect(result, isNull);
     });
 
-    test('frameWidth が依頼幅（expectedWidth 相当）と違っても、fingerprint '
-        'が一致していれば抑制されない'
-        '（「依頼幅との一致」は見ない）', () {
+    test('frameWidth 与请求宽度（expectedWidth）不一致时，只要 fingerprint'
+        '匹配就不会被抑制'
+        '（不检查「与请求宽度是否一致」）', () {
       final result = resolveHerdrHyperlinkAlignedLinks(
         frameLinksByRow: {
           0: const [HerdrHyperlinkRange(startCol: 0, endCol: 3, url: 'u')],
@@ -377,7 +377,7 @@ void main() {
       expect(result!.linksByBodyLine[0]!.single.url, 'u');
     });
 
-    test('整列できない窓は null（整列失敗）', () {
+    test('无法对齐的窗口返回 null（对齐失败）', () {
       final result = resolveHerdrHyperlinkAlignedLinks(
         frameLinksByRow: {
           0: const [HerdrHyperlinkRange(startCol: 0, endCol: 3, url: 'u')],
@@ -391,7 +391,7 @@ void main() {
       expect(result, isNull);
     });
 
-    test('整列成功時、採用した k と本文行番号へ変換されたリンクを返す', () {
+    test('对齐成功时返回采用的 k 以及换算到正文行号后的链接列表', () {
       final result = resolveHerdrHyperlinkAlignedLinks(
         frameLinksByRow: {
           0: const [
@@ -410,11 +410,11 @@ void main() {
       expect(result.linksByBodyLine[0]!.single.url, 'https://x/');
     });
 
-    test('整列後に行単位でフィンガープリントが不一致ならその行のリンクだけ除外する', () {
-      // row0-2 は本文と一致し、この3票（空でない行4に対して min(3,4)=3）で
-      // 整列自体は成功する（k=0）。row3 は対応する本文行（'old-content'）と
-      // 食い違う内容（別時刻に書き換わった想定）のため、row3 のリンクだけが
-      // 行単位で除外される。
+    test('对齐后若某行指纹与正文不一致，只剔除该行的链接', () {
+      // row0–row2 与正文一致，凭这 3 票（非空行 4 时 min(3,4)=3）
+      // 整体对齐成功（k=0）。row3 内容与对应正文行（'old-content'）
+      // 不一致（模拟不同时间被改写），因此只有 row3 的链接
+      // 被单独剔除。
       final result = resolveHerdrHyperlinkAlignedLinks(
         frameLinksByRow: {
           0: const [HerdrHyperlinkRange(startCol: 0, endCol: 3, url: 'u0')],
@@ -432,13 +432,13 @@ void main() {
       expect(result.linksByBodyLine[0]!.single.url, 'u0');
     });
 
-    test('窓が本文の範囲から一部外れる場合、範囲外に対応する行のリンクだけ除外する', () {
+    test('窗口部分超出正文范围时，只剔除超出范围对应行的链接', () {
       // frameRows=4, windowOffset=0, bodyLineCount=3。
-      // row1..3 は body の 'b0'/'b1'/'b2' と一致し、いずれも k=0 に投票する
-      // （3票・空でない行4に対して min(3,4)=3 を満たし採用される）。
-      // row0 は本文に無い一意な内容（投票に寄与しない）で、採用された k=0 の
-      // もとでは i=-1（本文の範囲外）に対応づけられるため、row0 のリンクだけ
-      // 結果から除外される。
+      // row1..3 分别匹配正文的 'b0'/'b1'/'b2'，全部投给 k=0
+      // （共 3 票，对非空行 4 满足 min(3,4)=3 因而被采用）。
+      // row0 是正文中没有的唯一内容（不参与投票），在已采用的 k=0 下
+      // 映射到 i=-1（超出正文范围），所以只有 row0 的链接
+      // 从结果中被剔除。
       final result = resolveHerdrHyperlinkAlignedLinks(
         frameLinksByRow: {
           0: const [HerdrHyperlinkRange(startCol: 0, endCol: 3, url: 'out')],
@@ -460,12 +460,12 @@ void main() {
       expect(result.linksByBodyLine[2]!.single.url, 'u3');
     });
   });
-  group('拒否された窓（truncated・links 空・rowHashes 空）', () {
-    // helper は描画内容を拒否した窓を links 空・rowHashes 空・
-    // truncated: true で返す。その窓は例外を出さず、リンクを一切出さない
-    // （reader の _alignWindow と同じ組み替え: frameFingerprints は全て
-    // null、frameLinksByRow は空）。
-    test('フレーム側の指紋が全て null なら整列されずリンクは出ない', () {
+  group('被拒绝的窗口（truncated 为真、links 为空、rowHashes 为空）', () {
+    // helper 对拒绝显示的窗口返回 links 为空、rowHashes 为空、
+    // truncated: true。这类窗口不应抛异常，而是输出零条链接
+    // （与 reader 的 _alignWindow 保持一致的组装方式：frameFingerprints 全为
+    // null，frameLinksByRow 为空 Map）。
+    test('帧侧指纹全部为 null 时不做对齐，也不产出链接', () {
       final result = resolveHerdrHyperlinkAlignedLinks(
         frameLinksByRow: const {},
         bodyFingerprints: ['b0', 'b1', 'b2'],

@@ -6,13 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
 
-/// 「自動」を表すダイアログ内のsentinel値（プリセットに含まれない）。
+/// 表示「自动」的对话框内 sentinel 值（不在预设列表中）。
 const int _autoValue = 0;
 
-/// SSH キープアライブのプローブタイムアウト選択ダイアログ（自動 / 5〜60 秒）。
+/// SSH keepalive 探测超时选择对话框（自动 / 5~60 秒）。
 ///
-/// 選択は `setKeepAliveTimeoutSeconds` 経由で SharedPreferences
-/// （settings_keep_alive_timeout）へ永続化される。「自動」は null（未設定）。
+/// 选择经 `setKeepAliveTimeoutSeconds` 写入 SharedPreferences
+/// （settings_keep_alive_timeout）持久化。「自动」对应 null（未设置）。
 Future<void> showKeepAliveTimeoutPicker(
   BuildContext context,
   WidgetRef ref,

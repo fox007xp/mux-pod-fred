@@ -24,78 +24,78 @@ void main() {
           settle: false,
         );
 
-        // 初期表示は w1:p1（snapshot から解決）
+        // 初始显示解析为 w1:p1（来自快照）
         expect(
           client.execCommands.any((c) => c.contains('herdr pane read w1:p1')),
           isTrue,
         );
 
-        // workspace セレクタ（Select Session 相当）: セッションセグメントタップ
+        // workspace 选择器（对应 Select Session）：点击会话栏段
         await tester.tap(find.text('lab-ws1'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.text('Select Session'), findsOneWidget);
         expect(find.text('lab-ws2'), findsOneWidget);
 
-        // workspace 選択 → シート即閉じ + 切替コミット（workspace のフォーカス pane）
+        // 选中 workspace → 立即关闭底部弹层并提交切换（切到该 workspace 的焦点窗格）
         await tester.tap(find.byKey(const ValueKey('mux-sel-session-lab-ws2')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.text('Select Session'), findsNothing);
         expect(find.text('Select Window'), findsNothing);
 
-        // A8 監視: 切替イベントがリングバッファに記録される
+        // A8 监控：切换事件已写入环形日志缓冲区
         final events = herdrSwitchEvents(tester);
         expect(
           events.any((e) => e.contains('switch target -> w2:p1')),
           isTrue,
-          reason: 'workspace 選択が切替コミット（_switchHerdrTarget）を呼ぶこと',
+          reason: '选择 workspace 会触发切换提交（_switchHerdrTarget）',
         );
 
-        // ポーリングが新しいターゲットを読む
+        // 轮询读取新目标的内容
         await tester.pump(const Duration(milliseconds: 300));
         expect(
           client.execCommands.any((c) => c.contains('herdr pane read w2:p1')),
           isTrue,
-          reason: '切替後に新しい pane ID がポーリング対象になること',
+          reason: '切换后新 pane ID 成为轮询目标',
         );
         expect(find.textContaining('content from p2'), findsWidgets);
-        // T11: ブレッドクラムの workspace ラベルが選択結果へ更新される
+        // T11：顶部面包屑中的 workspace 标签更新为所选结果
         expect(
           find.text('lab-ws2'),
           findsOneWidget,
-          reason: 'パンくずの workspace 名が選択結果のラベルに更新されること',
+          reason: '面包屑上的 workspace 名称更新为所选条目的标签',
         );
 
-        // tab セレクタ（Select Window 相当）: 現在 workspace（lab-ws2）の tab 一覧
+        // tab 选择器（对应 Select Window）：展示当前 workspace（lab-ws2）的 tab 列表
         await tester.tap(find.text('1'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.text('Select Window'), findsOneWidget);
         expect(find.text('1: 1'), findsOneWidget);
 
-        // tab 選択 → シート即閉じ（切替先は同一ターゲットのため no-op）
+        // 选中 tab → 立即关闭弹层（因目标与当前相同，不产生切换操作）
         await tester.tap(find.byKey(const ValueKey('mux-sel-window-w2:t1')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.text('Select Window'), findsNothing);
         expect(find.text('Select Pane'), findsNothing);
 
-        // pane セレクタ（Select Pane 相当）: 現在 tab の pane 一覧。
-        // A10: pane 表示名は currentPath（cwd=/var）を優先する
+        // 窗格选择器（对应 Select Pane）：展示当前 tab 的窗格列表。
+        // A10：窗格显示名优先取 currentPath（cwd=/var）
         await tester.tap(find.text('Pane 1'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.text('Select Pane'), findsOneWidget);
         expect(find.text('/var'), findsOneWidget);
 
-        // pane 選択 → シート即閉じ + 切替コミット
+        // 选中窗格 → 立即关闭弹层并提交切换
         await tester.tap(find.byKey(const ValueKey('mux-sel-pane-w2:p1')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.text('Select Pane'), findsNothing);
 
-        // セレクタ経由の切替でも mutation コマンドは一切発行されない
+        // 通过选择器切换时不会发出任何写操作命令
         expect(
           client.execCommands.any((c) => c.contains('select-pane')),
           isFalse,
@@ -119,9 +119,9 @@ void main() {
         settle: false,
       );
 
-      // workspace セレクタ（Select Session 相当）: 現在ターゲット（w1:p1）が
-      // 属する workspace が active 表示（ActiveListTile のアクティブ時は title が
-      // 太字になる）
+      // workspace 选择器（对应 Select Session）：当前目标（w1:p1）
+      // 其所属 workspace 显示为选中态（ActiveListTile 在选中态下标题
+      // 加粗）
       await tester.tap(find.text('lab-ws1'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -134,7 +134,7 @@ void main() {
       );
       expect(wsTitle.style?.fontWeight, FontWeight.bold);
 
-      // シートを閉じて tab セレクタを開く: 現在 tab（w1:t1）が active 表示
+      // 关闭弹层后打开 tab 选择器：当前 tab（w1:t1）显示为选中态
       await tester.tapAt(const Offset(500, 100));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -152,8 +152,8 @@ void main() {
       );
       expect(tabTitle.style?.fontWeight, FontWeight.bold);
 
-      // シートを閉じて pane セレクタを開く: 現在 pane（w1:p1、cwd=/tmp）が
-      // active 表示。pane 表示名は cwd（A10）を優先する
+      // 关闭弹层后打开窗格选择器：当前窗格（w1:p1，cwd=/tmp）显示为
+      // 选中态，窗格显示名优先取 cwd（A10）
       await tester.tapAt(const Offset(500, 100));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -172,7 +172,7 @@ void main() {
       );
       expect(paneTitle.style?.fontWeight, FontWeight.bold);
 
-      // セレクタを閉じる
+      // 关闭选择器弹层
       await tester.tapAt(const Offset(500, 100));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -194,14 +194,14 @@ void main() {
           settle: false,
         );
 
-        // 現在ターゲットは sessionId=w2 の workspace（w2:p1）に解決される。
-        // workspace セレクタ（Select Session 相当）を開く。
+        // 当前目标解析为 sessionId=w2 的 workspace（w2:p1）。
+        // 打开 workspace 选择器（对应 Select Session）。
         await tester.tap(find.text('tmp'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.text('Select Session'), findsOneWidget);
 
-        // 同名ラベル "tmp" の workspace が w1 / w2 の 2 つ表示される。
+        // 列表中会显示两个同名标签 "tmp" 的 workspace（分属 w1 / w2）。
         final tiles = tester
             .widgetList<MultiplexerSessionTile>(
               find.byType(MultiplexerSessionTile),
@@ -210,31 +210,27 @@ void main() {
         expect(tiles, hasLength(2));
         expect(tiles.map((t) => t.session.name).toSet(), {'tmp'});
 
-        // ハイライトは ID を一義的な基準とする:
-        // sessionId 一致（w2）の workspace だけが active になり、
-        // 同名ラベルでも ID 不一致（w1）は active にならない。
+        // 高亮判断严格以唯一 ID 为准：
+        // 只有 sessionId 匹配（w2）的 workspace 变为激活态，
+        // 即使标签同名，ID 不匹配（w1）也不会高亮。
         final activeById = {for (final t in tiles) t.session.id: t.isActive};
-        expect(
-          activeById['w2'],
-          isTrue,
-          reason: '現在の workspace ID（w2）だけがハイライトされること',
-        );
+        expect(activeById['w2'], isTrue, reason: '只有当前 workspace ID（w2）被高亮');
         expect(
           activeById['w1'],
           isFalse,
-          reason: '同名ラベル "tmp" でも ID 不一致（w1）はハイライトされないこと',
+          reason: '即便同名 "tmp"，ID 不一致（w1）也不会被高亮',
         );
       },
     );
-    testWidgets('M2 regression: tmux では pane indicator が表示される', (tester) async {
-      // tmux backend: kFullTreeOutput の mysession/shell は
-      // pane %0/%1 の 2 ペインを持つため indicator が描画される。
+    testWidgets('M2 回归：tmux 下正常显示窗格指示器', (tester) async {
+      // tmux 后端：kFullTreeOutput 里的 mysession/shell 窗口
+      // 包含 %0/%1 两个窗格，因此会渲染窗格指示器。
       await TerminalTestScaffold.pumpTerminalScreen(tester);
       expect(paneIndicatorPainter(), findsWidgets);
     });
   });
-  group('TerminalScreen herdr セレクタ再タップガード (bug3)', () {
-    testWidgets('セレクタ開手中の再タップは無視され、シートが多重起動しない', (tester) async {
+  group('TerminalScreen herdr 选择器防重复点击守卫 (bug3)', () {
+    testWidgets('弹层打开期间再次点击会被忽略，不会重复弹出多个弹层', (tester) async {
       await TerminalTestScaffold.pumpTerminalScreen(
         tester,
         connection: herdrConnection(),
@@ -247,18 +243,18 @@ void main() {
         settle: false,
       );
 
-      // workspace セグメント（lab-ws1）を連続タップ。
-      // 1回目のタップで _herdrSelectorOpening=true になり、2回目以降は
-      // ガードで無視される（シートが多重起動しない・バグ3）。
+      // 连续点击 workspace 栏段（lab-ws1）。
+      // 第一次点击后 _herdrSelectorOpening 变为 true，之后的点击
+      // 会被守卫忽略（弹层不会重复打开 · bug3）。
       await tester.tap(find.text('lab-ws1'));
       await tester.tap(find.text('lab-ws1'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // シートは1つだけ表示される（多重起動しない・バグ3）。
+      // 页面上只显示一个弹层（未重复打开 · bug3）。
       expect(find.text('Select Session'), findsOneWidget);
 
-      // シートを閉じるとフラグがリセットされ、再度開ける。
+      // 关闭弹层后标志位重置，可以再次正常打开。
       await tester.tapAt(const Offset(10, 10));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -268,7 +264,7 @@ void main() {
       expect(
         find.text('Select Session'),
         findsOneWidget,
-        reason: 'シートを閉じた後は再度セレクタを開けること',
+        reason: '关闭弹层后能够再次打开选择器',
       );
     });
   });

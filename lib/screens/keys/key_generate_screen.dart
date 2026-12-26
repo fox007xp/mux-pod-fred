@@ -133,16 +133,16 @@ class _KeyGenerateScreenState extends ConsumerState<KeyGenerateScreen> {
       final keyId = const Uuid().v4();
       final name = _nameController.text.trim();
 
-      // 鍵を生成
+      // 生成密钥
       SshKeyPair keyPair;
       if (_keyType == 'ed25519') {
         keyPair = await keyService.generateEd25519(comment: name);
       } else {
-        // RSA生成は時間がかかる（UIをブロックするが許容範囲）
+        // RSA 生成耗时较长（虽阻塞 UI 但在可接受范围内）
         setState(() {
           _statusMessage = context.l10n.keyMgmtGeneratingRsa;
         });
-        // 一瞬UIを更新させるためにmicrotaskで実行
+        // 为了触发一次 UI 刷新而放到 microtask 中执行
         await Future.delayed(const Duration(milliseconds: 50));
         keyPair = await keyService.generateRsa(bits: _rsaBits, comment: name);
       }
@@ -151,10 +151,10 @@ class _KeyGenerateScreenState extends ConsumerState<KeyGenerateScreen> {
         _statusMessage = context.l10n.keyMgmtSaving;
       });
 
-      // 秘密鍵をSecureStorageに保存
+      // 将私钥保存到安全存储 SecureStorage
       await storage.savePrivateKey(keyId, keyPair.privatePem);
 
-      // メタデータをKeysNotifierに保存
+      // 将元数据保存到 KeysNotifier
       final meta = SshKeyMeta(
         id: keyId,
         name: name,

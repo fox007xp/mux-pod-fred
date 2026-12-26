@@ -3,7 +3,7 @@ import 'package:flutter_muxpod/services/ssh/ssh_client.dart';
 import 'helpers/ssh_client_fakes.dart';
 
 void main() {
-  group('SshClient managed PTY（hidden herdr TUI ホスト）', () {
+  group('SshClient 托管 PTY（用于运行隐藏的 herdr TUI 进程）', () {
     Future<(SshClient, FakeRawSshClient)> connectedClient() async {
       final rawClient = FakeRawSshClient();
       final client = SshClient(
@@ -12,8 +12,8 @@ void main() {
           return (socket: FakeSocket(), client: rawClient);
         },
       );
-      // connect は認証完了を待つため、先に開始（await しない）してから
-      // authentication を complete する（既存テストと同じ順序）。
+      // connect 内部会等待认证完成，所以先调用启动（不 await），
+      // 然后再完成 authentication（顺序与既有测试一致）。
       final connecting = client.connect(
         host: 'host',
         port: 22,
@@ -28,7 +28,7 @@ void main() {
       return (client, rawClient);
     }
 
-    test('startManagedPty は PTY 付き exec を実行し ManagedPtyProcess を返す', () async {
+    test('startManagedPty 执行带 PTY 的 exec 并返回 ManagedPtyProcess', () async {
       final (client, rawClient) = await connectedClient();
 
       final process = await client.startManagedPty(
@@ -39,20 +39,20 @@ void main() {
       expect(rawClient.execSessions, hasLength(1));
       expect(process, isNotNull);
 
-      // resize は throw せず呼べる（SSHSession.resizeTerminal 委譲）。
+      // resize 可直接调用且不抛异常（委托给 SSHSession.resizeTerminal）。
       process.resize(120, 40);
 
-      // stdout を emitData しても例外なし（明示 discard）。
+      // 向 stdout emitData 不会抛异常（内部显式丢弃读取数据）。
       rawClient.execSessions.single.emitData([1, 2, 3]);
 
-      // stderrTail は空のまま（エラー未出力）。
+      // stderrTail 保持为空（未产生标准错误输出）。
       expect(process.stderrTail, isEmpty);
       expect(process.exitCode, 0);
 
       await client.disconnect();
     });
 
-    test('二重 startManagedPty は前の managed session を close する', () async {
+    test('重复调用 startManagedPty 会关闭上一个托管会话', () async {
       final (client, rawClient) = await connectedClient();
 
       final first = await client.startManagedPty('herdr', cols: 80, rows: 24);
@@ -64,18 +64,18 @@ void main() {
       await client.disconnect();
     });
 
-    test('disconnect（dispose）で managed PTY の session も close される', () async {
+    test('disconnect（dispose）时托管 PTY 会话也会一并关闭', () async {
       final (client, rawClient) = await connectedClient();
 
       await client.startManagedPty('herdr', cols: 80, rows: 24);
       expect(rawClient.execSessions, hasLength(1));
 
       await client.disconnect();
-      // ManagedPtyProcess.close が FakeInteractiveSession.close を呼ぶ
-      // （close 後は stdout/stderr が閉じる）。例外なしで完了すること。
+      // ManagedPtyProcess.close 会调用 FakeInteractiveSession.close
+      // （关闭后 stdout/stderr 流随之关闭），且全过程不抛异常。
     });
 
-    test('未接続で startManagedPty は throw する', () async {
+    test('未连接状态下调用 startManagedPty 会抛异常', () async {
       final client = SshClient();
       expect(
         () => client.startManagedPty('herdr', cols: 80, rows: 24),

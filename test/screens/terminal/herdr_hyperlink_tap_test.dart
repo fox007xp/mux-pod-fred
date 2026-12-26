@@ -6,14 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/ansi_link_tap_harness.dart';
 
-/// herdr OSC 8 ハイパーリンク（通常表示）の widget テスト。
+/// herdr OSC 8 超链接（普通显示）的 widget 测试。
 ///
-/// パーサ由来（`\x1b]8;;`）ではなく [PaneHyperlinks] 経由で重ね合わされた
-/// リンクが、既存の単一経路（recognizer → onLinkTap → shell コーディネータ →
-/// 確認モーダル → url_launcher）をそのまま通ることを検証する。
+/// 验证经 [PaneHyperlinks] 叠加的链接（不是解析器来源的 `\x1b]8;;`）
+/// 会原样走既有的单一路径（recognizer → onLinkTap → shell 协调器 →
+/// 确认弹窗 → url_launcher）。
 ///
-/// OS 側制約（AndroidManifest queries・ブラウザ有無）は検証対象外
-/// （MethodChannel モックで再現されない・実機確認で補う）。
+/// OS 侧限制（AndroidManifest queries、是否有浏览器）不在验证范围
+/// （MethodChannel mock 无法复现，靠真机确认补足）。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -37,8 +37,8 @@ void main() {
     rowFingerprints: {0: HerdrRowFingerprint.rowFingerprint(bodyText)!},
   );
 
-  group('通常モード（herdrHyperlinks 経由）', () {
-    testWidgets('リンクタップ → 確認モーダルに herdr 由来 URL → 開く → 外部起動', (tester) async {
+  group('普通模式（经 herdrHyperlinks）', () {
+    testWidgets('点击链接 → 确认弹窗显示 herdr 来源 URL → 打开 → 外部启动', (tester) async {
       final harness = await pumpAnsiLinkTerminal(
         tester,
         text: bodyText,
@@ -64,9 +64,7 @@ void main() {
       );
     });
 
-    testWidgets('リンクだけ変わった herdrHyperlinks で再構築すると新しい URL が使われる', (
-      tester,
-    ) async {
+    testWidgets('用只有链接变化的 herdrHyperlinks 重建时会使用新的 URL', (tester) async {
       final harness = AnsiLinkTapHarness();
       mockUrlLauncher(tester, harness);
 
@@ -79,8 +77,8 @@ void main() {
       await tester.pumpWidget(subject('https://example.com/first'));
       await tester.pumpAndSettle();
 
-      // 本文（テキスト）は不変のまま herdrHyperlinks の URL だけが変わる poll
-      // を模す（リンクだけ変わった poll）。
+      // 模拟正文（文本）不变、只有 herdrHyperlinks 的 URL 变化的 poll
+      // （只有链接发生变化的 poll）。
       await tester.pumpWidget(subject('https://example.com/second'));
       await tester.pumpAndSettle();
 
@@ -100,8 +98,8 @@ void main() {
     });
   });
 
-  group('選択モード（select・スクロールモード）', () {
-    testWidgets('herdrHyperlinks が非 null でも通常表示の重ね合わせは行わない', (tester) async {
+  group('选择模式（select、滚动模式）', () {
+    testWidgets('即使 herdrHyperlinks 非 null，也不做普通显示的叠加', (tester) async {
       final harness = await pumpAnsiLinkTerminal(
         tester,
         text: bodyText,
@@ -109,10 +107,10 @@ void main() {
         herdrHyperlinks: buildHyperlinks(url: 'https://example.com/herdr'),
       );
 
-      // select モードはテキスト選択（SelectionArea）に切り替わるため、通常
-      // モードの recognizer タップ経路自体を通らない。ここでは「herdr の
-      // リンクが重ね合わされて確認モーダルが出ない」ことを、モーダル非表示
-      // で確認する（select モードは外側 onTap も配置しない既存設計）。
+      // select 模式会切换到文本选择（SelectionArea），因此根本不会走普通
+      // 模式的 recognizer 点击路径。这里用弹窗不显示来确认「herdr 的
+      // 链接没有被叠加、确认弹窗不会出现」
+      // （select 模式按既有设计也不放置外层 onTap）。
       await tester.tap(find.textContaining('click here for more'));
       await tester.pumpAndSettle();
 
@@ -122,8 +120,8 @@ void main() {
     });
   });
 
-  group('既存の OSC 8（パーサ由来）との共存', () {
-    testWidgets('herdrHyperlinks が null なら従来の OSC 8 リンクのみ表示される（既存挙動）', (
+  group('与既有 OSC 8（解析器来源）的共存', () {
+    testWidgets('herdrHyperlinks 为 null 时只显示原有的 OSC 8 链接（既有行为）', (
       tester,
     ) async {
       const linkText =

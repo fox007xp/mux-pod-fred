@@ -4,14 +4,14 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/design_colors.dart';
 
-/// バーのキー風プッシュボタン群（32px・ラベル表示・Expanded/固定幅両対応）。
-/// アクセント（RET / S-RET）を含む。状態を持たない。
+/// 栏内仿按键的按钮组（32px、带标签、同时支持 Expanded 和固定宽度）。
+/// 包含强调键（RET / S-RET）。不持有状态。
 ///
-/// タップ時の送信・修飾子消費は onTap コールバックに織り込み済みで、
-/// hapticFeedback は props として受け取る（ライブ参照の維持）。
-/// 固定サイズ・アイコン風のツールボタン群は special_keys_bar_tool_buttons.dart。
+/// 点击时的发送和修饰键消耗已织入 onTap 回调，
+/// hapticFeedback 作为 props 传入（保持实时引用）。
+/// 固定尺寸、图标风格的工具按钮组在 special_keys_bar_tool_buttons.dart。
 
-/// 特殊キーボタン（tmux形式で送信）
+/// 特殊键按钮（按 tmux 格式发送）
 class SpecialKeyButton extends StatelessWidget {
   const SpecialKeyButton({
     super.key,
@@ -82,7 +82,7 @@ class SpecialKeyButton extends StatelessWidget {
   }
 }
 
-/// リテラルキーボタン（そのまま文字として送信）
+/// 字面量键按钮（按原样作为字符发送）
 class LiteralKeyButton extends StatelessWidget {
   const LiteralKeyButton({
     super.key,
@@ -153,8 +153,8 @@ class LiteralKeyButton extends StatelessWidget {
   }
 }
 
-/// ソフトウェア修飾子ボタン（押下状態を色で表現）。押下状態は
-/// [isPressed] で受け取り、トグル処理は [onPressed] に委譲する。
+/// 软修饰键按钮（用颜色表现按下状态）。按下状态通过
+/// [isPressed] 传入，切换逻辑委托给 [onPressed]。
 class ModifierButton extends StatelessWidget {
   const ModifierButton({
     super.key,
@@ -231,7 +231,7 @@ class ModifierButton extends StatelessWidget {
   }
 }
 
-/// Shift+Enterキーボタン（Claude CodeのAcceptEdits等用）
+/// Shift+Enter 键按钮（用于 Claude Code 的 AcceptEdits 等）
 class ShiftEnterKeyButton extends StatelessWidget {
   const ShiftEnterKeyButton({
     super.key,
@@ -301,7 +301,7 @@ class ShiftEnterKeyButton extends StatelessWidget {
   }
 }
 
-/// ENTERキーボタン（単体でEnterを送信）
+/// ENTER 键按钮（单独发送 Enter）
 class EnterKeyButton extends StatelessWidget {
   const EnterKeyButton({
     super.key,

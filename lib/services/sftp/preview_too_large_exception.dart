@@ -1,16 +1,16 @@
-/// ファイルサイズが上限を超えたときにスローされる例外。
+/// 文件大小超过上限时抛出的异常。
 ///
-/// Markdown プレビュー（20MB・`maxPreviewBytes`）と相対画像取得（5MB・
-/// 画像用上限）の両方で [SftpBrowserService.readFileAsBytes] が投げる。
-/// 呼び出し側（Provider）はこの例外を捕捉して「サイズ超過」表示に分岐する。
+/// Markdown 预览（20MB、`maxPreviewBytes`）与相对路径图片获取（5MB、
+/// 图片用上限）两种场景下都由 [SftpBrowserService.readFileAsBytes] 抛出。
+/// 调用方（Provider）捕获该异常后走「大小超限」的显示分支。
 class PreviewTooLargeException implements Exception {
-  /// 対象パス（`validatePath` による正規化後）。
+  /// 目标路径（经 `validatePath` 规范化后）。
   final String path;
 
-  /// サーバーが報告したサイズ（`stat()` で不明な場合は null）。
+  /// 服务端报告的大小（`stat()` 无法得知时为 null）。
   final int? size;
 
-  /// 上限バイト数。超過したことを表す。
+  /// 上限字节数。表示已超限。
   final int maxBytes;
 
   const PreviewTooLargeException({

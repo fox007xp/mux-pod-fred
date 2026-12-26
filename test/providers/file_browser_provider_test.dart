@@ -31,7 +31,7 @@ SftpName _file(String name) => SftpName(
   attr: SftpFileAttrs(mode: SftpFileMode.value(0x81A4)),
 );
 
-/// openSftp() が常に [error] を throw する fake。
+/// openSftp() 始终抛出 [error] 的 fake。
 class _OpenSftpFailureClient extends FakeSshClient {
   _OpenSftpFailureClient(this.error);
 
@@ -41,7 +41,7 @@ class _OpenSftpFailureClient extends FakeSshClient {
   Future<SftpClient> openSftp() async => throw error;
 }
 
-/// remove / rename / mkdir が [error] を throw する fake。
+/// remove / rename / mkdir 抛出 [error] 的 fake。
 class _MutationFailureSftpClient extends FakeSftpClient {
   _MutationFailureSftpClient(this.error);
 
@@ -398,7 +398,7 @@ void main() {
   test(
     'directory load failure shows the error without the class name prefix',
     () async {
-      // SFTP を開く段階で失敗させる。
+      // 在打开 SFTP 阶段让其失败。
       final container = makeContainer(
         sshClient: _OpenSftpFailureClient(Exception('sftp channel closed')),
       );
@@ -417,7 +417,7 @@ void main() {
   test(
     'directory load failure without an SSH connection drops the "Bad state" prefix',
     () async {
-      // SSH 未接続 → _getSshClient が StateError を throw する。
+      // SSH 未连接时 _getSshClient 抛出 StateError。
       final sshClient = FakeSshClient()
         ..state = SshConnectionState.disconnected;
       final container = makeContainer(sshClient: sshClient);

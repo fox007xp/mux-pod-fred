@@ -1,5 +1,5 @@
 // inventory: TMUX-WINDOW-OPS-000
-/// ウィンドウ領域のドメイン操作
+/// 窗口领域的 domain 操作
 library;
 
 import '../commands/layout.dart';
@@ -11,7 +11,7 @@ import '../tmux_command_executor.dart';
 import '../tmux_delimiters.dart';
 import '../tmux_models.dart';
 
-/// ウィンドウ領域のドメイン操作。
+/// 窗口领域的 domain 操作。
 class TmuxWindowOperations {
   TmuxWindowOperations(this._runner);
 

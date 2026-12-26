@@ -1,18 +1,18 @@
-// PaneHyperlink 系の値オブジェクトと PaneFrame.toSnapshot() の伝搬を
-// 検証する（herdr OSC 8 ハイパーリンク実験機能）。
+// 验证 PaneHyperlink 系列值对象与 PaneFrame.toSnapshot() 的传递
+// （herdr OSC 8 超链接实验功能）。
 import 'package:flutter_muxpod/services/backend/domain/pane_frame_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('PaneHyperlinkRange / PaneHyperlink / PaneHyperlinks', () {
-    test('既定値は空のリンク一覧・フィンガープリント・truncated=false', () {
+    test('默认值为空的链接列表、指纹，truncated=false', () {
       const hyperlinks = PaneHyperlinks(frameWidth: 80, frameHeight: 24);
       expect(hyperlinks.links, isEmpty);
       expect(hyperlinks.rowFingerprints, isEmpty);
       expect(hyperlinks.truncated, isFalse);
     });
 
-    test('値を保持する（行またぎリンクの複数 range を含む）', () {
+    test('保留传入的值（含跨行链接的多个 range）', () {
       const hyperlinks = PaneHyperlinks(
         frameWidth: 120,
         frameHeight: 40,
@@ -43,24 +43,24 @@ void main() {
   });
 
   group('PaneFrame.hyperlinks / toSnapshot()', () {
-    test('未指定なら null（既存 tmux / caret 経路に影響しない）', () {
+    test('未指定时为 null（不影响既有 tmux / caret 路径）', () {
       const frame = PaneFrame(content: 'hello');
       expect(frame.hyperlinks, isNull);
       final snapshot = frame.toSnapshot();
       expect(snapshot.hyperlinks, isNull);
-      // 既存の項目（content/geometry/cursor/paneMode/hasAnsi/caret）は無変更。
+      // 既有字段（content/geometry/cursor/paneMode/hasAnsi/caret）保持不变。
       expect(snapshot.content, 'hello');
       expect(snapshot.caret, isNull);
     });
 
-    test('hyperlinks が toSnapshot() でそのまま伝搬する', () {
+    test('hyperlinks 在 toSnapshot() 中原样传递', () {
       const hyperlinks = PaneHyperlinks(frameWidth: 80, frameHeight: 24);
       const frame = PaneFrame(content: 'hello', hyperlinks: hyperlinks);
       final snapshot = frame.toSnapshot();
       expect(snapshot.hyperlinks, same(hyperlinks));
     });
 
-    test('caret と hyperlinks が両方指定されても互いに独立して伝搬する', () {
+    test('同时指定 caret 与 hyperlinks 时两者各自独立传递', () {
       const caret = PaneCaret(x: 1, y: 2, visible: true);
       const hyperlinks = PaneHyperlinks(frameWidth: 80, frameHeight: 24);
       const frame = PaneFrame(

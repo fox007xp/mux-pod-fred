@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-/// アクティブ状態を左端バーで表現する共通ListTile
+/// 用左侧色条表示激活状态的通用 ListTile
 ///
-/// セッション/ウィンドウ/ペイン等のリスト表示で統一的なアクティブ表現を提供する。
-/// - アクティブ時: 左端にprimary色バー + タイトル太字 + primary色
-/// - 非アクティブ時: バーなし + 通常テキスト
+/// 为会话/窗口/窗格列表提供统一的高亮激活样式。
+/// - 选中激活时：左端显示 primary 色条 + 标题加粗 + primary 色
+/// - 非激活时：无色条 + 普通文本
 class ActiveListTile extends StatelessWidget {
   final bool isActive;
   final Widget leading;
@@ -68,7 +68,7 @@ class ActiveListTile extends StatelessWidget {
     );
   }
 
-  /// アクティブ状態に応じたアイコン色を返すヘルパー
+  /// 根据激活状态返回对应图标颜色的辅助函数
   static Color iconColor(BuildContext context, {required bool isActive}) {
     final colorScheme = Theme.of(context).colorScheme;
     return isActive

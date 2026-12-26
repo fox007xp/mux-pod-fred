@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n_ext.dart';
 
-/// スライダー付きダイアログ（JPEG Quality 等）。
+/// 带滑块的对话框（例如 JPEG 质量设置）。
 Future<void> showSliderDialog(
   BuildContext context,
   WidgetRef ref, {

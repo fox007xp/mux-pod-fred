@@ -1,50 +1,50 @@
-/// view-input が session-runtime / herdr / root から受ける入力を抽象化する
-/// 中立 interface 群。
+/// 抽象 view-input 从 session-runtime / herdr / root 接收的输入
+/// 中立 interface 组。
 ///
-/// view-input は具象（`_TerminalScreenState` / session-runtime の controller /
-/// herdr の API）を import せず、すべてこの群と [TerminalViewportPort] 経由で
-/// 相互作用する。実装は root State（= session-runtime の合成ルート）と herdr
-/// 領域が提供する。
+/// view-input 不 import 具体实现（`_TerminalScreenState` / session-runtime 的 controller /
+/// herdr 的 API），全部通过这一组接口和 [TerminalViewportPort]
+/// 交互。实现由 root State（即 session-runtime 的组合根）和 herdr
+/// 领域提供。
 library;
 
 import '../../../services/backend/domain/pane_frame_reader.dart' show PaneCaret;
 import '../../../services/backend/domain/pane_writer.dart' show PaneWriter;
 import '../../../services/tmux/pane_navigator.dart' show SwipeDirection;
 
-/// ペイン送信の窓口（session-runtime が実装）。
+/// pane 发送的入口（由 session-runtime 实现）。
 ///
-/// `_paneWriter` / `_targetSource?.currentPaneId` / SSH 接続状態・
-/// `_boostPolling` / `_recordHerdrSwitchEvent` / tmux copy-mode の直叩きを
-/// 集約する。
+/// `_paneWriter` / `_targetSource?.currentPaneId` / SSH 连接状态、
+/// `_boostPolling` / `_recordHerdrSwitchEvent` / tmux copy-mode 的直接调用
+/// 全部汇总到这里。
 abstract interface class TerminalPaneSendPort {
-  /// 現在のペインへの書き込み（未接続・取得前は null）。
+  /// 写入当前 pane（未连接、未获取时为 null）。
   PaneWriter? get paneWriter;
 
-  /// 現在の表示対象 pane ID（`_TargetSource` 経由）。
+  /// 当前显示目标的 pane ID（经由 `_TargetSource`）。
   String? get currentPaneId;
 
-  /// SSH 接続中か（未接続時のキュー/破棄判定）。
+  /// SSH 是否已连接（用于未连接时的入队/丢弃判定）。
   bool get isConnected;
 
-  /// 表示更新の高頻度化を一時的に促す（`_boostPolling`）。
+  /// 临时提高显示更新频率（`_boostPolling`）。
   void boostPolling();
 
-  /// 最小監視（A8 リングバッファ + debugPrint）。
+  /// 最小监控（A8 环形缓冲 + debugPrint）。
   void recordHerdrSwitchEvent(String event);
 
-  /// tmux copy-mode の対象（`tmuxProvider.notifier.currentTarget`。未接続時 null）。
+  /// tmux copy-mode 的目标（`tmuxProvider.notifier.currentTarget`，未连接时为 null）。
   String? get currentTmuxTarget;
 
-  /// tmux copy-mode へ入る（`tmuxFacade.enterCopyModeNoWait` + boost）。
+  /// 进入 tmux copy-mode（`tmuxFacade.enterCopyModeNoWait` + boost）。
   Future<void> enterCopyMode(String target);
 
-  /// tmux copy-mode を終了する（`tmuxFacade.cancelCopyModeNoWait` + boost）。
+  /// 退出 tmux copy-mode（`tmuxFacade.cancelCopyModeNoWait` + boost）。
   Future<void> exitCopyMode(String target);
 }
 
-/// キー送信・スワイプ・paste の能力判定（root/session-runtime が実装）。
+/// 按键发送、滑动、paste 的能力判定（由 root/session-runtime 实现）。
 ///
-/// HEAD の `_can(const PaneCapabilities(...))` の各ゲートに対応する。
+/// 对应 HEAD 中 `_can(const PaneCapabilities(...))` 的各个开关。
 abstract interface class TerminalInputCapabilities {
   bool get canSendText;
   bool get canSendSpecialKey;
@@ -54,90 +54,90 @@ abstract interface class TerminalInputCapabilities {
   bool get canWheelSend;
 }
 
-/// 表示内容（`_viewNotifier`）と履歴読み取り（session-runtime が実装）。
+/// 显示内容（`_viewNotifier`）与历史读取（由 session-runtime 实现）。
 ///
-/// view-input は `_TerminalViewData` / `_paneReader` / `_frameReader` を直接
-/// 触らず、この port 経由で読み書きする。
+/// view-input 不直接触碰 `_TerminalViewData` / `_paneReader` / `_frameReader`，
+/// 只通过这个 port 读写。
 abstract interface class TerminalScrollbackPort {
-  /// 履歴読み取りが可能か（SSH 接続 + reader 取得済み）。
+  /// 是否可以读取历史（SSH 已连接 + reader 已获取）。
   bool get canRead;
 
-  /// 現在の表示コンテンツ（`_viewNotifier.value.content`）。
+  /// 当前显示内容（`_viewNotifier.value.content`）。
   String get displayedContent;
 
-  /// 現在の表示 pane 幅（fit-zoom 用）。
+  /// 当前显示 pane 宽度（fit-zoom 用）。
   int get displayedPaneWidth;
 
-  /// 現在の表示 pane 高さ（fit-zoom 用）。
+  /// 当前显示 pane 高度（fit-zoom 用）。
   int get displayedPaneHeight;
 
-  /// 現在の表示 caret（C1 の herdr caret 判定用）。
+  /// 当前显示的 caret（用于 C1 的 herdr caret 判定）。
   PaneCaret? get displayedCaret;
 
-  /// スクロールバック上限行数（`PaneHistoryPolicy` 解決済み値）。
+  /// scrollback 上限行数（`PaneHistoryPolicy` 已解析的值）。
   int get scrollbackLimit;
 
-  /// 非同期 read 開始前の表示対象同一性を記録する。
+  /// 记录异步 read 开始前的显示目标同一性。
   Object? captureTargetIdentity();
 
-  /// スクロールバック全体を一括取得する（読み込めない場合 null）。
+  /// 一次性获取全部 scrollback（读不到时返回 null）。
   Future<String?> readScrollbackContent();
 
-  /// 表示コンテンツを差し替える（`_viewNotifier.value = copyWith(content:)`）。
+  /// 替换显示内容（`_viewNotifier.value = copyWith(content:)`）。
   void setDisplayedContent(String content);
 }
 
-/// 表示対象の同一性照合（herdr API が実装・tmux は常に true を返す）。
+/// 显示目标同一性校验（由 herdr API 实现，tmux 恒返回 true）。
 abstract interface class TerminalTargetIdentityValidator {
-  /// [identity]（`captureTargetIdentity` の戻り値）が現在の表示対象か。
-  /// null（tmux パス・cache 未生成）は常に true。
+  /// [identity]（`captureTargetIdentity` 的返回值）是否为当前显示目标。
+  /// null（tmux 路径、cache 未生成）时恒为 true。
   bool isCurrent(Object? identity);
 }
 
-/// pane ナビゲーション（2 本指スワイプ / navigableDirections・V5）。
+/// pane 导航（双指滑动 / navigableDirections、V5）。
 ///
-/// tmux は session-runtime（`PaneNavigator` + `_selectPane`）が、herdr は
-/// herdr 領域の navigation API が実装する。
+/// tmux 由 session-runtime（`PaneNavigator` + `_selectPane`）实现，herdr 由
+/// herdr 领域的 navigation API 实现。
 abstract interface class TerminalNavigationPort {
-  /// herdr backend か（`_backendKind == MultiplexerBackendKind.herdr`）。
+  /// 是否为 herdr backend（`_backendKind == MultiplexerBackendKind.herdr`）。
   bool get isHerdr;
 
-  /// tmux: 隣接 pane を解決して選択する。herdr: no-op（focusPaneDirection 使用）。
+  /// tmux: 解析并选中相邻 pane。herdr: no-op（改用 focusPaneDirection）。
   Future<void> selectAdjacentPane(
     SwipeDirection direction, {
     required bool invert,
   });
 
-  /// tmux: 隣接方向マップ。herdr: レイアウト矩形からの隣接判定。
+  /// tmux: 相邻方向映射。herdr: 由布局矩形判定相邻关系。
   Map<SwipeDirection, bool>? navigableDirections({required bool invert});
 
-  /// herdr: 方向フォーカス（`pane focus --direction`）。tmux は no-op。
+  /// herdr: 方向聚焦（`pane focus --direction`）。tmux 为 no-op。
   Future<void> focusPaneDirection(SwipeDirection direction);
 }
 
-/// root への副作用通知（context を協調オブジェクトに保持させないため callback 化）。
+/// 对 root 的副作用通知（为避免协作对象持有 context 而改成 callback）。
 abstract interface class TerminalInputHost {
-  /// State が mount 中か（`mounted`）。
+  /// State 是否处于 mount 状态（`mounted`）。
   bool get isMounted;
 
-  /// dispose 済みか（`_isDisposed`・P0 以降 true）。
+  /// 是否已 dispose（`_isDisposed`，P0 之后为 true）。
   bool get isDisposed;
 
-  /// `setState(() {})` 相当（モード遷移後の単一リビルド）。
+  /// 相当于 `setState(() {})`（模式切换后的单次重建）。
   void markNeedsBuild();
 
-  /// FAB（`_scrollToBottomKey.currentState?.show()`）を表示する。
+  /// 显示 FAB（`_scrollToBottomKey.currentState?.show()`）。
   void showScrollToBottomButton();
 
-  /// `termInputQueueFull` SnackBar を表示する（多重抑止なし・HEAD 同等）。
+  /// 显示 `termInputQueueFull` SnackBar（不做多重抑制，与 HEAD 一致）。
   void notifyInputQueueFull();
 
-  /// `termMultilineNeedsConnection` SnackBar を表示する。
+  /// 显示 `termMultilineNeedsConnection` SnackBar。
   void notifyMultilineNeedsConnection();
 
   /// 显示 `termInputSendFailed` SnackBar（粘贴失败时提示用户重试）。
   void notifyInputSendFailed();
 
-  /// herdr `invalid_key` の防御的 SnackBar（T19・R9・HEAD 同等）。
+  /// herdr `invalid_key` 的防御性 SnackBar（T19、R9、与 HEAD 一致）。
   void notifyHerdrInvalidKey();
 }

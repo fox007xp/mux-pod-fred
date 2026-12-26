@@ -1,8 +1,8 @@
 // inventory: TMUX-PANE-OPS-000
-/// ペイン領域のドメイン操作
+/// 窗格区域操作的领域逻辑
 ///
-/// selectPane のフォーカス順序（前ペインへ `\x1b[O` → select → `\x1b[I`）、
-/// pasteText の bracketed→no-bracketed フォールバック等の不変条件を持つ。
+/// 保持 selectPane 的焦点切换顺序（先向前一个窗格发 `\x1b[O` → select → 再发 `\x1b[I`）、
+/// pasteText 从 bracketed paste 回退到普通粘贴等行为约定。
 library;
 
 import '../commands/input_commands.dart';
@@ -16,7 +16,7 @@ import '../tmux_contract.dart';
 import '../tmux_delimiters.dart';
 import '../tmux_models.dart';
 
-/// ペイン領域のドメイン操作。
+/// 窗格区域操作的领域逻辑。
 class TmuxPaneOperations {
   TmuxPaneOperations(this._runner);
 

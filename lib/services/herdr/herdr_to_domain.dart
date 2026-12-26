@@ -3,18 +3,18 @@ import '../backend/domain/multiplexer_session.dart';
 import '../backend/domain/multiplexer_window.dart';
 import 'herdr_models.dart';
 
-/// [HerdrSnapshot] を共通 domain の [MultiplexerSession] 一覧に変換する。
+/// 把 [HerdrSnapshot] 转换为通用 domain 的 [MultiplexerSession] 列表。
 ///
-/// 互換マッピング:
-/// - workspace → session（name=label（空なら id）, id=workspace_id,
+/// 兼容映射：
+/// - workspace → session（name=label（为空则取 id）、id=workspace_id、
 ///   windowCount=tab_count, attached=focused, windows=tabs）
-/// - tab → window（index=number, id=tab_id, name=label（null なら id）,
+/// - tab → window（index=number、id=tab_id、name=label（为 null 则取 id）、
 ///   active=focused, paneCount=pane_count, panes）
-/// - pane → pane（index=pane_id から数値抽出（不能ならリスト順）,
+/// - pane → pane（index=从 pane_id 提取数字（无法提取则按列表顺序）、
 ///   id=pane_id, active=focused, currentPath=cwd ?? foreground_cwd,
-///   left/top/width/height=layout の rect（無ければ 0））
+///   left/top/width/height=layout 的 rect（没有则为 0））
 ///
-/// 既存の herdr モデルは変更しない（変換はこの拡張側で吸収する）。
+/// 不修改既有 herdr 模型（转换差异由本扩展侧吸收）。
 extension HerdrSnapshotDomainMapping on HerdrSnapshot {
   List<MultiplexerSession> toDomainSessions() {
     final rects = _paneRectsByPaneId();
@@ -53,10 +53,10 @@ extension HerdrSnapshotDomainMapping on HerdrSnapshot {
     }).toList();
   }
 
-  /// layout の pane rect を pane ID キーの lookup にまとめる。
+  /// 把 layout 的 pane rect 汇总成以 pane ID 为键的 lookup。
   ///
-  /// 複数 layout に同一 pane ID がある場合は最後の layout が勝つ（通常は
-  /// pane ID は layout 間で一意）。対応 rect が無い pane は 0 のまま。
+  /// 多个 layout 中出现同一 pane ID 时，以最后一个 layout 为准（通常
+  /// pane ID 在各 layout 间唯一）。没有对应 rect 的 pane 保持 0。
   Map<String, HerdrRect> _paneRectsByPaneId() {
     final map = <String, HerdrRect>{};
     for (final layout in layouts) {
@@ -68,9 +68,9 @@ extension HerdrSnapshotDomainMapping on HerdrSnapshot {
   }
 }
 
-/// pane ID（例: "w1:p1" / "w1:t1:p2"）の末尾セグメントから数値を抽出する。
+/// 从 pane ID（例："w1:p1" / "w1:t1:p2"）的末尾段提取数字。
 ///
-/// 数値を抽出できない場合は [fallback]（リスト順）を返す。
+/// 无法提取数字时返回 [fallback]（列表顺序）。
 int _paneIndexFromId(String paneId, int fallback) {
   final last = paneId.split(':').last;
   final digits = last.replaceAll(RegExp(r'\D'), '');

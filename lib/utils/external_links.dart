@@ -1,18 +1,17 @@
-/// 外部リンク起動の単一ソース（https/http 判定 + OS 外部ブラウザ起動）。
+/// 外部链接启动的唯一入口（https/http 判定 + 系统外部浏览器启动）。
 ///
-/// scheme ガードは [Uri.tryParse] の scheme 小文字正規化に従う:
-/// `HTTPS:` / `Http:` 等の大文字表記ゆれは https/http として受理され、
-/// `javascript:` 等の危険 scheme は正規化されず確実に reject される (C1)。
-/// fail-closed（大文字拒否）案は markdown 側の一字不変契約違反のため採用しない。
+/// scheme 守卫遵循 [Uri.tryParse] 的 scheme 小写归一化规则：
+/// `HTTPS:` / `Http:` 等大小写混写归一化后按 https/http 接受，
+/// `javascript:` 等危险 scheme 不归一化并可靠拒绝（C1）。
+/// 不采用 fail-closed（拒绝大写）方案，因为它违反 markdown 侧的一字不变契约。
 library;
 
 import 'package:url_launcher/url_launcher.dart';
 
-/// https/http のみを [Uri] として受理する scheme ガード。
+/// 仅接受 https/http 的 scheme 守卫。
 ///
-/// `https://` / `http://`（scheme の大文字表記は正規化により受理）以外は
-/// throw せず `null` を返す（`#anchor`・`mailto:`・`data:`・`javascript:`・
-/// `file:` 等はタップ無視）。副作用なしの純関数。
+/// 除 `https://` / `http://`（scheme 大写经归一化后接受）以外均不抛异常，返回 `null`
+/// （`#anchor`、`mailto:`、`data:`、`javascript:`、`file:` 等点击时忽略）。无副作用纯函数。
 Uri? tryParseExternalHttpUri(String url) {
   final uri = Uri.tryParse(url);
   if (uri == null) return null;
@@ -21,10 +20,10 @@ Uri? tryParseExternalHttpUri(String url) {
   return uri;
 }
 
-/// [uri] を OS 外部ブラウザで起動する（about_section / markdown 先例パターン）。
+/// 用系统外部浏览器打开 [uri]（参照 about_section / markdown 的既有写法）。
 ///
-/// `canLaunchUrl` が false（ブラウザ不在・scheme 未対応等）の場合は
-/// 何もせず握りつぶす（クラッシュしない・診断ログはフォローアップ Issue）。
+/// 若 `canLaunchUrl` 为 false（无浏览器、不支持该 scheme 等），静默忽略不执行任何操作
+/// （不崩溃，诊断日志后续在跟进 Issue 中补充）。
 Future<void> launchExternalUri(Uri uri) async {
   if (await canLaunchUrl(uri)) {
     await launchUrl(uri, mode: LaunchMode.externalApplication);

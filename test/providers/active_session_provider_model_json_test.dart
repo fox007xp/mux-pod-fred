@@ -1,4 +1,4 @@
-// P5: ActiveSessionProvider テスト（分割・責務: ActiveSession/ActiveSessionsState の JSON round trip・fromJson フォールバック・copyWith）。
+// P5: ActiveSessionProvider 测试（拆分与职责: ActiveSession/ActiveSessionsState 的 JSON round trip、fromJson 回退、copyWith）。
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/providers/active_session_provider.dart';

@@ -5,20 +5,20 @@ import 'package:flutter_muxpod/services/terminal/font_calculator.dart';
 import 'package:flutter_muxpod/widgets/dialogs/resize_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// C4: HerdrResizePaneDialog（tmux と同構造の絶対値 UI）のウィジェットテスト。
+// C4: HerdrResizePaneDialog（与 tmux 同结构的绝对值 UI）的 widget 测试。
 //
-// 新レイアウト（ユーザー決定・正本）:
-//   Preview（概算ラベル）→ 警告（pane2枚以上のみ）→ Cols/Rows 数値入力 →
-//   絶対値プリセット（80x24 (Standard) 等）→ Cancel / Resize
-// 戻り値: ResizeResult(cols, rows)
+// 新布局（用户决定、正式版）:
+//   Preview（估算标签）→ 警告（仅 pane 2 个以上）→ Cols/Rows 数值输入 →
+//   绝对值预设（80x24 (Standard) 等）→ Cancel / Resize
+// 返回值: ResizeResult(cols, rows)
 
-// showDialog の戻り値をテストから参照できるようにするハーネス。
+// 让测试能拿到 showDialog 返回值的 harness。
 class _DialogHarness {
   ResizeResult? result;
 }
 
 void main() {
-  // 横並び 2 pane fixture（0 起点・コンテナ 160x24）。
+  // 横排 2 个 pane 的 fixture（0 起点、容器 160x24）。
   const p1 = MultiplexerPane(
     index: 1,
     id: 'w1:p1',
@@ -37,7 +37,7 @@ void main() {
     height: 24,
   );
 
-  // showDialog の戻り値をテストから参照できるようにするハーネス。
+  // 让测试能拿到 showDialog 返回值的 harness。
   Future<_DialogHarness> openDialog(
     WidgetTester tester, {
     List<MultiplexerPane> panes = const [],
@@ -48,8 +48,8 @@ void main() {
     double fontSize = 14,
     String fontFamily = 'monospace',
   }) async {
-    // ダイアログ下部（プリセットチップ等）がデフォルトの 800x600 サーフェス
-    // からはみ出してタップが空振りしないよう、縦を広く確保する。
+    // 为避免对话框底部（预设 chip 等）超出默认的 800x600 画布
+    // 导致点击落空，纵向留足空间。
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -95,40 +95,40 @@ void main() {
   }
 
   group('HerdrResizePaneDialog', () {
-    testWidgets('警告: pane 1 枚では表示されない（条件4）', (tester) async {
+    testWidgets('警告: 只有 1 个 pane 时不显示（条件4）', (tester) async {
       await openDialog(tester, panes: [p1]);
 
       expect(find.text('Other pane sizes may also change.'), findsNothing);
     });
 
-    testWidgets('警告: pane 2 枚以上で表示される（条件4）', (tester) async {
+    testWidgets('警告: pane 2 个以上时显示（条件4）', (tester) async {
       await openDialog(tester, panes: [p1, p2]);
 
       expect(find.text('Other pane sizes may also change.'), findsOneWidget);
     });
 
-    testWidgets('レイアウト: プレビュー（概算）・Cols/Rows 入力・絶対値プリセット', (tester) async {
+    testWidgets('布局: 预览（估算）、Cols/Rows 输入、绝对值预设', (tester) async {
       await openDialog(tester, panes: [p1, p2]);
 
-      // プレビュー（概算ラベル・0 起点正規化）。
+      // 预览（估算标签、0 起点归一化）。
       expect(find.text('Estimated'), findsOneWidget);
       expect(find.text('1\n80x24'), findsOneWidget);
       expect(find.text('2\n80x24'), findsOneWidget);
-      // Cols/Rows 数値入力。
+      // Cols/Rows 数值输入。
       expect(find.text('Cols'), findsOneWidget);
       expect(find.text('Rows'), findsOneWidget);
-      // 絶対値プリセット（tmux と共通）。
+      // 绝对值预设（与 tmux 共用）。
       expect(find.text('80x24 (Standard)'), findsOneWidget);
       expect(find.text('120x40 (Wide)'), findsOneWidget);
       expect(find.text('160x50 (Full HD)'), findsOneWidget);
-      // 旧 UI 要素は削除済み（ユーザー決定）: Current 表示・方向パッド・相対量チップ。
+      // 旧 UI 元素已删除（用户决定）: Current 显示、方向键盘、相对量 chip。
       expect(find.text('Current: 80 x 24'), findsNothing);
       expect(find.byTooltip('Right'), findsNothing);
       expect(find.text('+20%'), findsNothing);
       expect(find.text('Direction'), findsNothing);
     });
 
-    testWidgets('Cols/Rows の◀▶ ステッパーで値が変わる', (tester) async {
+    testWidgets('用 Cols/Rows 的 ◀▶ 步进器改变数值', (tester) async {
       await openDialog(
         tester,
         panes: [p1, p2],
@@ -136,22 +136,22 @@ void main() {
         currentRows: 70,
       );
 
-      // 初期値（currentCols / currentRows）。
+      // 初始值（currentCols / currentRows）。
       expect(find.text('100'), findsOneWidget);
       expect(find.text('70'), findsOneWidget);
 
-      // Cols ▶ 1 回 → 101（.first = Cols の ▶）。
+      // Cols ▶ 1 次 → 101（.first = Cols 的 ▶）。
       await tester.tap(find.byIcon(Icons.chevron_right).first);
       await tester.pump();
       expect(find.text('101'), findsOneWidget);
 
-      // Rows ◀ 1 回 → 69（.last = Rows の ◀）。
+      // Rows ◀ 1 次 → 69（.last = Rows 的 ◀）。
       await tester.tap(find.byIcon(Icons.chevron_left).last);
       await tester.pump();
       expect(find.text('69'), findsOneWidget);
     });
 
-    testWidgets('プリセット選択で Cols/Rows が更新され Resize に反映される', (tester) async {
+    testWidgets('选择预设会更新 Cols/Rows 并反映到 Resize', (tester) async {
       final harness = await openDialog(
         tester,
         panes: [p1, p2],
@@ -172,9 +172,7 @@ void main() {
       expect(find.text('Resize Pane'), findsNothing);
     });
 
-    testWidgets('Resize で ResizeResult(cols, rows) が返る（初期値のまま）', (
-      tester,
-    ) async {
+    testWidgets('Resize 返回 ResizeResult(cols, rows)（保持初始值）', (tester) async {
       final harness = await openDialog(
         tester,
         panes: [p1, p2],
@@ -189,7 +187,7 @@ void main() {
       expect(harness.result!.rows, 70);
     });
 
-    testWidgets('サイズ不明 pane（width=0）はプレビューに「サイズ不明」表示（E1）', (tester) async {
+    testWidgets('尺寸未知的 pane（width=0）在预览里显示「尺寸未知」（E1）', (tester) async {
       const unknown = MultiplexerPane(
         index: 1,
         id: 'w1:p1',
@@ -204,7 +202,7 @@ void main() {
       expect(find.text('Estimated'), findsOneWidget);
     });
 
-    testWidgets('Match Screen プリセットが表示され選択できる', (tester) async {
+    testWidgets('Match Screen 预设会显示且可选择', (tester) async {
       final matchCols = FontCalculator.calculateMaxCols(
         screenWidth: 800,
         fontSize: 14,
@@ -238,7 +236,7 @@ void main() {
       expect(harness.result!.rows, matchRows);
     });
 
-    testWidgets('panes 空: プレビュー・警告なしで Cols/Rows 入力のみ', (tester) async {
+    testWidgets('panes 为空: 无预览、无警告，只有 Cols/Rows 输入', (tester) async {
       await openDialog(tester, panes: const []);
 
       expect(find.text('Estimated'), findsNothing);
@@ -248,7 +246,7 @@ void main() {
       expect(find.text('80x24 (Standard)'), findsOneWidget);
     });
 
-    testWidgets('Cancel で null を返して閉じる', (tester) async {
+    testWidgets('Cancel 返回 null 并关闭', (tester) async {
       final harness = await openDialog(tester, panes: [p1, p2]);
 
       await tester.tap(find.widgetWithText(TextButton, 'Cancel'));

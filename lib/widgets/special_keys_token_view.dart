@@ -7,11 +7,11 @@ import 'special_keys_bar_tool_buttons.dart';
 import 'special_keys_direct_input_engine.dart';
 import 'special_keys_modifier_state.dart';
 
-/// トークン→ボタンWidget解決（18種スイッチ・`ck:`カスタム解決・幅計算）と
-/// モード依存可視性ルールの所有者。
+/// 负责 token 到按钮组件的解析（18 种内置开关、`ck:` 自定义按钮解析与宽度计算）以及
+/// 模式相关的可见性规则管理。
 ///
-/// 状態を持たず、合成ルート State が widget の最新値を注入して
-/// 毎ビルドで生成するコンフィグレーションオブジェクトとして使う。
+/// 自身不持有状态，由组装入口的 State 在每次构建时注入最新的 widget 参数，
+/// 作为一次性的配置对象使用。
 class SpecialKeysTokenView {
   SpecialKeysTokenView({
     required this.modifiers,
@@ -26,20 +26,20 @@ class SpecialKeysTokenView {
     this.onCustomButtonEdit,
   });
 
-  /// ソフトウェア修飾子状態（modifierトークンの押下状態・カスタムボタンの
-  /// 修飾子リセット用）。
+  /// 软修饰键状态（用于修饰键 token 的按下态显示，以及自定义按钮点击后的
+  /// 修饰键重置）。
   final SpecialKeysModifierState modifiers;
 
-  /// コールバック値オブジェクト（送信・haptic 用。状態を含まない）。
+  /// 回调参数值对象（用于发送与震动反馈，不含状态）。
   final SpecialKeysBarCallbacks callbacks;
 
   final List<CustomKeyButton> customButtons;
   final bool directInputEnabled;
 
-  /// 特殊キー送信オーケスト（修飾子消費を含む。合成ルートが提供）。
+  /// 特殊键发送回调（包含修饰键消费逻辑，由组装入口提供）。
   final void Function(String tmuxKey) sendSpecialKey;
 
-  /// リテラルキー送信オーケスト（修飾子消費を含む。合成ルートが提供）。
+  /// 普通字符发送回调（包含修饰键消费逻辑，由组装入口提供）。
   final void Function(String key) sendLiteralKey;
 
   final VoidCallback? onInputTap;
@@ -47,8 +47,8 @@ class SpecialKeysTokenView {
   final VoidCallback? onImagePickRequested;
   final void Function(CustomKeyButton)? onCustomButtonEdit;
 
-  /// モード依存のスキップを適用した可視トークン列。
-  /// 純粋（単体テスト可能）。
+  /// 应用模式相关的跳过规则后得到的可见 token 列表。
+  /// 纯函数（可独立单元测试）。
   static List<String> visibleOf(
     List<String> tokens, {
     required bool directInputEnabled,
@@ -63,8 +63,8 @@ class SpecialKeysTokenView {
       )
       .toList();
 
-  /// モード依存のトークンスキップ（input / num1..num4 / image）。
-  /// 純粋（単体テスト可能）。
+  /// 模式相关的 token 过滤（input / num1..num4 / image）。
+  /// 纯函数（可独立单元测试）。
   static bool shouldRender(
     String token, {
     required bool directInputEnabled,
@@ -78,8 +78,8 @@ class SpecialKeysTokenView {
     return true;
   }
 
-  /// 標準トークン・カスタムトークンを問わず単一トークンを描画する。
-  /// [height] はカスタムボタンの高さ（行0/行1=32、行2=36）。
+  /// 无论标准 token 还是自定义 token，都负责绘制单个 token 按钮。
+  /// [height] 为自定义按钮高度（第 0、1 行为 32，第 2 行为 36）。
   Widget build(BuildContext context, String token, {required double height}) {
     switch (token) {
       case 'esc':
@@ -248,7 +248,7 @@ class SpecialKeysTokenView {
     }
   }
 
-  /// カスタムボタンのトークン解決（`ck:<id-suffix>` → CustomKeyButton）
+  /// 自定义按钮的 token 解析（`ck:<id-suffix>` → CustomKeyButton）
   CustomKeyButton? _buttonForToken(String token) {
     if (!CustomKeyRows.isCustomToken(token)) return null;
     final id = 'ck_${token.substring(3)}';
@@ -258,11 +258,11 @@ class SpecialKeysTokenView {
     return null;
   }
 
-  /// ラベル長に応じたカスタムボタン幅（44〜96px）
+  /// 按标签文字长度计算自定义按钮宽度（44〜96px）
   double _labelWidth(String label) =>
       (label.length * 7.0 + 14.0).clamp(44.0, 96.0).toDouble();
 
-  /// カスタムボタン：タップ時にソフトウェア修飾子をリセットしてから送信
+  /// 自定义按钮：点击时先重置软修饰键状态再发送按键
   Widget _buildCustomKeyButton(CustomKeyButton button, {double height = 32}) {
     return CustomKeyButtonWidget(
       button: button,

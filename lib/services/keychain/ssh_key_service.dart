@@ -9,7 +9,7 @@ import 'package:pointycastle/export.dart' as pc;
 
 import '../../l10n/app_localizations.dart';
 
-/// SSH鍵ペアのデータクラス
+/// SSH 密钥对的数据类
 class SshKeyPair {
   final String type; // 'ed25519' | 'rsa-2048' | 'rsa-3072' | 'rsa-4096'
   final Uint8List privateKeyBytes;
@@ -28,9 +28,9 @@ class SshKeyPair {
   });
 }
 
-/// SSH鍵サービス
+/// SSH 密钥服务
 class SshKeyService {
-  /// Ed25519鍵ペアを生成
+  /// 生成 Ed25519 密钥对
   Future<SshKeyPair> generateEd25519({String? comment}) async {
     final algorithm = crypto.Ed25519();
     final keyPair = await algorithm.newKeyPair();
@@ -63,14 +63,14 @@ class SshKeyService {
     );
   }
 
-  /// RSA鍵ペアを生成
+  /// 生成 RSA 密钥对
   Future<SshKeyPair> generateRsa({required int bits, String? comment}) async {
     assert(bits == 2048 || bits == 3072 || bits == 4096);
 
-    // シードはOSのCSPRNG(Random.secure = getrandom(2))から採る。
-    // 旧実装は DateTime.now().millisecondsSinceEpoch % 256 の同一値32バイト
-    // をシードにしており、同一ミリ秒に2回生成すると同一の鍵が生成分割れる
-    // 欠陥があった(コンテナ等の時計粒度が粗い環境で実際に発生)。
+    // 种子取自 OS 的 CSPRNG（Random.secure = getrandom(2)）。
+    // 旧实现用 DateTime.now().millisecondsSinceEpoch % 256 的同一个值重复 32 字节
+    // 作为种子，同一毫秒内生成两次就会产出相同的密钥，
+    // 存在该缺陷（在容器等时钟粒度较粗的环境中实际发生过）。
     final secureRandom = pc.FortunaRandom();
     final seedSource = List<int>.generate(
       32,
@@ -109,9 +109,9 @@ class SshKeyService {
     );
   }
 
-  /// PEM文字列から鍵をパース
+  /// 从 PEM 字符串解析密钥
   ///
-  /// [l10n] は任意。null の場合は英語フォールバック（テスト互換）。
+  /// [l10n] 可选。为 null 时回退到英文（兼容测试）。
   Future<SshKeyPair> parseFromPem(
     String pemContent, {
     String? passphrase,
@@ -128,24 +128,24 @@ class SshKeyService {
     final keyPair = keyPairs.first;
     final type = keyPair.type;
 
-    // 公開鍵のBlobを取得（dartssh2のencodeは完全なSSH公開鍵Blobを返す）
+    // 获取公钥 Blob（dartssh2 的 encode 返回完整的 SSH 公钥 Blob）
     final publicKeyBlob = keyPair.toPublicKey().encode();
-    // Blobから直接フィンガープリントを計算（再ラップしない）
+    // 直接从 Blob 计算指纹（不再重新包装）
     final fingerprint = calculateFingerprintFromBlob(publicKeyBlob);
 
     String keyType;
     if (type == 'ssh-ed25519') {
       keyType = 'ed25519';
     } else if (type == 'ssh-rsa') {
-      // RSAのビット数は公開鍵から推測
-      keyType = 'rsa-4096'; // デフォルト
+      // RSA 的位数从公钥推测
+      keyType = 'rsa-4096'; // 默认值
     } else {
       keyType = type;
     }
 
     return SshKeyPair(
       type: keyType,
-      privateKeyBytes: Uint8List(0), // パース時は秘密鍵バイトは不要
+      privateKeyBytes: Uint8List(0), // 解析时不需要私钥字节
       publicKeyBytes: publicKeyBlob,
       fingerprint: fingerprint,
       privatePem: pemContent,
@@ -153,27 +153,27 @@ class SshKeyService {
     );
   }
 
-  /// 鍵がパスフレーズで暗号化されているか確認
+  /// 判断密钥是否被口令加密
   bool isEncrypted(String pemContent) {
     return SSHKeyPair.isEncryptedPem(pemContent);
   }
 
-  /// 公開鍵のフィンガープリントを計算 (SHA256)
+  /// 计算公钥指纹（SHA256）
   String calculateFingerprint(String keyType, Uint8List publicKeyBytes) {
-    // SSH公開鍵Blobを構築
+    // 构建 SSH 公钥 Blob
     final blob = _buildPublicKeyBlob(keyType, publicKeyBytes);
     return calculateFingerprintFromBlob(blob);
   }
 
-  /// SSH公開鍵Blobから直接フィンガープリントを計算
+  /// 直接从 SSH 公钥 Blob 计算指纹
   String calculateFingerprintFromBlob(Uint8List blob) {
     final hash = sha256.convert(blob);
     final encoded = base64Encode(hash.bytes);
-    // パディングの=を除去
+    // 去掉填充的 =
     return 'SHA256:${encoded.replaceAll('=', '')}';
   }
 
-  /// 公開鍵をauthorized_keys形式に変換
+  /// 把公钥转换为 authorized_keys 格式
   String toAuthorizedKeys(
     String keyType,
     Uint8List publicKeyBytes,
@@ -188,7 +188,7 @@ class SshKeyService {
 
   Uint8List _buildPublicKeyBlob(String keyType, Uint8List publicKeyBytes) {
     if (keyType == 'ssh-ed25519') {
-      // Ed25519の場合、公開鍵は32バイト
+      // Ed25519 的公钥为 32 字节
       final typeBytes = utf8.encode(keyType);
       final buffer = BytesBuilder();
       buffer.add(_encodeUint32(typeBytes.length));
@@ -197,7 +197,7 @@ class SshKeyService {
       buffer.add(publicKeyBytes);
       return buffer.toBytes();
     } else if (keyType == 'ssh-rsa') {
-      // RSAの場合、publicKeyBytesは既にBlobフォーマット
+      // RSA 的 publicKeyBytes 已是 Blob 格式
       return publicKeyBytes;
     }
     return publicKeyBytes;
@@ -222,7 +222,7 @@ class SshKeyService {
 
   Uint8List _encodeMpInt(BigInt value) {
     var bytes = _bigIntToBytes(value);
-    // 先頭ビットが1の場合、0x00を追加
+    // 首位比特为 1 时补一个 0x00
     if (bytes.isNotEmpty && (bytes[0] & 0x80) != 0) {
       bytes = Uint8List.fromList([0, ...bytes]);
     }
@@ -254,7 +254,7 @@ class SshKeyService {
   }
 
   Uint8List _rsaPrivateKeyToBytes(pc.RSAPrivateKey privateKey) {
-    // 簡略化のため、modulusのバイト表現を返す
+    // 为简化起见，返回 modulus 的字节表示
     return _bigIntToBytes(privateKey.modulus!);
   }
 
@@ -263,8 +263,8 @@ class SshKeyService {
     Uint8List publicKey,
     String comment,
   ) {
-    // OpenSSH形式のEd25519秘密鍵PEMを構築
-    // 簡略化のため、dartssh2で読み込み可能な形式で返す
+    // 构建 OpenSSH 格式的 Ed25519 私钥 PEM
+    // 为简化起见，返回 dartssh2 可读取的格式
     final buffer = BytesBuilder();
 
     // AUTH_MAGIC
@@ -288,9 +288,9 @@ class SshKeyService {
     // private key section
     final privateSection = BytesBuilder();
     // checkint (random, same twice)
-    // OpenSSH仕様ではcheckintは乱数と規定されている。旧実装は壁時計由来
-    // (DateTime.now)だったため、Issue #68と同じ乱数欠陥パターンだった。
-    // OSのCSPRNGから32bit値を取る(nextInt(2^32)は0..2^32-1を返す)。
+    // OpenSSH 规范规定 checkint 是随机数。旧实现取自墙上时钟
+    // （DateTime.now），属于与 Issue #68 相同的随机数缺陷模式。
+    // 从 OS 的 CSPRNG 取 32bit 值（nextInt(2^32) 返回 0..2^32-1）。
     final checkInt = Random.secure().nextInt(0x100000000);
     privateSection.add(_encodeUint32(checkInt));
     privateSection.add(_encodeUint32(checkInt));
@@ -331,7 +331,7 @@ class SshKeyService {
     pc.RSAPublicKey publicKey,
     String comment,
   ) {
-    // RSA秘密鍵をPKCS#1形式で出力 (ASN.1 DER手動エンコード)
+    // 以 PKCS#1 格式输出 RSA 私钥（手工编码 ASN.1 DER）
     final derBytes = _encodeRsaPrivateKeyDer(privateKey, publicKey);
 
     final encoded = base64Encode(derBytes);
@@ -398,11 +398,11 @@ class SshKeyService {
     buffer.addByte(0x02);
 
     var bytes = _bigIntToBytes(value);
-    // 先頭ビットが1の場合、符号ビット用に0x00を追加
+    // 首位比特为 1 时，为符号位补一个 0x00
     if (bytes.isNotEmpty && (bytes[0] & 0x80) != 0) {
       bytes = Uint8List.fromList([0, ...bytes]);
     }
-    // 0の場合は1バイトの0
+    // 为 0 时使用 1 字节的 0
     if (bytes.isEmpty) {
       bytes = Uint8List.fromList([0]);
     }

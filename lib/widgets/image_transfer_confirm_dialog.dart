@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n_ext.dart';
 import '../providers/settings_provider.dart';
 
-/// リサイズプリセット
+/// 尺寸预设项
 enum ImageResizePreset {
   original,
   small,
@@ -13,7 +13,7 @@ enum ImageResizePreset {
   large,
   custom;
 
-  /// 長辺の最大ピクセル数（original/customは0）
+  /// 长边最大像素限制（original/custom 时填 0）
   int get maxLongSide {
     switch (this) {
       case original:
@@ -45,7 +45,7 @@ enum ImageResizePreset {
   }
 }
 
-/// 確認ダイアログの戻り値（全設定のオーバーライド値を含む）
+/// 确认弹窗返回值（包含所有自定义参数覆盖值）
 class ImageTransferOptions {
   final String remotePath;
   final String outputFormat;
@@ -74,26 +74,26 @@ class ImageTransferOptions {
     this.remember = false,
   });
 
-  /// リサイズが必要か
+  /// 是否需要执行 resize
   bool get needsResize => resizePreset != ImageResizePreset.original;
 
-  /// 実効最大幅
+  /// 实际最大宽度
   int get effectiveMaxWidth {
     if (resizePreset == ImageResizePreset.custom) return customMaxWidth;
     return resizePreset.maxLongSide;
   }
 
-  /// 実効最大高さ
+  /// 实际生效的最大高度
   int get effectiveMaxHeight {
     if (resizePreset == ImageResizePreset.custom) return customMaxHeight;
     return resizePreset.maxLongSide;
   }
 }
 
-/// 画像転送確認ダイアログ
+/// 图片发送确认对话框
 ///
-/// 設定画面のデフォルト値を初期値として表示し、
-/// 今回のアップロードだけに適用する一時的なオーバーライドが可能。
+/// 以设置的默认值作为初始展示值，
+/// 支持传入只对本次上传生效的临时覆盖策略。
 class ImageTransferConfirmDialog extends StatefulWidget {
   final String remotePath;
   final Uint8List imageBytes;
@@ -211,7 +211,7 @@ class _ImageTransferConfirmDialogState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 画像プレビュー + ファイル情報
+              // 图片预览区域 + 文件信息展示
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: ConstrainedBox(

@@ -10,16 +10,16 @@ import '../settings/settings_screen.dart';
 
 import 'widgets/home_bottom_nav_bar.dart';
 
-/// ホーム画面（Bottom Navigation付き）。
+/// 主页画面（带 Bottom Navigation）。
 ///
-/// タブ順序: Servers | Keys | [Dashboard] | Notify | Settings。
-/// タブ状態は中立モジュール `lib/navigation/current_tab_provider.dart`、
-/// ボトムナビの表示は [HomeBottomNavBar]（props 受け取りの表示専用）
-/// へ委譲する合成ルート（画面の状態・UI 詳細は持たない）。
+/// 标签页顺序: Servers | Keys | [Dashboard] | Notify | Settings。
+/// 标签页状态交给中立模块 `lib/navigation/current_tab_provider.dart`、
+/// 底部导航的显示交给 [HomeBottomNavBar]（只接收 props 的纯展示组件）
+/// 的组合根（不持有画面的状态与 UI 细节）。
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
-  /// 起動時の既定タブ（CurrentTabNotifier.build の初期値と一致させる）。
+  /// 启动时的默认标签页（与 CurrentTabNotifier.build 的初始值保持一致）。
   static const int _initialTabIndex = 2;
 
   @override
@@ -28,7 +28,7 @@ class HomeScreen extends ConsumerWidget {
     final isInitialTab = currentTab == _initialTabIndex;
 
     return PopScope(
-      // 非起始タブでシステムバックを押したらアプリを終了せず起始 Dashboard へ戻す。
+      // 在非起始标签页按系统返回键时，不退出应用，而是回到起始的 Dashboard。
       canPop: isInitialTab,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;

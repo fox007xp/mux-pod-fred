@@ -97,7 +97,7 @@ class TerminalTextSelection {
   }
 }
 
-/// 行ウィジェット向命中测试注册表登记的接口。
+/// 行组件向命中测试注册表登记的接口。
 abstract interface class AnsiTextProbeTarget {
   /// 是否可以参与解析（行 State 的 mounted 且已布局）。
   bool get isProbeValid;
@@ -115,10 +115,10 @@ abstract interface class AnsiTextProbeTarget {
   Offset? globalPositionForOffset(int offset);
 }
 
-/// 行ウィジェットの登记与命中测试。
+/// 行组件的登记与命中测试。
 ///
 /// 行在 initState / dispose（以及登记对象变化时）自行登记 / 注销。解析时取
-/// 垂直距离最近的已布局行；没有任何已布局行时返回 null。sync・no-throw。
+/// 垂直距离最近的已布局行；没有任何已布局行时返回 null。sync、no-throw。
 class AnsiTextProbeRegistry {
   final Map<int, AnsiTextProbeTarget> _targets = <int, AnsiTextProbeTarget>{};
 

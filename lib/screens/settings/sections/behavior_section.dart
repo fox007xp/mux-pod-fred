@@ -12,10 +12,10 @@ import '../search/settings_search_item.dart';
 import '../settings_category.dart';
 import '../widgets/settings_section_header.dart';
 
-/// Behavior（操作）カテゴリ: キーオーバーレイ / 入力 / スクロール送信 の3グループ + フラット。
+/// Behavior（操作）分类：按键浮层 / 输入 / 滚动发送 3 个分组 + 平铺项。
 ///
-/// - wheelSendVerifiedProvider / settingsScrollSendUnverifiedNote を同梱（L3/D15）。
-/// - CJK Mode の iOS 判定は `Theme.of(context).platform` を維持（M6/D12）。
+/// - 附带 wheelSendVerifiedProvider / settingsScrollSendUnverifiedNote（L3/D15）。
+/// - CJK Mode 的 iOS 判定沿用 `Theme.of(context).platform`（M6/D12）。
 class BehaviorSection extends ConsumerWidget {
   const BehaviorSection({super.key});
 
@@ -106,8 +106,8 @@ class BehaviorSection extends ConsumerWidget {
             context,
           ).push(MaterialPageRoute(builder: (_) => const CustomKeysScreen())),
         ),
-        // CJK Mode: iOSのCJK系IMEでDirectInputが多重送信される場合の
-        // 回避手段として旧来（v0.7.0-pre4）の確定送信挙動へ戻す（iOSのみ表示）
+        // CJK Mode：iOS 的 CJK 系输入法导致 DirectInput 重复发送时，
+        // 作为规避手段，退回旧版（v0.7.0-pre4）的确认后发送行为（仅 iOS 显示）
         if (Theme.of(context).platform == TargetPlatform.iOS)
           SwitchListTile(
             key: const ValueKey('cjkMode'),
@@ -119,7 +119,7 @@ class BehaviorSection extends ConsumerWidget {
               ref.read(settingsProvider.notifier).setCjkMode(value);
             },
           ),
-        // DirectInput: Enter送信後もソフトウェアキーボードを開いたままにする
+        // DirectInput：Enter 发送后保持软件键盘打开
         SwitchListTile(
           key: const ValueKey('keepKeyboardOnEnter'),
           secondary: const Icon(Icons.keyboard),
@@ -217,11 +217,11 @@ class BehaviorSection extends ConsumerWidget {
   }
 }
 
-/// Behavior セクションの検索 descriptor（全13項目・3グループ+フラット1）。
+/// Behavior 分区的搜索 descriptor（共 13 项：3 个分组 + 1 个平铺项）。
 ///
-/// CJK Mode は iOS 限定表示だが、設定として有効な項目のため検索対象に含める（DR-10 と同趣旨）。
+/// CJK Mode 仅在 iOS 显示，但作为设置项有效，因此纳入搜索范围（与 DR-10 同理）。
 final List<SettingsSearchItem> behaviorSearchDescriptors = [
-  // --- キーオーバーレイ（Key Overlay） ---
+  // --- 按键浮层（Key Overlay） ---
   SettingsSearchItem(
     category: SettingsCategory.behavior,
     orderInCategory: 0,
@@ -280,7 +280,7 @@ final List<SettingsSearchItem> behaviorSearchDescriptors = [
     groupLabel: (l10n) => l10n.settingsGroupKeyOverlay,
     icon: Icons.place,
   ),
-  // --- 入力（Input） ---
+  // --- 输入（Input） ---
   SettingsSearchItem(
     category: SettingsCategory.behavior,
     orderInCategory: 6,
@@ -308,7 +308,7 @@ final List<SettingsSearchItem> behaviorSearchDescriptors = [
     groupLabel: (l10n) => l10n.settingsGroupInput,
     icon: Icons.keyboard,
   ),
-  // --- スクロール送信（Scroll Send） ---
+  // --- 滚动发送（Scroll Send） ---
   SettingsSearchItem(
     category: SettingsCategory.behavior,
     orderInCategory: 9,
@@ -339,7 +339,7 @@ final List<SettingsSearchItem> behaviorSearchDescriptors = [
     groupLabel: (l10n) => l10n.settingsGroupScrollSend,
     icon: Icons.zoom_out_map,
   ),
-  // --- フラット（グループなし） ---
+  // --- 平铺项（无分组） ---
   SettingsSearchItem(
     category: SettingsCategory.behavior,
     orderInCategory: 12,

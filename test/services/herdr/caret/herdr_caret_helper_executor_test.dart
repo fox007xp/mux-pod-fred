@@ -1,9 +1,9 @@
-/// herdr_caret_helper_executor.dart のテスト（サブコマンド対応・
-/// SSH実行timeoutとhelperの--timeout-ms分離・subcommand の
-/// allow-list 化・追加フラグの executor 自身による quote）。
+/// herdr_caret_helper_executor.dart 的测试（子命令支持、
+/// SSH 执行超时与 helper `--timeout-ms` 分离、子命令
+/// allow-list、附加参数由 executor 自行 quote）。
 ///
-/// FakeSshClient にコマンド文字列を記録させ、caret（既存互換）・hyperlinks・
-/// scrollback-links の3形の組み立てを直接検証する。
+/// 让 FakeSshClient 记录命令字符串，直接验证 caret（既有兼容）、hyperlinks、
+/// scrollback-links 三种命令的拼接结果。
 library;
 
 import 'package:flutter_muxpod/services/herdr/caret/herdr_caret_helper_executor.dart';
@@ -29,8 +29,8 @@ const _installation = HerdrCaretInstallation(
 class _Env {
   _Env() {
     ssh = FakeSshClient();
-    // すべての呼び出しに共通する `--pane` を fixture キーにする（caret /
-    // hyperlinks / scrollback-links いずれのコマンドにも含まれる）。
+    // 以所有调用共有的 `--pane` 作为 fixture 键（caret /
+    // hyperlinks / scrollback-links 命令中都包含它）。
     ssh.execOutputs['--pane'] = '{"ok":true}';
   }
 
@@ -45,8 +45,8 @@ class _Env {
 }
 
 void main() {
-  group('caret 互換（subcommand 省略）', () {
-    test('既存と同一のコマンド文字列を組み立てる', () async {
+  group('caret 兼容（省略 subcommand）', () {
+    test('拼接出与既有版本完全相同的命令字符串', () async {
       final env = _Env();
       await env.executor.runHelper(
         _installation,
@@ -70,8 +70,8 @@ void main() {
     });
   });
 
-  group('hyperlinks（subcommand 指定、rows 指定、postTimeoutArgs）', () {
-    test('サブコマンド・--rows・--timeout-ms 後方の追加フラグを組み立てる', () async {
+  group('hyperlinks（指定 subcommand、rows、postTimeoutArgs）', () {
+    test('拼接子命令、--rows 以及 --timeout-ms 之后的附加标志', () async {
       final env = _Env();
       await env.executor.runHelper(
         _installation,
@@ -101,9 +101,9 @@ void main() {
   });
 
   group(
-    'scrollback-links（apiSocket・rows省略・preTimeoutArgs・postTimeoutArgs）',
+    'scrollback-links（apiSocket、省略 rows、preTimeoutArgs、postTimeoutArgs）',
     () {
-      test('--api-socket が --socket より前に出て、--rows は出ない', () async {
+      test('--api-socket 出现在 --socket 之前，且不出现 --rows', () async {
         final env = _Env();
         await env.executor.runHelper(
           _installation,
@@ -137,7 +137,7 @@ void main() {
         );
       });
 
-      test('--window を複数（最大3）渡せる', () async {
+      test('可以传入多个（最多 3 个）--window', () async {
         final env = _Env();
         await env.executor.runHelper(
           _installation,
@@ -164,8 +164,8 @@ void main() {
     },
   );
 
-  group('helperTimeout の分離', () {
-    test('helperTimeout 省略時は timeout と同値になる（既存互換）', () async {
+  group('helperTimeout 的独立性', () {
+    test('省略 helperTimeout 时与 timeout 取值相同（既有兼容）', () async {
       final env = _Env();
       await env.executor.runHelper(
         _installation,
@@ -179,7 +179,7 @@ void main() {
       expect(env.lastCommand, contains('--timeout-ms 1000'));
     });
 
-    test('helperTimeout を指定すると SSH exec の timeout とは独立する', () async {
+    test('指定 helperTimeout 后与 SSH exec 的 timeout 相互独立', () async {
       final env = _Env();
       await env.executor.runHelper(
         _installation,
@@ -189,9 +189,9 @@ void main() {
         paneId: 'w1:p2',
         cols: 120,
         protocol: 22,
-        // SSH exec 側の timeout（打ち切り猶予）は3200ms。
+        // SSH exec 侧的 timeout（截断宽限）为 3200ms。
         timeout: const Duration(milliseconds: 3200),
-        // helper の --timeout-ms は1500ms（取得用の予算）。
+        // helper 的 --timeout-ms 为 1500ms（获取预算）。
         helperTimeout: const Duration(milliseconds: 1500),
       );
       expect(env.lastCommand, contains('--timeout-ms 1500'));
@@ -199,8 +199,8 @@ void main() {
     });
   });
 
-  group('preTimeoutArgs / postTimeoutArgs の quote（executor が自身で行う）', () {
-    test('空白・シングルクォート・; ・\$ を含む値が1引数として quote される', () async {
+  group('preTimeoutArgs / postTimeoutArgs 的 quote（由 executor 自行处理）', () {
+    test('含空格、单引号、;、\$ 的值作为单个参数被 quote', () async {
       final env = _Env();
       await env.executor.runHelper(
         _installation,
@@ -211,7 +211,7 @@ void main() {
         rows: 24,
         protocol: 17,
         timeout: const Duration(milliseconds: 1000),
-        // 特殊文字を含む値でも、executor が shellQuote してから連結する。
+        // 即使值包含特殊字符，executor 也会先做 shellQuote 再拼接。
         postTimeoutArgs: const [('--label', r"a b'c;d$e")],
       );
       expect(
@@ -220,11 +220,11 @@ void main() {
           "--timeout-ms 1000 --label ${HerdrCaretShellArgs.shellQuote(r"a b'c;d$e")}",
         ),
       );
-      // quote されているため1個のシェル引数として渡る（分割されない）。
+      // 已加引号，因此作为单个 shell 参数传入（不会被拆词）。
       expect(env.lastCommand, contains("--label 'a b'\\''c;d\$e'"));
     });
 
-    test('不正なフラグ名（allow-list 外）は invalidOutput で拒否する', () async {
+    test('非法标志名（allow-list 外）以 invalidOutput 拒绝', () async {
       final env = _Env();
       await expectLater(
         env.executor.runHelper(
@@ -236,7 +236,7 @@ void main() {
           rows: 24,
           protocol: 17,
           timeout: const Duration(milliseconds: 1000),
-          // 先頭が `--` で始まらない・大文字を含む・空白を含む、のいずれも拒否。
+          // 不以 `--` 开头、包含大写字母、包含空白的标志名都会被拒绝。
           postTimeoutArgs: const [('label', 'x')],
         ),
         throwsA(
@@ -249,7 +249,7 @@ void main() {
       );
     });
 
-    test('既存 caret のコマンド文字列はバイト単位で不変（回帰）', () async {
+    test('既有 caret 命令字符串逐字节不变（回归）', () async {
       final env = _Env();
       await env.executor.runHelper(
         _installation,
@@ -273,8 +273,8 @@ void main() {
     });
   });
 
-  group('helperErrorKind の抽出（herdr OSC 8 ハイパーリンク'
-      '実験機能・非0終了時の stderr 分類）', () {
+  group('helperErrorKind 提取（herdr OSC 8 超链接'
+      '实验功能：非 0 退出时的 stderr 分类）', () {
     Future<HerdrCaretHelperException> runAndCaptureFailure(
       _StderrInjectingSshClient ssh,
     ) async {
@@ -294,13 +294,13 @@ void main() {
           timeout: const Duration(milliseconds: 3200),
           helperTimeout: const Duration(milliseconds: 1500),
         );
-        fail('non-zero exit のはずが成功した');
+        fail('预期非零退出码却执行成功了');
       } on HerdrCaretHelperException catch (e) {
         return e;
       }
     }
 
-    test('(a) busy の JSON から busy が取れる', () async {
+    test('(a) 能从 busy JSON 中提取出 busy', () async {
       final ssh = _StderrInjectingSshClient(
         stderr: '{"error":"busy"}',
         exitCode: 1,
@@ -310,8 +310,8 @@ void main() {
       expect(e.helperErrorKind, HerdrHelperErrorKind.busy);
     });
 
-    test('(a) winsize_unavailable の JSON から winsizeUnavailable が取れる'
-        '（--api-socket 経由で実 pty サイズを読めなかった）', () async {
+    test('(a) 能从 winsize_unavailable 的 JSON 中提取出 winsizeUnavailable'
+        '（即通过 --api-socket 未能读取真实 pty 尺寸）', () async {
       final ssh = _StderrInjectingSshClient(
         stderr: '{"error":"winsize_unavailable"}',
         exitCode: 1,
@@ -321,7 +321,7 @@ void main() {
       expect(e.helperErrorKind, HerdrHelperErrorKind.winsizeUnavailable);
     });
 
-    test('(b) 未知の kind は null になる', () async {
+    test('(b) 未知的 kind 返回 null', () async {
       final ssh = _StderrInjectingSshClient(
         stderr: '{"error":"totally_unknown_kind"}',
         exitCode: 1,
@@ -330,7 +330,7 @@ void main() {
       expect(e.helperErrorKind, isNull);
     });
 
-    test('(b) 非 JSON の stderr は null になる', () async {
+    test('(b) 非 JSON 的 stderr 返回 null', () async {
       final ssh = _StderrInjectingSshClient(
         stderr: 'panic: something broke',
         exitCode: 1,
@@ -339,7 +339,7 @@ void main() {
       expect(e.helperErrorKind, isNull);
     });
 
-    test('(b) 256 バイトを超える stderr は null になる（内容も message へ出ない）', () async {
+    test('(b) 超过 256 字节的 stderr 返回 null（内容也不写进 message）', () async {
       final longKind = 'x' * 300;
       final ssh = _StderrInjectingSshClient(
         stderr: '{"error":"$longKind"}',
@@ -350,7 +350,7 @@ void main() {
       expect(e.message, isNot(contains(longKind)));
     });
 
-    test('(b) error 以外のキーを含む JSON は null になる', () async {
+    test('(b) 含 error 以外键的 JSON 返回 null', () async {
       final ssh = _StderrInjectingSshClient(
         stderr: '{"error":"busy","extra":"x"}',
         exitCode: 1,
@@ -361,10 +361,9 @@ void main() {
   });
 }
 
-/// [FakeSshClient.execWithExitCode] の戻り値に固定の stderr / exitCode を
-/// 注入する（共有 test helper `fake_ssh_client.dart` には stderr 注入の口が
-/// 無いため、このファイル内だけの subclass で対応する。既存ヘルパーは
-/// 変更しない）。
+/// 向 [FakeSshClient.execWithExitCode] 的返回值注入固定的 stderr / exitCode
+/// （共享测试辅助 `fake_ssh_client.dart` 没有 stderr 注入口，
+/// 因此在本文件内用专用子类实现，不改动现有辅助类）。
 class _StderrInjectingSshClient extends FakeSshClient {
   _StderrInjectingSshClient({required this.stderr, required this.exitCode}) {
     execOutputs['--pane'] = '{"ok":true}';

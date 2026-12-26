@@ -1,10 +1,10 @@
 import 'package:flutter_muxpod/services/download/save_as_exporter.dart';
 
-/// [SaveAsExporter] のテスト fake（providers / widgets 共通）。
+/// [SaveAsExporter] 的测试 fake（providers / widgets 共用）。
 ///
-/// - [result]（null は Save-As キャンセル）をそのまま返し、[error] を設定すると
-///   `export()` が throw する。
-/// - 呼び出し元ファイルパスを [calls] に記録する（tmp パスで呼ばれる検証用）。
+/// - 原样返回 [result]（null 表示 Save-As 取消）；若设置了 [error]，
+///   则 `export()` 会 throw。
+/// - 把调用方传入的文件路径记录到 [calls]（用于验证是否以 tmp 路径调用）。
 class FakeSaveAsExporter implements SaveAsExporter {
   FakeSaveAsExporter({this.result, this.error});
 

@@ -5,13 +5,13 @@ import 'package:google_fonts/google_fonts.dart';
 import '../l10n/l10n_ext.dart';
 import '../theme/design_colors.dart';
 
-/// バーの固定サイズ・ツールボタン群（36pxアイコン風のナビ/矢印/数字・
-/// 画像転送・'Cmd' 入力導線・鉛筆・DirectInputトグル）。状態を持たない。
+/// 栏内固定尺寸的工具按钮组（36px 图标风格的导航/方向键/数字键、
+/// 图片传输、'Cmd' 输入入口、铅笔、DirectInput 开关）。不持有状态。
 ///
-/// タップ時の送信・修飾子消費は onTap コールバックに織り込み済みで、
-/// hapticFeedback は props として受け取る（ライブ参照の維持）。
+/// 点击时的发送与修饰符消耗已内置在 onTap 回调里，
+/// hapticFeedback 作为 props 传入（保持实时引用）。
 
-/// ボタン管理画面を開く鉛筆ボタン（32×32、行1末尾・スクロール外に固定）
+/// 打开按钮管理画面的铅笔按钮（32×32，固定在第 1 行末尾、滚动区域之外）
 class ManageButton extends StatelessWidget {
   const ManageButton({
     super.key,
@@ -58,7 +58,7 @@ class ManageButton extends StatelessWidget {
   }
 }
 
-/// ナビゲーションキーボタン（PgUp/PgDn等・36pxアイコン風）
+/// 导航键按钮（PgUp/PgDn 等，36px 图标风格）
 class NavigationKeyButton extends StatelessWidget {
   const NavigationKeyButton({
     super.key,
@@ -107,7 +107,7 @@ class NavigationKeyButton extends StatelessWidget {
   }
 }
 
-/// 矢印キーボタン（36pxアイコン風）
+/// 方向键按钮（36px 图标风格）
 class ArrowKeyButton extends StatelessWidget {
   const ArrowKeyButton({
     super.key,
@@ -147,8 +147,8 @@ class ArrowKeyButton extends StatelessWidget {
   }
 }
 
-/// 画像転送ボタン（36pxアイコン風）。
-/// ※ 既存の `ImageTransferButton`（ConsumerWidget）とは別物のため別名。
+/// 图片传输按钮（36px 图标风格）。
+/// ※ 与既有的 `ImageTransferButton`（ConsumerWidget）是不同的东西，故另起名字。
 class SpecialKeysImageButton extends StatelessWidget {
   const SpecialKeysImageButton({
     super.key,
@@ -190,7 +190,7 @@ class SpecialKeysImageButton extends StatelessWidget {
   }
 }
 
-/// 数字キーボタン（DirectInput有効時に矢印キー行に表示）
+/// 数字键按钮（DirectInput 启用时显示在方向键行）
 class NumberKeyButton extends StatelessWidget {
   const NumberKeyButton({
     super.key,
@@ -239,7 +239,7 @@ class NumberKeyButton extends StatelessWidget {
   }
 }
 
-/// コマンド入力ボタン（非DirectInput時の入力欄への導線、'Cmd' ラベル）。
+/// 命令输入按钮（非 DirectInput 时通往输入框的入口，标签为 'Cmd'）。
 class CmdInputButton extends StatelessWidget {
   const CmdInputButton({super.key, required this.onTap});
 
@@ -285,7 +285,7 @@ class CmdInputButton extends StatelessWidget {
   }
 }
 
-/// DirectInputモードのトグルボタン
+/// DirectInput 模式的开关按钮
 class DirectInputToggleButton extends StatelessWidget {
   const DirectInputToggleButton({
     super.key,

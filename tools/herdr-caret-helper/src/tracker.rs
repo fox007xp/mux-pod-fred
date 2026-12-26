@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn row_fingerprint_cjk_fullwidth() {
-        let text = "こんにちは";
+        let text = "你好世界呀";
         assert_eq!(row_fingerprint(text), Some(fnv1a64_hex(text.as_bytes())));
     }
 

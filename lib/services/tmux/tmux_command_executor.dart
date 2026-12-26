@@ -1,11 +1,11 @@
 // inventory: TMUX-EXEC-000
 /// tmux 用 command executor 抽象
 ///
-/// SSH 等の transport がこの interface を実装し、TmuxFacade は transport の
-/// 詳細を知らずに tmux 操作を行える。
+/// 由 SSH 等 transport 实现该 interface，使 TmuxFacade 不必了解 transport
+/// 的细节就能执行 tmux 操作。
 ///
-/// [CommandExecutor] を拡張し、コマンド実行は [CommandRequest] ベースで行う
-/// （Codex 根本設計レビュー・バグ2 根本対応）。
+/// 扩展 [CommandExecutor]，命令执行基于 [CommandRequest]
+/// （Codex 根本设计评审、bug2 根本修复）。
 library;
 
 import 'dart:async';

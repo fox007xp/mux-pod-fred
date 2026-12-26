@@ -8,20 +8,20 @@ import '../../services/backend/domain/multiplexer_session.dart'
     show MultiplexerSession;
 import '../../theme/design_colors.dart';
 
-/// カード展開時のセッション一覧パネル。
+/// 卡片展开时的会话列表面板。
 ///
-/// 元は `_ConnectionCardState._buildDomainExpandedContent`（private）。
-/// **provider を watch しない** StatelessWidget。導出済みの値
-/// （`liveWindowCounts`）とコールバックを props で受領する。
+/// 原为 `_ConnectionCardState._buildDomainExpandedContent`（private）。
+/// **不 watch provider** 的 StatelessWidget，通过 props 接收已派生的
+/// 数据（`liveWindowCounts`）与回调。
 class ExpandedSessionsPanel extends StatelessWidget {
   final List<MultiplexerSession> sessions;
 
-  /// アクティブセッション由来の最新ウィンドウ数（呼出側 State が導出）。
+  /// 来自活跃会话 provider 的最新窗口数（由调用方 State 派生）。
   final Map<String, int> liveWindowCounts;
   final bool isLoading;
   final String? sessionError;
 
-  /// ホストキー不一致エラーのときだけ非 null：設定の該当項目へ遷移する。
+  /// 仅在主机密钥不一致错误时非空：跳转到设置中的对应项。
   final VoidCallback? onOpenHostKeySettings;
   final MultiplexerBackendKind backendKind;
   final VoidCallback onReload;
@@ -29,11 +29,11 @@ class ExpandedSessionsPanel extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
-  /// セッション行タップ（Terminal を開く）。実際の遷移は呼出側が行う。
+  /// 点击会话行（打开终端），实际路由跳转由调用方执行。
   final void Function(String sessionName, String? sessionId) onSessionTap;
 
-  /// セッション行の Kill ボタン（tmux: kill / herdr: workspace close）。
-  /// [isLoading] 中は無効化される。
+  /// 会话行的结束按钮（tmux: kill / herdr: 关闭 workspace）。
+  /// [isLoading] 期间禁用。
   final void Function(MultiplexerSession session) onKill;
 
   const ExpandedSessionsPanel({
@@ -163,7 +163,7 @@ class ExpandedSessionsPanel extends StatelessWidget {
             )
           else
             ..._buildSessionRows(context, colorScheme, isDark),
-          // New Session / New Workspace ボタン（Q-05: herdr でも有効化）
+          // 新建会话 / 新建 workspace 按钮（Q-05：herdr 下同样启用）
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: OutlinedButton.icon(
@@ -245,10 +245,10 @@ class ExpandedSessionsPanel extends StatelessWidget {
   }
 }
 
-/// 共通 domain のセッション行（terminal アイコン・名前・window 数・状態・Kill）。
+/// 通用 domain 会话行（终端图标、名称、窗口数、状态、结束按钮）。
 ///
-/// 元は `_ConnectionCardState._buildDomainSessionItems`（private）。導出済みの
-/// [windowCount] とコールバックを props で受領する。
+/// 原为 `_ConnectionCardState._buildDomainSessionItems`（private）。通过 props 接收
+/// 已派生的 [windowCount] 与回调。
 class SessionRow extends StatelessWidget {
   final MultiplexerSession session;
   final int windowCount;
@@ -273,8 +273,8 @@ class SessionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final isAttached = session.attached;
     return InkWell(
-      // タップで Terminal を開く（tmux / herdr とも mutation 可能な
-      // TerminalScreen に遷移する・Q-05）
+      // 点击打开可执行变更操作的终端页
+      // TerminalScreen（tmux / herdr 均支持变更，Q-05）
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -357,7 +357,7 @@ class SessionRow extends StatelessWidget {
                 ),
               ),
             ),
-            // Kill ボタン（tmux: Kill Session / herdr: Kill Workspace・Q-05）
+            // 结束按钮（tmux: 结束会话 / herdr: 关闭 workspace，Q-05）
             const SizedBox(width: 4),
             SizedBox(
               width: 48,

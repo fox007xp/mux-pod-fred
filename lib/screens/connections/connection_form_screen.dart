@@ -26,12 +26,11 @@ import 'connection_proxy_section.dart';
 export 'connection_form_tester.dart'
     show connectionFormSshClientFactoryProvider;
 
-/// 接続編集画面（composition root）。
+/// 连接编辑界面（组合根）。
 ///
-/// フォーム状態（controller・選択値）の単一所有者として、入力値の
-/// 収集・接続テスト・保存をオーケストレーションする。
-/// セクション表示は [ConnectionServerSection] / [ConnectionAuthSection] へ、
-/// 接続テスト実行は [ConnectionTester] へ、保存は [ConnectionSaver] へ委譲する。
+/// 作为表单状态（控制器、选中值）的唯一所有者，统筹输入收集、
+/// 连接测试与保存。分区展示委托给 [ConnectionServerSection] / [ConnectionAuthSection]，
+/// 连接测试委托给 [ConnectionTester]，保存委托给 [ConnectionSaver]。
 class ConnectionFormScreen extends ConsumerStatefulWidget {
   final String? connectionId;
 
@@ -50,10 +49,10 @@ class _ProxyHopRow {
   final usernameController = TextEditingController();
   final passwordController = TextEditingController();
 
-  /// 認証方式（`'password'` | `'key'`）。
+  /// 认证方式（`'password'` | `'key'`）。
   String authMethod = 'password';
 
-  /// 鍵認証時に選択された鍵 ID。
+  /// 密钥认证时选中的密钥 ID。
   String? selectedKeyId;
 
   void dispose() {
@@ -78,10 +77,10 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
   final _forwardPortController = TextEditingController();
   final _keepaliveController = TextEditingController();
 
-  /// hop 動的行（チェーン順・上限 [maxProxyHops]）。
+  /// hop 动态行（按链路顺序，上限 [maxProxyHops]）。
   final List<_ProxyHopRow> _hopRows = [_ProxyHopRow()];
 
-  /// ジャンプホスト経由スイッチ。
+  /// 是否通过跳板机连接的开关。
   bool _proxyEnabled = false;
 
   String _authMethod = 'password';
@@ -90,7 +89,7 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
   bool _isTesting = false;
   bool _obscurePassword = true;
 
-  /// 選択中の backend（Tmux / Herdr）。
+  /// 当前选择的后端（tmux / herdr）。
   BackendType _backend = BackendType.tmux;
 
   /// 打开画面时的表单内容（与 [_currentValues] 同一形状），用于判断有没有改动。
@@ -192,7 +191,7 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
           connection.multiplexer.executablePath ?? '';
       _deepLinkIdController.text = connection.deepLinkId ?? '';
 
-      // ジャンプホスト設定の逆流（hop 行の復元含む・🤝2）。
+      // 回填跳板机设置（含恢复各 hop 行，🤝2）。
       final proxy = connection.proxy;
       if (proxy != null) {
         _proxyEnabled = true;
@@ -215,7 +214,7 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
         _forwardHostController.text = proxy.forwardHost ?? '';
         _forwardPortController.text = proxy.forwardPort?.toString() ?? '';
       }
-      // keepalive の逆流（🤝3・空欄 = 未設定）。
+      // 回填 keepalive 设置（🤝3，留空表示未设置）。
       _keepaliveController.text =
           connection.keepAliveTimeoutSeconds?.toString() ?? '';
     }
@@ -227,13 +226,13 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
     }
   }
 
-  /// hop 行を追加する（上限 [maxProxyHops]）。
+  /// 添加一行 hop（上限 [maxProxyHops]）。
   void _addHopRow() {
     if (_hopRows.length >= maxProxyHops) return;
     setState(() => _hopRows.add(_ProxyHopRow()));
   }
 
-  /// hop 行を削除する（最小 1 行は維持）。
+  /// 删除一行 hop（至少保留 1 行）。
   void _removeHopRow(int index) {
     if (_hopRows.length <= 1) return;
     setState(() {
@@ -242,7 +241,7 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
     });
   }
 
-  /// hop 全行の生入力を収集する（テスト・保存で共通の集約点）。
+  /// 收集所有 hop 行的原始输入（测试与保存共用的收集点）。
   List<ProxyHopInput> _collectHopInputs() {
     return _hopRows
         .map(
@@ -540,7 +539,7 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
     }
   }
 
-  /// 接続テスト結果の SnackBar 表示（文言・色・duration は HEAD と同一）。
+  /// 连接测试结果的 SnackBar 展示（文案、颜色、时长与 HEAD 一致）。
   void _showConnectionTestResult(
     ConnectionTestResult result,
     AppLocalizations l10n,

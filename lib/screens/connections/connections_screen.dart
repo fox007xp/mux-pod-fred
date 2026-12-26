@@ -1,12 +1,12 @@
-/// P3: 実装は `connection_list_screen.dart` へ移動（責務ベース分割）。
+/// P3：实现已移至 `connection_list_screen.dart`（按职责拆分）。
 ///
-/// 公開面（[ConnectionsScreen]）を安定供給する compat layer（ロジックなし）。
-/// 呼出元（home_screen.dart・テスト）の import パスは変わらない。
-/// 注: 分割で public 化した `ConnectionCard` 等は import 経由のため
-/// 再 export されない（Dart は import を再 export しない）→ シム経由で
-/// 外部へ漏れない。
-/// 相互循環防止: `currentTabProvider` は home_screen.dart ではなく中立
-/// モジュール `navigation/current_tab_provider.dart` を参照する。
+/// 稳定提供公开入口（[ConnectionsScreen]）的兼容层（不含业务逻辑）。
+/// 调用方（home_screen.dart、测试）的 import 路径保持不变。
+/// 注：拆分时改为 public 的 `ConnectionCard` 等通过 import 引入，
+/// 不会被本文件再导出（Dart 的 import 不会自动 re-export）→ 不会
+/// 经由本 shim 泄漏给外部。
+/// 避免相互循环依赖：`currentTabProvider` 从独立的导航模块
+/// `navigation/current_tab_provider.dart` 引入，而非 home_screen.dart。
 library;
 
 export 'connection_list_screen.dart';

@@ -1,33 +1,33 @@
 // inventory: TMUX-LAYOUT-000
-/// tmux レイアウト・分割方向の定義
+/// tmux 布局与分割方向的定义
 library;
 
 // inventory: TMUX-ENUM-001
-/// ペイン分割方向
+/// pane 分割方向
 enum SplitDirection {
-  /// 右に分割（左右に並べる） - tmux split-window -h
+  /// 向右分割（左右并排） - tmux split-window -h
   horizontal,
 
-  /// 下に分割（上下に並べる） - tmux split-window -v
+  /// 向下分割（上下并排） - tmux split-window -v
   vertical,
 }
 
 // inventory: TMUX-ENUM-002
-/// tmuxレイアウト
+/// tmux 布局
 enum TmuxLayout {
-  /// 均等に水平分割
+  /// 等分水平分割
   evenHorizontal,
 
-  /// 均等に垂直分割
+  /// 等分垂直分割
   evenVertical,
 
-  /// メインペインを上に配置
+  /// 主 pane 放在上方
   mainHorizontal,
 
-  /// メインペインを左に配置
+  /// 主 pane 放在左侧
   mainVertical,
 
-  /// タイル状に配置
+  /// 平铺排列
   tiled,
 }
 

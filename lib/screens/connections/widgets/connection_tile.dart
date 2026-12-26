@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n_ext.dart';
 
-/// 接続一覧のタイルWidget
+/// 连接列表的条目 Widget
 class ConnectionTile extends StatelessWidget {
   final String name;
   final String host;

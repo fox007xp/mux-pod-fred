@@ -7,12 +7,11 @@ import 'package:flutter_muxpod/screens/terminal/widgets/ansi_text_view.dart';
 
 import '../../helpers/fake_settings_notifier.dart';
 
-/// C-001: 背景色付き行の行末までの背景描画・空行の背景描画を検証する。
+/// C-001：验证带背景色行的行末背景绘制及空行背景绘制。
 ///
-/// テスト環境（Ahem フォント）では実機フォントの「行末スペースに背景が
-/// 塗られない」挙動を再現できないため、ここでは背景レイヤー（ColoredBox）
-/// の構造存在を検証する。実機での見た目は REPRO 手順 + ピクセル解析で
-/// 検証する（bugfix レポート参照）。
+/// 测试环境（Ahem 字体）无法复现真机字体「行尾空格不填背景」的行为，
+/// 因此这里验证背景层（ColoredBox）的结构是否存在。真机视觉效果
+/// 通过 REPRO 步骤 + 像素分析验证（见 bugfix 报告）。
 class _FixedTerminalDisplayNotifier extends TerminalDisplayNotifier {
   @override
   TerminalDisplayState build() => const TerminalDisplayState(
@@ -33,7 +32,7 @@ void main() {
   const redBackground = Color(0xFFCD3131);
   // ANSI 青背景 (44) = standardColors[4]
   const blueBackground = Color(0xFF2472C8);
-  // デフォルト背景
+  // // 默认背景
   const defaultBackground = Color(0xFF1E1E1E);
 
   Widget buildSubject(String text) {
@@ -60,8 +59,8 @@ void main() {
         .length;
   }
 
-  /// RichText の InlineSpan からテキストを持つ TextSpan を再帰的に収集する。
-  /// （opaque 化したセグメントの backgroundColor を検証するために使用）
+  /// 从 RichText 的 InlineSpan 递归收集带文本的 TextSpan。
+  /// （用于验证转为 opaque 的片段的 backgroundColor）
   List<TextSpan> collectTextSpans(InlineSpan span) {
     if (span is! TextSpan) return const [];
     return [
@@ -70,7 +69,7 @@ void main() {
     ];
   }
 
-  /// ウィジェットツリー内の全 RichText からテキストを持つ TextSpan を収集する。
+  /// 从 widget 树中的所有 RichText 收集带文本的 TextSpan。
   List<TextSpan> collectAllTextSpans(WidgetTester tester) {
     return tester
         .widgetList<RichText>(find.byType(RichText))
@@ -78,27 +77,27 @@ void main() {
         .toList();
   }
 
-  testWidgets('背景色付き行に背景レイヤーが描画される', (tester) async {
-    // W1: 末尾リセットが無い（endStyle=green）ため行レイヤーが維持される
+  testWidgets('带背景色的行绘制背景层', (tester) async {
+    // W1：无末尾重置（endStyle=green），因此行背景层保留
     await tester.pumpWidget(buildSubject('\x1b[42mgreen text'));
     await tester.pumpAndSettle();
 
     expect(countColoredBoxes(tester, greenBackground), greaterThanOrEqualTo(1));
   });
 
-  testWidgets('SGRのみの空行にも背景レイヤーが描画される', (tester) async {
+  testWidgets('仅含 SGR 的空行也绘制背景层', (tester) async {
     await tester.pumpWidget(buildSubject('before\n\x1b[42m\nafter'));
     await tester.pumpAndSettle();
 
     expect(countColoredBoxes(tester, greenBackground), greaterThanOrEqualTo(1));
   });
 
-  testWidgets('デフォルト背景の行には追加の背景レイヤーが無い', (tester) async {
+  testWidgets('默认背景的行没有额外背景层', (tester) async {
     await tester.pumpWidget(buildSubject('plain line'));
     await tester.pumpAndSettle();
 
-    // デフォルト背景色の ColoredBox（Container 由来）のみで、
-    // 行単位の追加背景レイヤーが存在しないこと
+    // 只有默认背景色的 ColoredBox（Container 自带），
+    // 不存在行级额外背景层
     final rowLayers = tester
         .widgetList<ColoredBox>(
           find.byWidgetPredicate(
@@ -112,9 +111,9 @@ void main() {
     expect(rowLayers, 0);
   });
 
-  testWidgets('背景レイヤーはIgnorePointerで包まれタップを奪わない', (tester) async {
+  testWidgets('背景层包在 IgnorePointer 中，不抢占点击', (tester) async {
     var tapped = false;
-    // W8: 末尾リセットが無い（endStyle=green）ため行レイヤーが維持される
+    // W8：无末尾重置（endStyle=green），因此行背景层保留
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -137,12 +136,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 背景 ColoredBox の親チェーンに IgnorePointer が存在すること
+    // 背景 ColoredBox 的父链中存在 IgnorePointer
     final backgroundFinder = find.byWidgetPredicate(
       (w) => w is ColoredBox && w.color == greenBackground,
     );
     expect(backgroundFinder, findsWidgets);
-    // 背景 ColoredBox の祖先に IgnorePointer が存在すること
+    // 背景 ColoredBox 的祖先中存在 IgnorePointer
     final coloredBoxElement = tester.element(backgroundFinder.first);
     var hasIgnorePointerAncestor = false;
     coloredBoxElement.visitAncestorElements((ancestor) {
@@ -154,22 +153,22 @@ void main() {
     });
     expect(hasIgnorePointerAncestor, isTrue);
 
-    // タップが onTap に届くこと（背景レイヤーがヒットテストを妨げない）
+    // 点击能传到 onTap（背景层不阻挡 hit test）
     await tester.tap(find.byType(AnsiTextView));
     await tester.pump();
     expect(tapped, isTrue);
   });
 
-  testWidgets('S4型: 末尾リセット行には背景レイヤーが無い', (tester) async {
-    // W2: 単色＋末尾リセット → endStyle=default。余白は default（ユーザー承認仕様）
+  testWidgets('S4 型：带末尾重置的行没有背景层', (tester) async {
+    // W2：单色 + 末尾重置 → endStyle=default，余白为默认色（用户确认的规格）
     await tester.pumpWidget(buildSubject('\x1b[42mgreen text\x1b[0m'));
     await tester.pumpAndSettle();
 
     expect(countColoredBoxes(tester, greenBackground), 0);
   });
 
-  testWidgets('S3型: 複数色＋末尾リセットはレイヤー無し・セル単位は span が担当', (tester) async {
-    // W3: レイヤー無し、RED/GREEN は各セグメント span の backgroundColor で描画
+  testWidgets('S3 型：多色 + 末尾重置无背景层，单元格背景由 span 负责', (tester) async {
+    // W3：无背景层，RED/GREEN 由各 segment span 的 backgroundColor 绘制
     await tester.pumpWidget(buildSubject('\x1b[41mRED\x1b[42mGREEN\x1b[49m'));
     await tester.pumpAndSettle();
 
@@ -183,16 +182,16 @@ void main() {
     expect(green.style!.backgroundColor, greenBackground);
   });
 
-  testWidgets('S1型: 途中リセット＋先頭デフォルト区間には背景レイヤーが無い', (tester) async {
-    // W4: PREFIX \x1b[44mBLUE\x1b[49m → endStyle=default → 余白は default
+  testWidgets('S1 型：中途重置且开头为默认区间时无背景层', (tester) async {
+    // W4：PREFIX \x1b[44mBLUE\x1b[49m → endStyle=default → 余白为 default
     await tester.pumpWidget(buildSubject('PREFIX \x1b[44mBLUE\x1b[49m'));
     await tester.pumpAndSettle();
 
     expect(countColoredBoxes(tester, blueBackground), 0);
   });
 
-  testWidgets('HYP-4型: 途中デフォルト区間は opaque で default に塗られる', (tester) async {
-    // W5: plain \x1b[44m tail → endStyle=blue のレイヤー有り。"plain " span が opaque default
+  testWidgets('HYP-4 型：中途默认区间以 opaque 方式填默认色', (tester) async {
+    // W5：plain \x1b[44m tail → 有 endStyle=blue 背景层，"plain " span 为 opaque default
     await tester.pumpWidget(buildSubject('plain \x1b[44m tail'));
     await tester.pumpAndSettle();
 
@@ -203,8 +202,8 @@ void main() {
     expect(plain.style!.backgroundColor, defaultBackground);
   });
 
-  testWidgets('R10型: 末尾色SGRのみの行も途中 span は opaque で default', (tester) async {
-    // W6: 'text \x1b[44m' → endStyle=blue のレイヤー有り。"text " span は opaque default
+  testWidgets('R10 型：末尾仅颜色 SGR 的行，其前面的 span 也为 opaque 默认色', (tester) async {
+    // W6：'text \x1b[44m' → 有 endStyle=blue 背景层，"text " span 为 opaque default
     await tester.pumpWidget(buildSubject('text \x1b[44m'));
     await tester.pumpAndSettle();
 
@@ -215,8 +214,8 @@ void main() {
     expect(text.style!.backgroundColor, defaultBackground);
   });
 
-  testWidgets('EV-LOG-006型: 実色スペース行には背景レイヤーが残る', (tester) async {
-    // W7: 実スペース100個の行（PR#98 の行末色埋め機能維持の回帰防止）
+  testWidgets('EV-LOG-006 型：带真实颜色空格的行保留背景层', (tester) async {
+    // W7：含 100 个真实空格的行（防 PR#98 行末填色功能回归）
     await tester.pumpWidget(buildSubject('\x1b[42mtext${' ' * 100}\x1b[0m'));
     await tester.pumpAndSettle();
 

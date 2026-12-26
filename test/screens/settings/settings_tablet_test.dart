@@ -16,13 +16,13 @@ void main() {
     testWidgets('shows master list and initial Display detail', (tester) async {
       await buildTablet(tester);
 
-      // 左ペイン4カテゴリ + 右ペイン初期 Display（ヘッダ）
-      expect(find.text('Display'), findsWidgets); // 左タイル + 右ヘッダ
+      // 左栏 4 个分类 + 右栏初始 Display（标题）
+      expect(find.text('Display'), findsWidgets); // 左侧磁贴 + 右侧标题
       expect(find.text('Behavior'), findsOneWidget);
       expect(find.text('Connection & Transfer'), findsOneWidget);
       expect(find.text('About'), findsOneWidget);
 
-      // 右ペインが初期 Display の詳細
+      // 右栏为初始 Display 的详情
       expect(find.text('Adjust Mode'), findsOneWidget);
     });
 
@@ -34,12 +34,12 @@ void main() {
       await tester.tap(find.text('Behavior'));
       await tester.pumpAndSettle();
 
-      // 右ペインが Behavior へ切替（左タイル + 右ヘッダ）
+      // 右栏切换到 Behavior（左侧磁贴 + 右侧标题）
       expect(find.text('Behavior'), findsWidgets);
       await scrollUntilFound(tester, find.text('Custom Buttons'));
       expect(find.text('Custom Buttons'), findsOneWidget);
 
-      // push は発生しないため戻るボタンが出ない
+      // 未发生 push，所以不出现返回按钮
       expect(find.byType(BackButton), findsNothing);
     });
 
@@ -48,7 +48,7 @@ void main() {
     ) async {
       await buildTablet(tester);
 
-      // 初期 Display を下へスクロール
+      // 把初始 Display 向下滚动
       final position = tester
           .state<ScrollableState>(settingsScrollable)
           .position;
@@ -57,13 +57,13 @@ void main() {
       final displayOffset = position.pixels;
       expect(displayOffset, greaterThan(0));
 
-      // Behavior へ切替 → 右ペインが切替わる（IndexedStack の表示子が変わる）
+      // 切换到 Behavior → 右栏随之切换（IndexedStack 的显示子项改变）
       await tester.tap(find.text('Behavior'));
       await tester.pumpAndSettle();
       await scrollUntilFound(tester, find.text('Custom Buttons'));
       expect(find.text('Custom Buttons'), findsOneWidget);
 
-      // Display へ戻る → スクロール位置が保持されている
+      // 回到 Display → 滚动位置被保留
       await tester.tap(find.text('Display'));
       await tester.pumpAndSettle();
       expect(find.text('Adjust Mode'), findsOneWidget);
@@ -90,15 +90,15 @@ void main() {
         SettingsCategory.behavior,
       );
 
-      // 言語切替（settingsProvider 更新 → sections が再ビルドされる）
-      await container.read(settingsProvider.notifier).setLanguage('ja');
+      // 切换语言（settingsProvider 更新 → sections 重新构建）
+      await container.read(settingsProvider.notifier).setLanguage('zh');
       await tester.pumpAndSettle();
       expect(
         container.read(settingsCategoryProvider),
         SettingsCategory.behavior,
       );
 
-      // テーマ切替（同様に再ビルド）
+      // 切换主题（同样重新构建）
       await container.read(settingsProvider.notifier).setDarkMode(true);
       await tester.pumpAndSettle();
       expect(

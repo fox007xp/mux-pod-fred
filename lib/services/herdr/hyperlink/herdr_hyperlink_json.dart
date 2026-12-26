@@ -1,29 +1,29 @@
-/// `hyperlinks` と `scrollback-links`（1窓あたり）で共通の出力フィールド
-/// （`frameWidth`/`frameHeight`/`truncated`/`links`/`rowHashes`）を手書きで
-/// 検証し、domain 型 [PaneHyperlinks] へ変換する共通ロジック
-/// （`links` の形式と出力量の詰め方は `hyperlinks` と同じ）。
+/// 整理 `hyperlinks` 与 `scrollback-links`（单窗口）共有的输出字段
+/// （`frameWidth`/`frameHeight`/`truncated`/`links`/`rowHashes`），通过手写校验
+/// 将其转换为 domain 类型 [PaneHyperlinks] 的公共逻辑
+/// （`links` 格式与字段排布方式与 `hyperlinks` 一致）。
 ///
-/// [HerdrHyperlinkHelperManager] と
-/// [HerdrScrollbackLinkHelperManager] の両方から呼ばれる。呼び出し側
-/// が JSON オブジェクトへの decode と、この関数のスコープ外のフィールド
+/// 供 [HerdrHyperlinkHelperManager] 和
+/// [HerdrScrollbackLinkHelperManager] 共同调用。由调用方负责
+/// 把结果 decode 为 JSON 对象，以及校验本函数范围之外的字段
 /// （`paneId`/`protocolVersion`/`requestedOffset`/`actualOffset`/`restore`
-/// など）の検証を担う。
+/// （如协议版本等）。
 ///
-/// 検証失敗は [FormatException] を投げる（clamp しない。呼び出し側の
-/// manager がこれを捕捉し [HerdrCaretHelperException] へ変換する）。
-/// 例外メッセージにはフィールド名だけを含め、URL・stdout 本文は含めない。
+/// 校验失败抛出 [FormatException]（不做数值截断 clamp，由调用方
+/// manager 捕获并包装为 [HerdrCaretHelperException]）。
+/// 异常消息只包含字段名，绝不包含 URL 或 stdout 正文。
 library;
 
 import '../../backend/domain/pane_frame_reader.dart';
 
-/// u16 の上限（row / col / frameWidth / frameHeight 共通）。
+/// u16 上限值（row / col / frameWidth / frameHeight 共用）。
 const int kHerdrHyperlinkU16Max = 0xFFFF;
 
-/// 行フィンガープリントの書式（16桁0埋め小文字hex）。
+/// 行指纹格式（16 位前导零补齐的小写 hex）。
 final RegExp _fingerprintPattern = RegExp(r'^[0-9a-f]{16}$');
 
-/// [map] から `frameWidth`/`frameHeight`/`truncated`/`links`/`rowHashes` を
-/// 検証・変換する。
+/// 从 [map] 中解析并校验 `frameWidth`/`frameHeight`/`truncated`/`links`/`rowHashes`
+/// 后完成转换。
 PaneHyperlinks parseHyperlinkFields(Map<String, dynamic> map) {
   final frameWidth = requiredU16(map, 'frameWidth');
   final frameHeight = requiredU16(map, 'frameHeight');
@@ -45,7 +45,7 @@ PaneHyperlinks parseHyperlinkFields(Map<String, dynamic> map) {
   for (final entry in rowHashesRaw) {
     final (row, hex) = _parseRowHash(entry, frameHeight);
     if (rowFingerprintsMutable.containsKey(row)) {
-      // Map へ畳み込むと黙って上書きされてしまうため、事前に重複を拒否する。
+      // 直接转成 Map 会让重复键被静默覆盖，因此先检查并拒绝重复键。
       throw const FormatException('rowHashes contains a duplicate row');
     }
     rowFingerprintsMutable[row] = hex;
@@ -70,9 +70,9 @@ PaneHyperlink _parseLink(Object? entry, int frameWidth, int frameHeight) {
     throw const FormatException('links[].url must be a non-empty string');
   }
   if (_containsControlChar(url)) {
-    // サニタイズは helper 側の責任だが、アプリ側も fail-closed で
-    // 受ける。スキームの許可判定はしない
-    // （openExternalLink に任せる。ここでは制御文字だけを見る）。
+    // 虽然清洗是 helper 的职责，应用侧也按 fail-closed 原则防御
+    // 处理。这里不限制 URL scheme 白名单
+    // （scheme 判断交给 openExternalLink，这里只检查控制字符）。
     throw const FormatException(
       'links[].url must not contain control characters',
     );
@@ -100,7 +100,7 @@ PaneHyperlinkRange _parseRange(Object? entry, int frameWidth, int frameHeight) {
   return PaneHyperlinkRange(row: row, startCol: startCol, endCol: endCol);
 }
 
-/// `[row, "hex"]` の1要素を検証する（重複検出は呼び出し側が担う）。
+/// 校验单个 `[row, "hex"]` 元素（重复行检测由调用方负责）。
 (int, String) _parseRowHash(Object? entry, int frameHeight) {
   if (entry is! List || entry.length != 2) {
     throw const FormatException('rowHashes entry must be [row, hex]');
@@ -113,7 +113,7 @@ PaneHyperlinkRange _parseRange(Object? entry, int frameWidth, int frameHeight) {
   return (row, hex);
 }
 
-/// C0（0x00..0x1F）・DEL（0x7F）のいずれかを含むかどうか。
+/// 检查是否包含 C0 控制字符（0x00..0x1F）或 DEL（0x7F）。
 bool _containsControlChar(String value) {
   for (final unit in value.codeUnits) {
     if (unit <= 0x1F || unit == 0x7F) return true;
@@ -121,8 +121,8 @@ bool _containsControlChar(String value) {
   return false;
 }
 
-/// u16 必須フィールドの検証（[HerdrHyperlinkHelperManager]・
-/// [HerdrScrollbackLinkHelperManager] の両方から使う共通ヘルパー）。
+/// 校验必填 u16 字段（供 [HerdrHyperlinkHelperManager] 与
+/// [HerdrScrollbackLinkHelperManager] 共用的辅助函数）。
 int requiredU16(Map<String, dynamic> map, String key) {
   final value = map[key];
   if (value is! int || value < 0 || value > kHerdrHyperlinkU16Max) {
@@ -131,15 +131,15 @@ int requiredU16(Map<String, dynamic> map, String key) {
   return value;
 }
 
-/// bool 必須フィールドの検証。
+/// 校验必填 bool 字段。
 bool requiredBool(Map<String, dynamic> map, String key) {
   final value = map[key];
   if (value is! bool) throw FormatException('$key must be a bool');
   return value;
 }
 
-/// 0 <= value < [bound] の u16 インデックス検証（row < frameHeight、
-/// col < frameWidth の境界チェック）。
+/// 校验满足 0 <= value < [bound] 的 u16 索引（用于 row < frameHeight、
+/// col < frameWidth 的边界检查）。
 int requiredIndex(Object? value, int bound, String label) {
   if (value is! int || value < 0 || value >= bound) {
     throw FormatException('$label must be in range 0..<$bound');

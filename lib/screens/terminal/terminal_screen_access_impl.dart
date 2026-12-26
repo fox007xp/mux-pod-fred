@@ -1,8 +1,8 @@
-// P4: root State が合成アダプタへ提供する [TerminalScreenAccess] の実装。
+// P4：root State 提供给组合适配器的 [TerminalScreenAccess] 实现。
 //
-// root State（terminal_screen.dart）からアクセサ群を切り出し、root を
-// 500 行未満に保つ。値は widget / framework / GlobalKey からのみ取得し、
-// 状態は持たない（#125 の切断UX は [TerminalReconnectPanel] へ委譲）。
+// 从 root State（terminal_screen.dart）抽离这些访问器，让 root 文件
+// 保持在 500 行以内。取值只来自 widget / framework / GlobalKey，
+// 自身不保存状态（#125 断线体验的状态委托给 [TerminalReconnectPanel]）。
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -74,7 +74,7 @@ class TerminalScreenAccessImpl implements TerminalScreenAccess {
   @override
   final GlobalKey<ScrollToBottomButtonState> scrollToBottomKey;
 
-  /// #125 切断UX の状態所有者（root が生成・破棄する）。
+  /// #125 断线交互状态的所有者（由 root 创建与销毁）。
   final TerminalReconnectPanel reconnectUi;
 
   @override
@@ -127,7 +127,7 @@ class TerminalScreenAccessImpl implements TerminalScreenAccess {
   HerdrScrollbackLinkHelperRunner? get herdrScrollbackLinkHelperRunner =>
       herdrScrollbackLinkHelperRunnerOf();
 
-  // ---- #125 切断UX（状態所有者へ委譲）----
+  // ---- #125 断线交互（委托给状态所有者）----
 
   @override
   void showCommErrorPanel({

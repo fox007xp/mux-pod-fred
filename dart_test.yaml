@@ -1,9 +1,9 @@
 tags:
   repro:
-    # バグ再現用テスト (test/repro/)。
-    # ローカル sshd への実接続 (127.0.0.1:22 + /tmp 作業鍵) など
-    # CI 環境では成立しない前提に依存するため、CI では
-    # `flutter test --exclude-tags=repro` で除外して実行する。
+    # 缺陷复现用测试 (test/repro/)。
+    # 连接本地 sshd (127.0.0.1:22 + /tmp 临时密钥) 等
+    # 依赖在 CI 环境中不成立的前提，因此在 CI 中
+    # 用 `flutter test --exclude-tags=repro` 排除后执行。
   live-sshd:
-    # 実 sshd への接続が必要なテスト。`make test` では除外し、
-    # `make test-live-sshd`（使い捨て Docker sshd）で実行する。
+    # 需要连接真实 sshd 的测试。`make test` 中排除，
+    # 用 `make test-live-sshd`（一次性 Docker sshd）执行。

@@ -1,26 +1,26 @@
-/// ペイン操作の共通 domain（write 側抽象）。
+/// pane 操作的通用 domain（write 侧抽象）。
 ///
-/// read 側の [PaneContentReader]（`pane_content_reader.dart`）と対をなす
-/// write 抽象。tmux（`TmuxPaneWriter`）と herdr（`HerdrPaneWriter`）の
-/// 2 実装がこの interface を実装し、UI（`TerminalScreen`）からバックエンド
-/// 分岐を排除する（R3: stale tmuxProvider への誤送信の構造的対策）。
+/// 与 read 侧的 [PaneContentReader]（`pane_content_reader.dart`）成对的
+/// write 抽象。tmux（`TmuxPaneWriter`）与 herdr（`HerdrPaneWriter`）
+/// 两个实现都实现该 interface，从而在 UI（`TerminalScreen`）中
+/// 消除后端分支（R3：针对误发到 stale tmuxProvider 的结构性对策）。
 library;
 
 import 'wheel_encoder.dart';
 
-/// 非対応操作を表す例外。
+/// 表示不支持的操作的异常。
 ///
-/// バックエンドが持たない操作（例: herdr の絶対値 resize・copy-mode）を
-/// 呼んだときに [PaneWriter] 実装が投げる。UI はこの例外をキャッチして
-/// SnackBar 通知またはボタン無効化に使う（失敗の swallow を止める R4/R9）。
+/// 当调用后端不具备的操作（例如 herdr 的绝对值 resize、copy-mode）时，
+/// 由 [PaneWriter] 实现抛出。UI 捕获该异常后
+/// 用于 SnackBar 提示或禁用按钮（R4/R9：不再吞掉失败）。
 class UnsupportedPaneOperationException implements Exception {
-  /// 非対応の操作名（例: "absoluteResize" / "copyMode"）。
+  /// 不支持的操作名（例如 "absoluteResize" / "copyMode"）。
   final String operation;
 
-  /// バックエンド名（例: "herdr" / "tmux"）。
+  /// 后端名（例如 "herdr" / "tmux"）。
   final String backend;
 
-  /// ユーザー向けの案内文（任意）。
+  /// 面向用户的提示文案（可选）。
   final String? message;
 
   const UnsupportedPaneOperationException({
@@ -33,17 +33,17 @@ class UnsupportedPaneOperationException implements Exception {
   String toString() => 'UnsupportedPaneOperationException($backend.$operation)';
 }
 
-/// 操作は実行されたが状態が変化しなかった（soft 失敗）ことを表す例外。
+/// 表示操作已执行但状态未变化（soft 失败）的异常。
 ///
-/// herdr の resize が `changed:false`（分割境界外）・focus が
-/// `reason:"no_neighbor"`（隣接なし）を返したときなどに [PaneWriter] 実装が
-/// 投げる。**失敗（エラー）ではなく情報通知（S4）**を意図する例外であり、
-/// UI はキャッチして SnackBar（情報）を表示する。
+/// herdr 的 resize 返回 `changed:false`（超出分割边界）、focus 返回
+/// `reason:"no_neighbor"`（无相邻 pane）等情况下，由 [PaneWriter] 实现
+/// 抛出。该异常意在表达**信息通知（S4）而非失败（错误）**，
+/// UI 捕获后显示 SnackBar（信息）。
 class PaneOperationNoopException implements Exception {
   /// 操作名（例: `"resizePane"` / `"focusPaneDirection"`）。
   final String operation;
 
-  /// 応答の `reason`（`"unchanged"` / `"no_neighbor"` 等・無ければ null）。
+  /// 响应的 `reason`（`"unchanged"` / `"no_neighbor"` 等，没有则为 null）。
   final String? reason;
 
   const PaneOperationNoopException({required this.operation, this.reason});
@@ -53,120 +53,120 @@ class PaneOperationNoopException implements Exception {
       'PaneOperationNoopException($operation, reason: $reason)';
 }
 
-/// キー送信経路。
+/// 按键发送路径。
 ///
-/// [PaneWriter.mapSpecialKey] が tmux キー名を herdr の送信経路へ変換した
-/// 結果を表す sealed な値型。3 経路（send-keys / send-text エスケープ /
-/// send-text 制御文字）は T0 実測
-/// （`tool/herdr-mutation-baseline/mutation-baseline-report.md`）に基づく。
+/// [PaneWriter.mapSpecialKey] 把 tmux 键名转换成 herdr 发送路径后
+/// 得到的 sealed 值类型。3 条路径（send-keys / send-text 转义 /
+/// send-text 控制字符）基于 T0 实测
+/// （`tool/herdr-mutation-baseline/mutation-baseline-report.md`）。
 sealed class HerdrKeyRoute {
   const HerdrKeyRoute();
 
-  /// `herdr pane send-keys <PANE> <KEY>` で送信する経路。
+  /// 用 `herdr pane send-keys <PANE> <KEY>` 发送的路径。
   ///
-  /// T0 実測 1-a の受理キー（F1-F12 / Enter / Tab / Space / Backspace / BS /
-  /// Escape / 矢印 / C-c）に使う。
+  /// 用于 T0 实测 1-a 中被接受的键（F1-F12 / Enter / Tab / Space / Backspace / BS /
+  /// Escape / 方向键 / C-c）。
   const factory HerdrKeyRoute.sendKeys(String keyName) =
       HerdrKeyRouteSendKeys._;
 
-  /// `herdr pane send-text <PANE> <BYTES>` でエスケープシーケンスを送信する
-  /// 経路。
+  /// 用 `herdr pane send-text <PANE> <BYTES>` 发送转义序列的
+  /// 路径。
   ///
-  /// send-keys が拒否するキー（Home/End/PgUp/PgDn/Delete/Insert・修飾キー等）
-  /// の代替。send-text はバイナリ素通し（G4 実測）のためシーケンスがそのまま
-  /// アプリに届く（T0 実測②）。
+  /// 用于替代 send-keys 拒绝的键（Home/End/PgUp/PgDn/Delete/Insert、修饰键等）。
+  /// send-text 是二进制原样透传（G4 实测），所以序列会原封不动
+  /// 到达应用（T0 实测②）。
   const factory HerdrKeyRoute.sendTextEscape(String bytes) =
       HerdrKeyRouteSendTextEscape._;
 
-  /// `herdr pane send-text <PANE> <BYTE>` で制御文字（0x00-0x1f / 0x7f）を
-  /// 送信する経路。
+  /// 用 `herdr pane send-text <PANE> <BYTE>` 发送控制字符（0x00-0x1f / 0x7f）的
+  /// 路径。
   ///
-  /// C-d=0x04 / C-x=0x18 等の C-* 制御文字（T0 実測③）。
+  /// C-d=0x04 / C-x=0x18 等 C-* 控制字符（T0 实测③）。
   const factory HerdrKeyRoute.sendTextControl(int byte) =
       HerdrKeyRouteSendTextControl._;
 }
 
-/// [HerdrKeyRoute.sendKeys] の実体（`send-keys` 受理キー名）。
+/// [HerdrKeyRoute.sendKeys] 的实体（`send-keys` 接受的键名）。
 final class HerdrKeyRouteSendKeys extends HerdrKeyRoute {
-  /// herdr `send-keys` に渡すキー名。
+  /// 传给 herdr `send-keys` 的键名。
   final String keyName;
 
   const HerdrKeyRouteSendKeys._(this.keyName);
 }
 
-/// [HerdrKeyRoute.sendTextEscape] の実体（`send-text` エスケープシーケンス）。
+/// [HerdrKeyRoute.sendTextEscape] 的实体（`send-text` 转义序列）。
 final class HerdrKeyRouteSendTextEscape extends HerdrKeyRoute {
-  /// 送信するバイト列（例: `\x1b[H` = Home）。
+  /// 要发送的字节序列（例如 `\x1b[H` = Home）。
   final String bytes;
 
   const HerdrKeyRouteSendTextEscape._(this.bytes);
 }
 
-/// [HerdrKeyRoute.sendTextControl] の実体（`send-text` 制御文字）。
+/// [HerdrKeyRoute.sendTextControl] 的实体（`send-text` 控制字符）。
 final class HerdrKeyRouteSendTextControl extends HerdrKeyRoute {
-  /// 送信する制御文字のバイト値（例: 0x04 = C-d）。
+  /// 要发送的控制字符字节值（例如 0x04 = C-d）。
   final int byte;
 
   const HerdrKeyRouteSendTextControl._(this.byte);
 }
 
-/// バックエンドの操作能力セット。
+/// 后端的操作能力集合。
 ///
-/// UI は `_can(capability)` で操作を有効/無効にする。boolean の一括判定では
-/// 操作単位の解禁/遮断を表現できない（H4 等価性テスト）ため、
-/// 操作単位の判定をこの値に集約する。判定は純データで副作用なし。
+/// UI 用 `_can(capability)` 决定操作可用/禁用。因为布尔值的笼统判定
+/// 无法表达按操作粒度的开放/屏蔽（H4 等价性测试），
+/// 所以把按操作的判定收敛到这个值里。判定是纯数据，无副作用。
 class PaneCapabilities {
-  /// テキスト送信（`send-text`）が可能か。
+  /// 是否支持发送文本（`send-text`）。
   final bool sendText;
 
-  /// 特殊キー送信（`send-keys` / エスケープ / 制御文字）が可能か。
+  /// 是否支持发送特殊键（`send-keys` / 转义 / 控制字符）。
   final bool sendKeys;
 
-  /// フォーカス移動（方向 focus / 直接選択）が可能か。
+  /// 是否支持焦点移动（方向 focus / 直接选择）。
   final bool focus;
 
-  /// 分割（split）が可能か。
+  /// 是否支持分割（split）。
   final bool split;
 
-  /// クローズが可能か。
+  /// 是否支持关闭。
   final bool close;
 
-  /// リネームが可能か。
+  /// 是否支持重命名。
   final bool rename;
 
-  /// zoom が可能か。
+  /// 是否支持 zoom。
   final bool zoom;
 
-  /// resize が可能か。
+  /// 是否支持 resize。
   final bool resize;
 
-  /// paste（複数行貼り付け）が可能か。
+  /// 是否支持 paste（多行粘贴）。
   final bool paste;
 
-  /// copy-mode（履歴選択モード）が可能か。
+  /// 是否支持 copy-mode（历史选择模式）。
   final bool copyMode;
 
-  /// 画像転送が可能か。
+  /// 是否支持图片传输。
   final bool imageTransfer;
 
-  /// workspace CRUD が可能か。
+  /// 是否支持 workspace CRUD。
   final bool workspaceCrud;
 
-  /// tab CRUD が可能か。
+  /// 是否支持 tab CRUD。
   final bool tabCrud;
 
-  /// 絶対値 resize（cols/rows 指定）が可能か。
+  /// 是否支持绝对值 resize（指定 cols/rows）。
   ///
-  /// herdr は相対分数のみのため false（Q-04）。
+  /// herdr 只支持相对分数，因此为 false（Q-04）。
   final bool absoluteResize;
 
   // inventory: PANE-WRITER-000
-  /// SGR 1006 ホイール送信（[PaneWriter.sendScroll] の kind=wheel）が
-  /// **実証済み**か。
+  /// SGR 1006 滚轮发送（[PaneWriter.sendScroll] 的 kind=wheel）是否
+  /// **已验证可用**。
   ///
-  /// Phase 0（`tool/tmux-sgr-baseline/`）で SGR 素通し（B1 / B2）が確認できた
-  /// backend のみ true にフリップする（D11 ゲート）。初期値は false で、
-  /// 実測前は設定値に関わらず kind=key（PgUp/PgDn）にフォールバックする。
+  /// 只有在 Phase 0（`tool/tmux-sgr-baseline/`）中确认 SGR 可原样透传（B1 / B2）的
+  /// backend 才置为 true（D11 门控）。初始值为 false，
+  /// 实测之前无论配置值如何都回退到 kind=key（PgUp/PgDn）。
   final bool wheelSend;
 
   const PaneCapabilities({
@@ -188,39 +188,39 @@ class PaneCapabilities {
   });
 }
 
-/// ペイン操作の write 抽象（tmux / herdr 共通）。
+/// pane 操作的 write 抽象（tmux / herdr 通用）。
 ///
-/// 非対応操作は [UnsupportedPaneOperationException] を throw する。
-/// 失敗時は各実装の例外（`TmuxCommandException` / `HerdrCommandException` /
-/// [HerdrTargetNotFoundException] 等）を投げる。
+/// 不支持的操作会 throw [UnsupportedPaneOperationException]。
+/// 失败时抛出各实现自己的异常（`TmuxCommandException` / `HerdrCommandException` /
+/// [HerdrTargetNotFoundException] 等）。
 abstract interface class PaneWriter {
-  /// このバックエンドが持つ操作能力。
+  /// 该后端具备的操作能力。
   PaneCapabilities get capabilities;
 
-  /// tmux キー名を送信経路へ変換する。
+  /// 把 tmux 键名转换成发送路径。
   ///
-  /// **全キーで送信経路が返る**（「送信できないキー」なし・Q-07）。herdr は
-  /// `PaneKeyMap` で変換し、tmux は同一キー名の send-keys を返す。
+  /// **所有键都会返回发送路径**（不存在「无法发送的键」，Q-07）。herdr 用
+  /// `PaneKeyMap` 转换，tmux 返回同名键的 send-keys。
   HerdrKeyRoute mapSpecialKey(String tmuxKey);
 
-  /// [paneId] へテキストを送信する。
+  /// 向 [paneId] 发送文本。
   Future<void> sendText(String paneId, String text);
 
-  /// [paneId] へ tmux キー名のキーを送信する。
+  /// 向 [paneId] 发送 tmux 键名的按键。
   ///
-  /// 送信経路は [mapSpecialKey] の結果に従う（send-keys / send-text
-  /// エスケープ / send-text 制御文字）。
+  /// 发送路径遵循 [mapSpecialKey] 的结果（send-keys / send-text
+  /// 转义 / send-text 控制字符）。
   Future<void> sendKey(String paneId, String tmuxKey);
 
-  /// [paneId] を選択（フォーカス）する。
+  /// 选中（聚焦）[paneId]。
   Future<void> selectPane(String paneId);
 
-  /// [paneId] から [direction] 方向の隣接 pane へフォーカスを移す。
+  /// 把焦点从 [paneId] 移到 [direction] 方向的相邻 pane。
   ///
   /// [direction]: `'up'` / `'down'` / `'left'` / `'right'`。
   Future<void> focusPaneDirection(String paneId, String direction);
 
-  /// [paneId] を [direction] 方向に分割する。
+  /// 把 [paneId] 向 [direction] 方向分割。
   ///
   /// [direction]: `'right'` / `'down'`。
   Future<void> splitPane(
@@ -230,69 +230,69 @@ abstract interface class PaneWriter {
     String? cwd,
   });
 
-  /// [paneId] を閉じる（破壊的 close の唯一経路・Q-03）。
+  /// 关闭 [paneId]（破坏性 close 的唯一路径，Q-03）。
   Future<void> closePane(String paneId);
 
-  /// [paneId] のラベルを [label] に変更する。
+  /// 把 [paneId] 的标签改成 [label]。
   Future<void> renamePane(String paneId, String label);
 
-  /// [paneId] を zoom する。
+  /// zoom [paneId]。
   ///
   /// [mode]: `'toggle'` / `'on'` / `'off'`。
   Future<void> zoomPane(String paneId, {String mode = 'toggle'});
 
-  /// [paneId] を [direction] 方向に [amount] だけ resize する。
+  /// 把 [paneId] 向 [direction] 方向 resize [amount]。
   ///
-  /// [amount] は相対分数（herdr）。絶対値 resize は
+  /// [amount] 是相对分数（herdr）。绝对值 resize 会抛
   /// [UnsupportedPaneOperationException]（Q-04）。
   Future<void> resizePane(String paneId, String direction, double amount);
 
-  /// [workspaceId] に tab を作成する。
+  /// 在 [workspaceId] 下创建 tab。
   ///
-  /// [label] と [focus] は **herdr 専用**のオプション（tmux は window 作成を
-  /// `createWindow` 別経路で行うため、両引数は使用しない）:
-  /// - [label]: 新規 tab の表示ラベル。null なら herdr 既定のデフォルト名
-  ///   （`herdr tab create --label` を省略）。
-  /// - [focus]: true で `--focus`（作成後に新 tab へフォーカス移動）・false で
-  ///   `--no-focus`・null なら省略（herdr 既定: フォーカス不変）。
+  /// [label] 与 [focus] 是 **herdr 专用**选项（tmux 走 `createWindow`
+  /// 这条独立路径创建 window，两个参数都不使用）：
+  /// - [label]：新 tab 的显示标签。为 null 时使用 herdr 的默认名
+  ///   （省略 `herdr tab create --label`）。
+  /// - [focus]：true 表示 `--focus`（创建后焦点移到新 tab），false 表示
+  ///   `--no-focus`，null 表示省略（herdr 默认：焦点不变）。
   Future<void> createTab(String workspaceId, {String? label, bool? focus});
 
-  /// [tabId] を閉じる。
+  /// 关闭 [tabId]。
   Future<void> closeTab(String tabId);
 
-  /// [tabId] のラベルを変更する。
+  /// 修改 [tabId] 的标签。
   Future<void> renameTab(String tabId, String label);
 
-  /// [tabId] へフォーカスする。
+  /// 聚焦 [tabId]。
   Future<void> focusTab(String tabId);
 
-  /// [label] の workspace を作成する。
+  /// 创建标签为 [label] 的 workspace。
   Future<void> createWorkspace(String label);
 
-  /// [workspaceId] を閉じる。
+  /// 关闭 [workspaceId]。
   Future<void> closeWorkspace(String workspaceId);
 
-  /// [workspaceId] のラベルを変更する。
+  /// 修改 [workspaceId] 的标签。
   Future<void> renameWorkspace(String workspaceId, String label);
 
-  /// [workspaceId] へフォーカスする。
+  /// 聚焦 [workspaceId]。
   Future<void> focusWorkspace(String workspaceId);
 
-  /// [paneId] へ複数行テキストを貼り付ける（Q-06）。
+  /// 向 [paneId] 粘贴多行文本（Q-06）。
   Future<void> pasteText(String paneId, String text);
 
   // inventory: PANE-WRITER-001
-  /// [paneId] へスクロール操作を送信する（スクロール送信モード専用）。
+  /// 向 [paneId] 发送滚动操作（滚动发送模式专用）。
   ///
-  /// [kind] が [ScrollSendKind.wheel] なら [WheelEncoder.encodeSgr]、キー
-  /// （PgUp/PgDn）なら [WheelEncoder.encodePage] でエンコードし、[ticks] 個分
-  /// を **1 コマンド**に連結して送信する（合流送信・最大 8 ティック・D6）。
+  /// [kind] 为 [ScrollSendKind.wheel] 时用 [WheelEncoder.encodeSgr]，为按键
+  /// （PgUp/PgDn）时用 [WheelEncoder.encodePage] 编码，把 [ticks] 个
+  /// 拼成 **1 条命令**发送（合并发送、最多 8 tick、D6）。
   ///
-  /// 送信は SGR / エスケープシーケンスをリテラル素通しする（tmux:
-  /// `send-keys -l` / herdr: `send-text`）。SGR 素通しが未実証の間は
-  /// [PaneCapabilities.wheelSend] が false のため、UI は kind=key へ
-  /// フォールバックする（D11）。失敗時は実装の例外（`TmuxCommandException` /
-  /// `HerdrCommandException`）を投げる。
+  /// 发送时 SGR / 转义序列按字面原样透传（tmux:
+  /// `send-keys -l` / herdr: `send-text`）。在 SGR 原样透传未验证之前，
+  /// [PaneCapabilities.wheelSend] 为 false，UI 会回退到 kind=key
+  /// （D11）。失败时抛出实现的异常（`TmuxCommandException` /
+  /// `HerdrCommandException`）。
   Future<void> sendScroll(
     String paneId, {
     required ScrollSendKind kind,
@@ -300,6 +300,6 @@ abstract interface class PaneWriter {
     required int ticks,
   });
 
-  /// [path] の画像を転送する（Q-06）。
+  /// 传输 [path] 指向的图片（Q-06）。
   Future<void> imageTransfer(String path);
 }

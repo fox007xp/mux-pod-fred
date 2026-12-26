@@ -7,12 +7,11 @@ import '../../providers/file_browser_provider.dart';
 import '../../services/sftp/file_entry.dart';
 import '../../providers/file_transfer_provider.dart';
 
-/// file_browser 画面内部の AppBar（通常 + 複数選択モード）。
+/// 文件浏览器内部 AppBar（普通模式与多选模式）。
 ///
-/// 複数選択モード時は件数 + 全選択 + 一括ダウンロード + 解除を表示し、通常時は
-/// アップロード / 隠しファイルトグル / ソートメニューを表示する。
-/// 転送中判定（アップロード無効化）とソート・隠しファイルの反映は
-/// provider を watch/read するため ConsumerWidget で実装する。
+/// 多选模式显示已选数量、全选、批量下载与退出多选；普通模式显示
+/// 上传、隐藏文件开关与排序菜单。传输中状态（禁用上传）及排序、
+/// 隐藏文件选项通过 watch/read provider 获取，因此实现为 ConsumerWidget。
 class FileBrowserAppBar extends ConsumerWidget {
   const FileBrowserAppBar({
     super.key,
@@ -28,23 +27,23 @@ class FileBrowserAppBar extends ConsumerWidget {
     required this.onExitSelection,
   });
 
-  /// 画面ルートの watch 値（現在パス・ソート状態・隠しファイル表示）。
+  /// 页面根节点 watch 的值（当前路径、排序状态、隐藏文件显示开关）。
   final FileBrowserState state;
 
   final bool isDark;
 
   final ColorScheme colorScheme;
 
-  /// 複数選択モード中か。
+  /// 是否处于多选模式。
   final bool selectMode;
 
-  /// 選択中エントリ数（複数選択モードのタイトル・一括DL 有効判定）。
+  /// 已选条目数量（多选标题与批量下载可用性判断用）。
   final int selectedCount;
 
-  /// アップロード開始（root が現在パスを閉包して runFileBrowserUpload を呼ぶ）。
+  /// 开始上传（root 闭包当前路径后调用 runFileBrowserUpload）。
   final VoidCallback onUpload;
 
-  /// 一括ダウンロード開始。
+  /// 开始批量下载。
   final VoidCallback onBatchDownload;
 
   /// 全选（R44）。已全部选中时改为清空选中，是否全部选中由 [allSelected] 决定。
@@ -53,12 +52,12 @@ class FileBrowserAppBar extends ConsumerWidget {
   /// 可选文件是否已全部选中（切换全选按钮的 tooltip）。
   final bool allSelected;
 
-  /// 複数選択モード終了。
+  /// 退出多选模式。
   final VoidCallback onExitSelection;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 複数選択モード: 件数 + 全選択 + 一括DL（0 件で無効）+ 解除。通常 actions は非表示。
+    // 多选模式：数量 + 全选 + 批量下载（0 项时禁用）+ 取消选择，隐藏普通 actions。
     if (selectMode) {
       return SliverAppBar(
         floating: true,
@@ -116,13 +115,13 @@ class FileBrowserAppBar extends ConsumerWidget {
         ),
       ),
       actions: [
-        // アップロード（#41・転送中は無効化）
+        // 上传（#41，传输中禁用）
         IconButton(
           icon: const Icon(Icons.upload_file, size: 22),
           onPressed: transferInProgress ? null : onUpload,
           tooltip: context.l10n.fileUploadAction,
         ),
-        // 隠しファイルトグル
+        // 隐藏文件开关
         IconButton(
           icon: Icon(
             state.showHidden ? Icons.visibility : Icons.visibility_off,
@@ -134,7 +133,7 @@ class FileBrowserAppBar extends ConsumerWidget {
               ? context.l10n.fileHideHiddenFiles
               : context.l10n.fileShowHiddenFiles,
         ),
-        // ソートメニュー
+        // 排序菜单
         PopupMenuButton<_SortSelection>(
           icon: const Icon(Icons.sort, size: 22),
           tooltip: context.l10n.fileSort,
@@ -201,7 +200,7 @@ String _sortOptionLabel(BuildContext context, SortOption option) {
   };
 }
 
-/// ソートメニュー項目（option 選択 or 方向トグル）。
+/// 排序菜单项（选择排序字段或切换升降序方向）。
 class _SortSelection {
   final SortOption? option;
   final bool isDirectionToggle;

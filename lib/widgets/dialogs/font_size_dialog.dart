@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_ext.dart';
 
-/// フォントサイズ選択ダイアログ
+/// 字体大小选择对话框
 class FontSizeDialog extends StatefulWidget {
   final double currentSize;
 

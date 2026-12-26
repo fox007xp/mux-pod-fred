@@ -4,10 +4,10 @@ import 'dart:typed_data';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:dartssh2/src/sftp/sftp_statvfs.dart';
 
-/// [SftpClient] インターフェースを実装した fake。
+/// 实现了 [SftpClient] 接口的 fake。
 ///
-/// ディレクトリエントリは [entriesByPath] で提供する。
-/// ファイル内容は [contentsByPath] で提供し、`open` で [FakeSftpFile] を返す。
+/// 目录条目由 [entriesByPath] 提供。
+/// 文件内容由 [contentsByPath] 提供，`open` 返回 [FakeSftpFile]。
 class FakeSftpClient implements SftpClient {
   final Map<String, List<SftpName>> entriesByPath;
   final Map<String, Uint8List> contentsByPath;
@@ -15,13 +15,13 @@ class FakeSftpClient implements SftpClient {
   final List<String> listdirCalls = [];
   final List<(String, String)> renameCalls = [];
 
-  /// `close()` が呼ばれた回数（SftpClient 側。呼び出し側 close 禁止契約の検証用）。
+  /// `close()` 被调用的次数（SftpClient 侧。用于验证调用方禁止 close 的约定）。
   int closeCalls = 0;
 
-  /// `remove()` が呼ばれたファイルパス（部分削除の検証用）。
+  /// `remove()` 被调用时的文件路径（用于验证部分删除）。
   final List<String> removeCalls = [];
 
-  /// `open()` が返した [FakeSftpFile]（書き込み内容の検証用・#41）。
+  /// `open()` 返回的 [FakeSftpFile]（用于验证写入内容，#41）。
   final List<FakeSftpFile> openedFiles = [];
 
   FakeSftpClient({
@@ -63,8 +63,8 @@ class FakeSftpClient implements SftpClient {
 
   @override
   Future<SftpFileAttrs> stat(String path, {bool followLink = true}) async {
-    // SftpService.ensureDirectory が stat を try { } on SftpStatusError { mkdir } で呼ぶため、
-    // 存在しないパスは SftpStatusError を投げる（UnimplementedError だと捕捉されない）。
+    // SftpService.ensureDirectory 会用 try { } on SftpStatusError { mkdir } 调用 stat，
+    // 不存在的路径要抛 SftpStatusError（抛 UnimplementedError 不会被捕获）。
     final isKnown =
         path == '/' ||
         path == '.' ||
@@ -160,25 +160,25 @@ class FakeSftpClient implements SftpClient {
   }
 }
 
-/// [SftpFile] を継承した fake。
+/// 继承自 [SftpFile] 的 fake。
 ///
-/// `read` / `writeBytes` / `close` を差し替える。
-/// `close()` は super を呼ばず closeCalls 計数のみ行う
-/// （super の close は private `_client._close(_handle)` を呼ぶため
-/// FakeSftpClient では NoSuchMethodError になる）。
+/// 替换了 `read` / `writeBytes` / `close`。
+/// `close()` 不调用 super，只统计 closeCalls
+/// （super 的 close 会调用私有的 `_client._close(_handle)`，
+/// 在 FakeSftpClient 上会变成 NoSuchMethodError）。
 class FakeSftpFile extends SftpFile {
   Uint8List _content;
   final int? size;
 
-  /// `close()` が呼ばれた回数（ファイルハンドル close 正常の検証用）。
+  /// `close()` 被调用的次数（用于验证文件句柄是否正常 close）。
   int closeCalls = 0;
 
-  /// #40 テスト拡張: チャンク分割 emit サイズ（read 呼び出しの [emitChunkSize] で上書き可能）。
-  /// 未指定（null）なら従来どおり単発チャンク emit（基盤テスト互換）。
+  /// #40 测试扩展: 分块 emit 的块大小（可在调用 read 时用 [emitChunkSize] 覆盖）。
+  /// 未指定（null）时与原来一样单块 emit（兼容基础测试）。
   final int? emitChunkSize;
 
-  /// #40 テスト拡張: 各チャンク emit 前に await するフック（read 呼び出しの [beforeEmit] で上書き可能）。
-  /// 戻り Future が完了するまでそのチャンクは emit されない（キャンセル境界テスト用）。
+  /// #40 测试扩展: 每个块 emit 前 await 的钩子（可在调用 read 时用 [beforeEmit] 覆盖）。
+  /// 返回的 Future 完成前该块不会 emit（用于取消边界测试）。
   final Future<void> Function(int chunkIndex)? beforeEmit;
 
   FakeSftpFile(
@@ -190,7 +190,7 @@ class FakeSftpFile extends SftpFile {
   }) : _content = content,
        super(client, Uint8List(0));
 
-  /// 現在の内容（読取専用）。テスト用アクセサ。
+  /// 当前内容（只读）。测试用访问器。
   Uint8List get content => _content;
 
   @override
@@ -200,11 +200,11 @@ class FakeSftpFile extends SftpFile {
     void Function(int bytesRead)? onProgress,
     int chunkSize = 64 * 1024,
     int maxPendingRequests = 128,
-    // #40 テスト拡張: 指定時はこのサイズでチャンク分割 emit する。
-    // 未指定（null・0 以下）ならインスタンス既定値（未設定＝単発チャンク）に従う。
+    // #40 测试扩展: 指定时按该大小分块 emit。
+    // 未指定（null、0 以下）时沿用实例默认值（未设置＝单块）。
     int? emitChunkSize,
-    // #40 テスト拡張: 各チャンク emit 前に await するフック。
-    // 戻り Future が完了するまでそのチャンクは emit されない（キャンセル境界テスト用）。
+    // #40 测试扩展: 每个块 emit 前 await 的钩子。
+    // 返回的 Future 完成前该块不会 emit（用于取消边界测试）。
     Future<void> Function(int chunkIndex)? beforeEmit,
   }) async* {
     final start = offset.clamp(0, _content.length);
@@ -213,7 +213,7 @@ class FakeSftpFile extends SftpFile {
         : (start + length).clamp(0, _content.length);
     final slice = Uint8List.sublistView(_content, start, end);
 
-    // チャンク列を構築する（既定＝単発・拡張時＝emitChunkSize 分割）。
+    // 构建块序列（默认＝单块，扩展时＝按 emitChunkSize 分割）。
     final effectiveEmit = emitChunkSize ?? this.emitChunkSize;
     final effectiveBeforeEmit = beforeEmit ?? this.beforeEmit;
     final chunks = <Uint8List>[];
@@ -236,13 +236,13 @@ class FakeSftpFile extends SftpFile {
     }
   }
 
-  /// [SftpFile.readBytes] の additive override（ユーザー指示・計画の「不要」に優先）。
+  /// [SftpFile.readBytes] 的增量 override（优先于用户指示与计划中的「不需要」）。
   ///
-  /// 基盤の [read] override と同一のスライス意味で、1 つの [Uint8List] に
-  /// まとめて返す: start = `offset.clamp(0, 内容長)`、end = length 指定時
-  /// `(start + length).clamp(0, 内容長)`・未指定時 `内容長`（EOF クランプ）。
-  /// super は呼ばない（dartssh2 の readBytes は read() 経由だが、`.clamp`
-  /// の整数化など挙動を単一箇所で固定するため）。
+  /// 切片语义与基础的 [read] override 完全一致，合并成 1 个 [Uint8List]
+  /// 一起返回: start = `offset.clamp(0, 内容长度)`，end 在指定 length 时为
+  /// `(start + length).clamp(0, 内容长度)`，未指定时为 `内容长度`（EOF 截断）。
+  /// 不调用 super（dartssh2 的 readBytes 虽然走 read()，但为了把 `.clamp`
+  /// 的取整等行为固定在唯一一处）。
   @override
   Future<Uint8List> readBytes({int? length, int offset = 0}) async {
     final start = offset.clamp(0, _content.length);
@@ -263,8 +263,8 @@ class FakeSftpFile extends SftpFile {
 
   @override
   Future<void> writeBytes(Uint8List data, {int offset = 0}) async {
-    // offset 位置へ data を配置。連続 writeBytes（offset を増やしながら）で正しく連結する。
-    // offset 末尾が現内容長を超える場合はゼロパディングで拡張する。
+    // 把 data 放到 offset 位置。连续调用 writeBytes（逐步增大 offset）能正确拼接。
+    // offset 末尾超过当前内容长度时，用零填充扩展。
     final end = offset + data.length;
     if (end > _content.length) {
       final grown = Uint8List(end);

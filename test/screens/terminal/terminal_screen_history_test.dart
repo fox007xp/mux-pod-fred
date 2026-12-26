@@ -129,9 +129,9 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.settings));
       await tester.pumpAndSettle();
-      // 3 ListTile UI: 'Select / Copy Text' が選択モードとして表示される。
+      // 3 个 ListTile UI：'Select / Copy Text' 显示为选中模式。
       expect(find.text('Select / Copy Text'), findsOneWidget);
-      // select から normal へ戻す（copy-mode cancel を検証）。
+      // 从 select 退回 normal（验证退出 copy-mode）。
       await tester.tap(find.text('Normal Mode'));
       await tester.pumpAndSettle();
 
@@ -180,7 +180,7 @@ void main() {
         await tester.pump();
         await tester.tap(find.byIcon(Icons.settings));
         await tester.pumpAndSettle();
-        // 3 ListTile UI では 'Normal Mode' は常時表示のため、モード状態で検証する。
+        // 3 个 ListTile UI 中 'Normal Mode' 始终显示，因此通过模式状态验证。
         expect(find.text('Normal Mode'), findsOneWidget);
         expect(
           tester.widget<AnsiTextView>(find.byType(AnsiTextView)).mode,

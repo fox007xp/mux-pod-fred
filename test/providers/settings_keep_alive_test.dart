@@ -1,16 +1,15 @@
-// SSH キープアライブ全体設定（S7）の検証テスト。
+// SSH keep-alive 全局设置（S7）的验证测试。
 //
-// - AppSettings.keepAliveTimeoutSeconds の既定値（null = 自動）と
-//   copyWith（設定 / clearKeepAliveTimeout によるクリア）。
-// - SettingsPersistence の settings_keep_alive_timeout キーによる
-//   永続化（未保存 = null 自動・保存→復元の往復・不正値は null フォールバック）。
-// - SettingsNotifier.setKeepAliveTimeoutSeconds による状態更新と
-//   SharedPreferences への保存 / キー削除。
-// - ConnectionSection の SSH グループと keep_alive_timeout_picker の
-//   選択が SharedPreferences に永続・復元されること（plan §L4 テスト 12）。
+// - AppSettings.keepAliveTimeoutSeconds 的默认值（null = 自动）与
+//   copyWith（设置值 / 通过 clearKeepAliveTimeout 清除）。
+// - SettingsPersistence 通过 settings_keep_alive_timeout 键的
+//   持久化（未保存为 null 自动、保存后恢复往返、非法值回退 null）。
+// - SettingsNotifier.setKeepAliveTimeoutSeconds 的状态更新及
+//   写入 SharedPreferences / 删除键。
+// - ConnectionSection 的 SSH 分组与 keep_alive_timeout_picker 选择后
+//   持久化到 SharedPreferences 并能恢复（plan §L4 测试 12）。
 //
-// 既存 settings テスト（settings_provider_test.dart / settings_persistence_test.dart）
-// のパターンに倣う。
+// 沿用现有 settings 测试（settings_provider_test.dart / settings_persistence_test.dart）的写法。
 library;
 
 import 'package:flutter/material.dart';
@@ -28,8 +27,8 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    // SettingsNotifier.build() 内の SystemChrome.setPreferredOrientations を
-    // no-op 化（既存 settings テストと同一の配慮）。
+    // 将 SettingsNotifier.build() 中的 SystemChrome.setPreferredOrientations
+    // 变为空操作（与现有 settings 测试相同的处理）。
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
   });
@@ -39,48 +38,48 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.platform, null);
   });
 
-  group('AppSettings.keepAliveTimeoutSeconds（状態モデル）', () {
-    test('既定値は null（自動）である', () {
+  group('AppSettings.keepAliveTimeoutSeconds（状态模型）', () {
+    test('默认值为 null（自动）', () {
       expect(const AppSettings().keepAliveTimeoutSeconds, isNull);
     });
 
-    test('copyWith で値を設定できる', () {
+    test('copyWith 可以设置数值', () {
       final updated = const AppSettings().copyWith(keepAliveTimeoutSeconds: 30);
       expect(updated.keepAliveTimeoutSeconds, 30);
     });
 
-    test('clearKeepAliveTimeout で null（自動）へ戻せる', () {
+    test('clearKeepAliveTimeout 可以恢复为 null（自动）', () {
       final updated = const AppSettings()
           .copyWith(keepAliveTimeoutSeconds: 30)
           .copyWith(clearKeepAliveTimeout: true);
       expect(updated.keepAliveTimeoutSeconds, isNull);
     });
 
-    test('copyWith の null は既存値を維持する（?? パターン）', () {
+    test('copyWith 传 null 时保留原值（?? 模式）', () {
       final updated = const AppSettings()
           .copyWith(keepAliveTimeoutSeconds: 30)
           .copyWith();
       expect(updated.keepAliveTimeoutSeconds, 30);
     });
 
-    test('keepAliveTimeoutPresets は picker の選択肢（5/10/15/20/30/60 秒）', () {
+    test('keepAliveTimeoutPresets 即选择器的选项（5/10/15/20/30/60 秒）', () {
       expect(keepAliveTimeoutPresets, [5, 10, 15, 20, 30, 60]);
     });
 
-    group('keepAliveTimeoutFromPersisted（不正値 null フォールバック）', () {
-      test('プリセット内の値はそのまま復元する', () {
+    group('keepAliveTimeoutFromPersisted（非法值回退为 null）', () {
+      test('预设范围内的值原样恢复', () {
         for (final preset in keepAliveTimeoutPresets) {
           expect(AppSettings.keepAliveTimeoutFromPersisted(preset), preset);
         }
       });
 
-      test('プリセット外の int は null へフォールバックする', () {
+      test('预设范围外的 int 回退为 null', () {
         expect(AppSettings.keepAliveTimeoutFromPersisted(4), isNull);
         expect(AppSettings.keepAliveTimeoutFromPersisted(61), isNull);
         expect(AppSettings.keepAliveTimeoutFromPersisted(999), isNull);
       });
 
-      test('型不一致・null は null へフォールバックする', () {
+      test('类型不符或 null 回退为 null', () {
         expect(AppSettings.keepAliveTimeoutFromPersisted('30'), isNull);
         expect(AppSettings.keepAliveTimeoutFromPersisted(30.0), isNull);
         expect(AppSettings.keepAliveTimeoutFromPersisted(null), isNull);
@@ -88,27 +87,27 @@ void main() {
     });
   });
 
-  group('SettingsPersistence keepAliveTimeout（永続化）', () {
-    test('キー文字列は settings_keep_alive_timeout である', () {
+  group('SettingsPersistence keepAliveTimeout（持久化）', () {
+    test('键名为 settings_keep_alive_timeout', () {
       expect(
         SettingsPersistence.keepAliveTimeoutKey,
         'settings_keep_alive_timeout',
       );
     });
 
-    test('未保存時の復元は null（自動）である', () async {
+    test('未保存时恢复值为 null（自动）', () async {
       final loaded = await SettingsPersistence().load();
       expect(loaded.keepAliveTimeoutSeconds, isNull);
     });
 
-    test('保存→復元の往復ができる', () async {
+    test('支持保存后再读取恢复', () async {
       final persistence = SettingsPersistence();
       await persistence.save(SettingsPersistence.keepAliveTimeoutKey, 30);
       final loaded = await persistence.load();
       expect(loaded.keepAliveTimeoutSeconds, 30);
     });
 
-    test('プリセット外の保存値は null（自動）へフォールバックする', () async {
+    test('保存的非预设值回退为 null（自动）', () async {
       SharedPreferences.setMockInitialValues({
         SettingsPersistence.keepAliveTimeoutKey: 999,
       });
@@ -116,7 +115,7 @@ void main() {
       expect(loaded.keepAliveTimeoutSeconds, isNull);
     });
 
-    test('型不一致の保存値は null（自動）へフォールバックする', () async {
+    test('保存的类型不符的值回退为 null（自动）', () async {
       SharedPreferences.setMockInitialValues({
         SettingsPersistence.keepAliveTimeoutKey: 'invalid',
       });
@@ -124,7 +123,7 @@ void main() {
       expect(loaded.keepAliveTimeoutSeconds, isNull);
     });
 
-    test('save(null) はキーを削除する', () async {
+    test('save(null) 会删除对应键', () async {
       final persistence = SettingsPersistence();
       await persistence.save(SettingsPersistence.keepAliveTimeoutKey, 20);
       await persistence.save(SettingsPersistence.keepAliveTimeoutKey, null);
@@ -145,14 +144,14 @@ void main() {
           child: const MaterialApp(home: Scaffold(body: SizedBox())),
         ),
       );
-      // read で build() をトリガーし、fire-and-forget の _loadSettings を
-      // pumpAndSettle で確実に完了させる。
+      // 通过 read 触发 build()，并用 pumpAndSettle 确保异步 fire-and-forget 的
+      // _loadSettings 确实执行完成。
       container.read(settingsProvider);
       await tester.pumpAndSettle();
       return container;
     }
 
-    testWidgets('設定値が状態と SharedPreferences に反映される', (tester) async {
+    testWidgets('设置的数值会反映到状态与 SharedPreferences', (tester) async {
       final container = await pumpContainer(tester);
 
       await container
@@ -165,7 +164,7 @@ void main() {
       expect(prefs.getInt(SettingsPersistence.keepAliveTimeoutKey), 20);
     });
 
-    testWidgets('null で自動へ戻すと状態が null・キーが削除される', (tester) async {
+    testWidgets('设为 null 恢复自动后，状态为 null 且键被删除', (tester) async {
       final container = await pumpContainer(tester);
 
       await container
@@ -181,7 +180,7 @@ void main() {
       expect(prefs.get(SettingsPersistence.keepAliveTimeoutKey), isNull);
     });
 
-    testWidgets('永続化した値は新しいコンテナ（アプリ再起動相当）で復元される', (tester) async {
+    testWidgets('持久化后的值在新的容器（相当于重启 App）中恢复', (tester) async {
       final container = await pumpContainer(tester);
       await container
           .read(settingsProvider.notifier)
@@ -198,7 +197,7 @@ void main() {
     });
   });
 
-  group('ConnectionSection SSH グループと picker（テスト 12）', () {
+  group('ConnectionSection SSH 分组与选择器（测试 12）', () {
     Future<ProviderContainer> pumpSection(WidgetTester tester) async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
@@ -219,16 +218,14 @@ void main() {
       return container;
     }
 
-    testWidgets('既定（未設定）では「自動」が表示される', (tester) async {
+    testWidgets('默认（未设置）时显示「自动」', (tester) async {
       await pumpSection(tester);
 
       expect(find.text('SSH keepalive probe timeout'), findsOneWidget);
       expect(find.text('Auto'), findsOneWidget);
     });
 
-    testWidgets('picker で 10 秒を選択すると状態と SharedPreferences に永続される', (
-      tester,
-    ) async {
+    testWidgets('在选择器中选 10 秒后会持久化到状态与 SharedPreferences', (tester) async {
       final container = await pumpSection(tester);
 
       final tile = find.text('SSH keepalive probe timeout');
@@ -237,7 +234,7 @@ void main() {
       await tester.tap(tile);
       await tester.pumpAndSettle();
 
-      // 自動 + プリセット 6 値の選択肢が並ぶ。
+      // 列出「自动」加 6 个预设值选项。
       expect(find.byType(RadioListTile<int>), findsNWidgets(7));
 
       await tester.tap(find.text('10 s'));
@@ -246,11 +243,11 @@ void main() {
       expect(container.read(settingsProvider).keepAliveTimeoutSeconds, 10);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getInt(SettingsPersistence.keepAliveTimeoutKey), 10);
-      // ダイアログが閉じ、サブタイトルが選択値へ更新される。
+      // 对话框关闭，副标题更新为所选值。
       expect(find.text('10 s'), findsOneWidget);
     });
 
-    testWidgets('設定済みの値から「自動」へ戻すとキーが削除される', (tester) async {
+    testWidgets('从已设置值改回「自动」后键会被删除', (tester) async {
       final container = await pumpSection(tester);
       await container
           .read(settingsProvider.notifier)

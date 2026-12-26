@@ -17,9 +17,9 @@ void main() {
     });
 
     test('TERM-ENUM-002 exposes all terminal modes (3-mode split)', () {
-      // 3 モード（normal / select / scrollSend）は排他的（ユーザー要件:
-      // 「Scroll と Select が同時に選べない」）。`scroll` は `select` へ
-      // リネーム済み（D1）。
+      // 3 种模式（normal / select / scrollSend）互斥（用户要求：
+      // 「Scroll 与 Select 不能同时选中」）。`scroll` 已重命名
+      // 为 `select`（D1）。
       expect(TerminalMode.values, [
         TerminalMode.normal,
         TerminalMode.select,

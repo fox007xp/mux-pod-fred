@@ -7,7 +7,7 @@ import 'resize_previews.dart';
 import 'resize_result.dart';
 import 'resize_shared.dart';
 
-/// ペインリサイズ用ダイアログ
+/// 调整窗格大小对话框
 class ResizePaneDialog extends StatefulWidget {
   final TmuxPane targetPane;
   final List<TmuxPane> allPanesInWindow;
@@ -81,7 +81,7 @@ class _ResizePaneDialogState extends State<ResizePaneDialog> {
       content: [
         PaneGridPreview(
           l10n: context.l10n,
-          // domain 変換（TmuxPane → MultiplexerPane）で同一結果を維持。
+          // 经 domain 转换（TmuxPane → MultiplexerPane）后保持相同结果。
           allPanes: widget.allPanesInWindow.map((p) => p.toDomain()).toList(),
           highlightPaneId: widget.targetPane.id,
           previewPaneId: widget.targetPane.id,

@@ -1,7 +1,7 @@
 import 'active_session.dart';
 
 // inventory: PROV-ACTIVE-016
-/// アクティブセッション一覧の状態
+/// 活动会话列表的状态
 class ActiveSessionsState {
   // inventory: PROV-ACTIVE-017
   // inventory: LEGACY-0015
@@ -29,13 +29,13 @@ class ActiveSessionsState {
 
   // inventory: PROV-ACTIVE-020
   // inventory: LEGACY-0017
-  /// 指定した接続のセッション一覧を取得
+  /// 获取指定连接的会话列表
   List<ActiveSession> getSessionsForConnection(String connectionId) {
     return sessions.where((s) => s.connectionId == connectionId).toList();
   }
 
   // inventory: PROV-ACTIVE-021
-  /// 現在のセッションを取得
+  /// 获取当前会话
   ActiveSession? get currentSession {
     if (currentSessionKey == null) return null;
     try {

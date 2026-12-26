@@ -8,8 +8,8 @@ import 'herdr_env.dart';
 import 'herdr_resize.dart';
 import 'herdr_types.dart';
 
-/// セレクタから発火するダイアログ/操作の実装（resize・crud フローへ委譲）。
-/// controller への依存を持たない（cycle 回避）。
+/// 由选择器触发的对话框/操作的实现（委托给 resize、crud 流程）。
+/// 不依赖 controller（避免循环引用）。
 class HerdrDialogActionsImpl implements HerdrDialogActions {
   HerdrDialogActionsImpl(this.resize, this.crud, this.env);
 

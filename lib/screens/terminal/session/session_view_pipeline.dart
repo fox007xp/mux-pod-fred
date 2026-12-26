@@ -1,12 +1,12 @@
-// session-runtime の分割スロット（arbitration §5・450 行超過時の必須分割先）。
+// session-runtime 的拆分归属（arbitration §5，超过 450 行时的指定拆分处）。
 //
-// フレームスロットル（16ms）と表示適用（`_scheduleUpdate` / `_applyUpdate` /
-// `_applyBufferedUpdate`）を担う。viewNotifier の書込はここが唯一の経路
-// （C1/C9: 初回 scrollToCaret と追従は view-input port 経由）。
+// 帧节流（16ms）与视图应用（`_scheduleUpdate` / `_applyUpdate` /
+// `_applyBufferedUpdate`）。这里是唯一写入 viewNotifier 的路径
+// （C1/C9：首次光标定位与后续跟随滚动统一走 view-input port）。
 //
-// P8 で破棄される notifier への参照は、`SessionRuntimeController` が持つ
-// viewNotifier をこの controller から直接触らず、`SessionViewPipeline` が
-// 書込 API を提供する（二重所有を避ける）。
+// 对 P8 阶段被销毁 notifier 的引用由 `SessionRuntimeController` 持有的
+// 本 controller 不直接操作 viewNotifier，而由 `SessionViewPipeline`
+// 提供写入接口（避免多处重复持有写状态）。
 library;
 
 import 'package:flutter/scheduler.dart';
@@ -17,8 +17,8 @@ import '../../../services/backend/domain/pane_frame_reader.dart'
 import 'session_env.dart';
 import 'session_models.dart';
 
-/// フレームスキップを考慮した更新スケジューラ（移設元 L2954-3105）。
-/// 描画適用の単一所有画面状態（pipeline が runtime を参照せず利用できる最小面）。
+/// 考虑跳帧情况的更新调度器（迁自原 L2954-3105）。
+/// 唯一拥有视图写入权的画面状态接口（供 pipeline 无需引用 runtime 即可调用的最小接口）。
 class MutableViewState {
   MutableViewState(this.viewNotifier);
 
@@ -38,25 +38,25 @@ class SessionViewPipeline {
   final SessionEnv env;
   final MutableViewState view;
 
-  /// NG-3: 初回キャレットスクロールの所有フィールドは runtime 側の 1 つ
-  /// （切替箇所が false 化する）に統一する。
+  /// NG-3：首次光标滚动的持有字段统一归 runtime 侧一个字段
+  /// （切换模式时把标志位统一置为 false）。
   final bool Function() _hasInitialScrolled;
   final void Function(bool) _setHasInitialScrolled;
 
   /// view-input port（C1 scrollToCaret / followToBottom / shouldFollowBottom）。
   final SessionInputPort input;
 
-  // ---- フレームスロットル（移設元 L515-528）----
+  // ---- 帧节流（原位置 L515-528）----
   static const Duration _minFrameInterval = Duration(milliseconds: 16);
   DateTime _lastFrameTime = DateTime.now();
   bool _pendingUpdate = false;
   String _pendingContent = '';
 
-  /// スロットリング付きで更新をスケジュール（`_scheduleUpdate`）。
+  /// 以节流方式调度更新（`_scheduleUpdate`）。
   ///
-  /// [hyperlinks]（herdr OSC 8 ハイパーリンク実験機能）は [caret] と
-  /// 並行して pending へ書込・適用する。新規引数は `dynamic` にせず
-  /// [PaneHyperlinks]? で型付けする。
+  /// [hyperlinks]（herdr OSC 8 超链接实验功能）与 [caret] 一样
+  /// 并行写入 pending 并应用。新增参数类型不使用 `dynamic`，而显式标注
+  /// 用 `[PaneHyperlinks]?` 标注类型。
   void scheduleUpdate(
     String content, {
     Object? targetIdentity,
@@ -65,22 +65,22 @@ class SessionViewPipeline {
   }) {
     _pendingContent = content;
 
-    // C9: pending は root State（PendingViewStore）へ書込（二重所有回避）。
+    // C9：pending 写入 root State（PendingViewStore）（避免双重持有）。
     env.pendingStore.pendingTargetIdentity = targetIdentity;
     env.pendingStore.pendingCaret = caret;
     env.pendingStore.pendingHyperlinks = hyperlinks;
 
-    // すでに更新がスケジュール済みなら何もしない
+    // 若已有排队的更新则不做处理
     if (_pendingUpdate) return;
 
     final now = DateTime.now();
     final elapsed = now.difference(_lastFrameTime);
 
     if (elapsed >= _minFrameInterval) {
-      // 十分な時間が経過しているので即時更新
+      // 距上次更新已过了足够时间，立即执行更新
       _applyUpdate();
     } else {
-      // フレームスキップ: 次のフレームで更新
+      // 跳帧处理：推迟到下一帧更新
       _pendingUpdate = true;
       SchedulerBinding.instance.addPostFrameCallback((_) {
         if (!env.host.isMounted || env.host.isDisposed) return;
@@ -90,10 +90,10 @@ class SessionViewPipeline {
     }
   }
 
-  /// 保留中の更新を適用（`_applyUpdate`・C1/C9 経由）。
+  /// 应用挂起的更新（通过 `_applyUpdate`，遵循 C1/C9）。
   void _applyUpdate() {
     if (!env.host.isMounted || env.host.isDisposed) return;
-    // A3改: スロットリング待ちの間に表示対象が変わっていないか照合。
+    // A3 改：核对节流等待期间显示目标是否已改变。
     if (!env.herdr.isCurrentTargetIdentity(
       env.pendingStore.pendingTargetIdentity,
     )) {
@@ -106,7 +106,7 @@ class SessionViewPipeline {
       hyperlinks: env.pendingStore.pendingHyperlinks,
     );
 
-    // 初回コンテンツ受信時に一番下へスクロール（TERM-SCROLL-004）
+    // 首次收到内容时自动滚动到底部（TERM-SCROLL-004）
     if (!_hasInitialScrolled() && _pendingContent.isNotEmpty) {
       _setHasInitialScrolled(true);
       input.scrollToCaret();
@@ -114,7 +114,7 @@ class SessionViewPipeline {
         input.isNormalMode &&
         !input.isUserScrollDragging &&
         input.shouldFollowBottom) {
-      // Issue #87: 最下部ピン留め（またはロック）中のコンテンツ更新に追従する。
+      // Issue #87：跟随固定在底部（或锁定）状态下的内容更新。
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (env.host.isMounted && !env.host.isDisposed) {
           input.followToBottom();
@@ -123,11 +123,11 @@ class SessionViewPipeline {
     }
   }
 
-  /// 選択モードのバッファを適用（`_applyBufferedUpdate`・C7 3 段契約）。
+  /// 应用选择模式期间暂存的缓冲更新（`_applyBufferedUpdate`·C7 三层契约）。
   ///
-  /// バッファの保管（takeBufferedUpdate）と破棄判定（herdr API）は view-input
-  /// 側との 3 段契約。ここではヘルパとして、view-input から引き取った値を
-  /// scheduleUpdate へ渡す。
+  /// 缓冲保存（takeBufferedUpdate）与丢弃判定（herdr API）由 view-input
+  /// 的三层契约。此处作为辅助工具，接收从 view-input 取来的值
+  /// 传给 scheduleUpdate。
   void applyBufferedUpdate() {
     final buffered = env.input.takeBufferedUpdate();
     if (buffered == null) return;

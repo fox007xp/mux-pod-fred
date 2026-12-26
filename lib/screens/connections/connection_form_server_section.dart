@@ -6,13 +6,13 @@ import '../../services/backend/backend_type.dart';
 import '../../theme/design_colors.dart';
 import 'connection_form_components.dart';
 
-/// サーバー設定セクションの表示（name / host / Row(port | username) /
+/// 服务器设置区块的展示（name / host / Row(port | username) /
 /// backend toggle / multiplexer path / deep link ID）。
 ///
-/// 状態を持たない view。コントローラ・値・コールバックは親
-/// （[ConnectionFormScreen] の State）から受領する。
-/// フィールドの出現順は HEAD と同一に保つ（TextFormField の index 0..6 を
-/// 固定している既存テストのため）。
+/// 不持有状态的 view。controller、值、回调都从父级
+/// （[ConnectionFormScreen] 的 State）接收。
+/// 字段出现顺序与 HEAD 保持一致（因为有现存测试固定了 TextFormField 的
+/// index 0..6）。
 class ConnectionServerSection extends StatelessWidget {
   const ConnectionServerSection({
     super.key,
@@ -34,13 +34,13 @@ class ConnectionServerSection extends StatelessWidget {
   final TextEditingController multiplexerPathController;
   final TextEditingController deepLinkIdController;
 
-  /// 選択中の backend（Tmux / Herdr）。
+  /// 当前选中的 backend（Tmux / Herdr）。
   final BackendType backend;
 
-  /// backend toggle のタップ（選択値を親へ通知）。
+  /// backend toggle 的点击（把选中值通知父级）。
   final ValueChanged<BackendType> onBackendChanged;
 
-  /// host 入力欄の変更（親の setState を起動し dot インジケータを更新）。
+  /// host 输入框的变化（触发父级 setState 并更新 dot 指示器）。
   final VoidCallback onHostChanged;
 
   @override

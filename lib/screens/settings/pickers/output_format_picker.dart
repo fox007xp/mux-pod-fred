@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
 
-/// 出力フォーマット（Original / PNG / JPEG）選択ダイアログ。
+/// 输出格式（原格式 / PNG / JPEG）选择对话框。
 Future<void> showOutputFormatPicker(
   BuildContext context,
   WidgetRef ref,

@@ -3,17 +3,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/screens/terminal/widgets/link_confirmation_dialog.dart';
 
-/// confirmExternalLink（OSC 8 リンク確認モーダル・Issue #61 / 🤝#3）の
-/// widget テスト。
+/// confirmExternalLink（OSC 8 链接确认模态框、Issue #61 / 🤝#3）的
+/// widget 测试。
 ///
-/// OS 側制約（AndroidManifest queries・ブラウザ有無）は検証対象外
-/// （実機確認で補う）。
+/// OS 侧限制（AndroidManifest queries、浏览器有无）不在验证范围内
+/// （由真机确认补充）。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const targetUrl = 'https://example.com/very/long/path?q=1#frag';
 
-  /// モーダルを pump するハーネス。[result] はコールバック完了後に書き換わる。
+  /// pump 模态框的 harness。[result] 在回调完成后被改写。
   Future<({Future<void> Function() trigger, bool Function() result})>
   pumpHarness(WidgetTester tester) async {
     var result = false;
@@ -38,17 +38,17 @@ void main() {
     );
   }
 
-  testWidgets('URL 全文を SelectableText で表示する', (tester) async {
+  testWidgets('用 SelectableText 显示 URL 全文', (tester) async {
     final harness = await pumpHarness(tester);
     await harness.trigger();
     await tester.pumpAndSettle();
 
     expect(find.text('Open Link?'), findsOneWidget);
-    // URL 全文表示（開く前の確認・コピー対象・フィッシング緩和）
+    // 显示 URL 全文（打开前确认、可复制、缓解钓鱼风险）
     expect(find.text(targetUrl), findsOneWidget);
   });
 
-  testWidgets('「開く」で true を返す', (tester) async {
+  testWidgets('点击“打开”返回 true', (tester) async {
     final harness = await pumpHarness(tester);
     await harness.trigger();
     await tester.pumpAndSettle();
@@ -59,7 +59,7 @@ void main() {
     expect(harness.result(), isTrue);
   });
 
-  testWidgets('「キャンセル」で false を返す', (tester) async {
+  testWidgets('点击“取消”返回 false', (tester) async {
     final harness = await pumpHarness(tester);
     await harness.trigger();
     await tester.pumpAndSettle();
@@ -70,12 +70,12 @@ void main() {
     expect(harness.result(), isFalse);
   });
 
-  testWidgets('スキャン外タップによる dismiss も false 扱い', (tester) async {
+  testWidgets('点击扫描范围外 dismiss 也按 false 处理', (tester) async {
     final harness = await pumpHarness(tester);
     await harness.trigger();
     await tester.pumpAndSettle();
 
-    // ダイアログ外（画面左上端）をタップ → barrier dismiss
+    // 点击对话框外（屏幕左上角）→ barrier dismiss
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 

@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n_ext.dart';
 
-/// OSC 8 リンクタップ時の確認モーダル（🤝#3・Issue #61）。
+/// 点击 OSC 8 链接时的确认弹窗（🤝#3 · Issue #61）。
 ///
-/// URL 全文を [SelectableText] で表示し、ユーザーが開く前に確認・コピー
-/// できる（誤タップ・フィッシング＝表示テキスト ≠ href の緩和策）。
+/// 用 [SelectableText] 显示完整 URL，让用户在打开前核对或复制
+/// （用于防范误触与钓鱼，即显示文本与实际 href 不一致的风险）。
 ///
-/// 戻り値契約（§L4 モーダル行）:
-/// - `true` = 「開く」承認
-/// - `false` = 「キャンセル」またはスキャン外タップによる dismiss
-/// - throw しない（async・副作用: モーダル表示のみ）
+/// 返回值约定（§L4 弹窗说明）：
+/// - `true` = 用户确认「打开」
+/// - `false` = 用户点击「取消」或点击弹窗外区域关闭
+/// - 不抛异常（异步执行，副作用仅为弹出模态框）
 Future<bool> confirmExternalLink(BuildContext context, Uri uri) async {
   final result = await showDialog<bool>(
     context: context,

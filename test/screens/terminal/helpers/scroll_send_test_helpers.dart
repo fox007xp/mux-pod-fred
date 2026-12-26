@@ -1,4 +1,4 @@
-// P5 helper: scrollSend テスト専用の定数・助関数（H3）。
+// P5 辅助文件：scrollSend 测试专用常量与工具函数（H3）。
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,9 +8,9 @@ import 'package:flutter_muxpod/screens/terminal/terminal_screen.dart';
 import 'package:flutter_muxpod/screens/terminal/widgets/ansi_text_view.dart';
 import 'package:flutter_muxpod/screens/terminal/widgets/terminal_zoom.dart';
 
-/// 1 ティック = `_lineHeight × 1.5` = (fontSize 10 × 1.4) × 1.5 = 21.0px。
-/// fontSize 10・adjustMode 'none' に固定して、整数倍が浮動小数点誤差なく
-/// 正確にティック換算されるようにする。
+/// 1 tick = `_lineHeight × 1.5` = (fontSize 10 × 1.4) × 1.5 = 21.0px。
+/// 固定 fontSize 10、adjustMode 'none'，使整数倍换算无浮点误差、
+/// 能精确换算为 tick 数。
 const double kTickPx = 21.0;
 
 const kFixedFontSettings = AppSettings(
@@ -26,7 +26,7 @@ const kKeySendSettings = AppSettings(
   scrollSendInput: 'key',
 );
 
-/// scrollSend 自動フィットズーム検証用: ズーム 5.0（最大）から開始。
+/// 验证 scrollSend 自适应缩放用：从最大缩放 5.0 开始。
 const kFitZoomSettings = AppSettings(
   keepScreenOn: false,
   adjustMode: 'none',
@@ -41,7 +41,7 @@ dynamic stateOf(WidgetTester tester) =>
 TerminalMode mode(WidgetTester tester) =>
     tester.widget<AnsiTextView>(find.byType(AnsiTextView)).mode;
 
-/// 現在の設定プロバイダー状態の zoomFactor を取得する。
+/// 获取当前设置 provider 状态中的 zoomFactor。
 double currentZoom(WidgetTester tester) {
   final container = ProviderScope.containerOf(
     tester.element(find.byType(TerminalScreen)),
@@ -49,7 +49,7 @@ double currentZoom(WidgetTester tester) {
   return container.read(settingsProvider).zoomFactor;
 }
 
-/// 設定メニュー → モード ListTile をタップしてモードを切り替える。
+/// 点击设置菜单 → 模式 ListTile 切换模式。
 Future<void> enterMode(WidgetTester tester, String modeLabel) async {
   await tester.tap(find.byIcon(Icons.settings));
   await tester.pumpAndSettle();
@@ -57,7 +57,7 @@ Future<void> enterMode(WidgetTester tester, String modeLabel) async {
   await tester.pumpAndSettle();
 }
 
-/// scrollSend 中に指定ティック数ぶん上ドラッグして累積する。
+/// 在 scrollSend 中向上拖拽指定 tick 数并累积。
 Future<void> dragUpTicks(WidgetTester tester, int ticks) async {
   final center = tester.getCenter(find.byType(AnsiTextView));
   final gesture = await tester.startGesture(center);
@@ -67,7 +67,7 @@ Future<void> dragUpTicks(WidgetTester tester, int ticks) async {
   await tester.pump();
 }
 
-/// 設定メニューで該当モードの ListTile が選択状態（check アイコン付き）か検証する。
+/// 验证设置菜单中对应模式的 ListTile 处于选中态（带 check 图标）。
 void expectSelectedMode(WidgetTester tester, String label, bool selected) {
   final tile = find.ancestor(
     of: find.text(label),
@@ -76,6 +76,6 @@ void expectSelectedMode(WidgetTester tester, String label, bool selected) {
   expect(
     find.descendant(of: tile, matching: find.byIcon(Icons.check)),
     selected ? findsOneWidget : findsNothing,
-    reason: '$label は選択${selected ? 'されている' : 'されていない'}こと',
+    reason: '$label 处于${selected ? '选中' : '未选中'}状态',
   );
 }

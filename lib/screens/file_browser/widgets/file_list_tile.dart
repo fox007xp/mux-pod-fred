@@ -4,17 +4,17 @@ import 'package:intl/intl.dart';
 import '../../../services/sftp/file_entry.dart';
 import '../../../theme/design_colors.dart';
 
-/// ファイル/ディレクトリ一覧のListTile
+/// 文件/目录列表项 ListTile
 class FileListTile extends StatelessWidget {
   final FileEntry entry;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
   final VoidCallback onMenuPressed;
 
-  /// 複数選択モード中か（選択モード中のみチェックボックスを表示）。
+  /// 是否处于多选模式（仅多选时显示复选框）。
   final bool selectionMode;
 
-  /// 選択済みか（選択モード中のハイライト+チェック表示）。
+  /// 是否已被选中（多选模式下高亮并显示勾选图标）。
   final bool selected;
 
   const FileListTile({
@@ -27,8 +27,8 @@ class FileListTile extends StatelessWidget {
     this.selected = false,
   });
 
-  /// 選択可能（ダウンロード対象＝ファイルのみ・シンボリックリンク除外。
-  /// FileActionMenu の download 表示条件と同一）。
+  /// 是否可被选择（可下载对象 = 普通文件，排除符号链接）。
+  /// 与 FileActionMenu 的下载显示条件一致）。
   bool get _selectable => !entry.isDirectory && !entry.isSymlink;
 
   @override
@@ -65,9 +65,9 @@ class FileListTile extends StatelessWidget {
     );
   }
 
-  /// 通常時は全エントリに単体操作メニューを表示する。選択モード中は
-  /// 選択可能ファイルのみチェックボックスに切り替え、ディレクトリと
-  /// シンボリックリンクには trailing を表示しない。
+  /// 普通状态下所有条目都显示单项操作菜单；多选模式下则
+  /// 仅可下载的文件显示复选框，目录与符号链接保持普通行
+  /// 符号链接不显示尾部操作区（trailing）。
   Widget? _buildTrailing(BuildContext context) {
     if (selectionMode) {
       if (!_selectable) return null;

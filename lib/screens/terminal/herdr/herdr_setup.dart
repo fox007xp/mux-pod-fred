@@ -4,26 +4,26 @@ import '../../../services/herdr/herdr_target_resolver.dart';
 import '../../../services/ssh/ssh_client.dart';
 import 'herdr_types.dart';
 
-/// セッション確立・初回解決（B 群の実装）。
+/// 会话建立与首次解析（B 组职责实现）。
 ///
-/// controller からのみ呼ばれる。直接の state 書き込みは host 経由で行う。
+/// 仅由 controller 调用。直接写 state 需通过 host 进行。
 class HerdrSetupFlow {
   HerdrSetupFlow(this._host);
 
   final HerdrHost _host;
 
-  /// herdr のセッションを設定する。
+  /// 设置 herdr 会话。
   ///
-  /// 表示対象 pane を解決し、ライブポーリングを開始する。mutation 系の tmux
-  /// セットアップは一切行わない。stale tmuxProvider 対策（T9・R3）として
-  /// 冒頭で tmuxProvider をクリアする。
+  /// 解析目标显示的 pane 并开启实时轮询。mutation 相关的 tmux
+  /// 完全不执行初始化。作为防范过期 tmuxProvider 的对策（T9·R3）
+  /// 开头先清空 tmuxProvider 的旧数据。
   Future<void> setupSession(SshClient client) async {
     _host.clearTmuxProvider();
-    // 再接続時 stale 防止（MED-4）: indicator データを null に戻してから再解決。
+    // 重连时防旧数据残留（MED-4）：先将指示器数据置 null 再重新解析。
     _host.indicatorNotifier.value = null;
     _host.recreateReaders();
 
-    // 表示対象 pane を解決（直接指定 or スナップショットから）。
+    // 解析目标 pane（由参数直接指定或从快照中获取）。
     final directId = _host.initialPaneId ?? _host.lastPaneId;
     final resolvedTarget = directId == null ? await resolvePaneId() : null;
     final resolvedId = resolvedTarget?.paneId ?? directId;
@@ -53,12 +53,12 @@ class HerdrSetupFlow {
     );
     _host.setIndicatorData(indicatorSessions);
 
-    // ライブ表示を開始（view clear + 初回スクロールフラグ false は host）。
+    // 开始实时显示（清空视图及将首次滚动标志置 false 交由 host 处理）。
     _host.resetView();
     _host.startPolling();
   }
 
-  /// herdr スナップショットから表示対象の pane を解決する。
+  /// 从 herdr 快照解析目标显示的 pane。
   Future<HerdrResolvedTarget?> resolvePaneId() async {
     final cache = _host.snapshotCache;
     if (cache == null) {
@@ -98,7 +98,7 @@ class HerdrSetupFlow {
     return resolvePaneIdFromSnapshot(snapshot);
   }
 
-  /// [snapshot] から表示対象 pane を解決する（初回解決・再解決で共通）。
+  /// 从 [snapshot] 解析目标显示 pane（初次解析与重解析共用）。
   HerdrResolvedTarget? resolvePaneIdFromSnapshot(
     HerdrSnapshot snapshot, {
     String? preferredPaneId,

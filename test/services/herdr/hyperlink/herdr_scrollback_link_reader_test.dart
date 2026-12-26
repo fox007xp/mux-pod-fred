@@ -1,18 +1,17 @@
-/// herdr_scrollback_link_reader.dart のテスト。
+/// herdr_scrollback_link_reader.dart 的测试。
 ///
-/// [HerdrScrollbackLinkReader] は `Timer` による停止待ち 400ms・開始間隔
-/// 2秒・busy 再試行 2秒を内部で使うため、`flutter_test` の
-/// `TestWidgetsFlutterBinding` が test 本体全体を包む FakeAsync ゾーンを
-/// 利用する（`testWidgets` を widget を pump せずに使い、
-/// `tester.pump(duration)` でタイマーを進める）。
+/// [HerdrScrollbackLinkReader] 内部使用 `Timer` 实现停止等待 400ms、开始间隔
+/// 2 秒、busy 重试 2 秒，因此利用 `flutter_test` 的
+/// `TestWidgetsFlutterBinding` 包裹测试主体的 FakeAsync 区域
+///（使用 `testWidgets` 但不 pump 任何 widget，
+/// 通过 `tester.pump(duration)` 推进定时器）。
 ///
-/// `HerdrScrollbackLinkReader` の既定 `clock`（`DateTime.now`）は生の壁時計
-/// で、FakeAsync は `Timer` は仮想化するが素の `DateTime.now()` は仮想化
-/// しない（`package:clock` の `clock.now()` 経由の呼び出しだけを差し替える）。
-/// そのため開始間隔 2 秒の判定を検証するテストでは、`clock:` に手動で進める
-/// `now` を注入する（`herdr_caret_snapshot_reader_test.dart` と同じ手法）。
-/// [advance] は `now` と仮想タイマーの両方を同じ量だけ
-/// 進める。
+/// `HerdrScrollbackLinkReader` 默认的 `clock`（`DateTime.now`）是真实墙钟，
+/// FakeAsync 只虚拟化 `Timer` 而不虚拟化裸的 `DateTime.now()`
+///（它只替换经由 `package:clock` 的 `clock.now()` 调用）。
+/// 因此验证 2 秒开始间隔的测试向 `clock:` 注入手动推进的
+/// `now`（与 `herdr_caret_snapshot_reader_test.dart` 相同手法）。
+/// [advance] 将 `now` 与虚拟定时器同时推进相同的量。
 library;
 
 import 'package:flutter_muxpod/services/backend/domain/pane_frame_reader.dart';
@@ -26,7 +25,7 @@ import '../helpers/scrollback_link_reader_fixture.dart';
 void main() {
   setUp(setUpScrollbackLinkReaderFixture);
 
-  testWidgets('止めて400ms後に1回だけ往復する', (tester) async {
+  testWidgets('停止 400ms 后只往返一次', (tester) async {
     final reader = makeReader();
     var updateCount = 0;
     updates.add(() => updateCount++);
@@ -43,7 +42,7 @@ void main() {
     expect(updateCount, 1);
   });
 
-  testWidgets('400ms以内の連続呼び出しは1回にまとまり最新の範囲を使う', (tester) async {
+  testWidgets('400ms 内的连续调用合并为一次并使用最新范围', (tester) async {
     final reader = makeReader();
 
     reader.onViewportSettled(snap(1), 200, (top: 0, bottom: 19));
@@ -55,11 +54,11 @@ void main() {
     await advance(tester, const Duration(milliseconds: 1));
     await tester.pump();
     expect(runner.calls, 1);
-    // bottom=199 → offset = 200-1-199 = 0（最新の範囲）。
+    // bottom=199 → offset = 200-1-199 = 0（最新范围）。
     expect(runner.offsetsPerCall.single, contains(0));
   });
 
-  testWidgets('前回の開始から2秒以内の停止はまとめて1回・最新の範囲を使う（trailing-edge）', (tester) async {
+  testWidgets('距上次开始不足 2 秒的停止合并为一次并使用最新范围（trailing-edge）', (tester) async {
     final reader = makeReader();
     var updateCount = 0;
     updates.add(() => updateCount++);
@@ -69,14 +68,14 @@ void main() {
     await tester.pump();
     expect(runner.calls, 1);
 
-    // 1秒後（開始から2秒未満）に別範囲で止まる。
+    // 1 秒后（距上次开始不足 2 秒）在另一范围停止。
     await advance(tester, const Duration(milliseconds: 600));
     reader.onViewportSettled(snap(1), 200, (top: 0, bottom: 19));
     await advance(tester, const Duration(milliseconds: 400));
-    // まだ開始から2秒経っていないので往復しない。
+    // 距上次开始尚未满 2 秒，因此不往返。
     expect(runner.calls, 1);
 
-    // 開始から2秒経過。
+    // 距上次开始已满 2 秒。
     await advance(tester, const Duration(seconds: 1));
     await tester.pump();
     expect(runner.calls, 2);
@@ -85,7 +84,7 @@ void main() {
     expect(updateCount, 2);
   });
 
-  testWidgets('busy は2秒後に1回だけ再試行する', (tester) async {
+  testWidgets('busy 在 2 秒后只重试一次', (tester) async {
     var callCount = 0;
     runner.onRun = (offsets) {
       callCount++;
@@ -122,7 +121,7 @@ void main() {
     await tester.pump();
     expect(runner.calls, 1);
 
-    // 2秒未満では再試行しない。
+    // 不足 2 秒不重试。
     await advance(tester, const Duration(milliseconds: 1999));
     expect(runner.calls, 1);
 
@@ -130,12 +129,12 @@ void main() {
     await tester.pump();
     expect(runner.calls, 2);
 
-    // 再試行後さらに時間が経っても3回目は起きない（1回だけ）。
+    // 重试后再推进更多时间也不会发生第 3 次调用（只重试一次）。
     await advance(tester, const Duration(seconds: 5));
     expect(runner.calls, 2);
   });
 
-  testWidgets('バックグラウンド中は往復0回', (tester) async {
+  testWidgets('后台期间往返次数为 0', (tester) async {
     active = false;
     final reader = makeReader();
 
@@ -145,7 +144,7 @@ void main() {
     expect(runner.calls, 0);
   });
 
-  testWidgets('captureTargetIdentity() が null なら往復しない', (tester) async {
+  testWidgets('captureTargetIdentity() 为 null 时不往返', (tester) async {
     identity = null;
     final reader = makeReader();
 
@@ -155,7 +154,7 @@ void main() {
     expect(runner.calls, 0);
   });
 
-  testWidgets('cancelPending は待機中の取得を捨てる', (tester) async {
+  testWidgets('cancelPending 丢弃等待中的获取', (tester) async {
     final reader = makeReader();
 
     reader.onViewportSettled(snap(1), 200, (top: 180, bottom: 199));

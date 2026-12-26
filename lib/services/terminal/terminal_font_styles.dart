@@ -1,21 +1,20 @@
 import 'package:flutter/painting.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// ターミナル用等幅フォントスタイル
+/// 终端等宽字体样式
 ///
-/// Google Fontsの等幅フォントおよびバンドルされた日本語対応フォントを
-/// 統一的に取得する。
+/// 统一获取 Google Fonts 等宽字体和捆绑的多语言字体。
 class TerminalFontStyles {
   TerminalFontStyles._();
 
-  /// バンドルフォント（日本語対応）のファミリー名
+  /// 捆绑多语言字体的 fontFamily 名称
   static const List<String> _bundledFontFamilies = [
     'HackGen Console',
     'UDEV Gothic NF',
   ];
 
-  /// フォントフォールバック（特殊記号・絵文字用）
-  /// Nerd Fontsや記号をサポートするフォントにフォールバック
+  /// 字体回退列表（用于特殊符号、emoji）
+  /// 回退到支持 Nerd Fonts 或符号的字体
   static const List<String> _fontFamilyFallback = [
     'Noto Sans Symbols 2',
     'Noto Color Emoji',
@@ -23,7 +22,7 @@ class TerminalFontStyles {
     'Noto Sans Symbols',
   ];
 
-  /// サポートするフォントファミリーのリスト
+  /// 支持的字体家族列表
   static const List<String> supportedFontFamilies = [
     'JetBrains Mono',
     'Fira Code',
@@ -35,25 +34,25 @@ class TerminalFontStyles {
     'UDEV Gothic NF',
   ];
 
-  /// デフォルトのフォントファミリー
+  /// 默认字体家族
   static const String defaultFontFamily = 'JetBrains Mono';
 
-  /// 表示名からバンドルフォント名へのマッピング
+  /// 显示名到捆绑字体名的映射
   static const Map<String, String> _bundledFontMap = {
     'HackGen Console': 'HackGenConsole',
     'UDEV Gothic NF': 'UDEVGothicNF',
   };
 
-  /// フォントファミリー名からTextStyleを取得
+  /// 根据字体家族名获取 TextStyle
   ///
-  /// [fontFamily] フォントファミリー名
-  /// [fontSize] フォントサイズ
-  /// [height] 行の高さ比率
-  /// [color] 文字色
+  /// [fontFamily] 字体家族名
+  /// [fontSize] 字号
+  /// [height] 行高倍率
+  /// [color] 文字颜色
   /// [backgroundColor] 背景色
-  /// [fontWeight] フォントウェイト
-  /// [fontStyle] フォントスタイル（イタリック等）
-  /// [decoration] テキスト装飾（下線、取り消し線等）
+  /// [fontWeight] 字重
+  /// [fontStyle] 字体样式（斜体等）
+  /// [decoration] 文本装饰（下划线、删除线等）
   static TextStyle getTextStyle(
     String fontFamily, {
     double? fontSize,
@@ -64,10 +63,10 @@ class TerminalFontStyles {
     FontStyle? fontStyle,
     TextDecoration? decoration,
   }) {
-    // バンドルフォント（日本語対応）の場合
+    // 使用捆绑多语言字体时
     if (_bundledFontFamilies.contains(fontFamily)) {
       return TextStyle(
-        inherit: false, // スタイル継承を無効化してメトリクスを安定させる
+        inherit: false, // 禁用样式继承以保持字形度量稳定
         fontFamily: _bundledFontMap[fontFamily],
         fontFamilyFallback: _fontFamilyFallback,
         fontSize: fontSize,
@@ -80,7 +79,7 @@ class TerminalFontStyles {
       );
     }
 
-    // Google Fontsの場合
+    // 使用 Google Fonts 时
     TextStyle baseStyle;
     switch (fontFamily) {
       case 'JetBrains Mono':
@@ -150,7 +149,7 @@ class TerminalFontStyles {
         );
         break;
       default:
-        // デフォルトはJetBrains Mono
+        // 默认使用 JetBrains Mono
         baseStyle = GoogleFonts.jetBrainsMono(
           fontSize: fontSize,
           height: height,
@@ -162,7 +161,7 @@ class TerminalFontStyles {
         );
     }
 
-    // フォントフォールバックを追加し、継承を無効化
+    // 追加字体回退并禁用继承
     return baseStyle.copyWith(
       fontFamilyFallback: _fontFamilyFallback,
       inherit: false,

@@ -11,9 +11,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  group('SettingsPersistence キー互換', () {
-    test('45 キーの文字列が既存定義と完全互換である', () {
-      // テストはキー文字列直書きで検証するため、ここで互換を固定する。
+  group('SettingsPersistence 键兼容性', () {
+    test('键名字符串与原有定义完全兼容', () {
+      // 测试里直接写死键名字符串来验证，因此在此固定兼容契约。
       expect(SettingsPersistence.darkModeKey, 'settings_dark_mode');
       expect(SettingsPersistence.themeModeKey, 'settings_theme_mode');
       expect(SettingsPersistence.fontSizeKey, 'settings_font_size');
@@ -144,12 +144,12 @@ void main() {
   });
 
   group('SettingsPersistence.load', () {
-    test('未保存時はデフォルト値で構築する', () async {
+    test('未保存时以默认值构造', () async {
       final persistence = SettingsPersistence();
 
       final settings = await persistence.load();
 
-      // 代表フィールドのデフォルト値（AppSettings は == 非実装のため個別比較）。
+      // 代表字段的默认值（AppSettings 未实现 ==，故逐字段比较）。
       expect(settings.darkMode, true);
       expect(settings.fontSize, 14.0);
       expect(settings.language, 'system');
@@ -157,17 +157,17 @@ void main() {
       expect(settings.uploadConflictPolicy, TransferConflictPolicy.prompt);
       expect(settings.uploadConcurrency, 2);
       expect(settings.uploadChunkKb, 256);
-      // Issue #61: default false = 確認モーダル表示（後方互換）。
+      // Issue #61：默认 false = 弹确认框（保持向后兼容）。
       expect(settings.openLinksDirectly, false);
     });
 
-    test('保存済みの値（bool/double/int/String）を復元する', () async {
+    test('恢复已保存的值（bool/double/int/String）', () async {
       SharedPreferences.setMockInitialValues({
         'settings_dark_mode': false,
         'settings_font_size': 16.0,
         'settings_zoom_factor': 1.5,
         'settings_scrollback': 5000,
-        'settings_language': 'ja',
+        'settings_language': 'zh',
         'settings_upload_conflict_policy': 'autoRename',
       });
       final persistence = SettingsPersistence();
@@ -178,11 +178,11 @@ void main() {
       expect(settings.fontSize, 16.0);
       expect(settings.zoomFactor, 1.5);
       expect(settings.scrollbackLines, 5000);
-      expect(settings.language, 'ja');
+      expect(settings.language, 'zh');
       expect(settings.uploadConflictPolicy, TransferConflictPolicy.autoRename);
     });
 
-    test('uploadConflictPolicy の不正値は prompt にフォールバックする', () async {
+    test('uploadConflictPolicy 非法值回退为 prompt', () async {
       SharedPreferences.setMockInitialValues({
         'settings_upload_conflict_policy': 'invalid_value',
       });
@@ -251,7 +251,7 @@ void main() {
   });
 
   group('SettingsPersistence.save', () {
-    test('bool を保存して再読込で復元する', () async {
+    test('保存 bool 后重新读取恢复', () async {
       final persistence = SettingsPersistence();
 
       await persistence.save(SettingsPersistence.darkModeKey, false);
@@ -260,7 +260,7 @@ void main() {
       expect(settings.darkMode, isFalse);
     });
 
-    test('openLinksDirectly を保存して再読込で復元する（Issue #61）', () async {
+    test('保存 openLinksDirectly 后重新读取恢复（Issue #61）', () async {
       final persistence = SettingsPersistence();
 
       await persistence.save(SettingsPersistence.openLinksDirectlyKey, true);
@@ -269,7 +269,7 @@ void main() {
       expect(settings.openLinksDirectly, isTrue);
     });
 
-    test('double を保存して再読込で復元する', () async {
+    test('保存 double 后重新读取恢复', () async {
       final persistence = SettingsPersistence();
 
       await persistence.save(SettingsPersistence.fontSizeKey, 18.0);
@@ -278,7 +278,7 @@ void main() {
       expect(settings.fontSize, 18.0);
     });
 
-    test('int を保存して再読込で復元する', () async {
+    test('保存 int 后重新读取恢复', () async {
       final persistence = SettingsPersistence();
 
       await persistence.save(SettingsPersistence.uploadConcurrencyKey, 4);
@@ -287,7 +287,7 @@ void main() {
       expect(settings.uploadConcurrency, 4);
     });
 
-    test('String を保存して再読込で復元する', () async {
+    test('保存 String 后重新读取恢复', () async {
       final persistence = SettingsPersistence();
 
       await persistence.save(SettingsPersistence.languageKey, 'en');
@@ -305,20 +305,20 @@ void main() {
       expect(settings.imageSkipConfirm, isTrue);
     });
 
-    test('他キーへの保存は既存の保存値を上書きしない', () async {
+    test('保存其它键不会覆盖已存在的值，旧 ja 语言值迁移为 zh', () async {
       SharedPreferences.setMockInitialValues({'settings_language': 'ja'});
       final persistence = SettingsPersistence();
 
       await persistence.save(SettingsPersistence.darkModeKey, false);
       final settings = await persistence.load();
 
-      expect(settings.language, 'ja');
+      expect(settings.language, 'zh');
       expect(settings.darkMode, isFalse);
     });
   });
 
-  group('TransferConflictPolicy 永続化値変換', () {
-    test('persistedValue は autoRename/prompt で双方向変換できる', () {
+  group('TransferConflictPolicy 持久化值转换', () {
+    test('persistedValue 支持 autoRename/prompt 双向转换', () {
       expect(TransferConflictPolicy.autoRename.persistedValue, 'autoRename');
       expect(TransferConflictPolicy.prompt.persistedValue, 'prompt');
       expect(

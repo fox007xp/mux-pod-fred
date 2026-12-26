@@ -1,9 +1,9 @@
 // inventory: HERDR-CARET-MANIFEST-TEST-000
-/// herdr_caret_helper_manifest.dart の単体テスト。
+/// herdr_caret_helper_manifest.dart 的单元测试。
 ///
-/// fromJson（正常・破損・version 不一致・空 platforms）、selectFor
-/// （Linux x86_64/aarch64 当たり・amd64/arm64 正規化・非 Linux/未知 arch は
-/// null）、matchesBytes（size/sha256 一致・不一致）、hexSha256 を検証する。
+/// 验证 fromJson（正常、损坏、version 不一致、空 platforms）、selectFor
+///（Linux x86_64/aarch64 命中、amd64/arm64 归一化、非 Linux 或未知架构返回 null）、
+/// matchesBytes（size/sha256 一致与不一致）与 hexSha256。
 library;
 
 import 'dart:convert';
@@ -12,10 +12,10 @@ import 'dart:typed_data';
 import 'package:flutter_muxpod/services/herdr/caret/herdr_caret_helper_manifest.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// テスト用 fixture バイト列（sha256 は manifest と連動させる）。
+/// 测试用 fixture 字节序列（sha256 需与 manifest 中的值保持同步）。
 Uint8List _helperBytes() => Uint8List.fromList([1, 2, 3, 4]);
 
-/// 標準 manifest（linux-x86_64 と linux-aarch64 の 2 platform）。
+/// 标准 manifest（含 linux-x86_64 和 linux-aarch64 两个平台）。
 HerdrCaretHelperManifest _manifest({List<Map<String, dynamic>>? platforms}) {
   final bytes = _helperBytes();
   return HerdrCaretHelperManifest.fromJson(
@@ -67,7 +67,7 @@ Map<String, dynamic> _platform({
 
 void main() {
   group('fromJson', () {
-    test('正常な manifest をパースする', () {
+    test('正常 manifest 能正确解析', () {
       final manifest = _manifest();
       expect(manifest.version, 1);
       expect(manifest.helperName, 'herdr-caret-helper');
@@ -84,21 +84,21 @@ void main() {
       expect(x86.sha256, hexSha256(_helperBytes()));
     });
 
-    test('破損 JSON は FormatException', () {
+    test('损坏的 JSON 抛 FormatException', () {
       expect(
         () => HerdrCaretHelperManifest.fromJson('{ not json'),
         throwsFormatException,
       );
     });
 
-    test('JSON object でないものは FormatException', () {
+    test('非 JSON 对象抛 FormatException', () {
       expect(
         () => HerdrCaretHelperManifest.fromJson('[1, 2, 3]'),
         throwsFormatException,
       );
     });
 
-    test('version が int でないものは FormatException', () {
+    test('version 不是 int 时抛 FormatException', () {
       expect(
         () => HerdrCaretHelperManifest.fromJson(
           jsonEncode({
@@ -111,7 +111,7 @@ void main() {
       );
     });
 
-    test('version 不一致は FormatException（メッセージに期待 version を含む）', () {
+    test('version 不一致抛 FormatException（消息中包含期望版本号）', () {
       expect(
         () => HerdrCaretHelperManifest.fromJson(
           jsonEncode({
@@ -130,7 +130,7 @@ void main() {
       );
     });
 
-    test('helperName が空・欠落は FormatException', () {
+    test('helperName 为空或缺失时抛 FormatException', () {
       expect(
         () => HerdrCaretHelperManifest.fromJson(
           jsonEncode({
@@ -152,7 +152,7 @@ void main() {
       );
     });
 
-    test('platforms が空リストは FormatException', () {
+    test('platforms 为空列表时抛 FormatException', () {
       expect(
         () => HerdrCaretHelperManifest.fromJson(
           jsonEncode({
@@ -171,7 +171,7 @@ void main() {
       );
     });
 
-    test('platforms が欠落・非リストは FormatException', () {
+    test('platforms 缺失或不是列表时抛 FormatException', () {
       expect(
         () => HerdrCaretHelperManifest.fromJson(
           jsonEncode({'version': 1, 'helperName': 'x'}),
@@ -190,7 +190,7 @@ void main() {
       );
     });
 
-    test('platform エントリの必須フィールド欠落は FormatException', () {
+    test('platform 条目缺少必填字段时抛 FormatException', () {
       expect(
         () => HerdrCaretHelperManifest.fromJson(
           jsonEncode({
@@ -215,55 +215,55 @@ void main() {
   group('selectFor', () {
     final manifest = _manifest();
 
-    test('Linux / x86_64 は linux-x86_64 に当たる', () {
+    test('Linux / x86_64 匹配到 linux-x86_64', () {
       expect(manifest.selectFor('Linux', 'x86_64')?.id, 'linux-x86_64');
       expect(manifest.selectFor('linux', 'x86_64')?.id, 'linux-x86_64');
     });
 
-    test('Linux / aarch64 は linux-aarch64 に当たる', () {
+    test('Linux / aarch64 匹配到 linux-aarch64', () {
       expect(manifest.selectFor('Linux', 'aarch64')?.id, 'linux-aarch64');
     });
 
-    test('amd64 は x86_64 に正規化される', () {
+    test('amd64 归一化为 x86_64', () {
       expect(manifest.selectFor('linux', 'amd64')?.id, 'linux-x86_64');
     });
 
-    test('arm64 は aarch64 に正規化される', () {
+    test('arm64 归一化为 aarch64', () {
       expect(manifest.selectFor('linux', 'arm64')?.id, 'linux-aarch64');
     });
 
-    test('Darwin（非 Linux）は null', () {
+    test('Darwin（非 Linux）返回 null', () {
       expect(manifest.selectFor('Darwin', 'x86_64'), isNull);
       expect(manifest.selectFor('darwin', 'arm64'), isNull);
     });
 
-    test('未知 arch は null', () {
+    test('未知架构返回 null', () {
       expect(manifest.selectFor('linux', 'mips64'), isNull);
     });
 
-    test('manifest に無い組合せ（linux / i386）は null', () {
+    test('manifest 中不存在的组合（linux / i386）返回 null', () {
       expect(manifest.selectFor('linux', 'i386'), isNull);
     });
   });
 
   group('matchesBytes', () {
-    test('size と sha256 が一致すれば true', () {
+    test('size 与 sha256 都一致时返回 true', () {
       expect(_x86Platform().matchesBytes(_helperBytes()), isTrue);
     });
 
-    test('size 不一致は false', () {
+    test('size 不一致时返回 false', () {
       final platform = _x86Platform();
       final wrongSize = Uint8List.fromList([1, 2, 3]);
       expect(platform.matchesBytes(wrongSize), isFalse);
     });
 
-    test('sha256 不一致は false（size は一致）', () {
+    test('sha256 不一致返回 false（size 一致）', () {
       final platform = _x86Platform();
       final wrongBytes = Uint8List.fromList([1, 2, 3, 5]);
       expect(platform.matchesBytes(wrongBytes), isFalse);
     });
 
-    test('manifest の sha256 が大文字 hex でも一致する', () {
+    test('manifest 中的 sha256 是大写 hex 也能匹配', () {
       final bytes = _helperBytes();
       final platform = HerdrCaretHelperPlatform(
         id: 'linux-x86_64',
@@ -278,7 +278,7 @@ void main() {
   });
 
   group('hexSha256', () {
-    test('小文字 hex 64 文字を返す', () {
+    test('返回 64 位小写十六进制字符串', () {
       final digest = hexSha256(utf8.encode('abc'));
       expect(
         digest,
@@ -289,7 +289,7 @@ void main() {
   });
 }
 
-/// linux-x86_64 platform を返す（matchesBytes 用）。
+/// 返回 linux-x86_64 平台条目（供 matchesBytes 测试使用）。
 HerdrCaretHelperPlatform _x86Platform() {
   final bytes = _helperBytes();
   return HerdrCaretHelperPlatform(

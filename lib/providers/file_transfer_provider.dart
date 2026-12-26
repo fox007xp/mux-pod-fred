@@ -11,63 +11,63 @@ import '../services/ssh/ssh_connection_state.dart';
 import 'settings_provider.dart';
 import 'ssh_provider.dart';
 
-/// ファイル転送（#41・SFTP ブラウザ画面起点）のフェーズ。
+/// 文件传输（#41，由 SFTP 浏览器页发起）的阶段。
 enum FileTransferPhase {
-  /// 待機中（転送なし）
+  /// 空闲中（无传输）
   idle,
 
-  /// 衝突確認中（prepare 完了・UI がダイアログで解決を確認する）
+  /// 冲突确认中（prepare 完成，等待 UI 弹窗确认处理方案）
   confirming,
 
-  /// 転送中（並列・設定の同時数上限）
+  /// 传输中（并发执行，并发数受设置上限约束）
   uploading,
 
-  /// 全ファイル確定（成功 / 部分失敗は items で表現）
+  /// 全部文件已确定结果（成功/部分失败通过 items 表达）
   completed,
 
-  /// ユーザーキャンセルにより中断
+  /// 被用户取消而中止
   cancelled,
 
-  /// 準備エラー（SSH 未接続など）
+  /// 准备阶段错误（例如 SSH 未连接）
   error,
 }
 
-/// 個別ファイルの転送状態。
+/// 单个文件的传输状态。
 enum FileTransferItemStatus { pending, uploading, done, failed, skipped }
 
-/// 衝突確認ダイアログ（基盤 showOverwriteConfirmDialog）の結果。
+/// 冲突确认对话框（基础组件 showOverwriteConfirmDialog）的结果。
 enum ConflictResolution {
-  /// 未解決（UI 確認前）
+  /// 未解决（UI 确认前）
   none,
 
-  /// 上書き
+  /// 覆盖
   overwrite,
 
-  /// 自動リネーム
+  /// 自动重命名
   rename,
 }
 
-/// 転送対象 1 ファイルの状態（イミュータブル・copyWith で更新）。
+/// 单个传输目标文件的状态（不可变，通过 copyWith 更新）。
 class FileTransferItem {
-  /// ローカル側の表示名（元名・日本語保持）。
+  /// 本地显示名（原文件名，保留多字节字符）。
   final String fileName;
 
-  /// 事前取得した総バイト数。
+  /// 预先获取的文件总字节数。
   final int totalBytes;
 
-  /// prepare 時点でリモート送信先に同名が存在するか。
+  /// prepare 时远程目标目录是否已存在同名文件。
   final bool conflict;
 
-  /// UI が確定した衝突の解決方法。
+  /// UI 最终确定的冲突解决方式。
   final ConflictResolution resolution;
 
   /// 転送状態。
   final FileTransferItemStatus status;
 
-  /// 最新の進捗（uploading 中）。
+  /// 最新进度（uploading 期间有效）。
   final TransferProgress? progress;
 
-  /// 確定した送信先リモートパス（成功時）。
+  /// 已确定的远端目标路径（成功时有效）。
   final String? remotePath;
 
   /// 失敗理由（failed 時）。
@@ -109,15 +109,15 @@ class FileTransferItem {
   }
 }
 
-/// ファイル転送全体の状態。
+/// 文件传输的整体状态。
 class FileTransferState {
   final FileTransferPhase phase;
   final List<FileTransferItem> items;
 
-  /// 送信先ディレクトリ（SFTP ブラウザで現在閲覧中のパス）。
+  /// 目标目录（SFTP 浏览器当前浏览的路径）。
   final String? remoteDir;
 
-  /// 準備エラーの種別（error 時。UI 側で l10n 化する構造化キー）。
+  /// 准备错误类型（error 时用于 UI 做 l10n 映射的结构化标识）。
   final String? errorMessage;
 
   const FileTransferState({
@@ -127,14 +127,14 @@ class FileTransferState {
     this.errorMessage,
   });
 
-  /// 確定済み（成功/失敗/スキップ）ファイル数。
+  /// 已确定结果（成功/失败/跳过）的文件数。
   int get settledCount => items.where((item) => item.isSettled).length;
 
-  /// 成功したファイル数。
+  /// 成功的文件数。
   int get doneCount =>
       items.where((item) => item.status == FileTransferItemStatus.done).length;
 
-  /// 衝突が未解決（確認が必要）な項目のインデックス。
+  /// 冲突尚未解决（需要确认）的条目索引列表。
   List<int> get conflictIndexes => [
     for (var i = 0; i < items.length; i++)
       if (items[i].conflict &&
@@ -160,21 +160,21 @@ class FileTransferState {
   }
 }
 
-/// 汎用ファイル転送を管理する Notifier（#41）。
+/// 管理通用文件传输的 Notifier（#41）。
 ///
-/// 既存の画像転送（ImageTransferNotifier / #29）とは独立して共存する。
-/// UI（FileBrowserScreen）は prepare → （衝突があれば基盤
-/// showOverwriteConfirmDialog で解決を setConflictResolution）→ start の順で使う。
+/// 与现有的图片传输（ImageTransferNotifier / #29）相互独立、并存。
+/// UI（FileBrowserScreen）按 prepare →（如有冲突，用基础组件
+/// showOverwriteConfirmDialog 确认后调用 setConflictResolution）→ start 的顺序使用。
 class FileTransferNotifier extends Notifier<FileTransferState> {
   final _sftpService = SftpService();
 
-  /// prepare で受け取ったローカルファイル（start で消費）。
+  /// prepare 接收到的本地文件列表（在 start 时消费）。
   List<PlatformFile> _pendingFiles = [];
 
-  /// ファイル毎のキャンセルトークン（start で生成）。
+  /// 每个文件的取消令牌（在 start 时生成）。
   final List<TransferCancelToken> _cancelTokens = [];
 
-  /// 全体キャンセル（cancelAll / SSH 切断で使用）。
+  /// 整体取消令牌（供 cancelAll / SSH 断连使用）。
   TransferCancelToken? _globalToken;
 
   StreamSubscription? _connectionSub;
@@ -188,9 +188,9 @@ class FileTransferNotifier extends Notifier<FileTransferState> {
     return const FileTransferState();
   }
 
-  /// 選択済みファイルを準備し、送信先との衝突を検出する。
+  /// 准备选中的文件并检测与远端目标目录的同名冲突。
   ///
-  /// 成功すると phase=confirming になる（conflict が無ければ UI は即 start してよい）。
+  /// 成功后进入 phase=confirming（若无冲突 UI 可立即调用 start）。
   Future<void> prepare({
     required List<PlatformFile> files,
     required String remoteDir,
@@ -232,7 +232,7 @@ class FileTransferNotifier extends Notifier<FileTransferState> {
     );
   }
 
-  /// 衝突確認ダイアログの結果を記録する（UI が呼ぶ）。
+  /// 记录冲突确认对话框的结果（由 UI 调用）。
   void setConflictResolution(int index, ConflictResolution resolution) {
     if (index < 0 || index >= state.items.length) return;
     final items = List<FileTransferItem>.of(state.items);
@@ -240,7 +240,7 @@ class FileTransferNotifier extends Notifier<FileTransferState> {
     state = state.copyWith(items: items);
   }
 
-  /// 転送を開始する（並列数は設定値・1..8 に制限）。
+  /// 开始传输（并发数取设置值，限制在 1..8）。
   Future<void> start() => TransferActivity.shared.run(_start);
 
   Future<void> _start() async {
@@ -261,12 +261,12 @@ class FileTransferNotifier extends Notifier<FileTransferState> {
     final files = List.of(_pendingFiles);
     final initialItems = List<FileTransferItem>.of(state.items);
 
-    // 最終ファイル名の確定:
-    // - 衝突なし → 元名のまま
-    // - 衝突 + overwrite → 元名（truncate 上書き）
-    // - 衝突 + rename / 設定 autoRename → generateUniqueName
-    // - 衝突 + none（prompt のまま未確認で start）→ 安全側のスキップ扱い
-    // ※ バッチ内の重複名は後続を自動リネームして誤上書きを防ぐ
+    // 最终文件名确定规则：
+    // - 无冲突 → 保持原名
+    // - 冲突 + overwrite → 原名（truncate 覆盖）
+    // - 冲突 + rename / 设置 autoRename → generateUniqueName
+    // - 冲突 + none（仍处于 prompt 未确认就调用 start）→ 保守按跳过处理
+    // ※ 批次内重复文件名会对后续项自动重命名，防止误覆盖
     final claimedNames = <String>{};
     final finalNames = <String>[];
     var items = List<FileTransferItem>.of(initialItems);
@@ -285,7 +285,7 @@ class FileTransferNotifier extends Notifier<FileTransferState> {
                 TransferConflictPolicy.autoRename) {
               name = SftpService.generateUniqueName(item.fileName);
             } else {
-              // 確認を経ずに開始された衝突は安全側（スキップ）に倒す
+              // 未经确认就启动的冲突项按保守策略处理（跳过）。
               status = FileTransferItemStatus.skipped;
             }
         }
@@ -308,7 +308,7 @@ class FileTransferNotifier extends Notifier<FileTransferState> {
 
     state = state.copyWith(phase: FileTransferPhase.uploading, items: items);
 
-    // SSH 切断監視（image_transfer / file_browser と同じパターン）。
+    // SSH 断连监控（与 image_transfer / file_browser 相同的模式）。
     _connectionSub?.cancel();
     _connectionSub = sshClient.connectionStateStream.listen((connState) {
       if (connState == SshConnectionState.disconnected ||
@@ -353,7 +353,7 @@ class FileTransferNotifier extends Notifier<FileTransferState> {
       _connectionSub = null;
     }
 
-    // 全体確定（未完の項目はスキップ扱い。全体キャンセル時は cancelled）。
+    // 整体完成（未完成的项目按跳过处理；若整体取消则置 cancelled）。
     items = List.of(state.items);
     for (var i = 0; i < items.length; i++) {
       if (items[i].status == FileTransferItemStatus.pending ||
@@ -428,7 +428,7 @@ class FileTransferNotifier extends Notifier<FileTransferState> {
     state = state.copyWith(items: items);
   }
 
-  /// 全ファイルの転送をキャンセルする（部分ファイルはサービス側で削除）。
+  /// 取消所有文件的传输（部分文件由服务侧删除）。
   void cancelAll() {
     _globalToken?.cancel();
     for (final token in _cancelTokens) {
@@ -436,13 +436,13 @@ class FileTransferNotifier extends Notifier<FileTransferState> {
     }
   }
 
-  /// 指定ファイルのみキャンセルする。
+  /// 仅取消指定文件的传输。
   void cancelFile(int index) {
     if (index < 0 || index >= _cancelTokens.length) return;
     _cancelTokens[index].cancel();
   }
 
-  /// 状態をリセットする（完了/キャンセル/エラー後）。
+  /// 重置状态（用于完成/取消/出错之后）。
   void reset() {
     _globalToken?.cancel();
     _connectionSub?.cancel();
@@ -453,7 +453,7 @@ class FileTransferNotifier extends Notifier<FileTransferState> {
   }
 }
 
-/// 全体キャンセルとファイル個別キャンセルのいずれかで中止する複合トークン。
+/// 任一条件（整体取消或单文件取消）触发即中止的组合取消令牌。
 class _CombinedCancelToken extends TransferCancelToken {
   final TransferCancelToken global;
   final TransferCancelToken individual;
@@ -467,7 +467,7 @@ class _CombinedCancelToken extends TransferCancelToken {
   void cancel() => individual.cancel();
 }
 
-/// ファイル転送プロバイダー。
+/// 文件传输 provider。
 final fileTransferProvider =
     NotifierProvider<FileTransferNotifier, FileTransferState>(
       FileTransferNotifier.new,

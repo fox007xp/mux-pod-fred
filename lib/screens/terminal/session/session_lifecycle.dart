@@ -1,4 +1,4 @@
-// リスナー・ライフサイクル連携（session-lifecycle・移設元 L801-1034）。
+// 监听器与生命周期联动（session-lifecycle，迁移来源 L801-1034）。
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -12,40 +12,40 @@ import '../../../../providers/tmux_provider.dart';
 import 'session_env.dart';
 import 'session_runtime.dart';
 
-/// Provider リスナーとライフサイクル（poll pause/resume・keepScreenOn）を担う。
+/// 负责 Provider 监听器与生命周期（poll pause/resume、keepScreenOn）。
 ///
-/// root State の `WidgetsBindingObserver` 実装は root に残し、ここは
-/// 「postFrame 初期化」「provider 購読」「ポーズ/復帰」「keepScreenOn」の
-/// 実行ロジックを提供する。購読（ProviderSubscription）の登録は root（P3）が行う。
+/// root State 的 `WidgetsBindingObserver` 实现留在 root，这里
+/// 提供「postFrame 初始化」「provider 订阅」「暂停/恢复」「keepScreenOn」的
+/// 执行逻辑。订阅（ProviderSubscription）的注册由 root（P3）完成。
 class SessionLifecycle {
   SessionLifecycle(this.env, this.runtime);
 
   final SessionEnv env;
   final SessionRuntimeController runtime;
 
-  /// postFrame の初期化（`initState` 内 postFrame コールバック・移設元 L810-820）。
+  /// postFrame 初始化（`initState` 内的 postFrame 回调，迁移来源 L810-820）。
   ///
-  /// リードを await しない（fire-and-forget・初期表示の即時性を保つ）。
+  /// 不 await 读取（fire-and-forget，保证首屏即时）。
   void initPostFrame() {
     setupListeners();
     env.onInitialConnect?.call();
     applyKeepScreenOn();
   }
 
-  /// Provider リスナー設定（`_setupListeners`・移設元 L943-1034）。
+  /// Provider 监听器设置（`_setupListeners`，迁移来源 L943-1034）。
   ///
-  /// 注意: SSH/tmux/settings/network の 4 購読は root が `ref.listen` し、
-  /// ここは反応ロジック（コールバック）を `SessionHost` へ登録するだけ。
+  /// 注意：SSH/tmux/settings/network 这 4 个订阅由 root 用 `ref.listen` 完成，
+  /// 这里只把响应逻辑（回调）注册到 `SessionHost`。
   void setupListeners() {
-    // SSH 状態変化
+    // SSH 状态变化
     env.ref.listenManual<SshState>(sshProvider, (previous, next) {
       if (!env.host.isMounted || env.host.isDisposed) return;
       runtime.sshState = next;
       env.host.markNeedsBuild();
 
-      // #125: 切断検知 / 再接続失敗の error 遷移で通信エラーパネルを表示する。
-      // 初期接続失敗（previous 未接続 かつ isReconnecting=false）は
-      // connectAndSetup 側のエラー処理がカバーするため対象外。
+      // #125：在断线检测 / 重连失败的 error 迁移时显示通信错误面板。
+      // 初次连接失败（previous 未连接 且 isReconnecting=false）
+      // 由 connectAndSetup 侧的错误处理覆盖，不在此处理。
       if (previous != null &&
           previous.error != next.error &&
           next.error != null &&
@@ -59,7 +59,7 @@ class SessionLifecycle {
           onRetry: () => env.ref.read(sshProvider.notifier).reconnectNow(),
         );
       }
-      // 真の接続回復時（isConnected）のみ抑止状態をリセットしてパネルを閉じる。
+      // 只有真正恢复连接（isConnected）时才重置抑制状态并关闭面板。
       if (next.isConnected) {
         env.host.onConnectionRestored();
       }
@@ -77,7 +77,7 @@ class SessionLifecycle {
           ),
         );
       }
-      // 再接続待機中のカウントダウン表示を同期する（非再接続時はパネルを閉じる）。
+      // 同步重连等待中的倒计时显示（非重连时关闭面板）。
       env.host.syncReconnectCountdown(
         isReconnecting: next.isReconnecting,
         isWaitingForNetwork: next.isWaitingForNetwork,
@@ -85,12 +85,12 @@ class SessionLifecycle {
       );
     }, fireImmediately: true);
 
-    // Tmux 状態変化（親 setState 不要・Consumer widget が watch）
+    // Tmux 状态变化（不需要父级 setState，由 Consumer widget watch）
     env.ref.listenManual<TmuxState>(tmuxProvider, (previous, next) {
-      // no-op（Consumer widget が直接 watch）
+      // no-op（Consumer widget 直接 watch）
     }, fireImmediately: true);
 
-    // 設定変化（keepScreenOn / directInput / caret 再構成 / autoResize）
+    // 设置变化（keepScreenOn / directInput / caret 重建 / autoResize）
     env.ref.listenManual<AppSettings>(settingsProvider, (previous, next) {
       if (!env.host.isMounted || env.host.isDisposed) return;
       if (previous?.keepScreenOn != next.keepScreenOn) {
@@ -113,12 +113,12 @@ class SessionLifecycle {
       }
     }, fireImmediately: false);
 
-    // 初期値を明示的に設定
+    // 显式设置初始值
     runtime.directInputEnabled = env.ref
         .read(settingsProvider)
         .directInputEnabled;
 
-    // ネットワーク状態変化
+    // 网络状态变化
     env.ref.listenManual<AsyncValue<NetworkStatus>>(networkStatusProvider, (
       previous,
       next,
@@ -131,19 +131,19 @@ class SessionLifecycle {
       }
     }, fireImmediately: true);
 
-    // 再接続成功時の処理
+    // 重连成功时的处理
     final sshNotifier = env.ref.read(sshProvider.notifier);
     sshNotifier.onReconnectSuccess = env.onReconnectSuccess;
 
-    // ダウンロード転送の SnackBar 報告リスナーを常駐登録
+    // 常驻注册下载传输的 SnackBar 报告监听器
     env.afterListenersSetup?.call();
   }
 
   // ---------------------------------------------------------------------------
-  // ライフサイクル（poll pause/resume・keepScreenOn・G2 復元スケジュール）
+  // 生命周期（poll pause/resume、keepScreenOn、G2 恢复调度）
   // ---------------------------------------------------------------------------
 
-  /// `_applyKeepScreenOn`（移設元 L933-942）。
+  /// `_applyKeepScreenOn`（迁移来源 L933-942）。
   void applyKeepScreenOn() {
     final settings = env.ref.read(settingsProvider);
     if (settings.keepScreenOn && !runtime.isInBackground) {
@@ -153,7 +153,7 @@ class SessionLifecycle {
     }
   }
 
-  /// `_pausePolling`（移設元 L908-917）。
+  /// `_pausePolling`（迁移来源 L908-917）。
   void pausePolling() {
     env.onPausePolling?.call();
     runtime.isInBackground = true;
@@ -161,15 +161,15 @@ class SessionLifecycle {
     WakelockPlus.disable();
   }
 
-  /// `_resumePolling`（移設元 L918-933）。
+  /// `_resumePolling`（迁移来源 L918-933）。
   void resumePolling() {
     if (!runtime.isInBackground || env.host.isDisposed) return;
     runtime.isInBackground = false;
-    // herdr: tmux 専用のツリー更新は起動しない（A7）。server-down 停止状態からの
-    // 復帰は server 復旧を再検証して再開する。ここでは pollingSuspended 解除。
+    // herdr：不启动 tmux 专用的树更新（A7）。从 server-down 停止状态
+    // 恢复时要重新确认 server 已恢复再继续。这里只解除 pollingSuspended。
     runtime.resumePolling();
     runtime.startPolling();
-    // TERM-LIFE-013: tmux は 10 秒ごとのツリー更新を再開する（HEAD 同等）。
+    // TERM-LIFE-013：tmux 恢复每 10 秒一次的树更新（与 HEAD 相同）。
     if (runtime.backendKind != MultiplexerBackendKind.herdr) {
       runtime.startTreeRefresh?.call();
     }

@@ -239,7 +239,7 @@ void main() {
     });
 
     group('calculateMaxCols', () {
-      test('画面幅からカラム数を計算する', () {
+      test('根据屏幕宽度计算列数', () {
         final result = FontCalculator.calculateMaxCols(
           screenWidth: 800,
           fontSize: 14,
@@ -249,7 +249,7 @@ void main() {
         expect(result, lessThanOrEqualTo(999));
       });
 
-      test('最小値10にクランプされる', () {
+      test('向下限制为最小值 10', () {
         final result = FontCalculator.calculateMaxCols(
           screenWidth: 10,
           fontSize: 100,
@@ -260,7 +260,7 @@ void main() {
     });
 
     group('calculateMaxRows', () {
-      test('画面高さから行数を計算する', () {
+      test('根据屏幕高度计算行数', () {
         final result = FontCalculator.calculateMaxRows(
           screenHeight: 600,
           fontSize: 14,
@@ -270,7 +270,7 @@ void main() {
         expect(result, lessThanOrEqualTo(999));
       });
 
-      test('最小値5にクランプされる', () {
+      test('向下限制为最小值 5', () {
         final result = FontCalculator.calculateMaxRows(
           screenHeight: 10,
           fontSize: 100,

@@ -2,10 +2,10 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 终端里的提示文案：三种语言都要表达同一件事（键集合一致由
+/// 终端里的提示文案：两种语言都要表达同一件事（键集合一致由
 /// arb_consistency_test 校验，这里校验内容）。
 void main() {
-  const locales = ['en', 'ja', 'zh'];
+  const locales = ['en', 'zh'];
 
   test('Cmd 输入框提示同时说明"执行"按钮和 Ctrl/Cmd+Enter 两种发送方式', () {
     for (final locale in locales) {

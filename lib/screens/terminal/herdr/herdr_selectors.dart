@@ -9,22 +9,22 @@ import 'herdr_selectors_commit.dart';
 import 'herdr_sync.dart';
 import 'herdr_types.dart';
 
-/// herdr の workspace/tab/pane セレクタのシート内容構築（C3 自領域）。
+/// 构建 herdr 的 workspace/tab/pane 选择器面板内容（C3 自身职责）。
 ///
-/// データソースは [HerdrSyncFlow.fetchHerdrSessions] の共通ヘルパー。表示・
-/// 閉じ（`_closeSelectorThen` 200ms・`mux-sel-*` Key・文言）は
-/// [HerdrSheetHost]（ui 実装）へ委譲し、選択は [HerdrSelectorCommitter] が
-/// [HerdrHost.switchTarget]（切替コミット単一入口）で確定する。
+/// 数据源是 [HerdrSyncFlow.fetchHerdrSessions] 的公共 helper。展示与
+/// 关闭（`_closeSelectorThen` 200ms、`mux-sel-*` Key、文案）都
+/// 委托给 [HerdrSheetHost]（ui 实现），选择由 [HerdrSelectorCommitter]
+/// 通过 [HerdrHost.switchTarget]（切换提交的唯一入口）确认。
 class HerdrSelectorPresenter {
   HerdrSelectorPresenter(this._host, this._commit);
 
   final HerdrHost _host;
   final HerdrSelectorCommitter _commit;
 
-  /// workspace セレクタ（Select Session 相当・選択即閉じ・T10 / A6 / T4）。
+  /// workspace 选择器（相当于 Select Session，选中即关闭，T10 / A6 / T4）。
   ///
-  /// Resize 導線（ユーザー指示）: ターミナル全体の絶対サイズ変更
-  /// （[_resizeTerminal] 相当）をヘッダーに提供する。
+  /// Resize 入口（用户要求）：在标题栏提供整个终端的绝对尺寸修改
+  /// （相当于 [_resizeTerminal]）。
   void showWorkspaceSelector() {
     if (!_host.isMounted || _host.isDisposed) return;
     if (_host.backendKind != MultiplexerBackendKind.herdr) return;
@@ -66,7 +66,7 @@ class HerdrSelectorPresenter {
     );
   }
 
-  /// tab セレクタ（Select Window 相当・選択即閉じ・T10 / A6 / T4）。
+  /// tab 选择器（相当于 Select Window，选中即关闭，T10 / A6 / T4）。
   void showTabSelector() {
     if (!_host.isMounted || _host.isDisposed) return;
     if (_host.backendKind != MultiplexerBackendKind.herdr) return;
@@ -128,7 +128,7 @@ class HerdrSelectorPresenter {
     );
   }
 
-  /// pane セレクタ（Select Pane 相当・選択即閉じ・T10 / A6 / T4）。
+  /// pane 选择器（相当于 Select Pane，选中即关闭，T10 / A6 / T4）。
   void showPaneSelector() {
     if (!_host.isMounted || _host.isDisposed) return;
     if (_host.backendKind != MultiplexerBackendKind.herdr) return;
@@ -175,8 +175,8 @@ class HerdrSelectorPresenter {
             },
             onSplitPane: canSplit
                 ? (paneId, direction) {
-                    // HEAD 同等: シートを即座に閉じて split を即時発行する
-                    // （_closeThen の 200ms 待ちは行わない・Q-02）。
+                    // 与 HEAD 一致：立即关闭面板并立刻发起 split
+                    // （不等待 _closeThen 的 200ms，Q-02）。
                     Navigator.pop(_host.context);
                     _commit.splitPaneAt(paneId, direction);
                   }
@@ -225,9 +225,9 @@ class HerdrSelectorPresenter {
     );
   }
 
-  /// シートを閉じてから mutation アクションを起動する（HEAD `_closeSelectorThen`
-  /// と同一の「pop → 200ms 待ち → 起動」順を維持する。ダイアログ表示前にシート
-  /// の dismiss アニメーションを開始させる）。
+  /// 先关闭面板再启动 mutation 操作（保持与 HEAD `_closeSelectorThen`
+  /// 相同的「pop → 等待 200ms → 启动」顺序。让面板的 dismiss 动画
+  /// 在对话框出现前就开始播放）。
   void _closeThen(VoidCallback action) {
     Navigator.pop(_host.context);
     Future<void>.delayed(const Duration(milliseconds: 200), () {
@@ -235,15 +235,15 @@ class HerdrSelectorPresenter {
     });
   }
 
-  /// 現在表示中 workspace / tab / pane の id（H-1 ハイライト判定用）。
+  /// 当前显示中的 workspace / tab / pane 的 id（供 H-1 高亮判定）。
   String? get contextSessionId => _host.display?.workspaceId;
   String? get contextSessionLabel => _host.display?.workspaceLabel;
   String? get contextTabId => _host.display?.tabId;
 
-  /// H-1: セッションのハイライト（HEAD `_isCurrentSession` と同一）。
+  /// H-1：session 高亮（与 HEAD 的 `_isCurrentSession` 相同）。
   ///
-  /// 一義的な基準は現在の session ID との一致。sessionId 不明時のみ
-  /// 名前一致（旧挙動）へフォールバックする。pane ID の所属判定も行う。
+  /// 首要判据是与当前 session ID 一致。仅在 sessionId 未知时
+  /// 回退到按名称匹配（旧行为）。同时也判定 pane ID 的归属。
   bool _isCurrentSession(MultiplexerSession session) {
     final currentSessionId = contextSessionId;
     final sessionId = session.id;
@@ -264,9 +264,9 @@ class HerdrSelectorPresenter {
         paneId.startsWith('$sessionId:');
   }
 
-  /// H-1: ウィンドウのハイライト（HEAD `_isCurrentWindow` と同一）。
+  /// H-1：window 高亮（与 HEAD 的 `_isCurrentWindow` 相同）。
   ///
-  /// [contextTabId] が判明している場合は ID 一致のみで判定する。
+  /// 已知 [contextTabId] 时只按 ID 一致判定。
   bool _isCurrentWindow(MultiplexerWindow window) {
     final currentWindowId = contextTabId;
     if (currentWindowId != null && currentWindowId.isNotEmpty) {

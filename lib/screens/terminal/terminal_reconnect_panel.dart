@@ -1,8 +1,8 @@
-// P4/#125: 切断UX（通信エラーパネル・再接続詳細パネル）の状態所有者。
+// P4/#125：断线 UX（通信错误面板、重连详情面板）的状态持有者。
 //
-// root State（terminal_screen.dart）から切り出した協調オブジェクト。
-// 状態の更新は [markNeedsBuild] 経由で親の setState を呼び、MediaQuery は
-// [contextOf] から取得する（root を 500 行未満に保つための分割）。
+// 从 root State（terminal_screen.dart）拆出的协作对象。
+// 状态更新通过 [markNeedsBuild] 调用父级 setState，MediaQuery 从
+// [contextOf] 获取（为把 root 控制在 500 行以内而拆分）。
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -16,17 +16,17 @@ class TerminalReconnectPanel {
     required this.isDisposed,
   });
 
-  /// 親 State の `setState(() {})` 相当。
+  /// 相当于父 State 的 `setState(() {})`。
   final void Function() markNeedsBuild;
 
-  /// MediaQuery 参照用（再接続パネルの矢印位置計算）。
+  /// 用于引用 MediaQuery（计算重连面板的箭头位置）。
   final BuildContext Function() contextOf;
 
-  /// 親 State が dispose 済みか。
+  /// 父 State 是否已 dispose。
   final bool Function() isDisposed;
 
-  /// 切断/再接続失敗の通知抑制フラグ。初回の切断検知で 1 回だけ表示し、
-  /// 真の再接続成功（isConnected）まで同じ失敗は再表示しない。
+  /// 断线/重连失败的通知抑制标志。首次检测到断线时只显示一次，
+  /// 在真正重连成功（isConnected）之前同一个失败不再显示。
   bool _disconnectToastShown = false;
 
   /// 面板最近一次显示的错误（detail）。面板被用户关掉后，用它判断之后的失败
@@ -34,17 +34,17 @@ class TerminalReconnectPanel {
   /// 一次。
   String? _shownError;
 
-  /// 自動再接続待機中のカウントダウン（残り秒・null = 非表示）。
+  /// 自动重连等待中的倒计时（剩余秒数，null = 不显示）。
   final countdown = ReconnectCountdown();
 
-  /// 再接続中パネル（カウントダウン表示タップで開く詳細パネル）。
+  /// 重连中面板（点击倒计时显示打开的详情面板）。
   bool panelVisible = false;
   final indicatorKey = GlobalKey();
   double arrowRight = 100;
   final headerLink = LayerLink();
   Timer? _hideTimer;
 
-  /// 通信エラーパネル（切断検知・初期接続エラーで画面下部に表示）。
+  /// 通信错误面板（断线检测、初始连接出错时显示在页面底部）。
   String? title;
   String? body;
   String? detail;
@@ -54,7 +54,7 @@ class TerminalReconnectPanel {
   /// "编辑服务器"点击处理（仅认证失败时非 null，null 时面板不显示该动作）。
   VoidCallback? onEditServer;
 
-  /// 通信エラーパネルを表示する（切断検知・再接続失敗）。
+  /// 显示通信错误面板（断线检测、重连失败）。
   void show({
     required String title,
     required String body,
@@ -64,9 +64,9 @@ class TerminalReconnectPanel {
   }) {
     if (isDisposed()) return;
 
-    // 初回表示以降、真の再接続成功（isConnected 遷移）まで同じ失敗は再表示しない。
+    // 首次显示之后，直到真正重连成功（迁移到 isConnected）之前同一个失败不再显示。
     if (_disconnectToastShown) {
-      // 表示中は最新の失敗を反映する。
+      // 显示期间反映最新的失败。
       if (this.body != null) {
         markNeedsBuild();
         this.title = title;
@@ -92,7 +92,7 @@ class TerminalReconnectPanel {
     this.onEditServer = onEditServer;
   }
 
-  /// 通信エラーパネルを閉じる（× 押下・接続復帰時）。
+  /// 关闭通信错误面板（点 ×、连接恢复时）。
   void close() {
     if (isDisposed()) return;
     markNeedsBuild();
@@ -101,13 +101,13 @@ class TerminalReconnectPanel {
     expanded = false;
   }
 
-  /// 真の接続回復時のリセット（抑止フラグ解除 + パネルを閉じる）。
+  /// 真正恢复连接时的重置（解除抑制标志并关闭面板）。
   void onConnectionRestored() {
     _disconnectToastShown = false;
     close();
   }
 
-  /// 再接続待機中カウントダウンの同期（非再接続時はパネルを閉じる）。
+  /// 同步重连等待中的倒计时（非重连时关闭面板）。
   void sync({
     required bool isReconnecting,
     required bool isWaitingForNetwork,
@@ -127,7 +127,7 @@ class TerminalReconnectPanel {
     );
   }
 
-  /// 再接続詳細パネルの開閉トグル。開いたまま 10 秒で自動的に閉じる。
+  /// 重连详情面板的开关。打开后 10 秒自动关闭。
   void togglePanel() {
     final box = indicatorKey.currentContext?.findRenderObject() as RenderBox?;
     if (box != null) {

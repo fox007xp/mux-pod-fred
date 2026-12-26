@@ -4,10 +4,10 @@ import '../backend/backend_adapter.dart';
 
 export '../backend/backend_adapter.dart';
 
-/// tmux 入力シェル・backend transport の回復可能な失敗。
+/// tmux 输入 shell、backend transport 的可恢复失败。
 ///
-/// [TmuxInputTransport.sendNoWait] 等で発生し、呼出側が再起動や
-/// exec fallback を判断できるようにする。
+/// 发生在 [TmuxInputTransport.sendNoWait] 等处，让调用方能判断是否重启
+/// 或回退到 exec。
 class TmuxTransportException extends BackendTransportException {
   TmuxTransportException(super.message, [super.cause]);
 
@@ -15,26 +15,26 @@ class TmuxTransportException extends BackendTransportException {
   String toString() => 'TmuxTransportException: $message';
 }
 
-/// tmux 層が SSH 層から必要とする入力シェル能力。
+/// tmux 层需要 SSH 层提供的输入 shell 能力。
 ///
-/// 持続的シェル（persistent shell）の具象型を tmux 層に露出させないための
-/// backend-neutral な最小限のインターフェース。
+/// 为了不把持久 shell（persistent shell）的具体类型暴露给 tmux 层而定义的
+/// backend-neutral 最小接口。
 abstract interface class TmuxInputTransport implements BackendInputTransport {
-  /// 入力シェルが開始されているかどうか。
+  /// 输入 shell 是否已启动。
   @override
   bool get isStarted;
 
-  /// 出力を待たずに [data] を送信する。
+  /// 不等待输出，直接发送 [data]。
   ///
-  /// 送信不能な場合は [TmuxTransportException] を投げる。
+  /// 无法发送时抛出 [TmuxTransportException]。
   @override
   void sendNoWait(String data);
 }
 
-/// tmux 層が SSH 層に要求する backend-neutral transport 能力。
+/// tmux 层要求 SSH 层提供的 backend-neutral transport 能力。
 ///
-/// [SshClient] は [BackendAdapter] を実装し、tmux 層は
-/// [SshClient] 具象型ではなく [TmuxBackend] / [BackendAdapter] 抽象に依存する。
+/// [SshClient] 实现 [BackendAdapter]，tmux 层依赖的是
+/// [TmuxBackend] / [BackendAdapter] 抽象，而不是 [SshClient] 具体类型。
 ///
-/// [TmuxBackend] は [BackendAdapter] の互換名（alias）である。
+/// [TmuxBackend] 是 [BackendAdapter] 的兼容名（alias）。
 typedef TmuxBackend = BackendAdapter;

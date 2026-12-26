@@ -1,20 +1,19 @@
 // inventory: HERDR-CARET-INSTALL-000
-/// herdr-caret-helper のリモート配置（content-addressed cache）を担う。
+/// 负责在远端部署 herdr-caret-helper（按内容寻址的缓存目录）。
 ///
-/// 処理フロー（Phase 3 契約・install 部分）:
-/// 1. ephemeral SSH で `uname -s` / `uname -m` を取得し、manifest から
-///    対応 platform を選ぶ（非 Linux・未知 arch は unsupported）。
-/// 2. assets から helper バイナリを読み込み、sha256/size を検証する。
-/// 3. 配置先 `${XDG_CACHE_HOME:-$HOME/.cache}/mux-pod/herdr-caret/<sha256>/`
-///    に既存ファイルがあれば `sha256sum` で照合し、一致なら upload を skip。
-/// 4. 不一致/無ければ SFTP で一時名へ upload → sha256/size 再検証 →
-///    rename → `chmod 0700`。
+/// 处理流程（Phase 3 契约，安装部分）：
+/// 1. 通过临时 SSH 获取 `uname -s` / `uname -m`，从 manifest 选出对应平台
+///   （非 Linux 或未知架构视为不支持）。
+/// 2. 从 assets 读取 helper 二进制并校验 sha256 与大小。
+/// 3. 若目标目录 `${XDG_CACHE_HOME:-$HOME/.cache}/mux-pod/herdr-caret/<sha256>/`
+///    已存在文件，用 `sha256sum` 比对，一致则跳过上传。
+/// 4. 不一致或不存在时：SFTP 上传到临时文件名 → 再次校验 sha256/大小 →
+///    rename 到正式名 → `chmod 0700`。
 ///
-/// install のみ connection 単位で memoize する（同一 connection での再配置を
-/// 1 回にまとめる）。**memo の key は SshClient インスタンス**（`_ssh`
-/// identity・`identical` 比較）。Manager が複数 connection を差し替えても
-/// 別インスタンスは別 key として new install される。失敗時は memo から
-/// 除去し、次の要求で再試行できるようにする。
+/// 仅安装动作按 connection 维度做 memoize（避免同一连接重复部署）。**memo 的键是
+/// SshClient 实例本身**（`_ssh` 实例身份，`identical` 比较）。Manager 更换为多个
+/// 不同 connection 时，不同实例各自作为新键独立执行一次安装。失败时从 memo 移除，
+/// 以便下次请求重试。
 library;
 
 import 'dart:async';
@@ -32,12 +31,12 @@ import 'herdr_caret_helper_types.dart';
 import 'herdr_caret_shell_args.dart';
 import 'herdr_caret_ssh.dart';
 
-/// helper のリモート配置を担う installer。
+/// 负责远端部署 helper 的安装器。
 class HerdrCaretInstaller {
-  /// リモート配置ディレクトリ（cache base 配下）。
+  /// 远端部署目录（位于缓存根目录下）。
   static const String remoteInstallDir = 'mux-pod/herdr-caret';
 
-  /// helper 配置後のパーミッション（rwx------）。
+  /// helper 部署后的权限（rwx------）。
   static const String remoteFileMode = '0700';
 
   final SshClient _ssh;
@@ -46,7 +45,7 @@ class HerdrCaretInstaller {
   final SftpService _sftpService;
   final HerdrCaretSshRunner _sshRunner;
 
-  /// connection 単位の install memo（同一 connection で再 install しない）。
+  /// 按 connection 记录的安装 memo（避免同一连接重复安装）。
   final Map<Object, Future<HerdrCaretInstallation>> _installMemo = {};
 
   HerdrCaretInstaller({
@@ -66,9 +65,9 @@ class HerdrCaretInstaller {
     return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   }
 
-  /// 配置を connection 単位で memoize + single-flight する。
+  /// 部署操作按 connection 做 memoize 加 single-flight 合并。
   ///
-  /// 失敗時は memo から除去し、次の要求で再試行できるようにする。
+  /// 失败时从 memo 移除，保证下次请求可以重试。
   Future<HerdrCaretInstallation> ensureInstalled(Duration timeout) {
     final existing = _installMemo[_ssh];
     if (existing != null) return existing;
@@ -86,7 +85,7 @@ class HerdrCaretInstaller {
   }
 
   Future<HerdrCaretInstallation> _install(Duration timeout) async {
-    // 1. uname で platform 判定
+    // 1. 通过 uname 判断远端平台
     final osResult = await _sshRunner.exec('uname -s', timeout: timeout);
     _requireExitCodeZero(
       osResult,
@@ -108,7 +107,7 @@ class HerdrCaretInstaller {
       );
     }
 
-    // 2. manifest から platform 選択
+    // 2. 从 manifest 中选择对应平台条目
     final platform = _manifest.selectFor(os, arch);
     if (platform == null) {
       _fail(
@@ -119,7 +118,7 @@ class HerdrCaretInstaller {
       );
     }
 
-    // 3. bundle からバイナリを読み込み sha256/size 検証
+    // 3. 从打包资源读取二进制并校验 sha256/大小
     final Uint8List bytes;
     try {
       bytes = await _binaryLoader(platform.asset);
@@ -138,10 +137,10 @@ class HerdrCaretInstaller {
     }
     final expectedSha = platform.sha256.toLowerCase();
 
-    // 4. リモート cache base を env から取得
+    // 4. 从远端环境变量获取缓存根目录
     final baseResult = await _sshRunner.exec(
-      // m1 修正: `\n` はシェルの非クォート部でエスケープ除去され `n` になる
-      // ため、フォーマットをクォートする（実シェル検証済み）。
+      // m1 修正：shell 非引号段中的 `\n` 会被去掉反斜杠变成字母 `n`，
+      // 因此把格式化模板放在引号内（已在真实 shell 验证）。
       "printf '%s\\n' \"\${XDG_CACHE_HOME:-\$HOME/.cache}\"",
       timeout: timeout,
     );
@@ -161,7 +160,7 @@ class HerdrCaretInstaller {
     final remoteDir = p.posix.join(base, remoteInstallDir, expectedSha);
     final remotePath = p.posix.join(remoteDir, _manifest.helperName);
 
-    // 5. 既存ファイルの sha256sum 照合（一致なら upload skip）
+    // 5. 比对远端已有文件的 sha256sum（一致则跳过上传）
     final sumResult = await _sshRunner.exec(
       'sha256sum ${HerdrCaretShellArgs.shellQuote(remotePath)}',
       timeout: timeout,
@@ -178,7 +177,7 @@ class HerdrCaretInstaller {
     }
     _log('${_manifest.helperName}: installing');
 
-    // 6. SFTP で一時名へ upload → sha256/size 再検証 → rename
+    // 6. 通过 SFTP 上传到临时文件名 → 复检 sha256/大小 → rename
     final tempPath = p.posix.join(remoteDir, '.${_manifest.helperName}.tmp');
     await _installRemote(
       sftpBytes: bytes,
@@ -256,7 +255,7 @@ class HerdrCaretInstaller {
       _fail(HerdrCaretHelperFailure.uploadFailed, 'Failed to upload helper', e);
     }
 
-    // upload 後の sha256 / size 再検証（一時ファイルを対象にする）
+    // 上传后再次校验 sha256 与大小（针对临时文件）
     final sumResult = await _sshRunner.exec(
       'sha256sum ${HerdrCaretShellArgs.shellQuote(tempPath)}',
       timeout: timeout,
@@ -275,7 +274,7 @@ class HerdrCaretInstaller {
       try {
         await sftp.remove(tempPath);
       } catch (_) {
-        // クリーンアップ失敗は無視
+        // 清理失败忽略即可
       }
       _fail(
         HerdrCaretHelperFailure.hashMismatch,
@@ -294,9 +293,9 @@ class HerdrCaretInstaller {
     }
   }
 
-  /// `sha256sum` 出力から先頭トークン（小文字 hex）を取り出す。
+  /// 从 `sha256sum` 输出中提取首个 token（小写十六进制）。
   ///
-  /// 形式不正なら null。
+  /// 格式不合法时返回 null。
   static String? _parseSha256Output(String output) {
     final token = output.trim().split(RegExp(r'\s+')).firstOrNull;
     if (token == null || token.length != 64) return null;

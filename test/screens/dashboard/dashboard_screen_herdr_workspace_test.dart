@@ -9,8 +9,8 @@ import 'package:flutter_muxpod/screens/dashboard/dashboard_screen.dart';
 import 'package:flutter_muxpod/services/backend/domain/multiplexer_backend.dart';
 import 'package:flutter_muxpod/services/keychain/secure_storage.dart';
 
-// 表示統一の回帰テスト: herdr / tmux とも trailing が「>」（chevron_right）
-// で、workspace 操作メニュー（⋮ / 'Workspace actions'）が表示されないこと。
+// 展示统一性回归测试：herdr 和 tmux 的 trailing 都是「>」（chevron_right），
+// 且不显示 workspace 操作菜单（⋮ / 'Workspace actions'）。
 
 class _MixedActiveSessionsNotifier extends ActiveSessionsNotifier {
   @override
@@ -75,18 +75,18 @@ void main() {
     (tester) async {
       await pumpDashboard(tester);
 
-      // herdr / tmux の両カードが表示される。
+      // herdr 与 tmux 两张卡片都会显示。
       expect(find.text('Herdr Server: lab-ws1'), findsOneWidget);
       expect(find.text('Tmux Server: main'), findsOneWidget);
 
-      // 両カードとも trailing が「>」（chevron_right）で表示統一されている。
+      // 两张卡片的 trailing 都统一显示为「>」（chevron_right）。
       expect(find.byIcon(Icons.chevron_right), findsNWidgets(2));
 
-      // workspace 操作メニューは撤廃されている。
+      // workspace 操作菜单已移除。
       expect(find.byTooltip('Workspace actions'), findsNothing);
       expect(find.byIcon(Icons.more_vert), findsNothing);
 
-      // 両カードとも追加バッジは表示されない。
+      // 两张卡片都不显示额外徽标。
     },
   );
 }

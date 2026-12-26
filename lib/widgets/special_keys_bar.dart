@@ -11,65 +11,65 @@ import 'special_keys_row_scrollers.dart';
 import 'special_keys_token_view.dart';
 import 'special_keys_tmux_composer.dart';
 
-/// 特殊キーバー（HTMLデザイン仕様準拠）
+/// 特殊按键栏（遵循 HTML 设计规范）
 ///
-/// tmuxコマンド方式でキーを送信するため、
-/// tmux send-keys形式のキー名を使用する。
+/// 通过 tmux 命令方式发送按键，因此使用
+/// tmux send-keys 格式的按键名称。
 ///
-/// 責務ベース再設計（P2）の合成ルート: 協調クラス群・子Widget群を配線するだけ。
+/// 按职责重构（P2）后的组装入口：仅负责连接各协作类与子组件。
 /// - DirectInput/IME 状態機械: [SpecialKeysDirectInputEngine]
-/// - ソフトウェア修飾子状態: [SpecialKeysModifierState]
-/// - tmuxキー名合成: [SpecialKeysTmuxComposer]
-/// - 行スクロール制御: [SpecialKeysRowScrollers]
-/// - トークン→ボタン解決: [SpecialKeysTokenView]
-/// - 行レイアウト・行Widget: [SpecialKeysBarLayout] / 行Widget群
-/// - ボタンWidget群: [SpecialKeysBarButtons] 配下
+/// - 软修饰键状态：[SpecialKeysModifierState]
+/// - tmux 键名组合：[SpecialKeysTmuxComposer]
+/// - 行滚动控制：[SpecialKeysRowScrollers]
+/// - token 到按钮的映射：[SpecialKeysTokenView]
+/// - 行布局与行组件：[SpecialKeysBarLayout] 及各行组件
+/// - 按钮组件集合：[SpecialKeysBarButtons] 下各组件
 class SpecialKeysBar extends StatefulWidget {
-  /// リテラルキー送信（通常の文字）
+  /// 发送普通字符按键（字面输入）
   final void Function(String key) onKeyPressed;
 
-  /// 特殊キー送信（tmux形式: Enter, Escape, C-c等）
+  /// 发送特殊按键（tmux 格式，如 Enter、Escape、C-c 等）
   final void Function(String tmuxKey) onSpecialKeyPressed;
 
   final VoidCallback? onInputTap;
   final bool hapticFeedback;
 
-  /// DirectInputモードが有効か
+  /// 是否启用直接输入（DirectInput）模式
   final bool directInputEnabled;
 
-  /// DirectInputモードのトグルコールバック
+  /// 切换直接输入模式的回调
   final VoidCallback? onDirectInputToggle;
 
-  /// CJK Mode: IME確定ごとに全文送信して入力欄をクリアする
-  /// 旧来（v0.7.0-pre4）のDirectInput挙動を使うか。
-  /// iOSのCJK系IMEで発生する多重送信回避用（設定画面はiOSのみ表示）。
+  /// CJK 模式：是否每次 IME 确认输入后都发送全文并清空输入框，
+  /// 即沿用旧版（v0.7.0-pre4）的 DirectInput 行为。
+  /// 用于规避 iOS 中文等 IME 下的重复发送问题（该开关仅在 iOS 设置页显示）。
   final bool cjkMode;
 
-  /// DirectInput: Enter送信後もソフトウェアキーボードを開いたままにするか。
-  /// フレームワーク既定では TextInputAction.send 受信時に unfocus されるため、
-  /// 送信後に同期 requestFocus() で unfocus をキャンセルして実現する
-  /// （ソフトキーボード経路のみ）。
+  /// DirectInput 模式下：按下 Enter 发送后是否保持软键盘打开。
+  /// 框架默认在收到 TextInputAction.send 时会 unfocus 收起键盘，因此
+  /// 通过在发送后同步调用 requestFocus() 取消 unfocus 来保持键盘（仅对软键盘路径生效）。
+  /// （接上句）。
   final bool keepKeyboardOnEnter;
 
-  /// 画像転送ボタンが押された時のコールバック
+  /// 点击图片传输按钮时的回调
   final VoidCallback? onImagePickRequested;
 
-  /// カスタムキーボタン（ユーザー定義ボタン）
+  /// 自定义按键按钮列表（用户自定义按钮）
   final List<CustomKeyButton> customButtons;
 
-  /// バーの行レイアウト（上から下）。各行は保持するトークン列。
+  /// 按键栏的行布局（从上到下排列），每行持有对应的 token 列表。
   final List<List<String>> rows;
 
-  /// カスタムボタン編集リクエスト（長押し）
+  /// 自定义按钮编辑请求（长按触发）
   final void Function(CustomKeyButton)? onCustomButtonEdit;
 
-  /// ボタン管理画面を開くリクエスト（鉛筆ボタン）
+  /// 打开按钮管理页的请求（点击铅笔图标触发）
   final VoidCallback? onManageButtons;
 
-  /// 直接入力欄へのフォーカス要求シグナル（値が変わるたびに要求する）。
+  /// 向直接输入框请求焦点的信号（每当值变化时触发一次）。
   ///
-  /// 终端画面タップ時にキーボードを復帰させるために使う。直接入力が
-  /// 無効なときは何もしない。
+  /// 用于点击终端区域后恢复软键盘显示；直接输入未启用时不执行任何操作。
+  /// （接上句）。
   final ValueListenable<int>? directInputFocusRequests;
 
   const SpecialKeysBar({
@@ -95,20 +95,20 @@ class SpecialKeysBar extends StatefulWidget {
 }
 
 class _SpecialKeysBarState extends State<SpecialKeysBar> {
-  /// ソフトウェア修飾子（CTRL/ALT/SHIFT）押下状態の唯一の所有者。
+  /// 软修饰键（CTRL/ALT/SHIFT）按下状态的唯一持有者。
   final SpecialKeysModifierState _modifiers = SpecialKeysModifierState();
 
-  /// 行水平スクロール制御の所有者。
+  /// 行横向滚动控制器的持有者。
   late final SpecialKeysRowScrollers _scrollers;
 
-  /// DirectInput/IME 状態機械の唯一の所有者。
+  /// DirectInput / IME 状态机的唯一持有者。
   late final SpecialKeysDirectInputEngine _engine;
 
-  /// tmuxキー名合成（送信オーケストから使用）。
+  /// tmux 键名组合器（发送编排逻辑使用）。
   final SpecialKeysTmuxComposer _composer = const SpecialKeysTmuxComposer();
 
-  /// widget の実行時 prop からコールバック値オブジェクトを生成する。
-  /// コールバック関数のみ（状態を含めない。状態はエンジンが唯一所有）。
+  /// 根据当前 widget 的运行时参数构建回调值对象。
+  /// 只包含回调函数（不含状态；状态由引擎唯一持有）。
   SpecialKeysBarCallbacks _callbacksFor(SpecialKeysBar w) =>
       SpecialKeysBarCallbacks(
         onKeyPressed: w.onKeyPressed,
@@ -133,10 +133,10 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
     widget.directInputFocusRequests?.addListener(_onDirectInputFocusRequest);
   }
 
-  /// 修飾子状態の変更を画面へ反映する（ChangeNotifier → setState）。
+  /// 将修饰键状态变化同步到界面（ChangeNotifier 触发 setState）。
   void _onModifiersChanged() => setState(() {});
 
-  /// 外部からのフォーカス要求：直接入力が有効なときだけ入力欄へ戻す。
+  /// 来自外部的焦点请求：仅在直接输入启用时将焦点交回输入框。
   void _onDirectInputFocusRequest() {
     if (!mounted || !widget.directInputEnabled) return;
     final focusNode = _engine.focusNode;
@@ -161,10 +161,10 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
   @override
   void didUpdateWidget(SpecialKeysBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // 【実行時 prop 伝播（設計書 v2-1）】無条件で毎回、最新の widget 値を
-    // エンジンへ伝播する。送信時点での widget.keepKeyboardOnEnter /
-    // widget.cjkMode / widget.hapticFeedback のライブ参照の意味論を維持する
-    // ための必須配線（初期値固定・初回のみ注入は禁止）。
+    // 【运行时参数传递（设计 v2-1）】无条件在每次构建时将最新 widget 参数传给引擎。
+    // 这是维持发送时刻实时读取 widget.keepKeyboardOnEnter / widget.cjkMode /
+    // widget.hapticFeedback 语义的必要接线（禁止固定初始值或仅在首次注入）。
+    // （接上句）。
     _engine.setCallbacks(_callbacksFor(widget));
     _engine.setCjkMode(widget.cjkMode);
     _engine.setKeepKeyboardOnEnter(widget.keepKeyboardOnEnter);
@@ -174,18 +174,18 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
       );
       widget.directInputFocusRequests?.addListener(_onDirectInputFocusRequest);
     }
-    // これとは別に、従来どおりの分岐駆動の副作用（伝播と役割が異なる）。
+    // 与上述参数传递不同，这是原有的分支判断所触发的副作用，两者职责不同。
     if (widget.directInputEnabled && !oldWidget.directInputEnabled) {
       _engine.resetToSentinel();
     } else if (!widget.directInputEnabled && oldWidget.directInputEnabled) {
       _engine.clearForDeactivation();
     }
-    // CJKモード切替時は入力欄をリセットし、旧モードのdelta状態を残さない
+    // 切换 CJK 模式时重置输入框，避免残留上一模式的 delta 状态。
     if (widget.cjkMode != oldWidget.cjkMode && widget.directInputEnabled) {
       _engine.resetToSentinel();
     }
     _scrollers.sync(widget.rows.length);
-    // 新規トークンが追加された行を、その位置（先頭/末尾）まで自動スクロールする
+    // 当某一行新增了 token 时，自动将水平滚动条滚到该行的新增位置（开头或末尾）。
     final shared = widget.rows.length < oldWidget.rows.length
         ? widget.rows.length
         : oldWidget.rows.length;
@@ -212,8 +212,8 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
     super.dispose();
   }
 
-  /// 特殊キーを送信（tmux形式）。
-  /// haptic → 修飾子消費 → 合成（composer 委譲）→ コールバック発火の順序のみ保持。
+  /// 发送特殊按键（tmux 格式）。
+  /// 严格按「震动反馈 → 消费修饰键 → 组合键名（交给 composer）→ 触发回调」的顺序执行。
   void _sendSpecialKey(String tmuxKey) {
     if (widget.hapticFeedback) {
       HapticFeedback.lightImpact();
@@ -230,7 +230,7 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
     );
   }
 
-  /// ^C を送信する（修飾子とは合成せず、押下状態を解除する）。
+  /// 发送 ^C（不与修饰键组合，发送后清除修饰键按下状态）。
   void _sendInterrupt() {
     if (widget.hapticFeedback) {
       HapticFeedback.lightImpact();
@@ -239,8 +239,8 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
     widget.onSpecialKeyPressed('C-c');
   }
 
-  /// リテラルキーを送信（文字そのまま）。
-  /// 修飾子付き単文字は tmux 形式（composer 委譲）、それ以外はリテラル送信。
+  /// 发送普通字符按键（按字面字符发送）。
+  /// 带修饰键的单字符按 tmux 格式组合（交给 composer），其余按字面字符直接发送。
   void _sendLiteralKey(String key) {
     if (widget.hapticFeedback) {
       HapticFeedback.lightImpact();
@@ -258,7 +258,7 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
       return;
     }
 
-    // 修飾子なしの場合はリテラル送信
+    // 无修饰键时按字面字符直接发送
     widget.onKeyPressed(key);
   }
 
@@ -315,8 +315,8 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
     );
   }
 
-  /// 1行を描画する。既定と完全一致する行だけ従来の固定描画を使い、それ以外は
-  /// 汎用の水平スクロール行で描く（判定は行の内容だけで、行番号には依らない）。
+  /// 绘制一行。仅当该行内容与默认布局完全一致时使用原有的固定绘制方式，
+  /// 否则使用通用的横向滚动行（只按行内容判断，不依赖行号）。
   Widget _buildRow(
     int row,
     List<String> tokens, {
@@ -355,7 +355,7 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
     );
   }
 
-  /// トークンを描く行が1つも無いときの受け皿（鉛筆ボタンのみ）。
+  /// 当没有任何可绘制的 token 行时的兜底占位行（仅显示铅笔管理按钮）。
   Widget _buildPencilOnlyRow({required SpecialKeysTokenView tokenView}) =>
       _buildGenericTokenRow(
         tokens: const <String>[],
@@ -365,7 +365,7 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
         tokenView: tokenView,
       );
 
-  /// 汎用の水平スクロール行（トークン列を [SpecialKeysTokenView] で描画）。
+  /// 通用横向滚动行（用 [SpecialKeysTokenView] 绘制 token 列表）。
   Widget _buildGenericTokenRow({
     required List<String> tokens,
     required double height,

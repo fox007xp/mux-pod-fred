@@ -2,10 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/widgets/special_keys_tmux_composer.dart';
 
-/// SpecialKeysTmuxComposer の純粋部（composeSpecial / composeLiteral /
-/// hwSpecialKeyMap）の単体テスト。
-/// applyHardwareModifiers は HardwareKeyboard.instance 依存のため対象外
-/// （設計書 v2-3: Widget テストで sendKeyDownEvent により検証する）。
+/// SpecialKeysTmuxComposer 纯函数部分（composeSpecial / composeLiteral /
+/// hwSpecialKeyMap）的单元测试。
+/// applyHardwareModifiers 依赖 HardwareKeyboard.instance 故不在此测试
+///（设计书 v2-3：通过 Widget 测试的 sendKeyDownEvent 验证）。
 void main() {
   const composer = SpecialKeysTmuxComposer();
 

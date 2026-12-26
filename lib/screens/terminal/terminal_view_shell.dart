@@ -29,16 +29,16 @@ import 'widgets/disconnect_bar.dart';
 import 'widgets/ansi_text_view.dart';
 import 'widgets/link_confirmation_dialog.dart';
 
-/// ターミナル画面の表示ツリー合成ウィジェット。
+/// 终端界面的展示树组装 widget。
 ///
-/// root State は「状態・ライフサイクル・コールバック結線」のみを担い、表示
-/// ツリー本体（ブレッドクラム・ターミナル表示・ペインインジケータ・スクロール
-/// ボタン・キーオーバーレイ・画像進捗・特殊キーバー・overlay 群）は本ウィジェット
-/// が構築する。データ（notifier）とコールバックはすべて root から props で注入され、
-/// プロバイダ watch はツリー内の Consumer に閉じる（親 build を再実行しない・BUG-3
-/// 安定性の維持）。
+/// 根 State 只负责「状态、生命周期与回调接线」；展示树主体（面包屑、终端显示、
+/// 窗格指示器、滚动按钮、键浮层、图片进度、特殊键栏、各类 overlay）由本 widget
+/// 构建。数据（notifier）与回调全部由根节点通过 props 注入；provider 的 watch
+/// 限定在树内的 Consumer 内部（避免触发父级 build，维持 BUG-3 稳定性）。
+/// watch 逻辑收拢在树内的 Consumer 内部（不触发父级 build，保证 BUG-3 的稳定性）。
+/// （稳定性说明见上句）。
 class TerminalViewShell extends ConsumerWidget {
-  // ---- 表示データ（root 所有の notifier / 状態）----
+  // ---- 展示数据（根节点持有的 notifier / 状态）----
   final ValueListenable<TerminalViewData> viewNotifier;
   final ValueListenable<HerdrDisplayData?> herdrDisplayNotifier;
   final ValueListenable<HerdrPaneIndicatorData?> herdrPaneIndicatorNotifier;
@@ -50,35 +50,35 @@ class TerminalViewShell extends ConsumerWidget {
   final MultiplexerBackendKind backendKind;
   final String? sessionName;
 
-  /// herdr スクロールモードのリンクキャッシュ。
-  /// [AnsiTextView.scrollbackLinkCache] へそのまま渡す。
+  /// herdr 滚动模式的链接缓存。
+  /// 原样传给 [AnsiTextView.scrollbackLinkCache]。
   final ScrollbackLinkCache? scrollbackLinkCache;
 
-  /// 現在のスクロールモードのスナップショット identity。
-  /// [AnsiTextView.currentScrollbackSnapshotIdentity] へそのまま渡す。
+  /// 当前滚动模式的快照 identity。
+  /// 原样传给 [AnsiTextView.currentScrollbackSnapshotIdentity]。
   final ({Object? identity, int generation})? currentScrollbackSnapshotIdentity;
 
-  // ---- 能力（root の `_can*` から入力）----
+  // ---- 能力开关（取自根节点的 `_can*`）----
   final bool canSendText;
   final bool canSendSpecialKey;
   final bool canFocusDirection;
   final bool directInputEnabled;
 
-  // ---- モード・ズーム ----
+  // ---- 模式与缩放 ----
   final TerminalMode mode;
   final double zoomScale;
   final bool isZoomed;
   final double effectiveZoom;
   final VoidCallback onExitToNormalMode;
 
-  // ---- コントローラ類（root 生成・所有）----
+  // ---- 控制器集合（由根节点创建并持有）----
   final ScrollController terminalScrollController;
   final GlobalKey<AnsiTextViewState> ansiTextViewKey;
   final GlobalKey<ScrollToBottomButtonState> scrollToBottomKey;
   final KeyOverlayState keyOverlayState;
   final KeyOverlayPosition keyOverlayPosition;
 
-  // ---- ターミナル表示のコールバック ----
+  // ---- 终端展示的回调 ----
   final void Function(KeyInputEvent)? onKeyInput;
   final void Function(KeyInputEvent)? onScrollSendKeyInput;
   final void Function(String key) onKeyPressed;
@@ -93,11 +93,11 @@ class TerminalViewShell extends ConsumerWidget {
   final VoidCallback onBottomTap;
   final VoidCallback onBottomLongPress;
 
-  /// スクロール通知のフォロー制御（view-input の follow controller）。
-  /// null なら本シェル内の最小ハンドラ（scrollSend 時のイベント消費）を使う。
+  /// 滚动通知的跟随控制（view-input 的跟随控制器）。
+  /// 为 null 时使用本容器内置的最小处理器（scrollSend 时消费事件）。
   final bool Function(ScrollNotification)? onScrollNotification;
 
-  // ---- ブレッドクラム selectors / メニュー ----
+  // ---- 面包屑选择器与菜单 ----
   final SelectorLaunchActions tmuxActions;
   final VoidCallback? onHerdrWorkspaceTap;
   final VoidCallback? onHerdrTabTap;
@@ -106,11 +106,11 @@ class TerminalViewShell extends ConsumerWidget {
   final VoidCallback onMenuOpen;
   final VoidCallback? onFileBrowser;
 
-  // ---- 接続エラー / 再接続 ----
+  // ---- 连接错误与重连 ----
   final VoidCallback onRetryNow;
   final VoidCallback onClearQueue;
 
-  // ---- #125 切断UX（root 所有状態の注入）----
+  // ---- #125 断线 UX（注入根节点持有的状态）----
   final LayerLink headerLink;
   final GlobalKey reconnectIndicatorKey;
   final ValueListenable<int?> reconnectCountdown;
@@ -128,14 +128,14 @@ class TerminalViewShell extends ConsumerWidget {
   /// 通信错误面板的"编辑服务器"动作（仅认证失败时非 null）。
   final VoidCallback? onEditServerCommError;
 
-  // ---- 特殊キーバー ----
+  // ---- 特殊键栏 ----
   final VoidCallback? onInputDialog;
   final VoidCallback onToggleDirectInput;
   final VoidCallback? onImagePickRequested;
   final void Function(CustomKeyButton)? onCustomButtonEdit;
   final VoidCallback? onManageCustomKeys;
 
-  /// 直接入力欄へのフォーカス要求シグナル（特殊キーバーへそのまま渡す）。
+  /// 向直接输入框请求焦点的信号（原样传给特殊键栏）。
   final ValueListenable<int>? directInputFocusRequests;
 
   const TerminalViewShell({
@@ -213,9 +213,9 @@ class TerminalViewShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // ローカル状態を使用（ref.watchは使わない）
-    // 注意: tmuxProviderは各Consumer内でref.watchして取得する
-    // これにより親build()がポーリングで呼ばれず、BottomSheetが安定する
+    // 使用本地状态（不在此处使用 ref.watch）。
+    // 注意：tmuxProvider 在各 Consumer 内部通过 ref.watch 获取，
+    // 避免父级 build() 被轮询触发重建，从而保证 BottomSheet 稳定。
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return TerminalSnackBarInsetScope(
@@ -242,8 +242,8 @@ class TerminalViewShell extends ConsumerWidget {
                   link: headerLink,
                   child: _buildBreadcrumbRow(context, ref),
                 ),
-                // 切断/再接続/エラー状態をヘッダー直下の赤バーで示す
-                // （タップ不可・状態表示専用）。
+                // 用头部正下方的红条提示断连/重连/错误状态
+                // （不可点击，仅作状态展示）。
                 if (sshState.isReconnecting ||
                     sshState.isDisconnected ||
                     sshState.hasError)
@@ -253,7 +253,7 @@ class TerminalViewShell extends ConsumerWidget {
                     duration: const Duration(milliseconds: 200),
                     decoration: BoxDecoration(
                       border: Border.all(
-                        // H2: scrollSend 中もモード枠線を表示（normal 以外すべて）
+                        // H2：即使在 scrollSend 模式下也显示模式边框（normal 以外的所有模式）
                         color: mode != TerminalMode.normal
                             ? DesignColors.warning
                             : Colors.transparent,
@@ -270,7 +270,7 @@ class TerminalViewShell extends ConsumerWidget {
                           onHerdrPaneIndicatorTap: onHerdrPaneIndicatorTap,
                           tmuxActions: tmuxActions,
                         ),
-                        // スクロールボタン: ターミナルエリア右下
+                        // 滚动按钮：位于终端区域右下角
                         Positioned(
                           bottom: 8,
                           right: 16,
@@ -281,12 +281,12 @@ class TerminalViewShell extends ConsumerWidget {
                             onLongPress: onBottomLongPress,
                           ),
                         ),
-                        // キーオーバーレイ
+                        // 按键浮层
                         KeyOverlayWidget(
                           overlayState: keyOverlayState,
                           position: keyOverlayPosition,
                         ),
-                        // 通信エラーパネル（下からスライドしてフェードイン）。
+                        // 通信错误面板（从底部滑入并淡入显示）。
                         TerminalCommErrorOverlay(
                           title: commErrorPanelTitle,
                           body: commErrorPanelBody,
@@ -301,7 +301,7 @@ class TerminalViewShell extends ConsumerWidget {
                     ),
                   ),
                 ),
-                // 画像アップロード進捗バー
+                // 图片上传进度条
                 Consumer(
                   builder: (context, ref, _) {
                     final transfer = ref.watch(imageTransferProvider);
@@ -318,18 +318,18 @@ class TerminalViewShell extends ConsumerWidget {
                     );
                   },
                 ),
-                // 特殊キー入力バー（`_canSendSpecialKey` が false のときは
-                // 未接続バナーを表示し mutation 導線を隠す）
+                // 特殊键输入栏（当 `_canSendSpecialKey` 为 false 时
+                // 显示未连接横幅并隐藏 mutation 操作入口）
                 bottomBar,
               ],
             ),
-            // ローディングオーバーレイ
+            // 加载中遮罩层
             if (isConnecting)
               Container(
                 color: isDark ? Colors.black54 : Colors.white70,
                 child: const Center(child: CircularProgressIndicator()),
               ),
-            // 再接続詳細パネル（ヘッダーの ReconnectingIndicator タップで開閉）。
+            // 重连详情面板（点击头部的 ReconnectingIndicator 展开/收起）。
             TerminalReconnectDetailOverlay(
               headerLink: headerLink,
               visible: reconnectPanelVisible,
@@ -345,7 +345,7 @@ class TerminalViewShell extends ConsumerWidget {
     );
   }
 
-  /// ブレッドクラム行（backend 分岐）。
+  /// 面包屑行（按后端类型分支）。
   Widget _buildBreadcrumbRow(BuildContext context, WidgetRef ref) {
     // inventory: TERM-DIALOG-003
     if (backendKind == MultiplexerBackendKind.herdr) {
@@ -434,9 +434,9 @@ class TerminalViewShell extends ConsumerWidget {
     );
   }
 
-  /// ターミナル表示: ValueListenableBuilder + Consumer。
+  /// 终端显示区域：ValueListenableBuilder + Consumer。
   ///
-  /// ポーリング更新は ValueNotifier 経由でこのサブツリーのみリビルドする。
+  /// 轮询更新通过 ValueNotifier 只重建这一子树。
   Widget _buildTerminalArea(BuildContext context, WidgetRef ref) {
     return RepaintBoundary(
       child: ValueListenableBuilder<TerminalViewData>(
@@ -465,9 +465,9 @@ class TerminalViewShell extends ConsumerWidget {
                   foregroundColor: Theme.of(
                     context,
                   ).colorScheme.onSurface.withValues(alpha: 0.9),
-                  // 操作能力（`_can`）に応じてキー入力・スワイプ操作を無効化
+                  // 根据操作能力（`_can`）决定是否启用按键与滑动手势
                   // inventory: TERM-INPUT-001
-                  // scrollSend 中は専用キーハンドラへルート（H3・C8）
+                  // scrollSend 期间路由到专用按键处理器（H3、C8）
                   onKeyInput: mode == TerminalMode.scrollSend
                       ? onScrollSendKeyInput
                       : (canSendText ? onKeyInput : null),
@@ -478,14 +478,14 @@ class TerminalViewShell extends ConsumerWidget {
                   verticalScrollController: terminalScrollController,
                   cursorX: cursor.x,
                   cursorY: cursor.y,
-                  // Phase 4: herdr caret（非 null 時は
-                  // visible/位置/範囲で描画判定。null は従来）。
+                  // Phase 4：herdr 光标位置（非 null 时按可见性、位置和范围绘制；
+                  // 为 null 时保持原有绘制行为）。
                   caret: viewData.caret,
-                  // herdr 通常表示のリンク情報（非 null 時は
-                  // 行の整列を経て重ね合わせ。null は従来＝パーサ由来のみ）。
+                  // herdr 普通显示的超链接信息（非 null 时经行对齐后叠加；
+                  // 为 null 时保持原有行为，仅使用解析器识别出的链接）。
                   herdrHyperlinks: viewData.hyperlinks,
-                  // herdr スクロールモードのリンクキャッシュ
-                  // （identity・generation の照合とメモ化は AnsiTextViewState 側で行う）。
+                  // herdr 滚动模式的链接缓存（identity 与 generation 比对及缓存
+                  // 逻辑由 AnsiTextViewState 负责）。
                   scrollbackLinkCache: scrollbackLinkCache,
                   currentScrollbackSnapshotIdentity:
                       currentScrollbackSnapshotIdentity,
@@ -498,7 +498,7 @@ class TerminalViewShell extends ConsumerWidget {
                   navigableDirections: canFocusDirection
                       ? navigableDirections
                       : null,
-                  // OSC 8 リンクタップ → 起動コーディネータ（単一ファネル）
+                  // 点击 OSC 8 链接 → 启动协调器（唯一入口）
                   onLinkTap: (url) => openExternalLink(context, ref, url),
                 ),
               );
@@ -510,18 +510,18 @@ class TerminalViewShell extends ConsumerWidget {
   }
 
   bool _onTerminalScrollNotification(ScrollNotification notification) {
-    // モードが scrollSend のときはスクロール通知を親へ伝播しない
-    // （scrollSend ドラッグが横スクロールへ漏れないようにする・元実装同等）。
+    // 模式为 scrollSend 时不向父级传播滚动通知
+    // （避免 scrollSend 拖拽被当成横向滚动泄漏给父级，与原实现一致）。
     if (mode == TerminalMode.scrollSend) return true;
     return false;
   }
 
-  /// リンクタップ起動の単一ファネル（🤝#3・Issue #61）。
+  /// 链接点击启动的唯一入口（🤝#3，Issue #61）。
   ///
-  /// scheme ガード（[tryParseExternalHttpUri]・非 https/http は無視）→
-  /// 設定分岐（`openLinksDirectly` OFF 既定 = [confirmExternalLink] の
-  /// 確認モーダル経由・ON = 直接）→ [launchExternalUri]。
-  /// 起動失敗は握りつぶし（throw しない・戻り値なし）。
+  /// scheme 校验（[tryParseExternalHttpUri]，忽略非 https/http）→
+  /// 按设置分支（`openLinksDirectly` 默认 OFF，经 [confirmExternalLink]
+  /// 确认弹窗；ON 则直接启动）→ [launchExternalUri]。
+  /// 启动失败静默忽略（不抛异常、无返回值）。
   @visibleForTesting
   static Future<void> openExternalLink(
     BuildContext context,
@@ -538,5 +538,5 @@ class TerminalViewShell extends ConsumerWidget {
     await launchExternalUri(uri);
   }
 
-  /// ペインインジケータ（backend 分岐: herdr = notifier / tmux = Consumer）。
+  /// 窗格指示器（按后端区分：herdr 用 notifier，tmux 用 Consumer）。
 }

@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'ansi_models.dart';
 
-/// SGR (Select Graphic Rendition) パラメータ解釈器
+/// SGR (Select Graphic Rendition) 参数解析器
 ///
-/// ANSIエスケープシーケンスのSGRパラメータ文字列を解釈して [AnsiStyle] を
-/// 更新する。標準8色・明るい8色・256色パレットを保持する。
+/// 解析 ANSI 转义序列的 SGR 参数字符串并更新 [AnsiStyle]。
+/// 持有标准 8 色、亮 8 色和 256 色调色板。
 class AnsiSgrParser {
-  /// 標準8色（通常）
+  /// 标准 8 色（普通）
   static const List<Color> standardColors = [
     Color(0xFF000000), // 0: Black
     Color(0xFFCD3131), // 1: Red
@@ -19,7 +19,7 @@ class AnsiSgrParser {
     Color(0xFFE5E5E5), // 7: White
   ];
 
-  /// 標準8色（明るい）
+  /// 标准 8 色（亮）
   static const List<Color> brightColors = [
     Color(0xFF666666), // 8: Bright Black
     Color(0xFFF14C4C), // 9: Bright Red
@@ -31,10 +31,10 @@ class AnsiSgrParser {
     Color(0xFFFFFFFF), // 15: Bright White
   ];
 
-  /// デフォルトの前景色（256色パレットの範囲外フォールバック）
+  /// 默认前景色（超出 256 色调色板范围时的回退）
   final Color defaultForeground;
 
-  /// デフォルトの背景色
+  /// 默认背景色
   final Color defaultBackground;
 
   AnsiSgrParser({
@@ -42,7 +42,7 @@ class AnsiSgrParser {
     this.defaultBackground = const Color(0xFF1E1E1E),
   });
 
-  /// SGRパラメータを解析してスタイルを更新
+  /// 解析 SGR 参数并更新样式
   AnsiStyle apply(String params, AnsiStyle current) {
     if (params.isEmpty) {
       return AnsiStyle.defaultStyle;
@@ -56,41 +56,41 @@ class AnsiSgrParser {
       final code = codes[i];
 
       switch (code) {
-        case 0: // リセット
+        case 0: // 重置
           style = AnsiStyle.defaultStyle;
           break;
-        case 1: // 太字
+        case 1: // 粗体
           style = style.copyWith(bold: true);
           break;
-        case 2: // 薄暗い
+        case 2: // 暗淡
           style = style.copyWith(dim: true);
           break;
-        case 3: // イタリック
+        case 3: // 斜体
           style = style.copyWith(italic: true);
           break;
-        case 4: // 下線
+        case 4: // 下划线
           style = style.copyWith(underline: true);
           break;
-        case 7: // 反転
+        case 7: // 反色
           style = style.copyWith(inverse: true);
           break;
-        case 9: // 取り消し線
+        case 9: // 删除线
           style = style.copyWith(strikethrough: true);
           break;
-        case 21: // 太字解除 (一部の端末)
-        case 22: // 太字・薄暗さ解除
+        case 21: // 取消粗体（部分终端）
+        case 22: // 取消粗体与暗淡
           style = style.copyWith(bold: false, dim: false);
           break;
-        case 23: // イタリック解除
+        case 23: // 斜体解除
           style = style.copyWith(italic: false);
           break;
-        case 24: // 下線解除
+        case 24: // 下划线解除
           style = style.copyWith(underline: false);
           break;
-        case 27: // 反転解除
+        case 27: // 反色解除
           style = style.copyWith(inverse: false);
           break;
-        case 29: // 取り消し線解除
+        case 29: // 删除线解除
           style = style.copyWith(strikethrough: false);
           break;
         case 30:
@@ -101,18 +101,18 @@ class AnsiSgrParser {
         case 35:
         case 36:
         case 37:
-          // 標準前景色 (30-37)
+          // 标准前景色 (30-37)
           style = style.copyWith(foreground: standardColors[code - 30]);
           break;
         case 38:
-          // 拡張前景色
+          // 扩展前景色
           if (i + 1 < codes.length) {
             if (codes[i + 1] == 5 && i + 2 < codes.length) {
-              // 256色モード: 38;5;n
+              // 256 色模式：38;5;n
               style = style.copyWith(foreground: _get256Color(codes[i + 2]));
               i += 2;
             } else if (codes[i + 1] == 2 && i + 4 < codes.length) {
-              // 24ビットカラー: 38;2;r;g;b
+              // 24 位真彩色：38;2;r;g;b
               style = style.copyWith(
                 foreground: Color.fromARGB(
                   255,
@@ -125,7 +125,7 @@ class AnsiSgrParser {
             }
           }
           break;
-        case 39: // デフォルト前景色
+        case 39: // 默认前景色
           style = style.copyWith(clearForeground: true);
           break;
         case 40:
@@ -136,18 +136,18 @@ class AnsiSgrParser {
         case 45:
         case 46:
         case 47:
-          // 標準背景色 (40-47)
+          // 标准背景色 (40-47)
           style = style.copyWith(background: standardColors[code - 40]);
           break;
         case 48:
-          // 拡張背景色
+          // 扩展背景色
           if (i + 1 < codes.length) {
             if (codes[i + 1] == 5 && i + 2 < codes.length) {
-              // 256色モード: 48;5;n
+              // 256 色模式：48;5;n
               style = style.copyWith(background: _get256Color(codes[i + 2]));
               i += 2;
             } else if (codes[i + 1] == 2 && i + 4 < codes.length) {
-              // 24ビットカラー: 48;2;r;g;b
+              // 24 位真彩色：48;2;r;g;b
               style = style.copyWith(
                 background: Color.fromARGB(
                   255,
@@ -160,7 +160,7 @@ class AnsiSgrParser {
             }
           }
           break;
-        case 49: // デフォルト背景色
+        case 49: // 默认背景色
           style = style.copyWith(clearBackground: true);
           break;
         case 90:
@@ -171,7 +171,7 @@ class AnsiSgrParser {
         case 95:
         case 96:
         case 97:
-          // 明るい前景色 (90-97)
+          // 亮前景色 (90-97)
           style = style.copyWith(foreground: brightColors[code - 90]);
           break;
         case 100:
@@ -182,7 +182,7 @@ class AnsiSgrParser {
         case 105:
         case 106:
         case 107:
-          // 明るい背景色 (100-107)
+          // 亮背景色 (100-107)
           style = style.copyWith(background: brightColors[code - 100]);
           break;
       }
@@ -192,23 +192,23 @@ class AnsiSgrParser {
     return style;
   }
 
-  /// 256色パレットから色を取得
+  /// 从 256 色调色板取色
   Color _get256Color(int index) {
     if (index < 0 || index > 255) {
       return defaultForeground;
     }
 
-    // 0-7: 標準色
+    // 0-7: 标准色
     if (index < 8) {
       return standardColors[index];
     }
 
-    // 8-15: 明るい色
+    // 8-15: 亮色
     if (index < 16) {
       return brightColors[index - 8];
     }
 
-    // 16-231: 6x6x6 カラーキューブ
+    // 16-231: 6x6x6 色立方
     if (index < 232) {
       final n = index - 16;
       final r = (n ~/ 36) % 6;
@@ -222,7 +222,7 @@ class AnsiSgrParser {
       );
     }
 
-    // 232-255: グレースケール
+    // 232-255: 灰度
     final gray = (index - 232) * 10 + 8;
     return Color.fromARGB(255, gray, gray, gray);
   }

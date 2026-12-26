@@ -5,11 +5,11 @@ import 'category_list_view.dart';
 import 'master_detail_view.dart';
 import 'settings_breakpoints.dart';
 
-/// 設定画面（エントリ・横幅で分岐）。
+/// 设置页面（入口、按宽度分支）。
 ///
-/// LayoutBuilder で幅判定し、<600dp はスマホ一覧（push 2階層）、
-/// >=600dp はタブレット2ペイン。[SettingsBreakpoints.masterDetail] が分岐の単一ソース。
-/// クラス名は不変（home_screen.dart:56 / terminal_screen.dart から参照）。
+/// 用 LayoutBuilder 判断宽度，<600dp 走手机列表（push 两层），
+/// >=600dp 走平板双 pane。[SettingsBreakpoints.masterDetail] 是分支的唯一来源。
+/// 类名不变（被 home_screen.dart:56 / terminal_screen.dart 引用）。
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 

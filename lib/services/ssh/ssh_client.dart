@@ -34,18 +34,18 @@ export 'ssh_managed_pty.dart';
 export 'ssh_models.dart';
 
 // inventory: SSH-019
-/// SSHクライアント
+/// SSH 客户端
 ///
-/// dartssh2をラップし、SSH接続を管理する。
+/// 封装 dartssh2 并管理 SSH 连接。
 ///
-/// [BackendAdapter]（互換名 [TmuxBackend]）を実装し、backend 層は
-/// 具象型ではなく抽象にだけ依存する。
+/// 实现 [BackendAdapter]（兼容名 [TmuxBackend]），backend 层
+/// 只依赖抽象而非具体类型。
 ///
-/// composition root：公開 API（BackendAdapter 面）を所有者/コラボレータへ
-/// 委譲する配線のみを持つ。状態・イベント・資源はそれぞれ
-/// [SshConnectionStateController] / [SshEventBroker] / [SshResourceManager] が
-/// 単一所有し、コラボレータ間はこのクラスが配線したクロージャのみで結合する
-/// （相互参照なし・依存は一方向）。
+/// composition root：只负责把公开 API（BackendAdapter 面）接线给所有者/协作者。
+/// 状态、事件、资源分别由
+/// [SshConnectionStateController] / [SshEventBroker] / [SshResourceManager]
+/// 唯一持有，协作者之间只通过本类接线的闭包耦合
+/// （无相互引用，依赖单向）。
 class SshClient implements BackendAdapter {
   final Future<({SSHSocket socket, SSHClient client})> Function(
     String host,
@@ -61,35 +61,35 @@ class SshClient implements BackendAdapter {
   final Timer Function(Duration duration, void Function() callback)
   _timerFactory;
 
-  /// ローカライズ文字列（[connect] の [l10n] 引数で設定。null 時は英語フォールバック）。
+  /// 本地化字符串（由 [connect] 的 [l10n] 参数设置。为 null 时回退到英文）。
   ///
-  /// 全コラボレータへは `l10n` クロージャ（`() => _l10n`）で注入するため、
-  /// connect() で更新するだけで全コラボレータのエラー文言が追随する。
+  /// 由于通过 `l10n` 闭包（`() => _l10n`）注入给所有协作者，
+  /// 只要在 connect() 中更新，所有协作者的错误文案都会跟随。
   AppLocalizations? _l10n;
 
-  /// 接続時に使用したオプション
+  /// 连接时使用的选项
   // inventory: SSH-020
   SshConnectOptions? _connectOptions;
 
-  /// 接続状態の単一所有者。
+  /// 连接状态的唯一所有者。
   late final SshConnectionStateController _stateController;
 
-  /// イベント配信の単一所有者。
+  /// 事件分发的唯一所有者。
   late final SshEventBroker _eventBroker;
 
-  /// 資源ライフサイクルの単一所有者。
+  /// 资源生命周期的唯一所有者。
   late final SshResourceManager _resourceManager;
 
-  /// 接続確立の執行者。
+  /// 连接建立者。
   late final SshConnector _connector;
 
-  /// 持続的シェル2本の生成・再起動。
+  /// 两条持久 shell 的创建与重启。
   late final SshShellManager _shellManager;
 
-  /// コマンド実行（_execLock 所有者）。
+  /// 命令执行（_execLock 所有者）。
   late final SshCommandExecutor _executor;
 
-  /// Keep-alive（カウンタ所有者）。
+  /// Keep-alive（计数器所有者）。
   late final SshKeepAlive _keepAlive;
   bool _maintenanceEnabled = true;
 
@@ -105,10 +105,10 @@ class SshClient implements BackendAdapter {
 
   /// Validate an idle socket on foreground return instead of trusting its flag.
   ///
-  /// 専用の exec チャネルで 1 回叩く（ポーリング用の持続的シェルと競合しない）。
-  /// 対端が無言のまま消えた接続（NAT 超過・バックグラウンド凍結）では、シェルを
-  /// 経由すると「シェルの timeout → ephemeral フォールバック」で待ち時間が倍に
-  /// なるため、最初から ephemeral だけで確かめる。
+  /// 用专用 exec 通道执行一次（不与轮询用的持久 shell 竞争）。
+  /// 对端无声消失的连接（NAT 超时、后台冻结）若经由 shell，
+  /// 会走「shell timeout → ephemeral 回退」，等待时间翻倍，
+  /// 因此一开始就只用 ephemeral 验证。
   static const int verifyTimeoutSeconds = 5;
 
   Future<bool> verifyConnection() async {
@@ -128,17 +128,17 @@ class SshClient implements BackendAdapter {
     }
   }
 
-  /// ユーザー操作（disconnect / dispose）で切断中か。
+  /// 是否正因用户操作（disconnect / dispose）而断开。
   ///
-  /// 転送層の close 検知（[_onTransportClosed]）を「意図しない切断」と誤認
-  /// しないためのガード。
+  /// 用于避免把传输层 close 检测（[_onTransportClosed]）误认为
+  /// 「非预期断开」的守卫。
   bool _closing = false;
 
-  /// 転送層が閉じた（対端の close / RST / 転送層エラー）。
+  /// 传输层已关闭（对端 close / RST / 传输层错误）。
   ///
-  /// dartssh2 はチャネルを破棄するだけで接続状態は変えないため、放置すると
-  /// keep-alive の連続失敗（数十秒）まで「接続中」のままになる。接続中の
-  /// うちにここで解除し、orchestrator の切断検知へ即座に流す。
+  /// dartssh2 只会丢弃 channel 而不改变连接状态，放任不管的话
+  /// 会一直保持「已连接」直到 keep-alive 连续失败（数十秒）。
+  /// 因此在仍连接时就在这里解除，并立即交给 orchestrator 的断线检测。
   void _onTransportClosed() {
     if (_closing || _stateController.state != SshConnectionState.connected) {
       return;
@@ -146,14 +146,14 @@ class SshClient implements BackendAdapter {
     _stateController.transition(SshConnectionState.disconnected);
   }
 
-  /// インタラクティブシェル。
+  /// 交互式 shell。
   late final SshInteractiveShell _interactiveShell;
 
-  /// SFTP キャッシュ管理。
+  /// SFTP 缓存管理。
   late final SshSftpAccess _sftp;
 
-  /// 入力シェルが再起動した際に呼ばれるコールバック。
-  /// Tmux 側が restore trap を再設定するために使用する。
+  /// 输入 shell 重启时调用的回调。
+  /// 供 Tmux 侧重新设置 restore trap 使用。
   void Function()? onInputShellRebooted;
 
   SshClient({
@@ -202,8 +202,8 @@ class SshClient implements BackendAdapter {
     _keepAlive = SshKeepAlive(
       timerFactory: _timerFactory,
       probe: () => _executor.execute(
-        // 🤝3: probe タイムアウトは接続時に解決されたインスタンス値を参照する
-        // （未接続・未設定時の既定は 10 秒 = 従来の static const と同一）。
+        // 🤝3：probe 超时引用连接时解析出的实例值
+        // （未连接/未设置时默认为 10 秒 = 与原有 static const 相同）。
         CommandRequest(
           command: 'echo ping',
           transport: CommandTransportPreference.persistentPreferred,
@@ -236,11 +236,11 @@ class SshClient implements BackendAdapter {
     );
   }
 
-  /// lastError の書込（コラボレータへ注入するクロージャの実体）。
+  /// lastError 的写入（注入给协作者的闭包实体）。
   void _setLastError(String? value) => _stateController.lastError = value;
 
-  /// keep-alive 失敗閾値到達時の状態遷移・イベント発火
-  /// （HEAD `_sendKeepAlive` の最終分岐相当）。
+  /// keep-alive 失败达到阈值时的状态迁移与事件触发
+  /// （相当于 HEAD `_sendKeepAlive` 的最后一个分支）。
   void _onKeepAliveDead(String message) {
     _stateController.lastError = message;
     _stateController.transition(SshConnectionState.error);
@@ -248,35 +248,35 @@ class SshClient implements BackendAdapter {
     _eventBroker.onClose();
   }
 
-  /// インタラクティブシェル完了時の状態遷移・イベント発火
-  /// （HEAD `_handleDone` 相当。ストリーム発行はしない）。
+  /// 交互式 shell 结束时的状态迁移与事件触发
+  /// （相当于 HEAD `_handleDone`，不发出 stream）。
   void _onShellDone() {
     _stateController.setState(SshConnectionState.disconnected);
     _eventBroker.onClose();
   }
 
   // inventory: LEGACY-0138
-  /// 接続時に使用したオプション
+  /// 连接时使用的选项
   SshConnectOptions? get connectOptions => _connectOptions;
 
-  /// ユーザーが接続設定で指定した実行ファイルパス。
+  /// 用户在连接设置中指定的可执行文件路径。
   @override
   // inventory: SSH-NEW-001
   String? get userExecutablePath =>
       _connectOptions?.multiplexer?.executablePath;
 
-  /// 入力専用の持続的シェル
+  /// 输入专用的持久 shell
   @override
   // inventory: LEGACY-0140
   TmuxInputTransport? get inputTransport => _resourceManager.inputShell;
 
-  /// 入力専用シェルを再起動する。
+  /// 重启输入专用 shell。
   @override
   // inventory: LEGACY-0141
   Future<void> restartInputTransport() => restartInputShell();
 
-  /// 入力シェルが再起動した際に呼ばれるコールバック。
-  /// Tmux 側が restore trap を再設定するために使用する。
+  /// 输入 shell 重启时调用的回调。
+  /// 供 Tmux 侧重新设置 restore trap 使用。
   @override
   // inventory: LEGACY-0142
   void Function()? get onInputTransportRebooted => onInputShellRebooted;
@@ -287,14 +287,14 @@ class SshClient implements BackendAdapter {
   }
 
   // inventory: LEGACY-0143
-  /// ポーリング用の持続的シェル
+  /// 轮询用的持久 shell
   PersistentShell? get persistentShell => _resourceManager.persistentShell;
 
   // inventory: LEGACY-0144
-  /// 入力専用の持続的シェル
+  /// 输入专用的持久 shell
   PersistentShell? get inputShell => _resourceManager.inputShell;
 
-  /// 接続状態のストリーム（外部から監視用）
+  /// 连接状态流（供外部监听）
   // inventory: SSH-024
   // inventory: LEGACY-0145
   Stream<SshConnectionState> get connectionStateStream =>
@@ -302,10 +302,10 @@ class SshClient implements BackendAdapter {
 
   // inventory: SSH-021
   // inventory: LEGACY-0146
-  /// 現在の接続状態
+  /// 当前连接状态
   SshConnectionState get state => _stateController.state;
 
-  /// 接続中かどうか
+  /// 是否已连接
   // inventory: SSH-022
   @override
   // inventory: LEGACY-0147
@@ -313,25 +313,25 @@ class SshClient implements BackendAdapter {
 
   // inventory: SSH-023
   // inventory: LEGACY-0148
-  /// 最後のエラーメッセージ
+  /// 最后的错误消息
   String? get lastError => _stateController.lastError;
 
-  /// 接続時に解決された keepalive probe タイムアウト（秒・🤝3）。
+  /// 连接时解析出的 keepalive probe 超时（秒、🤝3）。
   ///
-  /// probe クロージャが CommandRequest の timeout に使う現在値
-  ///（テスト観察用の公開ゲッター）。未接続時は既定値 10。
+  /// probe 闭包用于 CommandRequest timeout 的当前值
+  ///（供测试观察的公开 getter）。未连接时为默认值 10。
   int get keepAliveProbeTimeoutSeconds =>
       _keepAlive.keepAliveProbeTimeoutSeconds;
 
   // inventory: SSH-025
   // inventory: LEGACY-0149
-  /// SFTPクライアントを取得（キャッシュ付き・詳細は [SshSftpAccess.openSftp]）。
+  /// 获取 SFTP 客户端（带缓存，详见 [SshSftpAccess.openSftp]）。
   Future<SftpClient> openSftp() => _sftp.openSftp();
 
   // inventory: SSH-026
   // inventory: LEGACY-0150
-  /// SSH接続を確立する。接続部は [SshConnector]、資源登録は
-  /// [SshResourceManager] へ委譲する。
+  /// 建立 SSH 连接。连接部分委托给 [SshConnector]，资源注册委托给
+  /// [SshResourceManager]。
   Future<void> connect({
     required String host,
     required int port,
@@ -340,10 +340,10 @@ class SshClient implements BackendAdapter {
     bool lightweight = false,
     AppLocalizations? l10n,
   }) async {
-    // ローカライズ文字列を保持（null 時は英語フォールバック・テスト互換）。
+    // 保存本地化字符串（为 null 时回退到英文，兼容测试）。
     _l10n = l10n;
 
-    // バリデーション
+    // 校验
     // inventory: SSH-LIFE-016
     _connector.validateConnectionParams(host, port, username, options);
 
@@ -363,11 +363,11 @@ class SshClient implements BackendAdapter {
         socket: connection.socket,
         client: connection.client,
       );
-      // M5: jump clients も attachConnection と同一位置（認証待ちの前）で登録。
-      // これにより target 認証失敗時も _cleanup → disposeAll が jump を閉じられる。
+      // M5：jump clients 也在与 attachConnection 相同的位置（等待认证之前）注册。
+      // 这样 target 认证失败时，_cleanup → disposeAll 也能关闭 jump。
       _resourceManager.attachJumpClients(connection.jumpClients);
 
-      // 転送層の close を検知して接続済み状態を解除する（[_onTransportClosed]）。
+      // 检测传输层 close 并解除已连接状态（[_onTransportClosed]）。
       unawaited(
         _resourceManager.client!.done.then(
           (_) => _onTransportClosed(),
@@ -375,42 +375,42 @@ class SshClient implements BackendAdapter {
         ),
       );
 
-      // 🤝3: keepalive 開始前に probe タイムアウトを解決して適用する
-      //（options.keepAliveTimeoutSeconds は UI が「接続個別 > 全体設定」を
-      // 解決した上書き値。null の場合は自動式（proxy あり: 10 + hops × 5 /
-      // なし: 10））。直接接続・未設定時は 10 秒のまま = 既存挙動完全不変。
+      // 🤝3：在开始 keepalive 之前解析并应用 probe 超时
+      //（options.keepAliveTimeoutSeconds 是 UI 按「单连接 > 全局设置」
+      // 解析出的覆盖值。为 null 时用自动方式（有 proxy：10 + hops × 5 /
+      // 无：10））。直连或未设置时仍为 10 秒 = 现有行为完全不变。
       _keepAlive.keepAliveProbeTimeoutSeconds =
           SshKeepAlive.resolveKeepAliveTimeoutSeconds(
             perConnection: options.keepAliveTimeoutSeconds,
             proxy: options.proxy,
           );
 
-      // 認証完了を待機
+      // 等待认证完成
       await _resourceManager.client!.authenticated;
 
-      // 旧形式保存値からの移行: 認証が成功した場合のみ正規形式で保存する
-      // （認証失敗時は更新しない = 問題なければ SHA256 に Update）。
+      // 从旧格式保存值迁移：仅在认证成功时以规范格式保存
+      // （认证失败时不更新 = 无问题则更新为 SHA256）。
       await _connector.applyPendingMigrationOnAuthenticated();
 
       _stateController.setState(SshConnectionState.connected);
       _stateController.emit();
 
-      // 接続オプションを保存（backend 側は userExecutablePath 経由で取得）
+      // 保存连接选项（backend 侧通过 userExecutablePath 获取）
       _connectOptions = options;
 
-      // 一括コマンド実行用の軽量接続では、ポーリング用シェルとkeep-aliveをスキップ。
-      // execWithExitCode は専用チャネルを使うため持続的シェルは不要。
+      // 用于批量命令执行的轻量连接会跳过轮询用 shell 与 keep-alive。
+      // execWithExitCode 使用专用通道，不需要持久 shell。
       if (!lightweight) {
-        // 持続的シェルを開始（ポーリング用）
+        // 启动持久 shell（轮询用）
         // inventory: SSH-LIFE-001
         await _shellManager.startShells();
-        // Keep-aliveを開始
+        // 启动 Keep-alive
         // inventory: SSH-LIFE-008
         if (_maintenanceEnabled) _keepAlive.start();
       }
     } on SshProxyConnectionError catch (e) {
-      // ジャンプ経路エラーは hop 座標付き・l10n 済みメッセージをそのまま
-      // 表示する（wrap 前メッセージを lastError へ・hop 座標を失わせない）。
+      // 跳板路径错误直接显示带 hop 坐标、已本地化的消息
+      // （把 wrap 前的消息写入 lastError，避免丢失 hop 坐标）。
       _stateController.setState(SshConnectionState.error);
       _stateController.lastError = e.message;
       await _cleanup();
@@ -456,7 +456,7 @@ class SshClient implements BackendAdapter {
 
   // inventory: SSH-027
   // inventory: LEGACY-0151
-  /// 接続を切断する
+  /// 断开连接
   Future<void> disconnect() async {
     _closing = true;
     await _cleanup();
@@ -465,9 +465,9 @@ class SshClient implements BackendAdapter {
     _eventBroker.onClose();
   }
 
-  /// リソースをクリーンアップ（keep-alive 停止 + 資源解放）
+  /// 清理资源（停止 keep-alive + 释放资源）
   Future<void> _cleanup() async {
-    // Keep-aliveを停止
+    // 停止 Keep-alive
     // inventory: SSH-LIFE-010
     _keepAlive.stop();
     await _resourceManager.disposeAll();
@@ -475,27 +475,27 @@ class SshClient implements BackendAdapter {
 
   // inventory: SSH-028
   // inventory: LEGACY-0152
-  /// 持続的シェルを再起動
+  /// 重启持久 shell
   Future<void> restartPersistentShell() => _shellManager.restartPolling();
 
   // inventory: SSH-LIFE-003
   // inventory: LEGACY-0153
-  /// 入力専用シェルを再起動する（送信失敗時の自己回復用）。
+  /// 重启输入专用 shell（发送失败时用于自我恢复）。
   Future<void> restartInputShell() => _shellManager.restartInput();
 
-  // tmux 固有のキー送信・restore trap ・復元は Tmux 側の SshTmuxCommandExecutor で担う。
+  // tmux 特有的按键发送、restore trap 与恢复由 Tmux 侧的 SshTmuxCommandExecutor 负责。
 
   // inventory: SSH-037
   // inventory: LEGACY-0154
-  /// インタラクティブシェルを開始する
+  /// 启动交互式 shell
   ///
-  /// [options] シェルオプション
+  /// [options] shell 选项
   Future<void> startShell([ShellOptions options = const ShellOptions()]) =>
       _interactiveShell.startShell(options);
 
-  /// シェルにデータを書き込む
+  /// 向 shell 写入数据
   ///
-  /// [data] 送信データ（文字列）
+  /// [data] 发送的数据（字符串）
   // inventory: SSH-038
   @override
   // inventory: LEGACY-0155
@@ -503,33 +503,33 @@ class SshClient implements BackendAdapter {
 
   // inventory: SSH-039
   // inventory: LEGACY-0156
-  /// シェルにバイトデータを書き込む
+  /// 向 shell 写入字节数据
   ///
-  /// [data] 送信データ（バイト）
+  /// [data] 发送的数据（字节）
   void writeBytes(Uint8List data) => _interactiveShell.writeBytes(data);
 
   // inventory: SSH-040
   // inventory: LEGACY-0157
-  /// ターミナルサイズを変更する
+  /// 修改终端尺寸
   ///
-  /// [cols] カラム数
+  /// [cols] 列数
   /// [rows] 行数
   void resize(int cols, int rows) => _interactiveShell.resize(cols, rows);
 
-  /// 汎用コマンド実行（[CommandExecutor] 実装・詳細は [SshCommandExecutor.execute]）。
+  /// 通用命令执行（实现 [CommandExecutor]，详见 [SshCommandExecutor.execute]）。
   @override
   Future<CommandResult> execute(CommandRequest request) =>
       _executor.execute(request);
 
   // inventory: SSH-035
   // inventory: LEGACY-0160
-  /// イベントハンドラを設定する
+  /// 设置事件处理器
   void setEventHandlers(SshEvents events) =>
       _eventBroker.setEventHandlers(events);
 
   // inventory: SSH-036
   // inventory: LEGACY-0161
-  /// イベントハンドラを更新する
+  /// 更新事件处理器
   void updateEventHandlers({
     void Function(Uint8List data)? onData,
     void Function()? onClose,
@@ -544,16 +544,16 @@ class SshClient implements BackendAdapter {
 
   // inventory: SSH-041
   // inventory: LEGACY-0162
-  /// リソースを解放する
+  /// 释放资源
   Future<void> dispose() async {
     await disconnect();
     await _stateController.close();
   }
 
   // inventory: SSH-042
-  /// PTY 付きで [command] を起動し、ライフサイクルを管理する managed process を
-  /// 開始する（hidden herdr TUI ホスト用）。二重 start は既存 managed session を
-  /// close してから起動する（リーク防止）。
+  /// 以 PTY 启动 [command]，并开始一个管理其生命周期的 managed process
+  /// （用于 hidden herdr TUI 宿主）。重复 start 时会先 close 既有 managed session
+  /// 再启动（防止泄漏）。
   Future<ManagedPtyProcess> startManagedPty(
     String command, {
     required int cols,
@@ -562,7 +562,7 @@ class SshClient implements BackendAdapter {
     if (!isConnected || _resourceManager.client == null) {
       throw SshConnectionError(_l10n?.sshNotConnected ?? 'Not connected');
     }
-    // 二重 start: 既存 managed session を close（channel リーク防止）。
+    // 重复 start：先 close 既有 managed session（防止 channel 泄漏）。
     final previous = _resourceManager.takeManagedPty();
     if (previous != null) {
       await previous.close();

@@ -1,8 +1,8 @@
 import 'package:flutter_muxpod/providers/settings_provider.dart';
 
-/// 非同期の SharedPreferences / platform channel 呼び出しを避けるスタブ。
+/// 避免异步 SharedPreferences / platform channel 调用的桩。
 ///
-/// テスト中に `keepScreenOn` などを固定したい場合は [settings] パラメータを使う。
+/// 测试中想固定 `keepScreenOn` 等值时使用 [settings] 参数。
 class FakeSettingsNotifier extends SettingsNotifier {
   final AppSettings settings;
 

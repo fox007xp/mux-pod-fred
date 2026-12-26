@@ -4,25 +4,25 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 import '../../l10n/app_localizations.dart';
 
-/// 転送（ダウンロード）通知の更新窓口。
+/// 传输（下载）通知更新入口。
 ///
-/// [DownloadNotifier]（lib/providers/download_provider.dart）が利用し、テストでは
-/// 差し替え可能にするための抽象（テスト二重: fake_ssh_foreground_task_service.dart）。
+/// 供 [DownloadNotifier]（lib/providers/download_provider.dart）调用，为便于测试替换而定义
+/// 的抽象（测试替身：fake_ssh_foreground_task_service.dart）。
 abstract class TransferNotificationService {
-  /// 転送進捗 / 完了 / 失敗 / キャンセルの通知テキストを更新する（テキスト更新のみ）。
-  /// [title] / [text] が null の項目は「未更新」扱い。
-  /// サービス未起動・更新失敗（`ServiceNotStartedException` 等）は no-op（ベストエフォート）。
+  /// 更新传输进度/完成/失败/取消的通知文本（仅更新文本）。
+  /// [title] / [text] 为 null 的项视为「未变化」。
+  /// 服务未启动或更新失败（`ServiceNotStartedException` 等）视为 no-op（尽力而为）。
   Future<void> updateTransferNotification({String? title, String? text});
 
-  /// サービス停止。
+  /// 停止服务。
   ///
-  /// **DownloadNotifier は絶対に呼ばない**（転送中は SSH 維持用サービスを停止しない）。
-  /// SSH 切断時の停止は既存の ssh_provider 経路のみ。インターフェースに含めるのは
-  /// 「転送中に stopService されない」ことを回帰テストで機械担保するための観測点。
+  /// **DownloadNotifier 绝不可调用它**（传输过程中不停止用于保持 SSH 的前台服务）。
+  /// SSH 断连时的停止只走现有的 ssh_provider 路径。将它放进接口是为了
+  /// 提供观测点，让回归测试能验证「传输过程中不会调用 stopService」。
   Future<void> stopService();
 }
 
-/// SSH接続をバックグラウンドで維持するためのForeground Serviceを管理
+/// 管理用于在后台保持 SSH 连接的前台服务（Foreground Service）
 class SshForegroundTaskService implements TransferNotificationService {
   static final SshForegroundTaskService _instance =
       SshForegroundTaskService._internal();
@@ -72,17 +72,17 @@ class SshForegroundTaskService implements TransferNotificationService {
   bool _isRunning = false;
   String? _currentConnectionName;
 
-  /// サービスが実行中かどうか
+  /// 服务是否正在运行
   bool get isRunning => _isRunning;
 
-  /// 現在接続中の接続名
+  /// 当前已连接的连接名称
   String? get currentConnectionName => _currentConnectionName;
 
-  /// Foreground Taskを初期化
+  /// 初始化前台任务服务
   ///
-  /// [l10n] 通知チャンネル名/説明の解決に使用するローカライズ済み文字列。
-  /// チャンネルは登録後に変更できないため、最初の初期化時に設定言語の
-  /// [AppLocalizations] を渡すこと。
+  /// [l10n] 用于解析通知渠道名称/说明的本地化字符串。
+  /// 通知渠道注册后不可修改，因此在首次初始化时传入按当前设置语言解析的
+  /// [AppLocalizations]。
   Future<void> initialize({required AppLocalizations l10n}) async {
     if (_isInitialized) return;
     if (!Platform.isAndroid) {
@@ -111,11 +111,11 @@ class SshForegroundTaskService implements TransferNotificationService {
     _isInitialized = true;
   }
 
-  /// 通知権限を要求
+  /// 请求通知权限
   Future<bool> requestPermissions() async {
     if (!Platform.isAndroid) return true;
 
-    // Android 13以降は通知権限が必要
+    // Android 13 及以上需要通知权限
     final notificationPermission =
         await FlutterForegroundTask.checkNotificationPermission();
     if (notificationPermission != NotificationPermission.granted) {
@@ -134,11 +134,11 @@ class SshForegroundTaskService implements TransferNotificationService {
         NotificationPermission.granted;
   }
 
-  /// SSH接続時にForeground Serviceを開始
+  /// SSH 连接时启动前台服务
   ///
-  /// [l10n] 通知タイトル/本文とチャンネル名/説明の解決に使用する
-  /// ローカライズ済み文字列。呼び出し元は
-  /// `l10nForLanguage(ref.read(settingsProvider).language)` で渡すこと。
+  /// [l10n] 用于解析通知标题/正文与渠道名称/说明的
+  /// 本地化字符串。调用方应传入
+  /// `l10nForLanguage(ref.read(settingsProvider).language)`。
   Future<bool> startService({
     required String connectionName,
     required String host,
@@ -168,7 +168,7 @@ class SshForegroundTaskService implements TransferNotificationService {
     return _isRunning;
   }
 
-  /// 通知テキストを更新
+  /// 更新通知文本
   Future<void> updateNotification({String? title, String? text}) async {
     if (!Platform.isAndroid || !_isRunning) return;
 
@@ -178,13 +178,13 @@ class SshForegroundTaskService implements TransferNotificationService {
     );
   }
 
-  /// 転送（ダウンロード）の通知テキストを更新する（[TransferNotificationService]）。
+  /// 更新传输（下载）通知文本（实现 [TransferNotificationService]）。
   ///
-  /// 進捗 / 完了サマリ / 失敗理由 / キャンセルのテキストのみを更新する
-  /// （flutter_foreground_task 8.17.0 の `updateService` はテキスト更新のみで
-  /// 進捗バー API は無い）。`_isRunning` ガードでサービス未起動は no-op、
-  /// `ServiceNotStartedException`（停止競合等）は握りつぶして no-op にする
-  /// （転送自体を不成立にしない・ベストエフォート）。
+  /// 仅更新进度 / 完成汇总 / 失败原因 / 取消的文本
+  /// （flutter_foreground_task 8.17.0 的 `updateService` 只支持文本更新，
+  /// 没有进度条 API）。通过 `_isRunning` 守卫使服务未启动时为 no-op，
+  /// `ServiceNotStartedException`（与停止操作竞争等）捕获忽略按 no-op 处理
+  /// （不影响传输本身，尽力而为）。
   @override
   Future<void> updateTransferNotification({String? title, String? text}) async {
     if (!Platform.isAndroid || !_isRunning) return;
@@ -194,11 +194,11 @@ class SshForegroundTaskService implements TransferNotificationService {
         notificationText: text,
       );
     } on ServiceNotStartedException {
-      // サービス未起動（停止競合）は握りつぶし no-op。
+      // 服务未启动（与停止操作竞争）时忽略并按 no-op 处理。
     }
   }
 
-  /// SSH切断時にForeground Serviceを停止
+  /// SSH 断开时停止前台服务
   @override
   Future<void> stopService() async {
     if (!Platform.isAndroid || !_isRunning) return;
@@ -210,7 +210,7 @@ class SshForegroundTaskService implements TransferNotificationService {
     _currentConnectionName = null;
   }
 
-  /// サービスが実行可能か確認
+  /// 检查服务是否可运行
   Future<bool> canStartService() async {
     if (!Platform.isAndroid) return false;
 
@@ -220,43 +220,43 @@ class SshForegroundTaskService implements TransferNotificationService {
   }
 }
 
-/// Foreground Task開始時のコールバック（必須だが、SSH接続はメインisolateで管理）
+/// 前台任务启动回调（接口要求必须实现，但 SSH 连接在主 isolate 管理）
 @pragma('vm:entry-point')
 void _startCallback() {
   FlutterForegroundTask.setTaskHandler(_SshTaskHandler());
 }
 
-/// SSH接続維持用のTaskHandler
+/// 保持 SSH 连接的任务处理器（TaskHandler）
 class _SshTaskHandler extends TaskHandler {
   @override
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
-    // SSH接続はメインisolateで管理されるため、ここでは何もしない
-    // このHandlerはForeground Serviceを維持するためだけに存在
+    // SSH 连接在主 isolate 中管理，因此这里不做任何操作
+    // 该处理器仅用于维持前台服务存活
   }
 
   @override
   void onRepeatEvent(DateTime timestamp) {
-    // 定期実行イベント（使用しない）
+    // 周期性事件（不使用）
   }
 
   @override
   Future<void> onDestroy(DateTime timestamp) async {
-    // サービス終了時の処理（必要に応じてクリーンアップ）
+    // 服务销毁时的处理（按需清理）
   }
 
   @override
   void onNotificationButtonPressed(String id) {
-    // 通知ボタンがタップされた時（使用しない）
+    // 点击通知按钮时（不使用）
   }
 
   @override
   void onNotificationPressed() {
-    // 通知がタップされた時 - アプリを前面に持ってくる
+    // 点击通知时：将应用带回前台
     FlutterForegroundTask.launchApp();
   }
 
   @override
   void onNotificationDismissed() {
-    // 通知がスワイプで削除された時
+    // 通知被滑动移除时
   }
 }

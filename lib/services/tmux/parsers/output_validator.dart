@@ -1,10 +1,10 @@
 // inventory: TMUX-OUTPUT-VALIDATOR-000
-/// tmux コマンド出力の健全性検査とレガシー区切り正規化
+/// tmux 命令输出的合法性检查与旧版分隔符规范化
 library;
 
 import '../tmux_delimiters.dart';
 
-/// tmux 出力の健全性検査とレガシー区切り正規化。
+/// 对 tmux 输出做合法性检查并规范化旧版分隔符。
 class TmuxOutputValidator {
   // inventory: TMUX-PARSER-001
   /// Delimiters assumed for output that did not come from [TmuxCommands].
@@ -15,7 +15,7 @@ class TmuxOutputValidator {
   static const TmuxDelimiters defaultDelimiters = TmuxDelimiters.legacy;
 
   // inventory: TMUX-PARSER-018
-  /// tmuxが実行中かチェック（サーバー起動確認）
+  /// 检查 tmux 服务端是否正在运行
   static bool isServerRunning(String output) {
     final lower = output.toLowerCase();
     return !lower.contains('no server running') &&
@@ -58,7 +58,7 @@ class TmuxOutputValidator {
       output.trim().isNotEmpty && isServerRunning(output);
 
   // inventory: TMUX-PARSER-021
-  /// エラーメッセージを抽出
+  /// 提取错误信息文本
   static String? extractError(String output) {
     final lower = output.toLowerCase();
     if (lower.contains('no server running')) {
@@ -74,7 +74,7 @@ class TmuxOutputValidator {
       return 'Pane not found';
     }
     if (lower.contains('error')) {
-      // 最初のエラー行を返す
+      // 返回第一条错误信息行
       for (final line in output.split('\n')) {
         if (line.toLowerCase().contains('error')) {
           return line.trim();

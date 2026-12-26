@@ -3,27 +3,27 @@
 library;
 
 // inventory: TMUX-MODELS-HELPER-001
-/// ANSI エスケープシーケンスを削除（DTO 内部用）
+/// 删除 ANSI 转义序列（DTO 内部使用）
 String _stripAnsiCodes(String text) {
   return text.replaceAll(RegExp(r'\x1b\[[0-9;]*[a-zA-Z]'), '');
 }
 
-// ===== データモデル =====
+// ===== 数据模型 =====
 
 // inventory: TMUX-FLAG-001
-/// ウィンドウフラグ
+/// window 标志
 enum TmuxWindowFlag {
-  current, // * - 現在のウィンドウ
-  last, // - - 最後にアクティブだったウィンドウ
-  activity, // # - アクティビティ検出
-  bell, // ! - ベル検出
-  silence, // ~ - 無音検出
-  marked, // M - マーク
-  zoomed, // Z - ズーム
+  current, // * - 当前窗口
+  last, // - - 最后处于活动状态的窗口
+  activity, // # - 检测到活动
+  bell, // ! - 检测到响铃
+  silence, // ~ - 静音检测
+  marked, // M - 标记
+  zoomed, // Z - zoom
 }
 
 // inventory: TMUX-DTO-001
-/// tmuxセッション
+/// tmux session
 class TmuxSession {
   // inventory: TMUX-DTO-002
   final String name;
@@ -67,7 +67,7 @@ class TmuxSession {
   }
 
   // inventory: TMUX-DTO-009
-  /// セッションのターゲット文字列を取得
+  /// 获取 session 的 target 字符串
   String get target => name;
 
   @override
@@ -87,7 +87,7 @@ class TmuxSession {
 }
 
 // inventory: TMUX-DTO-011
-/// tmuxウィンドウ
+/// tmux window
 class TmuxWindow {
   // inventory: TMUX-DTO-012
   final int index;
@@ -136,15 +136,15 @@ class TmuxWindow {
   }
 
   // inventory: TMUX-DTO-019
-  /// ウィンドウのターゲット文字列を取得
+  /// 获取 window 的 target 字符串
   String target(String sessionName) => '$sessionName:$index';
 
   // inventory: TMUX-DTO-020
-  /// 現在のウィンドウかどうか
+  /// 是否为当前 window
   bool get isCurrent => flags.contains(TmuxWindowFlag.current);
 
   // inventory: TMUX-DTO-021
-  /// ズームされているかどうか
+  /// 是否已 zoom
   bool get isZoomed => flags.contains(TmuxWindowFlag.zoomed);
 
   @override
@@ -164,7 +164,7 @@ class TmuxWindow {
 }
 
 // inventory: TMUX-DTO-023
-/// tmuxペイン
+/// tmux pane
 class TmuxPane {
   // inventory: TMUX-DTO-024
   final int index;
@@ -238,11 +238,11 @@ class TmuxPane {
   }
 
   // inventory: TMUX-DTO-029
-  /// ペインのターゲット文字列を取得
+  /// 获取 pane 的 target 字符串
   String get target => id;
 
   // inventory: TMUX-DTO-030
-  /// サイズを "80x24" 形式で取得
+  /// 以 "80x24" 形式获取尺寸
   String get sizeString => '${width}x$height';
 
   @override
@@ -259,7 +259,7 @@ class TmuxPane {
 }
 
 // inventory: TMUX-DTO-032
-/// ペインコンテンツ
+/// pane 内容
 class TmuxPaneContent {
   // inventory: TMUX-DTO-033
   final List<String> lines;
@@ -278,7 +278,7 @@ class TmuxPaneContent {
   });
 
   // inventory: TMUX-DTO-037
-  /// プレーンテキストを取得
+  /// 获取纯文本
   String get plainText {
     if (!hasAnsiColors) {
       return lines.join('\n');
@@ -287,11 +287,11 @@ class TmuxPaneContent {
   }
 
   // inventory: TMUX-DTO-038
-  /// 生のテキストを取得（ANSIコード含む）
+  /// 获取原始文本（含 ANSI 码）
   String get rawText => lines.join('\n');
 
   // inventory: TMUX-DTO-039
-  /// 空かどうか
+  /// 是否为空
   bool get isEmpty =>
       lines.isEmpty || lines.every((line) => line.trim().isEmpty);
 
@@ -302,7 +302,7 @@ class TmuxPaneContent {
 }
 
 // inventory: TMUX-DTO-050
-/// pollPane 結果用スナップショット
+/// pollPane 结果用快照
 class TmuxPaneSnapshot {
   // inventory: TMUX-DTO-051
   final TmuxPaneContent content;
@@ -332,7 +332,7 @@ class TmuxPaneSnapshot {
       'TmuxPaneSnapshot(${paneWidth}x$paneHeight, cursor=$cursorX,$cursorY, mode=$paneMode)';
 }
 
-// ===== 後方互換性のためのエイリアス =====
+// ===== 向后兼容用的别名 =====
 
 // inventory: TMUX-TYPE-001
 @Deprecated("Use TmuxSession instead")

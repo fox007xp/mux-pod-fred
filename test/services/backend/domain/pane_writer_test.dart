@@ -50,7 +50,7 @@ void main() {
       expect(caps.workspaceCrud, isFalse);
       expect(caps.tabCrud, isFalse);
       expect(caps.absoluteResize, isFalse);
-      // スクロール送信の wheel は Phase 0 実証（D11）まで false（15 項目目）。
+      // 滚轮发送的 wheel 在 Phase 0 实证（D11）之前为 false（第 15 项）。
       expect(caps.wheelSend, isFalse);
     });
 
@@ -70,7 +70,7 @@ void main() {
     });
 
     test('herdr-style capabilities disable absoluteResize (Q-04)', () {
-      // herdr は相対分数のみ。絶対値 resize は false のまま。
+      // herdr 只支持相对分数。绝对值 resize 保持 false。
       const herdr = PaneCapabilities(
         sendText: true,
         sendKeys: true,
@@ -87,11 +87,11 @@ void main() {
       const e = UnsupportedPaneOperationException(
         operation: 'absoluteResize',
         backend: 'herdr',
-        message: 'herdr は相対分数のみ対応です',
+        message: 'herdr 仅支持相对分数尺寸调整',
       );
       expect(e.operation, 'absoluteResize');
       expect(e.backend, 'herdr');
-      expect(e.message, contains('相対分数'));
+      expect(e.message, contains('相对分数'));
       expect(e.toString(), contains('herdr'));
       expect(e.toString(), contains('absoluteResize'));
     });
@@ -134,7 +134,7 @@ void main() {
   });
 }
 
-/// [PaneWriter] の契約を検証するための fake 実装。
+/// 用于验证 [PaneWriter] 契约的 fake 实现。
 class _FakePaneWriter implements PaneWriter {
   final List<String> calls = [];
 

@@ -6,10 +6,10 @@ import '../../services/sftp/file_entry.dart';
 import '../../services/sftp/transfer_format.dart';
 import '../../services/sftp/transfer_progress.dart';
 
-/// 単一転送の進捗を表示する行（label + プログレスバー + バイト + 速度 + キャンセル）。
+/// 显示单次传输进度的行组件（标签 + 进度条 + 字节数 + 速度 + 取消按钮）。
 ///
-/// #40（ダウンロード）/ #41（アップロード）が共通で使う最小の進捗 UI。
-/// バッチ集約（n/total・並列 i/N）は各 Issue がこの行の上に載せる。
+/// #40（下载）与 #41（上传）共用的基础进度 UI 组件。
+/// 批量汇总信息（n/total、并发 i/N）由各业务模块叠加在本行组件之上。
 class TransferProgressRow extends StatelessWidget {
   final TransferProgress progress;
   final String? label;
@@ -57,7 +57,7 @@ class TransferProgressRow extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          // fraction null（サイズ未知）は value: null で不定表示（C-12 / image_transfer_button 踏襲）。
+          // fraction 为 null（大小未知）时传 value: null 显示不确定进度（C-12，沿用 image_transfer_button 的做法）。
           LinearProgressIndicator(
             value: fraction,
             minHeight: 4,
@@ -85,11 +85,11 @@ class TransferProgressRow extends StatelessWidget {
     );
   }
 
-  /// バイト表示（`done / total`、サイズ未知なら done のみ）を生成する。
+  /// 生成字节数显示文本（`done / total`；大小未知时仅显示 done）。
   ///
-  /// バイトフォーマッタは再実装せず `FileEntry.formattedSize` を流用する
-  /// （棲み分け。`transfer_format.dart` は速度専用。「4 / 10 MB」等の表記は
-  /// l10n の `fileTransferOf({done},{total})` を使う）。
+  /// 不重复实现字节格式化函数，统一复用 `FileEntry.formattedSize`
+  /// （职责分离：`transfer_format.dart` 专管速度）。形如「4 / 10 MB」的文本使用
+  /// l10n 的 `fileTransferOf({done},{total})` 生成。
   String _formatBytesLabel(AppLocalizations l10n) {
     final done = _formatBytes(progress.doneBytes);
     if (progress.totalBytes <= 0) return done;
@@ -98,7 +98,7 @@ class TransferProgressRow extends StatelessWidget {
   }
 
   String _formatBytes(int bytes) {
-    // FileEntry.formattedSize を流用するため、size のみを持つ一時エントリを生成。
+    // 为复用 FileEntry.formattedSize，构造仅携带 size 的临时 FileEntry 对象。
     return FileEntry(
       name: '',
       fullPath: '',

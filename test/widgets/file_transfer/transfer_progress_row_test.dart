@@ -7,27 +7,27 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('TransferProgress', () {
-    test('fraction: totalBytes>0 で 0-1 を返す', () {
+    test('fraction: totalBytes>0 时返回 0-1', () {
       const p = TransferProgress(doneBytes: 500, totalBytes: 1000);
       expect(p.fraction, closeTo(0.5, 0.0001));
     });
 
-    test('fraction: totalBytes=0（サイズ未知）なら null', () {
+    test('fraction: totalBytes=0（大小未知）时为 null', () {
       const p = TransferProgress(doneBytes: 500, totalBytes: 0);
       expect(p.fraction, isNull);
     });
 
-    test('percent: fraction から 0-100 を丸める', () {
+    test('percent: 由 fraction 四舍五入到 0-100', () {
       const p = TransferProgress(doneBytes: 500, totalBytes: 1000);
       expect(p.percent, 50);
     });
 
-    test('percent: サイズ未知なら null', () {
+    test('percent: 大小未知时为 null', () {
       const p = TransferProgress(doneBytes: 500, totalBytes: 0);
       expect(p.percent, isNull);
     });
 
-    test('copyWith は指定フィールドのみ上書き', () {
+    test('copyWith 只覆盖指定字段', () {
       const p = TransferProgress(
         doneBytes: 1,
         totalBytes: 10,
@@ -39,14 +39,14 @@ void main() {
       expect(p2.bytesPerSec, 2.0);
     });
 
-    test('fromBytes は累積バイトから生成（進捗管理の基本）', () {
+    test('fromBytes 由累计字节生成（进度管理的基础）', () {
       final p = TransferProgress.fromBytes(300, totalBytes: 600);
       expect(p.doneBytes, 300);
       expect(p.totalBytes, 600);
       expect(p.fraction, closeTo(0.5, 0.0001));
     });
 
-    test('fromFraction は UI 表示用に fraction を概ね再現', () {
+    test('fromFraction 为 UI 显示大致还原 fraction', () {
       final p = TransferProgress.fromFraction(0.25);
       expect(p.fraction, closeTo(0.25, 0.001));
       expect(p.percent, 25);
@@ -54,13 +54,13 @@ void main() {
   });
 
   group('TransferSpeedEma', () {
-    test('初回 update は 0 を返す', () {
+    test('首次 update 返回 0', () {
       final ema = TransferSpeedEma();
       expect(ema.update(1024), 0);
     });
 
-    test('定数レート（clock 注入）で期待速度になる', () {
-      // t0: 初回（0 返却）→ t1: +1024B / 1s → t2: +1024B / 1s
+    test('恒定速率（注入 clock）下得到期望速度', () {
+      // t0: 首次（返回 0）→ t1: +1024B / 1s → t2: +1024B / 1s
       final times = <DateTime>[
         DateTime(2024, 1, 1, 0, 0, 0),
         DateTime(2024, 1, 1, 0, 0, 1),
@@ -68,14 +68,14 @@ void main() {
       ];
       var i = 0;
       final ema = TransferSpeedEma(clock: () => times[i]);
-      expect(ema.update(0, now: times[i++]), 0); // 初回
-      // t1: instant = 1024/1 = 1024（_speed==0 → instant 採用）
+      expect(ema.update(0, now: times[i++]), 0); // 首次
+      // t1: instant = 1024/1 = 1024（_speed==0 → 采用 instant）
       expect(ema.update(1024, now: times[i++]), closeTo(1024, 0.0001));
-      // t2: EMA = 0.3*1024 + 0.7*1024 = 1024（定数レートでは EMA も 1024 に収束）
+      // t2: EMA = 0.3*1024 + 0.7*1024 = 1024（恒定速率下 EMA 也收敛到 1024）
       expect(ema.update(2048, now: times[i++]), closeTo(1024, 0.0001));
     });
 
-    test('reset で状態がクリアされ次回は 0 を返す', () {
+    test('reset 清空状态后下次返回 0', () {
       final times = <DateTime>[
         DateTime(2024, 1, 1, 0, 0, 0),
         DateTime(2024, 1, 1, 0, 0, 1),
@@ -86,12 +86,12 @@ void main() {
       ema.update(0, now: times[i++]);
       ema.update(1024, now: times[i++]);
       ema.reset();
-      expect(ema.update(2048, now: times[i++]), 0); // reset 後の初回は 0
+      expect(ema.update(2048, now: times[i++]), 0); // reset 后首次为 0
     });
   });
 
   group('formatTransferSpeed', () {
-    test('B/s・KB/s・MB/s・GB/s の 4 段階', () {
+    test('B/s、KB/s、MB/s、GB/s 共 4 档', () {
       expect(formatTransferSpeed(500), '500.0 B/s');
       expect(formatTransferSpeed(1024), '1.0 KB/s');
       expect(formatTransferSpeed(2 * 1024 * 1024), '2.0 MB/s');
@@ -121,7 +121,9 @@ void main() {
       );
     }
 
-    testWidgets('fraction ありは determinate 表示・キャンセル null で非表示', (tester) async {
+    testWidgets('有 fraction 时为 determinate 显示、onCancel 为 null 时不显示取消', (
+      tester,
+    ) async {
       await pumpRow(
         tester,
         progress: const TransferProgress(
@@ -135,13 +137,13 @@ void main() {
         find.byType(LinearProgressIndicator),
       );
       expect(indicator.value, closeTo(0.5, 0.0001));
-      // キャンセルボタンは onCancel null なので非表示
+      // 因 onCancel 为 null，取消按钮不显示
       expect(find.byIcon(Icons.close), findsNothing);
-      // label 表示
+      // 显示 label
       expect(find.text('file.txt'), findsOneWidget);
     });
 
-    testWidgets('fraction null（サイズ未知）は不定表示・キャンセル表示', (tester) async {
+    testWidgets('fraction 为 null（大小未知）时为不确定显示、显示取消', (tester) async {
       var cancelled = false;
       await pumpRow(
         tester,
@@ -151,7 +153,7 @@ void main() {
       final indicator = tester.widget<LinearProgressIndicator>(
         find.byType(LinearProgressIndicator),
       );
-      expect(indicator.value, isNull); // 不定表示
+      expect(indicator.value, isNull); // 不确定显示
       final cancelButton = find.byIcon(Icons.close);
       expect(cancelButton, findsOneWidget);
       await tester.tap(cancelButton);

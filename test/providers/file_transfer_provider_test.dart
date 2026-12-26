@@ -9,8 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/providers/file_transfer_provider.dart';
 import 'package:flutter_muxpod/providers/settings_provider.dart';
 import 'package:flutter_muxpod/providers/ssh_provider.dart';
-// XFile は cross_file の正規クラス（file_picker 経由では再エクポートされないため、
-// 直接依存のある image_picker 経由で参照する）。
+// XFile 是 cross_file 的正式类（file_picker 不再重新导出它，因此
+// 通过直接依赖的 image_picker 包间接引用 cross_file）。
 import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,7 +18,7 @@ import '../helpers/fake_sftp_client.dart';
 import '../helpers/fake_ssh_client.dart';
 import '../helpers/fake_ssh_notifier.dart';
 
-/// テスト用の [PlatformFile] 実装（内容をメモリで保持）。
+/// 测试用 [PlatformFile] 实现（内容保存在内存中）。
 base class FakePlatformFile extends PlatformFile {
   @override
   final String name;
@@ -45,7 +45,7 @@ base class FakePlatformFile extends PlatformFile {
   Stream<Uint8List> readAsByteStream() => Stream.value(content);
 }
 
-/// 読み込みストリームを外部制御する [PlatformFile]（キャンセル試験用）。
+/// 读取流可由外部控制的 [PlatformFile]（用于测试取消逻辑）。
 base class ControlledPlatformFile extends FakePlatformFile {
   final StreamController<Uint8List> controller = StreamController();
 
@@ -55,7 +55,7 @@ base class ControlledPlatformFile extends FakePlatformFile {
   Stream<Uint8List> readAsByteStream() => controller.stream;
 }
 
-/// 読み込みが必ず失敗する [PlatformFile]。
+/// 读取必然抛异常的 [PlatformFile] 测试替身。
 base class ThrowingPlatformFile extends FakePlatformFile {
   ThrowingPlatformFile(super.name);
 
@@ -64,7 +64,7 @@ base class ThrowingPlatformFile extends FakePlatformFile {
       Stream.error(StateError('local read failure'));
 }
 
-/// 非同期イベントを確実に進める。
+/// 确保异步事件循环推进到位。
 Future<void> pumpEvents([int times = 8]) async {
   for (var i = 0; i < times; i++) {
     await Future<void>.delayed(Duration.zero);
@@ -96,14 +96,14 @@ void main() {
   }
 
   group('FileTransferNotifier', () {
-    test('初期状態は idle', () {
+    test('初始状态为 idle', () {
       final container = makeContainer(FakeSshClient());
       final state = container.read(fileTransferProvider);
       expect(state.phase, FileTransferPhase.idle);
       expect(state.items, isEmpty);
     });
 
-    test('prepare: 衝突なしで confirming になる', () async {
+    test('prepare：无冲突也进入 confirming 的验证', () async {
       final ssh = FakeSshClient();
       final container = makeContainer(ssh);
 
@@ -124,7 +124,7 @@ void main() {
       expect(state.hasConflicts, isFalse);
     });
 
-    test('prepare: リモート既存ファイルを衝突として検出する', () async {
+    test('prepare：将远端已有文件检测为冲突', () async {
       final ssh = FakeSshClient();
       ssh.sftpClient = FakeSftpClient(
         entriesByPath: {
@@ -143,7 +143,7 @@ void main() {
       expect(state.conflictIndexes, [0]);
     });
 
-    test('prepare: SSH 未接続では error になる', () async {
+    test('prepare：SSH 未连接时进入 error', () async {
       final container = ProviderContainer(
         overrides: [sshProvider.overrideWith(() => FakeSshNotifier())],
       );
@@ -158,7 +158,7 @@ void main() {
       expect(state.errorMessage, 'ssh-not-available');
     });
 
-    test('prepare: 空リストでは状態を変えない', () async {
+    test('prepare：空列表不改变状态', () async {
       final container = makeContainer(FakeSshClient());
 
       await container
@@ -171,7 +171,7 @@ void main() {
       );
     });
 
-    test('start: 単一ファイルを転送して completed になる', () async {
+    test('start：传输单个文件后进入 completed', () async {
       final ssh = FakeSshClient();
       final container = makeContainer(ssh);
 
@@ -191,7 +191,7 @@ void main() {
       expect(state.doneCount, 1);
     });
 
-    test('start: 衝突 + overwrite は元名で上書き転送する', () async {
+    test('start：冲突 + overwrite 用原名覆盖传输', () async {
       final ssh = FakeSshClient();
       ssh.sftpClient = FakeSftpClient(
         entriesByPath: {
@@ -213,7 +213,7 @@ void main() {
       expect(state.items.first.remotePath, '/remote/a.txt');
     });
 
-    test('start: 衝突 + rename はユニーク名で転送する', () async {
+    test('start：冲突 + rename 用唯一名传输', () async {
       final ssh = FakeSshClient();
       ssh.sftpClient = FakeSftpClient(
         entriesByPath: {
@@ -238,7 +238,7 @@ void main() {
       );
     });
 
-    test('start: 衝突未解決（prompt 既定）はそのファイルをスキップする', () async {
+    test('start：冲突未解决（默认 prompt）时跳过该文件', () async {
       final ssh = FakeSshClient();
       ssh.sftpClient = FakeSftpClient(
         entriesByPath: {
@@ -261,7 +261,7 @@ void main() {
       expect(state.items[1].status, FileTransferItemStatus.done);
     });
 
-    test('start: autoRename 設定では衝突を確認なしでリネームする', () async {
+    test('start：autoRename 设置下不询问直接重命名冲突', () async {
       final ssh = FakeSshClient();
       ssh.sftpClient = FakeSftpClient(
         entriesByPath: {
@@ -288,7 +288,7 @@ void main() {
       );
     });
 
-    test('start: 複数ファイル（並列数2）を全て転送する', () async {
+    test('start：传输所有多个文件（并发数 2）', () async {
       final ssh = FakeSshClient();
       final container = makeContainer(ssh);
 
@@ -310,7 +310,7 @@ void main() {
       expect(ssh.sftpClient.openedFiles, hasLength(3));
     });
 
-    test('start: バッチ内の重複名は後続を自動リネームする', () async {
+    test('start：批次内重名时后续文件自动重命名', () async {
       final ssh = FakeSshClient();
       final container = makeContainer(ssh);
 
@@ -328,7 +328,7 @@ void main() {
       expect(state.items[1].remotePath, isNot('/remote/dup.txt'));
     });
 
-    test('start: ソースエラーはそのファイルのみ failed にする', () async {
+    test('start：源错误只将对应文件置为 failed', () async {
       final ssh = FakeSshClient();
       final container = makeContainer(ssh);
 
@@ -350,7 +350,7 @@ void main() {
       expect(state.items[1].status, FileTransferItemStatus.done);
     });
 
-    test('cancelFile: 指定ファイルのみキャンセル（skipped）する', () async {
+    test('cancelFile：仅取消指定文件（skipped）', () async {
       final ssh = FakeSshClient();
       final container = makeContainer(ssh);
       final controlled = ControlledPlatformFile('big.bin');
@@ -364,7 +364,7 @@ void main() {
       final startFuture = container.read(fileTransferProvider.notifier).start();
       await pumpEvents();
 
-      // 制御側ストリームの初回チャンク到着後にキャンセル要求 → 次チャンクで中断
+      // 源流第一块到达后即请求取消 → 在下一块处中止传输
       controlled.controller.add(Uint8List.fromList(List.filled(10, 1)));
       await pumpEvents();
       container.read(fileTransferProvider.notifier).cancelFile(0);
@@ -377,11 +377,11 @@ void main() {
       expect(state.phase, FileTransferPhase.completed);
       expect(state.items[0].status, FileTransferItemStatus.skipped);
       expect(state.items[1].status, FileTransferItemStatus.done);
-      // キャンセルされたファイルの部分ファイルは削除される
+      // 被取消文件的部分内容会被删除
       expect(ssh.sftpClient.removeCalls, contains('/remote/big.bin'));
     });
 
-    test('cancelAll: 転送全体をキャンセルする', () async {
+    test('cancelAll：取消整个传输', () async {
       final ssh = FakeSshClient();
       final container = makeContainer(ssh);
       final controlled = ControlledPlatformFile('big.bin');
@@ -406,7 +406,7 @@ void main() {
       expect(ssh.sftpClient.removeCalls, contains('/remote/big.bin'));
     });
 
-    test('reset: 状態を idle に戻す', () async {
+    test('reset：将状态恢复为 idle', () async {
       final ssh = FakeSshClient();
       final container = makeContainer(ssh);
 
@@ -423,7 +423,7 @@ void main() {
   });
 }
 
-/// テスト用 [SftpName] ファクトリ。
+/// 测试用 [SftpName] 工厂构造器。
 class SftpNameFactory {
   static SftpName file(String name) => SftpName(
     filename: name,

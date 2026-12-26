@@ -5,12 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../background/power_policy.dart';
 
-/// ネットワーク状態
+/// 网络连接状态
 enum NetworkStatus {
-  /// ネットワーク利用可能
+  /// 网络可用
   online,
 
-  /// ネットワーク利用不可
+  /// 网络不可用
   offline,
 }
 
@@ -23,10 +23,10 @@ NetworkKind classifyNetwork(List<ConnectivityResult> results) {
   return NetworkKind.unknown;
 }
 
-/// ネットワーク状態を監視するサービス
+/// 监听网络状态的服务
 ///
-/// connectivity_plusを使用してネットワークの接続/切断を検知し、
-/// SSH再接続のトリガーとして使用する。
+/// 使用 connectivity_plus 检测网络连接与断开，
+/// 作为 SSH 自动重连的触发信号。
 class NetworkMonitor {
   NetworkMonitor({
     Future<List<ConnectivityResult>> Function()? checkConnectivity,
@@ -54,36 +54,36 @@ class NetworkMonitor {
 
   NetworkStatus _currentStatus = NetworkStatus.online;
 
-  /// 現在のネットワーク状態
+  /// 当前网络状态
   NetworkStatus get currentStatus => _currentStatus;
 
-  /// ネットワーク状態のストリーム
+  /// 网络状态变化流
   Stream<NetworkStatus> get statusStream => _statusController.stream;
 
   /// 原始连接集合每次变化都会发出。VPN 出现/消失这类"在线状态与网络类型都不变"
   /// 的变化也包括在内，重连策略用它判断路径是否可能已恢复。
   Stream<List<ConnectivityResult>> get rawChanges => _rawController.stream;
 
-  /// ネットワークが利用可能か
+  /// 当前网络是否可用
   bool get isOnline => _currentStatus == NetworkStatus.online;
 
-  /// 監視を開始
+  /// 开始监听
   Future<void> start() async {
-    // 初期状態を取得
+    // 获取初始网络状态
     final results = await _checkConnectivity();
     _updateStatus(results);
 
-    // 変化を監視
+    // 监听后续状态变化
     _subscription = _onConnectivityChanged().listen(_updateStatus);
   }
 
-  /// 監視を停止
+  /// 停止监听
   Future<void> stop() async {
     await _subscription?.cancel();
     _subscription = null;
   }
 
-  /// ステータスを更新
+  /// 更新网络状态
   void _updateStatus(List<ConnectivityResult> results) {
     final raw = results.toSet();
     final last = _lastResults;
@@ -104,17 +104,17 @@ class NetworkMonitor {
       _currentStatus = newStatus;
       _statusController.add(newStatus);
 
-      // オフラインからオンラインへの復帰を検知
+      // 检测从离线恢复到在线的变化
       if (oldStatus == NetworkStatus.offline &&
           newStatus == NetworkStatus.online) {
-        // 復帰イベントは statusStream で通知される
+        // 恢复事件通过 statusStream 通知
       }
     }
   }
 
-  /// ConnectivityResultからNetworkStatusを判定
+  /// 根据 ConnectivityResult 判定 NetworkStatus
   NetworkStatus _determineStatus(List<ConnectivityResult> results) {
-    // none以外の接続があればオンライン
+    // 只要存在非 none 的连接即视为在线
     for (final result in results) {
       if (result != ConnectivityResult.none) {
         return NetworkStatus.online;
@@ -123,7 +123,7 @@ class NetworkMonitor {
     return NetworkStatus.offline;
   }
 
-  /// リソースを解放
+  /// 释放资源
   Future<void> dispose() async {
     await stop();
     await _statusController.close();
@@ -132,11 +132,11 @@ class NetworkMonitor {
   }
 }
 
-/// ネットワークモニターのプロバイダー
+/// 网络状态监听器的 provider
 final networkMonitorProvider = Provider<NetworkMonitor>((ref) {
   final monitor = NetworkMonitor();
 
-  // 自動的に監視を開始
+  // 自动开始监听
   monitor.start();
 
   ref.onDispose(() {
@@ -146,7 +146,7 @@ final networkMonitorProvider = Provider<NetworkMonitor>((ref) {
   return monitor;
 });
 
-/// ネットワーク状態のストリームプロバイダー
+/// 网络状态流的 provider
 final networkStatusProvider = StreamProvider<NetworkStatus>((ref) {
   final monitor = ref.watch(networkMonitorProvider);
   return monitor.statusStream;

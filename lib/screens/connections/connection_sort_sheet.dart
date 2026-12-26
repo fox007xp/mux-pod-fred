@@ -7,10 +7,10 @@ import '../../providers/connection_ui_state.dart'
     show ConnectionSortOption, connectionSortProvider;
 import '../../theme/design_colors.dart';
 
-/// ソート選択のボトムシートを表示する。
+/// 显示排序选项底部弹窗。
 ///
-/// 元は接続一覧シェルの private メソッド（`_showSortDialog`）。
-/// シェル（AppBar のソートボタン）から呼び出される。
+/// 原为连接列表容器的私有方法（`_showSortDialog`）。
+/// 由外层容器（AppBar 排序按钮）调用。
 void showSortDialog(BuildContext context, WidgetRef ref) {
   final currentSort = ref.read(connectionSortProvider);
   final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -126,7 +126,7 @@ void showSortDialog(BuildContext context, WidgetRef ref) {
   );
 }
 
-/// ソートオプションの選択タイル
+/// 排序选项的选择项
 class SortOptionTile extends StatelessWidget {
   final String title;
   final ConnectionSortOption option;

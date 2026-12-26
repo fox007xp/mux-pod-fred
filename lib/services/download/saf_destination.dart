@@ -6,20 +6,20 @@ import 'package:saf_util/saf_util.dart';
 
 import 'download_destination.dart';
 
-/// Android Storage Access Framework（SAF）の tree URI ベースの [DownloadDestination]。
+/// 基于 Android 存储访问框架（SAF）目录树 URI 的 [DownloadDestination]。
 ///
-/// ユーザーがフォルダを選択（writePermission 付与）した際の `content://…/tree/…` を
-/// [treeUri] に保持し、ファイルの存在確認・書込・削除を SAF 経由で行う。
+/// 保存用户选中的文件夹授权 URI（`content://…/tree/…`，带写入权限）到
+/// [treeUri]，通过 SAF 执行文件存在检查、写入与删除。
 ///
-/// 保存先としての特性:
-/// - [exists]: `SafUtil.child(treeUri, [name])` の null 判定。
-/// - [open]: `SafStream.startWriteStream` でネイティブストリームを開く。
-///   `overwrite:true` は既存ファイルを**再利用して切り詰め**、`false` は**常に新規作成**
-///   で SAF 側が自動採番する（`name (1).ext` 等）。
-/// - [dispose]: SAF はスコープ解放が不要（URI は pickDirectory 時に永続権限が付与される）
-///   ため no-op。
+/// 作为保存目标的特性说明：
+/// - [exists]：检查 `SafUtil.child(treeUri, [name])` 是否非 null。
+/// - [open]：通过 `SafStream.startWriteStream` 打开原生写入流。
+/// `overwrite:true` **复用并截断**已有文件；`false` 则**始终新建**，
+/// 由 SAF 侧自动编号（如 `name (1).ext`）。
+/// - [dispose]：SAF 不需要解除目录权限（URI 在 pickDirectory 时已授予持久权限），
+/// 因此为 no-op。
 class SafDirectoryDestination implements DownloadDestination {
-  /// SAF のフォルダ tree URI 文字列。
+  /// SAF 文件夹树 URI 字符串。
   final String treeUri;
 
   SafDirectoryDestination(this.treeUri);
@@ -43,15 +43,15 @@ class SafDirectoryDestination implements DownloadDestination {
 
   @override
   Future<void> dispose() async {
-    // SAF はスコープ解除不要（pickDirectory 時の書き込み権限が永続化される）ため no-op。
+    // SAF 无需解除权限（pickDirectory 时的写入权限已持久化），故为 no-op。
   }
 }
 
-/// [SafDirectoryDestination] が開く書込ストリーム実装。
+/// [SafDirectoryDestination] 打开的写入流实现。
 ///
-/// [SafWriteStreamInfo]（session + 生成/利用したファイル URI）を保持し、[add] を
-/// `SafStream.writeChunk` でネイティブへ送る。閉じるときは [SafStream.endWriteStream]
-/// で確定する。
+/// 持有 [SafWriteStreamInfo]（会话信息 + 创建/使用的文件 URI），将 [add] 的数据
+/// 通过 `SafStream.writeChunk` 发送到原生层；关闭时通过 [SafStream.endWriteStream]
+/// 完成提交。
 class SafSink implements DownloadSink {
   final SafWriteStreamInfo _info;
   bool _closed = false;
@@ -63,7 +63,7 @@ class SafSink implements DownloadSink {
     if (_closed) {
       throw StateError('SafSink is closed');
     }
-    // SAF ストリームは writeChunk が直接ネイティブへ書き込むため追加の flush は不要。
+    // SAF 流的 writeChunk 直接写入原生层，无需额外 flush。
     return SafStream().writeChunk(_info.session, bytes);
   }
 
@@ -76,17 +76,17 @@ class SafSink implements DownloadSink {
 
   @override
   Future<void> deletePartial() async {
-    // endWriteStream（ベストエフォート）→ 生成したファイル削除（ベストエフォート）。
-    // どちらも失敗は握りつぶす（SFTP ダウンロードの cleanup と対称）。
+    // 先 endWriteStream（尽力而为），再删除已创建的文件（尽力而为）。
+    // 两者失败都静默忽略（与 SFTP 下载的清理行为对称）。
     try {
       await close();
     } catch (_) {
-      // 握りつぶし。
+      // 静默忽略异常。
     }
     try {
       await SafUtil().delete(_info.fileResult.uri.toString(), false);
     } catch (_) {
-      // 握りつぶし。削除できない残骸は呼び出し側のエラー報告に委ねる。
+      // 静默忽略异常。无法删除的残留文件由调用方的错误上报处理。
     }
   }
 }

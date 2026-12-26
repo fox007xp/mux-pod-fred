@@ -2,62 +2,62 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/screens/terminal/widgets/ansi_text_view.dart';
 
-/// Issue #116 修正（Alt/Meta + 非 ASCII 合成文字時に logicalKey から
-/// ASCII 文字を導出）のコアロジックに対するユニットテスト。
+/// Issue #116 修复（Alt/Meta + 非 ASCII 合成字符时从 logicalKey
+/// 推导 ASCII 字符）的核心逻辑单元测试。
 ///
-/// 対象: AnsiTextViewState.isAsciiPrintable / AnsiTextViewState.deriveBaseChar
-/// （@visibleForTesting で公開。動作は本修正で追加したものであり、
-/// 今後この近傍を変更しても契約が破壊されないことをここで固定する）。
+/// 对象：AnsiTextViewState.isAsciiPrintable / AnsiTextViewState.deriveBaseChar
+/// （通过 @visibleForTesting 公开。锁定本次修复引入的行为，
+/// 确保今后改动附近代码时不破坏该契约）。
 void main() {
-  group('isAsciiPrintable (0x20-0x7E 単一文字判定)', () {
-    test('空文字列は false', () {
+  group('isAsciiPrintable (0x20-0x7E 单字符判定)', () {
+    test('空字符串返回 false', () {
       expect(AnsiTextViewState.isAsciiPrintable(''), isFalse);
     });
 
-    test('2 文字以上は false', () {
+    test('2 个及以上字符返回 false', () {
       expect(AnsiTextViewState.isAsciiPrintable('ab'), isFalse);
       expect(AnsiTextViewState.isAsciiPrintable('Intl Yen'), isFalse);
     });
 
-    test('境界: 0x20 (SPC) と 0x7E (~) は true', () {
+    test('边界：0x20 (SPC) 和 0x7E (~) 返回 true', () {
       expect(AnsiTextViewState.isAsciiPrintable(' '), isTrue);
       expect(AnsiTextViewState.isAsciiPrintable('~'), isTrue);
     });
 
-    test('境界外: 0x1F, 0x7F は false', () {
+    test('边界外：0x1F、0x7F 返回 false', () {
       expect(AnsiTextViewState.isAsciiPrintable('\x1f'), isFalse);
       expect(AnsiTextViewState.isAsciiPrintable('\x7f'), isFalse);
     });
 
-    test('非 ASCII 合成文字 (ø U+00F8) は false', () {
+    test('非 ASCII 拉丁字母 (ø U+00F8) 返回 false', () {
       expect(AnsiTextViewState.isAsciiPrintable('ø'), isFalse);
     });
 
-    test('ASCII 印字可能文字は true (代表例)', () {
+    test('ASCII 可打印字符返回 true（代表性样例）', () {
       for (final s in ['A', 'z', '0', '9', ',', '.', '/', ';', '[', '-']) {
         expect(AnsiTextViewState.isAsciiPrintable(s), isTrue, reason: s);
       }
     });
 
-    test('サロゲートペア (絵文字, length==2) は false', () {
+    test('代理对（emoji，length==2）返回 false', () {
       expect(AnsiTextViewState.isAsciiPrintable('😀'), isFalse);
     });
   });
 
-  group('deriveBaseChar (keyLabel から ASCII 文字導出)', () {
-    group('英字 (非 Shift は小文字化 R1)', () {
-      test("keyO ('O') → o (Shift なし)", () {
+  group('deriveBaseChar（从 keyLabel 推导 ASCII 字符）', () {
+    group('字母（无 Shift 时转小写 R1）', () {
+      test("keyO ('O') → o（无 Shift）", () {
         expect(AnsiTextViewState().deriveBaseChar('O'), 'o');
       });
 
-      test("keyO ('O') → O (Shift あり)", () {
+      test("keyO ('O') → O（有 Shift）", () {
         expect(
           AnsiTextViewState().deriveBaseChar('O', shiftPressed: true),
           'O',
         );
       });
 
-      test("keyA〜keyZ ('A'〜'Z') の全26字を網羅 (Shift なし → 小文字)", () {
+      test("覆盖 keyA~keyZ（'A'~'Z'）全部 26 个字母（无 Shift → 小写）", () {
         for (final key in [
           LogicalKeyboardKey.keyA,
           LogicalKeyboardKey.keyB,
@@ -95,7 +95,7 @@ void main() {
         }
       });
 
-      test("keyA / keyZ (Shift あり → 大文字のまま)", () {
+      test("keyA / keyZ（有 Shift → 保持大写）", () {
         expect(
           AnsiTextViewState().deriveBaseChar('A', shiftPressed: true),
           'A',
@@ -107,8 +107,8 @@ void main() {
       });
     });
 
-    group('数字 (0-9)', () {
-      test("'0'〜'9' → 同一文字 (Shift 有無で不変)", () {
+    group('数字（0-9）', () {
+      test("'0'~'9' → 同一字符（有无 Shift 均不变）", () {
         for (final c in ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']) {
           expect(AnsiTextViewState().deriveBaseChar(c), c, reason: 'label=$c');
           expect(
@@ -144,25 +144,25 @@ void main() {
       });
     });
 
-    group('導出不能キーは null (従来動作へフォールバック R3)', () {
-      test("keyLabel が複数文字 ('Intl Yen' = JIS ¥ キー相当) は null", () {
+    group('无法推导的键返回 null（回退原有行为 R3）', () {
+      test("keyLabel 为多字符（'Intl Yen' 类似 JIS ¥ 键）时返回 null", () {
         expect(AnsiTextViewState().deriveBaseChar('Intl Yen'), isNull);
       });
 
-      test('keyLabel が空文字列は null', () {
+      test('keyLabel 为空字符串时返回 null', () {
         expect(AnsiTextViewState().deriveBaseChar(''), isNull);
       });
 
-      test("keyLabel が非 ASCII ('Ù') は null", () {
+      test("keyLabel 为非 ASCII（'Ù'）时返回 null", () {
         expect(AnsiTextViewState().deriveBaseChar('Ù'), isNull);
       });
 
-      test('keyLabel が制御文字 (0x00-0x1F) は null', () {
+      test('keyLabel 为控制字符（0x00-0x1F）时返回 null', () {
         expect(AnsiTextViewState().deriveBaseChar('\x01'), isNull);
         expect(AnsiTextViewState().deriveBaseChar('\x1f'), isNull);
       });
 
-      test('keyLabel が 0x7F (DEL) は null', () {
+      test('keyLabel 为 0x7F（DEL）时返回 null', () {
         expect(AnsiTextViewState().deriveBaseChar('\x7f'), isNull);
       });
     });

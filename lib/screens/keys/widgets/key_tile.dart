@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/key_provider.dart';
 
-/// SSH鍵を表示するタイルウィジェット
+/// 显示 SSH 密钥的列表项组件
 class KeyTile extends StatelessWidget {
   final SshKeyMeta keyMeta;
   final VoidCallback? onTap;
@@ -146,7 +146,7 @@ class KeyTile extends StatelessWidget {
     );
   }
 
-  /// 破損鍵（秘密鍵を読み出せない鍵）のバッジ
+  /// 损坏密钥（读不出私钥的密钥）的角标
   Widget _buildUnavailableBadge(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Container(

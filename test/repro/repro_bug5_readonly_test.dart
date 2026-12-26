@@ -1,14 +1,14 @@
-// Repro: バグ5 TestConnection のときに「Readonly」と表示される（修正済み）
+// Repro: 缺陷 5 TestConnection 时显示“Readonly”（已修复）
 //
-// バグ内容:
-// - connection_form_screen.dart: herdr 接続テスト成功時の SnackBar が
-//   'Connection successful! Herdr is available (read-only).' と表示していた
-// - 0da0db9 で read-only 時代の文言として追加され、2c8f02b で mutation 解禁に
-//   なった際に更新漏れしていた
+// 缺陷内容:
+// - connection_form_screen.dart: herdr 连接测试成功时的 SnackBar 显示
+//   'Connection successful! Herdr is available (read-only).'
+// - 该文案在 0da0db9 作为 read-only 时期的措辞加入，2c8f02b 放开 mutation 时
+//   漏了更新
 //
-// 修正: l10n 移行（connTestSuccessHerdr）で tmux と揃えて
-// 'Connection successful! Herdr is available.' になった。
-// 本テストは修正後の正しい挙動をアサートするリグレッションガードとして維持する。
+// 修复: 迁移到 l10n（connTestSuccessHerdr）后与 tmux 统一为
+// 'Connection successful! Herdr is available.'。
+// 本测试作为断言修复后正确行为的回归守卫保留。
 library;
 
 import 'package:flutter/material.dart';
@@ -88,14 +88,12 @@ void main() {
     SecureStorageService.setTestValues({});
   });
 
-  group('Repro BUG-5: TestConnection 成功時に "(read-only)" が表示されない（修正確認）', () {
-    testWidgets('herdr 接続テスト成功の SnackBar に "(read-only)" が含まれない', (
-      tester,
-    ) async {
+  group('Repro BUG-5: TestConnection 成功时不显示 "(read-only)"（确认修复）', () {
+    testWidgets('herdr 连接测试成功的 SnackBar 中不含 "(read-only)"', (tester) async {
       final client = await _pumpForm(tester);
       client.execOutputs['herdr status --json'] = _kHerdrStatusOk;
 
-      // 名前入力前にトグルを選択
+      // 在输入名称前先选择开关
       await tester.tap(find.text('Herdr'));
       await tester.pumpAndSettle();
 
@@ -112,16 +110,16 @@ void main() {
       await tester.tap(find.text('TEST CONNECTION'));
       await tester.pumpAndSettle();
 
-      // 修正後: tmux と揃えて l10n.connTestSuccessHerdr の文言が表示される
+      // 修复后: 与 tmux 统一，显示 l10n.connTestSuccessHerdr 的文案
       expect(
         find.text('Connection successful! Herdr is available.'),
         findsOneWidget,
-        reason: 'l10n.connTestSuccessHerdr の文言が表示されること',
+        reason: '应显示 l10n.connTestSuccessHerdr 的文案',
       );
       expect(find.textContaining('read-only'), findsNothing);
     });
 
-    testWidgets('tmux 接続テスト成功の SnackBar には "(read-only)" が含まれない（比較対照）', (
+    testWidgets('tmux 连接测试成功的 SnackBar 中不含 "(read-only)"（对照比较）', (
       tester,
     ) async {
       await _pumpForm(tester);

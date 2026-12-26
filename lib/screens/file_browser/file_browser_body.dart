@@ -6,10 +6,10 @@ import '../../services/sftp/file_entry.dart';
 import '../../theme/design_colors.dart';
 import 'widgets/file_list_tile.dart';
 
-/// file_browser 画面内部の一覧ボディ（loading / error / empty / リスト行）。
+/// 文件浏览器内部列表主体（loading / error / empty / 列表行）。
 ///
-/// provider 参照はシグネチャのコールバック（onRetry / onNavigateUp 等）に
-/// 置換済みのため StatelessWidget で実装する。
+/// provider 引用通过签名参数中的回调（onRetry / onNavigateUp 等）
+/// 已重构为无状态组件，故以 StatelessWidget 实现。
 class FileBrowserBody extends StatelessWidget {
   const FileBrowserBody({
     super.key,
@@ -24,30 +24,30 @@ class FileBrowserBody extends StatelessWidget {
     required this.onEntryMenu,
   });
 
-  /// 画面ルートの watch 値（loading / error / displayEntries / currentPath）。
+  /// 页面顶层 watch 的状态字段（loading / error / displayEntries / currentPath）。
   final FileBrowserState state;
 
   final bool isDark;
 
-  /// 複数選択モード中か（行タップ・長押しの分岐は root 側のコールバックが判定）。
+  /// 是否处于多选模式（点击与长按分支判断由 root 回调处理）。
   final bool selectMode;
 
-  /// 選択中のエントリ（行のチェック状態・トグル判定に使用）。
+  /// 当前已选中的条目集合（用于渲染勾选状态和切换选择）。
   final Set<FileEntry> selectedEntries;
 
-  /// エラー時再試行（root が refresh を閉包）。
+  /// 出错时重试（root 闭包捕获 refresh）。
   final VoidCallback onRetry;
 
-  /// 親ディレクトリ「..」への移動（root が選択解除 + navigateUp を閉包）。
+  /// 点击跳转到上级目录「..」（由 root 闭包处理取消选择和向上导航）。
   final VoidCallback onNavigateUp;
 
-  /// 行タップ（root が複数選択モード分岐を閉包）。
+  /// 点击行回调（root 闭包内处理多选模式分支）。
   final ValueChanged<FileEntry> onEntryTap;
 
-  /// 行長押し（root が選択可否チェック + 選択モード突入を閉包）。
+  /// 长按行回调（root 闭包内判断是否可选并进入选择模式）。
   final ValueChanged<FileEntry> onEntryLongPress;
 
-  /// 行右端メニューボタン（root がアクションメニュー表示を閉包）。
+  /// 行末菜单按钮（弹出菜单逻辑由 root 闭包处理）。
   final ValueChanged<FileEntry> onEntryMenu;
 
   @override
@@ -152,7 +152,7 @@ class FileBrowserBody extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 80),
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate((context, index) {
-          // 先頭に親ディレクトリ「..」を表示（ルート以外）
+          // 非根目录时首行显示父目录「..」入口
           if (state.currentPath != '/') {
             if (index == 0) {
               return ListTile(
@@ -176,9 +176,9 @@ class FileBrowserBody extends StatelessWidget {
     );
   }
 
-  /// 一覧行を組み立てる。選択モード中は選択可能ファイルのタップ／長押しで
-  /// 選択を更新する。通常時はタップで既存挙動、長押しでファイル選択を開始し、
-  /// 右端ボタンから全エントリの単体アクションメニューを開く。
+  /// 组装列表行。选择模式下通过点击/长按可选文件
+  /// 更新选中状态。普通模式下点击执行原逻辑，长按开始文件选择并
+  /// 点击每行右侧按钮打开该条目单独的更多操作菜单。
   Widget _buildFileListTile(FileEntry entry) {
     return FileListTile(
       entry: entry,

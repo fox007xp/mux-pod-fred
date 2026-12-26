@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
 
-/// リサイズプリセット選択ダイアログ。
+/// 尺寸预设选择弹窗。
 Future<void> showResizePresetPicker(
   BuildContext context,
   WidgetRef ref,

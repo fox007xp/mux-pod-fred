@@ -4,16 +4,16 @@ import '../../../l10n/l10n_ext.dart';
 import '../../../services/sftp/file_entry.dart';
 import '../../../theme/design_colors.dart';
 
-/// ファイル/ディレクトリのアクションメニュー
+/// 文件/目录的操作菜单
 enum FileAction { open, download, rename, delete }
 
-/// アクションメニューを表示するBottomSheet
+/// 用于显示操作菜单的 BottomSheet
 class FileActionMenu {
-  /// .md / .markdown ファイルかどうか（合意#3）。
+  /// 是否为 .md / .markdown 文件（约定 #3）。
   ///
-  /// [FileEntry.extension] は小文字を返すため、lowercase 変換なしで比較する。
-  /// プレビュー遷移のタップ分岐（file_browser_screen）・メニューの open 表示
-  /// の両方で共用し、判定ロジックを 1 箇所に集約する。
+  /// [FileEntry.extension] 返回小写，因此直接比较无需转小写。
+  /// 预览跳转的点击分支（file_browser_screen）与菜单的 open 入口显示
+  /// 两处共用，将判断逻辑收敛到同一处。
   static bool isMarkdown(FileEntry entry) {
     final ext = entry.extension;
     return ext == 'md' || ext == 'markdown';
@@ -60,7 +60,7 @@ class FileActionMenu {
   static bool isTextFile(FileEntry entry) =>
       _textFileExtensions.contains(entry.extension);
 
-  /// アクションメニューを表示し、選択されたアクションを返す
+  /// 显示操作菜单并返回用户选中的动作项
   static Future<FileAction?> show(BuildContext context, FileEntry entry) {
     return showModalBottomSheet<FileAction>(
       context: context,
@@ -93,7 +93,7 @@ class _FileActionMenuContent extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // ドラッグハンドル
+            // 拖动把手
             Container(
               width: 40,
               height: 4,
@@ -104,7 +104,7 @@ class _FileActionMenuContent extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
-            // ファイル情報ヘッダー
+            // 文件信息头部区域
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
@@ -146,11 +146,11 @@ class _FileActionMenuContent extends StatelessWidget {
             const Divider(height: 1),
             const SizedBox(height: 4),
 
-            // アクション一覧
-            // open はディレクトリ・.md/.markdown・テキストファイルのみ表示
-            // （合意#2: .md のメニュー open = プレビュー遷移。テキストファイルは
-            // テキストプレビュー遷移。対象外ファイルは open 非表示）。
-            // rename/delete は全エントリで表示。
+            // 可用操作项列表
+            // open 只显示目录、.md/.markdown 和文本文件
+            // （约定 #2：.md 文件的菜单打开 = 进入预览页，普通文本文件
+            // 文本预览跳转（非目标类型文件隐藏 open 入口）。
+            // rename/delete 在所有条目上都显示。
             if (entry.isDirectory ||
                 FileActionMenu.isMarkdown(entry) ||
                 FileActionMenu.isTextFile(entry))
@@ -161,7 +161,7 @@ class _FileActionMenuContent extends StatelessWidget {
                 action: FileAction.open,
                 textColor: textColor,
               ),
-            // ダウンロードはファイルのみ（ディレクトリ・シンボリックリンクは除外）
+            // 仅下载普通文件（排除目录与符号链接）
             if (!entry.isDirectory && !entry.isSymlink)
               _buildActionTile(
                 context,

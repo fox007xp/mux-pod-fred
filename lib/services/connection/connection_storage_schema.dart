@@ -1,17 +1,16 @@
-/// 接続設定の永続化スキーマのバージョン定数。
+/// 连接配置持久化 schema 的版本常量。
 ///
-/// 新旧 JSON を共存させるため（G6 合意#4: schema 番号で新旧共存）、
-/// provider 層（`Connection`）と service 層（`ConnectionMigration`）の
-/// 両方から参照する。service 層から provider 層を import すると循環依存に
-/// なるため、依存の起点とならない独立ファイルに置く。
+/// 用于新旧 JSON 格式共存（G6 共识 #4：通过 schema 版本号共存），
+/// 同时供 provider 层（`Connection`）和 service 层（`ConnectionMigration`）引用。
+/// 若 service 层 import provider 层会形成循环依赖，
+/// 因此放在这个不引起依赖方向的独立文件里。
 abstract final class ConnectionStorageSchema {
-  /// 現在の永続化スキーマバージョン（このアプリが書き込む新形式）。
+  /// 当前持久化 schema 版本（本应用写入的新格式）。
   ///
-  /// 新形式では downgrade 互換のため、tmux backend に限り旧 `tmuxPath`
-  /// フィールドも併記する。`storageSchemaVersion == current` のレコードは
-  /// migration 不要として扱う。
+  /// 新格式为便于降级兼容，在 tmux 后端下同时附带旧的 `tmuxPath`
+  /// 字段。`storageSchemaVersion == current` 的记录视为无需迁移。
   static const int current = 2;
 
-  /// 旧 JSON（schemaVersion キーなし・tmuxPath 形式）のバージョン。
+  /// 旧 JSON（无 schemaVersion 字段、使用 tmuxPath 格式）的版本号。
   static const int legacy = 1;
 }

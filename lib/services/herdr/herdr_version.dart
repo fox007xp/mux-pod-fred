@@ -2,22 +2,22 @@ import 'herdr_protocols.g.dart';
 
 export 'herdr_protocols.g.dart';
 
-/// メイン preflight: client/server protocol が最小番号以上か（>= 17）。
+/// 主 preflight：client/server protocol 是否不低于最小编号（>= 17）。
 // inventory: HERDR-VER-003
 bool isHerdrProtocolSupported(int protocol) =>
     protocol >= kHerdrMinSupportedProtocol;
 
-/// caret: 対応 protocol の allow-list に含まれるか。
+/// caret：是否在支持的 protocol allow-list 内。
 // inventory: HERDR-VER-004
 bool isHerdrCaretProtocolSupported(int protocol) =>
     kHerdrCaretSupportedProtocols.contains(protocol);
 
-/// 通常表示のリンク読取（`hyperlinks`）: 対応 protocol の allow-list に
-/// 含まれるか（herdr OSC 8 ハイパーリンク実験機能）。
+/// 普通显示的链接读取（`hyperlinks`）：是否在支持的 protocol allow-list
+/// 内（herdr OSC 8 超链接实验功能）。
 bool isHerdrHyperlinkProtocolSupported(int protocol) =>
     kHerdrHyperlinkSupportedProtocols.contains(protocol);
 
-/// スクロールモードのリンク読取（`scrollback-links`）: 対応 protocol の
-/// allow-list に含まれるか（herdr OSC 8 ハイパーリンク実験機能）。
+/// 滚动模式的链接读取（`scrollback-links`）：是否在支持的 protocol
+/// allow-list 内（herdr OSC 8 超链接实验功能）。
 bool isHerdrScrollbackLinkProtocolSupported(int protocol) =>
     kHerdrScrollbackLinkSupportedProtocols.contains(protocol);

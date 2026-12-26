@@ -1,4 +1,4 @@
-// P5: downloadProvider テスト（分割・責務: 新旧バッチ並走時の保存先 dispose・切断リスナー境界（M1/M2/M4））。
+// P5：downloadProvider 测试（拆分，职责：新旧批次并发时的保存目标 dispose、断连监听边界（M1/M2/M4））。
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -23,11 +23,11 @@ void main() {
   tearDown(scope.tearDown);
 
   group('downloadProvider', () {
-    test('M1: 旧バッチの finally は新バッチの保存先を dispose しない', () async {
-      // バッチA 転送中に cancel → 直ちにバッチB 開始（新保存先 destB）。この窓で
-      // バッチA の in-flight download が TransferCancelledException になり finally が
-      // 走っても、フィールドではなくスナップショットを対象にするため destB は
-      // 破棄されない（M1: クロスバッチ誤破棄の構造的排除）。
+    test('M1：旧批次的 finally 不会 dispose 新批次的保存目标', () async {
+      // 批次 A 传输中执行 cancel → 立即启动批次 B（新目标 destB）。在此窗口内
+      // 批次 A 正在执行的下载抛出 TransferCancelledException 进入 finally
+      // 触发，但因为操作的是快照而非共享字段，所以 destB 不会
+      // 不会被误销毁（M1：从结构上防止跨批次误释放）。
       final gate = Completer<void>();
       final sftp = TestSftpClient(
         contentsByPath: {
@@ -58,18 +58,18 @@ void main() {
         }
       });
 
-      // バッチA: 転送中（chunk1 でゲート待ち）。
+      // 批次 A：传输中（在第 1 块处等待门控）。
       final batchA = notifier.startDownloads([entry('/remote/a.bin')], destA);
       await reached100.future;
 
-      // キャンセル → 直ちにバッチB 開始（新保存先 destB）。
+      // 取消 A → 立即开始批次 B（新保存目标 destB）。
       notifier.cancel();
       final destBDir = '${tmp.path}/b';
       Directory(destBDir).createSync();
       final destB = FakeDownloadDestination(destBDir);
       final batchB = notifier.startDownloads([entry('/remote/a.bin')], destB);
 
-      // バッチB が sink を開いて書込を始めるまで待つ（同一ゲートで chunk1 待ち）。
+      // 等待批次 B 打开 sink 开始写入（同一门控等待 chunk1）。
       final opened = Stopwatch()..start();
       while (destB.openCalls.isEmpty) {
         if (opened.elapsed > const Duration(seconds: 5)) {
@@ -78,31 +78,31 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
       await pumpEventQueue();
-      // 旧バッチA の finally はまだ未実行だが、もし destB を誤破棄していたら
-      // disposeCalled が立つ（M1 の中核アサーション）。
+      // 旧批次 A 的 finally 此时还没执行，若它错误销毁了 destB
+      // disposeCalled 置为 true（M1 的核心断言）。
       expect(destB.disposeCalled, isFalse);
 
-      // ゲート解放 → A はキャンセル検知で finally（自身の destA を破棄）。
+      // 释放门控 → A 检测到取消进入 finally（销毁自身的 destA）。
       gate.complete();
       await batchA;
       await batchB;
 
       final state = container.read(downloadProvider);
-      expect(state.phase, DownloadPhase.completed); // B は正常完走。
-      // B の保存先へは全量書込済み（A の finally が B の保存先に触れていない証）。
+      expect(state.phase, DownloadPhase.completed); // B 正常完成。
+      // B 的保存目标已完整写入（证明 A 的 finally 没有触碰 B 的保存目标）。
       expect(File('$destBDir/a.bin').lengthSync(), 300);
-      // A の保存先は A 自身の finally で破棄される（dispose は 1 回ずつ）。
+      // A 的保存目标由 A 自身的 finally 销毁（各 dispose 一次）。
       expect(destA.disposeCalled, isTrue);
       expect(sftp.closeCalls, 0);
       sub.close();
     });
 
-    test('M4: 旧バッチの切断リスナーは新バッチの state を error にしない', () async {
-      // キャンセル〜旧バッチ finally（sub.cancel 前）の窓に新バッチが downloading へ
-      // 達した状態で切断イベントが届くケース。旧バッチA のリスナー（batch 不一致）は
-      // 世代ガードで無視され、新バッチB のリスナーのみが phase=error + トークン
-      // cancel する（M4）。旧バグでは A のリスナーが phase=error を書くだけで B の
-      // トークンは生きており、B が完走して completed に回復していた。
+    test('M4：旧批次的断连监听器不会把新批次 state 置为 error', () async {
+      // 在取消后 ~ 旧批次 finally（sub.cancel 前）的窗口内新批次进入 downloading
+      // 达到最大挂起状态时收到断连事件的场景。旧批次 A 的监听器（批次号不符）
+      // 被世代守卫忽略，只有新批次 B 的监听器写入 phase=error 及对应令牌状态
+      // 进行 cancel（M4）。旧 Bug 中 A 的监听器只写入 phase=error 而让 B
+      // 取消令牌仍有效，且 B 正常跑完恢复到 completed。
       final gate = Completer<void>();
       final sftp = TestSftpClient(
         contentsByPath: {
@@ -132,14 +132,14 @@ void main() {
         }
       });
 
-      // バッチA: 転送中（chunk1 でゲート待ち）。
+      // 批次 A：传输中（在第 1 块处等待门控）。
       final batchA = notifier.startDownloads([
         entry('/remote/a.bin'),
       ], FakeDownloadDestination(tmp.path));
       await reached100.future;
       notifier.cancel();
 
-      // バッチB 開始（downloading 到達・sink オープン済み）。
+      // 批次 B 已启动（进入 downloading 且 sink 已打开）。
       final destBDir = '${tmp.path}/b';
       Directory(destBDir).createSync();
       final destB = FakeDownloadDestination(destBDir);
@@ -155,7 +155,7 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
 
-      // この窓に切断イベント → 新旧両リスナーが発火するが、A は世代ガードで無視。
+      // 在此窗口内触发断连事件 → 新旧两个监听器都会触发，但 A 被世代守卫忽略。
       sshClient.setConnected(SshConnectionState.disconnected);
       await pumpEventQueue();
       expect(container.read(downloadProvider).phase, DownloadPhase.error);
@@ -165,19 +165,19 @@ void main() {
       await batchB;
 
       final state = container.read(downloadProvider);
-      // B のリスナーが B トークンを cancel 済みのため error のまま確定する
-      // （旧バグでは A の誤 error 上書き後に B が完走し completed へ回復していた）。
+      // B 的监听器已将 B 令牌 cancel，因此最终保持 error
+      // （旧 Bug 表现：B 先被 A 误写为 error，随后 B 跑完又变成 completed）。
       expect(state.phase, DownloadPhase.error);
-      expect(state.items[0].isError, isFalse); // 転送完了していない（邪魔されない）。
-      // B の部分ファイルはサービス層の deletePartial で削除済み。
+      expect(state.items[0].isError, isFalse); // 尚未完成传输（不受干扰）。
+      // B 的部分文件已由服务层 deletePartial 删除。
       expect(File('$destBDir/a.bin').existsSync(), isFalse);
       expect(sftp.closeCalls, 0);
       sub.close();
     });
 
-    test('M2: SSH 非接続の error return でも保存先が dispose される', () async {
+    test('M2：SSH 未连接走 error 返回时保存目标也会 dispose', () async {
       final sshClient = FakeSshClient()
-        ..state = SshConnectionState.disconnected; // 非接続（isConnected false）。
+        ..state = SshConnectionState.disconnected; // 未连接（isConnected false）。
       final container = makeDownloadProviderContainer(sshClient: sshClient);
       addTearDown(container.dispose);
       final notifier = container.read(downloadProvider.notifier);
@@ -187,12 +187,12 @@ void main() {
 
       final state = container.read(downloadProvider);
       expect(state.phase, DownloadPhase.error);
-      // ピッカーが iOS startScope 済みでも early return 経路でスコープ解放される（M2）。
+      // 即使选择器已调用 iOS startScope，提前返回路径也会释放 scope（M2）。
       expect(dest.disposeCalled, isTrue);
       expect(sshClient.sftpClient.closeCalls, 0);
     });
 
-    test('M2: awaitingOverwrite 中の SSH 切断 → error + 保存先 dispose', () async {
+    test('M2：awaitingOverwrite 期间 SSH 断开 → error + dispose 保存目标', () async {
       final sftp = TestSftpClient(
         contentsByPath: {
           '/remote/a.bin': Uint8List.fromList([1, 2, 3]),
@@ -203,7 +203,7 @@ void main() {
       addTearDown(container.dispose);
       final notifier = container.read(downloadProvider.notifier);
       final dest = FakeDownloadDestination(tmp.path);
-      File('${tmp.path}/a.bin').writeAsBytesSync([9, 9, 9, 9]); // 衝突あり。
+      File('${tmp.path}/a.bin').writeAsBytesSync([9, 9, 9, 9]); // 存在冲突。
 
       await notifier.startDownloads([entry('/remote/a.bin')], dest);
       expect(
@@ -211,21 +211,21 @@ void main() {
         DownloadPhase.awaitingOverwrite,
       );
 
-      // 切断（isConnected false）→ applyOverwriteDecisions は error return。
+      // 断开连接（isConnected false）时 applyOverwriteDecisions 走 error 返回。
       sshClient.setConnected(SshConnectionState.disconnected);
       await notifier.applyOverwriteDecisions({
         'a.bin': OverwriteChoice.overwrite,
       });
 
       expect(container.read(downloadProvider).phase, DownloadPhase.error);
-      // 設定済みの保存先（iOS スコープ）が解放される（M2）。
+      // 已配置的保存目标（iOS 目录权限 scope）会被释放（M2）。
       expect(dest.disposeCalled, isTrue);
-      // 転送は開始されない（既存ファイルは未変更）。
+      // 不会开始传输（已存在文件保持原样不变）。
       expect(File('${tmp.path}/a.bin').readAsBytesSync(), [9, 9, 9, 9]);
       expect(sftp.closeCalls, 0);
     });
 
-    test('M2: awaitingOverwrite 中の新バッチ開始は旧保存先を dispose して置換', () async {
+    test('M2：awaitingOverwrite 期间开始新批次会 dispose 旧保存目标并替换', () async {
       final sftp = TestSftpClient(
         contentsByPath: {
           '/remote/a.bin': Uint8List.fromList([1, 2, 3]),
@@ -236,7 +236,7 @@ void main() {
       addTearDown(container.dispose);
       final notifier = container.read(downloadProvider.notifier);
       final destOld = FakeDownloadDestination(tmp.path);
-      File('${tmp.path}/a.bin').writeAsBytesSync([9, 9, 9, 9]); // 衝突あり。
+      File('${tmp.path}/a.bin').writeAsBytesSync([9, 9, 9, 9]); // 存在冲突。
 
       await notifier.startDownloads([entry('/remote/a.bin')], destOld);
       expect(
@@ -244,7 +244,7 @@ void main() {
         DownloadPhase.awaitingOverwrite,
       );
 
-      // awaitingOverwrite のまま新バッチ開始 → 旧保存先を dispose して置換（M2）。
+      // 在仍为 awaitingOverwrite 时启动新批次 → dispose 旧保存目标并替换（M2）。
       final destNewDir = '${tmp.path}/new';
       Directory(destNewDir).createSync();
       final destNew = FakeDownloadDestination(destNewDir);
@@ -252,7 +252,7 @@ void main() {
 
       final state = container.read(downloadProvider);
       expect(state.phase, DownloadPhase.completed);
-      // 旧保存先（iOS スコープ等）は解放済み・新バッチは正常に終了（新側も dispose）。
+      // 旧保存目标（如 iOS 目录权限）已释放，新批次正常结束（新侧也会 dispose）。
       expect(destOld.disposeCalled, isTrue);
       expect(destNew.disposeCalled, isTrue);
       expect(File('$destNewDir/a.bin').readAsBytesSync(), [1, 2, 3]);

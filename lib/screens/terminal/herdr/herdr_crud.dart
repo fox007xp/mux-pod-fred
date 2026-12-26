@@ -7,13 +7,13 @@ import '../../../services/backend/domain/pane_writer.dart';
 import '../../../theme/design_colors.dart';
 import 'herdr_types.dart';
 
-/// herdr の pane/tab CRUD（close / rename / zoom / create tab）と確認ダイアログ。
+/// herdr 的 pane/tab CRUD（close / rename / zoom / create tab）和确认弹窗。
 class HerdrCrudFlow {
   HerdrCrudFlow(this._host);
 
   final HerdrHost _host;
 
-  /// pane を閉じる確認ダイアログ（T17・Q-03/R2）。連鎖 close 警告を出し分ける。
+  /// 关闭 pane 的确认弹窗（T17、Q-03/R2）。按是否连锁 close 区分提示。
   void confirmAndKillPane({
     required String paneId,
     required String paneTitle,
@@ -81,7 +81,7 @@ class HerdrCrudFlow {
     );
   }
 
-  /// herdr の pane を閉じる（`PaneWriter.closePane`）。成功後は単一経路で同期。
+  /// 关闭 herdr 的 pane（`PaneWriter.closePane`）。成功后走单一路径同步。
   Future<void> killPane({required String paneId}) async {
     if (!_host.can(const PaneCapabilities(close: true))) return;
     final writer = _host.paneWriter;
@@ -99,7 +99,7 @@ class HerdrCrudFlow {
     }
   }
 
-  /// pane ラベル変更（`PaneWriter.renamePane`）。
+  /// 修改 pane 标签（`PaneWriter.renamePane`）。
   Future<void> renamePane(String paneId, String label) async {
     if (!_host.can(const PaneCapabilities(rename: true))) return;
     final writer = _host.paneWriter;
@@ -113,7 +113,7 @@ class HerdrCrudFlow {
     }
   }
 
-  /// pane zoom トグル（`PaneWriter.zoomPane`）。
+  /// pane zoom 开关（`PaneWriter.zoomPane`）。
   Future<void> zoomPane(String paneId) async {
     if (!_host.can(const PaneCapabilities(zoom: true))) return;
     final writer = _host.paneWriter;
@@ -127,7 +127,7 @@ class HerdrCrudFlow {
     }
   }
 
-  /// tab ラベル変更ダイアログ（Q-05）。入力後は [renameTab] を実行する。
+  /// 修改 tab 标签的弹窗（Q-05）。输入后执行 [renameTab]。
   void showRenameTabDialog(
     MultiplexerSession workspace,
     MultiplexerWindow tab,
@@ -152,7 +152,7 @@ class HerdrCrudFlow {
         });
   }
 
-  /// New Tab ラベル入力ダイアログ（タスク②）。空欄はデフォルト名と同一視。
+  /// New Tab 标签输入弹窗（任务②）。空输入等同于默认名。
   void showCreateTabDialog(MultiplexerSession workspace) {
     final workspaceId = workspace.id;
     if (workspaceId == null) return;
@@ -173,7 +173,7 @@ class HerdrCrudFlow {
         });
   }
 
-  /// tab ラベル変更（`PaneWriter.renameTab`）。
+  /// 修改 tab 标签（`PaneWriter.renameTab`）。
   Future<void> renameTab(String tabId, String label) async {
     if (!_host.can(const PaneCapabilities(rename: true))) return;
     final writer = _host.paneWriter;
@@ -187,7 +187,7 @@ class HerdrCrudFlow {
     }
   }
 
-  /// tab 作成（`PaneWriter.createTab`）。[focus] 付きは followBackendFocus で同期。
+  /// 创建 tab（`PaneWriter.createTab`）。带 [focus] 的用 followBackendFocus 同步。
   Future<void> createTab(
     String workspaceId, {
     String? label,
@@ -210,7 +210,7 @@ class HerdrCrudFlow {
     }
   }
 
-  /// tab を閉じる確認ダイアログ（Q-05・連鎖 close 確認）。
+  /// 关闭 tab 的确认弹窗（Q-05、连锁 close 确认）。
   void confirmAndCloseTab({
     required MultiplexerSession workspace,
     required MultiplexerWindow tab,
@@ -272,7 +272,7 @@ class HerdrCrudFlow {
     );
   }
 
-  /// tab を閉じる（`PaneWriter.closeTab`）。
+  /// 关闭 tab（`PaneWriter.closeTab`）。
   Future<void> closeTab({required String tabId}) async {
     if (!_host.can(const PaneCapabilities(tabCrud: true))) return;
     final writer = _host.paneWriter;

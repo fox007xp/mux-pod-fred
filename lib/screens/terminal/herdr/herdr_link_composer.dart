@@ -1,9 +1,9 @@
-/// herdr OSC 8 ハイパーリンク（通常表示のリンクとスクロールモードのリンク）
-/// 読取の準備を担う協調クラス（[HerdrCaretComposer] が生成・委譲する）。
+/// herdr OSC 8 超链接（普通显示的链接和滚动模式的链接）
+/// 负责读取准备的协作类（由 [HerdrCaretComposer] 创建并委托）。
 ///
-/// helper の配置確認（[ensureInstaller]）・herdr status・フレーム reader の
-/// 再構築は、[HerdrCaretComposer] が持つ共有状態を、そのメソッドを受け取った
-/// コールバック経由で呼ぶ。このクラス自身は配置確認の状態を持たない。
+/// helper 的部署确认（[ensureInstaller]）、herdr status、frame reader 的
+/// 重建，都通过接收到的回调去调用 [HerdrCaretComposer] 持有的共享状态，
+/// 本类自身不持有部署确认的状态。
 library;
 
 import '../../../providers/settings_provider.dart' show settingsProvider;
@@ -18,8 +18,8 @@ import '../../../services/herdr/hyperlink/herdr_scrollback_link_reader.dart';
 import '../../../services/ssh/ssh_client.dart';
 import 'herdr_caret_host.dart';
 
-/// 通常表示のハイパーリンク reader と、スクロールモードのリンク reader の
-/// 設定ゲート・構築・viewport 確定の保持を担う。
+/// 负责普通显示的超链接 reader 和滚动模式链接 reader 的
+/// 设置开关、构建、viewport 确定的保存。
 class HerdrLinkComposer {
   HerdrLinkComposer({
     required HerdrCaretHost host,
@@ -31,28 +31,28 @@ class HerdrLinkComposer {
 
   final HerdrCaretHost _host;
 
-  /// [HerdrCaretComposer.ensureInstaller] と同じ（配置確認の共有はそちらが持つ）。
+  /// 与 [HerdrCaretComposer.ensureInstaller] 相同（部署确认的共享状态由对方持有）。
   final Future<HerdrCaretInstaller> Function(
     SshClient sshClient,
     HerdrCaretHelperManifest manifest,
   )
   ensureInstaller;
 
-  /// [HerdrCaretComposer.readStatus] と同じ。
+  /// 与 [HerdrCaretComposer.readStatus] 相同。
   final HerdrStatus Function() readStatus;
 
-  /// [HerdrCaretComposer.logCaretState] と同じ。
+  /// 与 [HerdrCaretComposer.logCaretState] 相同。
   final void Function(String state, String reason) logCaretState;
 
-  /// [HerdrCaretComposer.buildFrameReader] と同じ。
+  /// 与 [HerdrCaretComposer.buildFrameReader] 相同。
   final HerdrPaneFrameReader Function() buildFrameReader;
 
-  /// 直近の viewport 確定引数（herdr OSC 8 ハイパーリンク実験機能）。
-  /// [setupScrollbackLinkReader] の manifest 読込中（await 中）
-  /// に届いた [notifyViewportSettled] は、reader が未代入のため
-  /// `_host.scrollbackLinkReader?.` で捨てられてしまう。ここに直近の
-  /// 引数を保持し、reader 代入完了時に [onScrollbackLinkReaderAssigned]
-  /// から 1 回だけ送り直す。
+  /// 最近的 viewport 确定参数（herdr OSC 8 超链接实验功能）。
+  /// 在 [setupScrollbackLinkReader] 读取 manifest 期间（await 中）
+  /// 到达的 [notifyViewportSettled] 会因为 reader 尚未赋值
+  /// 而被 `_host.scrollbackLinkReader?.` 丢弃。这里保存最近的
+  /// 参数，等 reader 赋值完成时由 [onScrollbackLinkReaderAssigned]
+  /// 只重发一次。
   ({
     ({Object? identity, int generation}) snapshotIdentity,
     int lineCount,
@@ -60,11 +60,11 @@ class HerdrLinkComposer {
   })?
   _pendingViewportSettle;
 
-  /// 注入 hyperlink reader（テスト用）を設定ゲート付きで解決する（herdr OSC
-  /// 8 ハイパーリンク実験機能）。
+  /// 带设置开关地解析注入的 hyperlink reader（测试用）（herdr OSC
+  /// 8 超链接实验功能）。
   ///
-  /// 設定 OFF のときは null（呼び出し・副作用なし）。caret と異なり
-  /// カーソル表示設定は関係ない（[isHyperlinkEnabled] と同じゲート）。
+  /// 设置关闭时返回 null（不调用、无副作用）。与 caret 不同，
+  /// 与光标显示设置无关（与 [isHyperlinkEnabled] 同一个开关）。
   HerdrHyperlinkReader? resolveInjectedHyperlink() {
     if (!_host.ref.read(settingsProvider).experimentalHerdrHyperlinksEnabled) {
       return null;
@@ -72,18 +72,18 @@ class HerdrLinkComposer {
     return _host.injectedHyperlinkReader;
   }
 
-  /// hyperlink reader の enabled ゲート（設定 ON のみ。caret のカーソル
-  /// 表示設定に相当するものは無い）。
+  /// hyperlink reader 的 enabled 开关（仅设置开启时。与 caret 的光标
+  /// 显示设置没有对应项）。
   bool isHyperlinkEnabled() =>
       !_host.isDisposed &&
       _host.ref.read(settingsProvider).experimentalHerdrHyperlinksEnabled;
 
-  /// production の通常表示ハイパーリンク reader を非同期で構築する。
+  /// 异步构建 production 的普通显示超链接 reader。
   ///
-  /// - 設定 OFF の間は何もしない（wire 呼び出し 0 回）。
-  /// - manifest 読込失敗等は hyperlink reader 無しで続行。await 中に再接続
-  ///   （cache 差し替え）が起きたら構築結果を破棄する。
-  /// - installer は [ensureInstaller] 経由で caret と共有する。
+  /// - 设置关闭期间什么都不做（wire 调用 0 次）。
+  /// - manifest 读取失败等情况下继续运行，只是不带 hyperlink reader。await 期间
+  ///   若发生重连（cache 被替换），则丢弃构建结果。
+  /// - installer 通过 [ensureInstaller] 与 caret 共享。
   Future<void> setupHyperlinkProduction(SshClient sshClient) async {
     if (_host.injectedHyperlinkReader != null) return;
     final cache = _host.snapshotCache;
@@ -121,23 +121,23 @@ class HerdrLinkComposer {
       _host.hyperlinkReader = reader;
       _host.setFrameReader(buildFrameReader());
     } catch (_) {
-      // この await 中に新しい engine 再構築（cache 差し替え）が
-      // 起きていれば、失敗した古い呼び出しが新しい reader を null 化して
-      // しまわないようにする（到達経路は未確認・防御的）。
+      // 若这个 await 期间发生了新的 engine 重建（cache 替换），
+      // 就要避免失败的旧调用把新 reader 置为 null
+      // （到达路径未确认，属于防御性处理）。
       if (identical(_host.snapshotCache, cache)) {
         _host.hyperlinkReader = null;
       }
     }
   }
 
-  /// 注入 scrollback-links helper runner（テスト用）を設定ゲート付きで
-  /// 解決する。[resolveInjectedHyperlink] と同じゲート。
+  /// 带设置开关地解析注入的 scrollback-links helper runner（测试用）。
+  /// 与 [resolveInjectedHyperlink] 同一个开关。
   ///
-  /// caret/hyperlinks と異なり、注入されるのは SSH 境界（
-  /// [HerdrScrollbackLinkHelperRunner]）だけで、reader 本体
-  /// （[HerdrScrollbackLinkReader]）は本番と同じものを [buildScrollbackLinkReader]
-  /// で構築する（テストでも root 配線・世代ガード・debounce 等の本番ロジックを
-  /// そのまま検証できるようにするための意図的な違い）。
+  /// 与 caret/hyperlinks 不同，被注入的只有 SSH 边界（
+  /// [HerdrScrollbackLinkHelperRunner]），reader 本体
+  /// （[HerdrScrollbackLinkReader]）用 [buildScrollbackLinkReader] 构建与生产相同的实现
+  /// （这是刻意的差异，好让测试也能原样验证 root 接线、世代守卫、debounce 等
+  /// 生产逻辑）。
   HerdrScrollbackLinkHelperRunner? resolveInjectedScrollbackLinkRunner() {
     if (!_host.ref.read(settingsProvider).experimentalHerdrHyperlinksEnabled) {
       return null;
@@ -145,16 +145,16 @@ class HerdrLinkComposer {
     return _host.injectedScrollbackLinkHelperRunner;
   }
 
-  /// スクロールモードの現在対象 pane（cols/rows の出所を1箇所にまとめる）。
-  /// [HerdrScrollbackLinkReader.currentPane] へそのまま
-  /// 渡す。
+  /// 滚动模式下当前的目标 pane（把 cols/rows 的来源集中到一处）。
+  /// 原样传给
+  /// [HerdrScrollbackLinkReader.currentPane]。
   ///
-  /// [HerdrPaneLayoutResolver.resolve] と同じ rect/zoomed/area 解決だが、
-  /// [HerdrScrollbackLinkReader] の `currentPane` は sync 契約のため、TTL
-  /// 管理された [HerdrSnapshotCache.get] ではなく直近取得済みの
-  /// [HerdrSnapshotCache.cachedSnapshot]（診断用の sync スナップショット）
-  /// を使う。rows の出所はここ1箇所にまとめてある
-  /// （変更が必要になったらここだけ直す）。
+  /// 与 [HerdrPaneLayoutResolver.resolve] 同样解析 rect/zoomed/area，但
+  /// [HerdrScrollbackLinkReader] 的 `currentPane` 是同步契约，因此不用带 TTL
+  /// 管理的 [HerdrSnapshotCache.get]，而是用最近一次已获取的
+  /// [HerdrSnapshotCache.cachedSnapshot]（诊断用的同步快照）。
+  /// rows 的来源集中在这里一处
+  /// （需要改动时只改这里）。
   HerdrScrollbackLinkCurrentPane? currentScrollbackLinkPane() {
     final paneId = _host.currentPaneId;
     if (paneId == null) return null;
@@ -164,13 +164,13 @@ class HerdrLinkComposer {
       final rect = layout.rectFor(paneId);
       if (rect != null) {
         final size = layout.zoomed ? layout.area : rect;
-        // v0.7.5 は client が一度も attach していない間、rect/area が
-        // ともに 0 になる。0 サイズで helper を
-        // 呼ぶと cols/rows=0 の実行になるため、pane なしとして扱う。
+        // v0.7.5 在 client 从未 attach 期间，rect/area
+        // 都是 0。用 0 尺寸调用 helper
+        // 会变成 cols/rows=0 的执行，因此按无 pane 处理。
         if (size.width == 0 || size.height == 0) return null;
-        // viewportRows（scroll.viewport_rows）は生値のまま渡す
-        // （0 以下・欠損の扱いは _computeOffsets 側のフォールバック判定に
-        // 委ねる）。
+        // viewportRows（scroll.viewport_rows）按原值传递。
+        // 0 以下和缺失的处理交给 _computeOffsets 侧的
+        // 回退判断。
         return (
           paneId: paneId,
           cols: size.width,
@@ -182,9 +182,9 @@ class HerdrLinkComposer {
     return null;
   }
 
-  /// [HerdrScrollbackLinkReader] を [runner] と host のコールバックから
-  /// 構築する。注入・production のどちらからも呼ばれる（runner
-  /// だけが違う）。
+  /// 用 [runner] 和 host 的回调构建 [HerdrScrollbackLinkReader]。
+  /// 注入和 production 两种路径都会调用（只有 runner
+  /// 不同）。
   HerdrScrollbackLinkReader buildScrollbackLinkReader(
     HerdrScrollbackLinkHelperRunner runner,
   ) {
@@ -201,12 +201,12 @@ class HerdrLinkComposer {
     );
   }
 
-  /// root（[TerminalScreenAdapter]）の viewport 確定配線から呼ぶ
-  /// （herdr OSC 8 ハイパーリンク実験機能）。
+  /// 由 root（[TerminalScreenAdapter]）的 viewport 确定接线调用
+  /// （herdr OSC 8 超链接实验功能）。
   ///
-  /// reader が代入済みならそのまま転送する（従来どおり）。reader が未代入
-  /// （[setupScrollbackLinkReader] の manifest 読込中）でも捨てずに直近の
-  /// 引数を保持し、[onScrollbackLinkReaderAssigned] から 1 回だけ送り直す。
+  /// reader 已赋值时直接转发（与原来一致）。reader 未赋值
+  /// （[setupScrollbackLinkReader] 正在读取 manifest）时也不丢弃，
+  /// 而是保存最近的参数，由 [onScrollbackLinkReaderAssigned] 只重发一次。
   void notifyViewportSettled(
     ({Object? identity, int generation}) snapshotIdentity,
     int lineCount,
@@ -224,14 +224,14 @@ class HerdrLinkComposer {
     );
   }
 
-  /// [_host.scrollbackLinkReader] へ代入した直後に呼ぶ（herdr OSC 8
-  /// ハイパーリンク実験機能。[setupScrollbackLinkReader] の成功
-  /// パスと、注入 runner の同期代入パスの両方から呼ぶ）。
+  /// 在赋值给 [_host.scrollbackLinkReader] 之后立即调用（herdr OSC 8
+  /// 超链接实验功能。[setupScrollbackLinkReader] 的成功
+  /// 路径和注入 runner 的同步赋值路径都会调用）。
   ///
-  /// [notifyViewportSettled] が reader 未代入中に保持した直近の引数があり、
-  /// かつ現在も select モードのままなら（select を抜けた・エンジン再構築
-  /// で resetTerminalMode が先に走った、のいずれでもない）、1 回だけ
-  /// reader へ送り直す。
+  /// 如果 [notifyViewportSettled] 在 reader 未赋值期间保存过最近的参数，
+  /// 且当前仍处于 select 模式（既没退出 select、也没因 engine 重建
+  /// 让 resetTerminalMode 先跑过），就只重发
+  /// 一次给 reader。
   void onScrollbackLinkReaderAssigned() {
     final pending = _pendingViewportSettle;
     if (pending == null) return;
@@ -245,20 +245,20 @@ class HerdrLinkComposer {
     );
   }
 
-  /// エンジン再構築時に、古い viewport 確定の引数を新しい reader へ送らない
-  /// ようにする（herdr OSC 8 ハイパーリンク実験機能）。
-  /// `HerdrController._rebuildHerdrEngine` の scrollbackLinkReader
-  /// dispose/null 化と同じ箇所で呼ぶ。
+  /// engine 重建时，不把旧的 viewport 确定参数发给新 reader
+  /// （herdr OSC 8 超链接实验功能）。
+  /// 与 `HerdrController._rebuildHerdrEngine` 里 scrollbackLinkReader
+  /// 的 dispose/置 null 在同一处调用。
   void clearPendingViewportSettle() {
     _pendingViewportSettle = null;
   }
 
-  /// production のスクロールモードのリンク読取を非同期で構築する。
+  /// 异步构建 production 的滚动模式链接读取。
   ///
-  /// - 設定 OFF の間は何もしない（wire 呼び出し 0 回）。
-  /// - manifest 読込失敗等は reader 無しで続行。await 中に再接続（cache
-  ///   差し替え）が起きたら構築結果を破棄する。
-  /// - installer は [ensureInstaller] 経由で caret/hyperlinks と共有する。
+  /// - 设置关闭期间什么都不做（wire 调用 0 次）。
+  /// - manifest 读取失败等情况下继续运行，只是不带 reader。await 期间若发生重连（cache
+  ///   被替换），则丢弃构建结果。
+  /// - installer 通过 [ensureInstaller] 与 caret/hyperlinks 共享。
   Future<void> setupScrollbackLinkReader(SshClient sshClient) async {
     if (_host.injectedScrollbackLinkHelperRunner != null) return;
     final cache = _host.snapshotCache;
@@ -288,12 +288,12 @@ class HerdrLinkComposer {
       );
       if (_host.isDisposed || !identical(_host.snapshotCache, cache)) return;
       _host.scrollbackLinkReader = buildScrollbackLinkReader(manager);
-      // 代入完了前に届いていた viewport 確定を 1 回だけ送り直す。
+      // 把赋值完成前到达的 viewport 确定只重发一次。
       onScrollbackLinkReaderAssigned();
     } catch (_) {
-      // この await 中に新しい engine 再構築（cache 差し替え）が
-      // 起きていれば、失敗した古い呼び出しが新しい reader を null 化して
-      // しまわないようにする（到達経路は未確認・防御的）。
+      // 若这个 await 期间发生了新的 engine 重建（cache 替换），
+      // 就要避免失败的旧调用把新 reader 置为 null
+      // （到达路径未确认，属于防御性处理）。
       if (identical(_host.snapshotCache, cache)) {
         _host.scrollbackLinkReader = null;
       }

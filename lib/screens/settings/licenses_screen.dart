@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/version_info.dart';
 import '../../l10n/l10n_ext.dart';
 
-/// ライセンス一覧画面
+/// 许可证列表页
 class LicensesScreen extends StatelessWidget {
   const LicensesScreen({super.key});
 

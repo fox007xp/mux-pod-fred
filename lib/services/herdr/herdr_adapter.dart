@@ -1,15 +1,15 @@
 // inventory: HERDR-ADAPTER-000
-/// SSH 経由で herdr CLI を実行する adapter（公開ファサード）。
+/// 通过 SSH 执行 herdr CLI 的 adapter（公开门面）。
 ///
-/// 責務別部品を合成し、従来の全公開 API（isConnected + read 4 + mutation 17）
-/// を委譲する。
-/// - [HerdrCommandExecutor]: exec 基盤（read / mutation 共通・エラー分類）
+/// 组合按职责拆分的子组件，完整保留原有全部公开 API（isConnected + 读取 4 个 + 操作 17 个）
+/// 进行委托。
+/// - [HerdrCommandExecutor]：exec 基础层（read / mutation 共用，含错误分类）
 /// - [HerdrReadClient]: read 操作（preflight / status / snapshot / paneRead）
-/// - [HerdrMutationClient]: mutation 操作 17 個（実行は executor・解析は
-///   [HerdrMutationResult.parse] へ委譲）
+/// - [HerdrMutationClient]：17 个 mutation 操作（执行走 executor，解析走
+///   委托给 [HerdrMutationResult.parse]）
 ///
-/// 通常の継承可能クラスのまま保ち、テストが `snapshot()` を override して
-/// 差し替えできるようにする（herdr_snapshot_cache_test / caret テスト）。
+/// 保持为普通可继承类，方便测试通过覆写 `snapshot()` 注入数据
+/// 支持替换缓存实例（供 herdr_snapshot_cache_test 与光标测试使用）。
 library;
 
 import '../../l10n/app_localizations.dart';
@@ -20,18 +20,18 @@ import 'herdr_mutation_client.dart';
 import 'herdr_mutation_result.dart';
 import 'herdr_read_client.dart';
 
-/// herdr CLI へのアクセスを提供する adapter（公開ファサード）。
+/// 提供访问 herdr CLI 的 adapter（公开门面）。
 ///
-/// 既存の [BackendAdapter] をラップし、CLI 先行方式で herdr の JSON 返却
-/// コマンドを実行・パースする。read 側（snapshot / pane read）に加え、
-/// mutation 実行基盤（[HerdrMutationResult]）と mutation メソッド群
+/// 包装现有 [BackendAdapter]，采用优先调用 CLI 的方式获取 herdr JSON
+/// 执行并解析命令。除读取侧（snapshot / pane read）外，
+/// mutation 执行基础设施（[HerdrMutationResult]）与 mutation 方法集合
 /// （sendText / sendKey / focusDirection / edges / resize / zoom / rename /
-/// close / split / tab CRUD / workspace CRUD）を提供する。mutation は公開済み
-/// （G6 合意#3 改訂・Q-01: 全 mutation 解禁の 1 回リリース）。
+/// 提供 close / split / tab CRUD / workspace CRUD。mutation 均已公开，
+/// （G6 修订约定 #3，Q-01：一次性放开全部 mutation 操作）。
 ///
-/// 実装は責務別部品（[HerdrCommandExecutor] / [HerdrReadClient] /
-/// [HerdrMutationClient]）へ委譲する。公開 API とシグネチャは移行前と
-/// 完全互換（継承可能な通常クラス）。
+/// 具体实现由职责拆分组件（[HerdrCommandExecutor] / [HerdrReadClient] /
+/// 委托给 [HerdrMutationClient]）。公开 API 与签名与迁移前保持
+/// 完全兼容（可继承的普通类）。
 class HerdrAdapter {
   late final HerdrCommandExecutor _executor;
   late final HerdrReadClient _read;
@@ -51,38 +51,38 @@ class HerdrAdapter {
     _mutation = HerdrMutationClient(_executor);
   }
 
-  /// 接続中かどうか（[HerdrCommandExecutor] へ委譲）。
+  /// 当前是否已连接（委托给 [HerdrCommandExecutor] 判断）。
   bool get isConnected => _executor.isConnected;
 
   // inventory: HERDR-ADAPTER-002
-  /// preflight: `herdr status --json` を実行し protocol（最小 17）を検証する。
+  /// preflight：执行 `herdr status --json` 校验 protocol（最低 17）。
   ///
-  /// 実装は [HerdrReadClient.preflight] へ委譲（詳細はそちらを参照）。
-  /// server 未稼働の場合は [HerdrServerNotRunningException]、
-  /// protocol が 17 未満の場合は [HerdrProtocolMismatchException] を投げる。
+  /// 委托给 [HerdrReadClient.preflight]（详见该实现）。
+  /// 服务未运行时抛 [HerdrServerNotRunningException]，
+  /// protocol 小于 17 时抛出 [HerdrProtocolMismatchException]。
   Future<HerdrStatus> preflight({Duration? timeout}) =>
       _read.preflight(timeout: timeout);
 
   // inventory: HERDR-ADAPTER-034
-  /// `herdr status --json` の生結果を返す（protocol 検証なし）。
+  /// 返回 `herdr status --json` 的原始结果（不做 protocol 校验）。
   ///
-  /// 実装は [HerdrReadClient.status] へ委譲（詳細はそちらを参照）。
+  /// 委托给 [HerdrReadClient.status]（详见该实现）。
   Future<HerdrStatus> status({Duration? timeout}) =>
       _read.status(timeout: timeout);
 
   // inventory: HERDR-ADAPTER-003
-  /// 全階層スナップショット（workspace/tab/pane）を取得する。
+  /// 获取完整层级快照（workspace/tab/pane）。
   ///
-  /// 実装は [HerdrReadClient.snapshot] へ委譲。テストはこのメソッドを
-  /// override して差し替える。
+  /// 委托给 [HerdrReadClient.snapshot]。测试中通过覆写此方法
+  /// 通过 override 替换实现。
   Future<HerdrSnapshot> snapshot({Duration? timeout}) =>
       _read.snapshot(timeout: timeout);
 
   // inventory: HERDR-ADAPTER-004
-  /// pane の内容を読み取る。
+  /// 读取 pane 内容。
   ///
-  /// 実装は [HerdrReadClient.paneRead] へ委譲（詳細はそちらを参照）。
-  /// [viaPersistent] は持続的シェル経由で実行する（デフォルト false）。
+  /// 委托给 [HerdrReadClient.paneRead]（详见该实现）。
+  /// [viaPersistent] 表示通过持久 shell 执行（默认 false）。
   Future<HerdrPaneContent> paneRead(
     String paneId, {
     String source = 'recent',
@@ -99,14 +99,14 @@ class HerdrAdapter {
     timeout: timeout,
   );
 
-  // ===== mutation（Q-02/Q-03/Q-06/Q-07。公開済み）=====
-  // 実装は [HerdrMutationClient] へ委譲（送信経路選択のみが実ロジック。
-  // 実行は executor・解析は [HerdrMutationResult.parse]）。
+  // ===== mutation（Q-02/Q-03/Q-06/Q-07，已公开）=====
+  // 委托给 [HerdrMutationClient]（本类只保留发送路径选择逻辑。
+  // 执行交给 executor，解析交给 [HerdrMutationResult.parse]）。
 
   // inventory: HERDR-ADAPTER-021
-  /// pane へテキストを送信する（Q-06）。fire-and-forget 化（バグ2）。
+  /// 向 pane 发送文本（Q-06）。改为 fire-and-forget（Bug 2）。
   ///
-  /// 実装は [HerdrMutationClient.sendText] へ委譲（詳細はそちらを参照）。
+  /// 委托给 [HerdrMutationClient.sendText]（详见该实现）。
   Future<HerdrMutationResult> sendText(
     String paneId,
     String text, {
@@ -114,9 +114,9 @@ class HerdrAdapter {
   }) => _mutation.sendText(paneId, text, timeout: timeout);
 
   // inventory: HERDR-ADAPTER-022
-  /// pane へキーを送信する（Q-07）。[sendText] と同様に fire-and-forget 化。
+  /// 向 pane 发送按键（Q-07）。与 [sendText] 一样改为 fire-and-forget。
   ///
-  /// 実装は [HerdrMutationClient.sendKey] へ委譲（詳細はそちらを参照）。
+  /// 委托给 [HerdrMutationClient.sendKey]（详见该实现）。
   Future<HerdrMutationResult> sendKey(
     String paneId,
     String keyName, {
@@ -124,10 +124,10 @@ class HerdrAdapter {
   }) => _mutation.sendKey(paneId, keyName, timeout: timeout);
 
   // inventory: HERDR-ADAPTER-023
-  /// 方向 focus（`--pane` 指定）。隣接なしは `changed:false` +
-  /// `reason:"no_neighbor"` の soft 失敗（[HerdrMutationResult.isNoNeighbor]）。
+  /// 按方向切换焦点（带 `--pane` 参数）。无相邻项时返回 `changed:false` +
+  /// `reason:"no_neighbor"` 的软性失败（[HerdrMutationResult.isNoNeighbor]）。
   ///
-  /// 実装は [HerdrMutationClient.focusDirection] へ委譲。
+  /// 委托给 [HerdrMutationClient.focusDirection] 实现。
   Future<HerdrMutationResult> focusDirection(
     String paneId,
     String direction, {
@@ -135,17 +135,17 @@ class HerdrAdapter {
   }) => _mutation.focusDirection(paneId, direction, timeout: timeout);
 
   // inventory: HERDR-ADAPTER-024
-  /// 隣接方向の有無を返す（navigableDirections 表示に直結）。
+  /// 返回各方向是否存在可切换的相邻窗格（直接用于方向键提示）。
   ///
-  /// 実装は [HerdrMutationClient.edges] へ委譲。
+  /// 委托给 [HerdrMutationClient.edges] 实现。
   Future<HerdrMutationResult> edges(String paneId, {Duration? timeout}) =>
       _mutation.edges(paneId, timeout: timeout);
 
   // inventory: HERDR-ADAPTER-025
-  /// 相対分数 resize（Q-04）。分割境界外は `changed:false` +
+  /// 按比例调整窗格尺寸（Q-04）。超出合法范围返回 `changed:false` +
   /// `reason:"unchanged"`（[HerdrMutationResult.isUnchanged]）。
   ///
-  /// 実装は [HerdrMutationClient.resizePane] へ委譲。
+  /// 委托给 [HerdrMutationClient.resizePane] 实现。
   Future<HerdrMutationResult> resizePane(
     String paneId,
     String direction,
@@ -156,7 +156,7 @@ class HerdrAdapter {
   // inventory: HERDR-ADAPTER-026
   /// zoom（Q-02）。[mode]: `'toggle'` / `'on'` / `'off'`（既定 `'toggle'`）。
   ///
-  /// 実装は [HerdrMutationClient.zoomPane] へ委譲。
+  /// 委托给 [HerdrMutationClient.zoomPane] 实现。
   Future<HerdrMutationResult> zoomPane(
     String paneId, {
     String mode = 'toggle',
@@ -164,7 +164,7 @@ class HerdrAdapter {
   }) => _mutation.zoomPane(paneId, mode: mode, timeout: timeout);
 
   // inventory: HERDR-ADAPTER-027
-  /// ラベル変更（Q-02）。実装は [HerdrMutationClient.renamePane] へ委譲。
+  /// 修改标签（Q-02）。委托给 [HerdrMutationClient.renamePane] 实现。
   Future<HerdrMutationResult> renamePane(
     String paneId,
     String label, {
@@ -172,19 +172,19 @@ class HerdrAdapter {
   }) => _mutation.renamePane(paneId, label, timeout: timeout);
 
   // inventory: HERDR-ADAPTER-028
-  /// pane を閉じる（**破壊的 close の唯一経路**・Q-03）。
+  /// 关闭 pane（**破坏性 close 的唯一入口**·Q-03）。
   ///
-  /// 対象不在は `pane_not_found` → [HerdrTargetNotFoundException]
-  /// （`isHerdrTargetNotFound` で分類・再解決へ）。実装は
-  /// [HerdrMutationClient.closePane] へ委譲。
+  /// 目标不存在返回 `pane_not_found` → [HerdrTargetNotFoundException]
+  /// （用 `isHerdrTargetNotFound` 分类后进入重新解析流程）。实现见
+  /// 委托给 [HerdrMutationClient.closePane]。
   Future<HerdrMutationResult> closePane(String paneId, {Duration? timeout}) =>
       _mutation.closePane(paneId, timeout: timeout);
 
   // inventory: HERDR-ADAPTER-029
-  /// pane を分割する（Q-02）。応答は layout を含まないため、反映は別途
-  /// `snapshot()` で同期する（T0 実測 6-a・H5 単一経路）。
+  /// 分割 pane（Q-02）。响应不含 layout，因此需另行刷新反映
+  /// 用 `snapshot()` 同步（T0 实测 6-a·H5 单一路径）。
   ///
-  /// 実装は [HerdrMutationClient.splitPane] へ委譲。
+  /// 委托给 [HerdrMutationClient.splitPane] 实现。
   Future<HerdrMutationResult> splitPane(
     String paneId,
     String direction, {
@@ -200,11 +200,11 @@ class HerdrAdapter {
   );
 
   // inventory: HERDR-ADAPTER-032
-  /// tab を作成する（Q-05）。応答は layout を含まない（`result.tab`）ため、
-  /// 反映は別途 `snapshot()` で同期する（T18 単一経路）。
+  /// 创建 tab（Q-05）。响应不含 layout（`result.tab`），因此
+  /// 状态反映另行调用 `snapshot()` 同步（T18 单一路径）。
   ///
-  /// 対象不在は `workspace_not_found` → [HerdrTargetNotFoundException]。
-  /// 実装は [HerdrMutationClient.tabCreate] へ委譲。
+  /// 目标不存在返回 `workspace_not_found` → [HerdrTargetNotFoundException]。
+  /// 委托给 [HerdrMutationClient.tabCreate] 实现。
   Future<HerdrMutationResult> tabCreate(
     String workspaceId, {
     String? label,
@@ -220,16 +220,16 @@ class HerdrAdapter {
   );
 
   // inventory: HERDR-ADAPTER-033
-  /// tab を閉じる（Q-05）。workspace の最後の tab を閉じると workspace も
-  /// 連鎖終了する。対象不在は `tab_not_found` →
-  /// [HerdrTargetNotFoundException]。実装は [HerdrMutationClient.tabClose]
-  /// へ委譲。
+  /// 关闭 tab（Q-05）。关闭 workspace 的最后一个 tab 时 workspace 也会
+  /// 也会连带关闭。目标不存在时返回 `tab_not_found` →
+  /// [HerdrTargetNotFoundException]。具体实现见 [HerdrMutationClient.tabClose]
+  /// 进行委托。
   Future<HerdrMutationResult> tabClose(String tabId, {Duration? timeout}) =>
       _mutation.tabClose(tabId, timeout: timeout);
 
   // inventory: HERDR-ADAPTER-034
-  /// tab のラベルを変更する（Q-05）。実装は [HerdrMutationClient.tabRename]
-  /// へ委譲。
+  /// 修改 tab 标签（Q-05）。实现见 [HerdrMutationClient.tabRename]
+  /// 进行委托。
   Future<HerdrMutationResult> tabRename(
     String tabId,
     String label, {
@@ -237,17 +237,17 @@ class HerdrAdapter {
   }) => _mutation.tabRename(tabId, label, timeout: timeout);
 
   // inventory: HERDR-ADAPTER-035
-  /// tab へフォーカスする（Q-05）。実装は [HerdrMutationClient.tabFocus]
-  /// へ委譲。
+  /// 聚焦 tab（Q-05）。实现见 [HerdrMutationClient.tabFocus]
+  /// 进行委托。
   Future<HerdrMutationResult> tabFocus(String tabId, {Duration? timeout}) =>
       _mutation.tabFocus(tabId, timeout: timeout);
 
   // inventory: HERDR-ADAPTER-036
-  /// workspace を作成する（Q-05）。workspace 作成と同時に最初の tab と root
-  /// pane も作られる。応答は layout を含まない（`result.workspace`）ため、
-  /// 反映は別途 `snapshot()` で同期する（T18 単一経路）。
+  /// 创建 workspace（Q-05）。创建 workspace 的同时会创建首个 tab 和 root
+  /// 同时还会创建 pane。响应不含 layout（`result.workspace`），因此
+  /// 状态反映另行调用 `snapshot()` 同步（T18 单一路径）。
   ///
-  /// 実装は [HerdrMutationClient.workspaceCreate] へ委譲。
+  /// 委托给 [HerdrMutationClient.workspaceCreate] 实现。
   Future<HerdrMutationResult> workspaceCreate({
     String? label,
     String? cwd,
@@ -261,17 +261,17 @@ class HerdrAdapter {
   );
 
   // inventory: HERDR-ADAPTER-037
-  /// workspace を閉じる（Q-05）。対象不在は `workspace_not_found` →
-  /// [HerdrTargetNotFoundException]。実装は
-  /// [HerdrMutationClient.workspaceClose] へ委譲。
+  /// 关闭 workspace（Q-05）。目标不存在返回 `workspace_not_found` →
+  /// [HerdrTargetNotFoundException]。具体实现见
+  /// 委托给 [HerdrMutationClient.workspaceClose]。
   Future<HerdrMutationResult> workspaceClose(
     String workspaceId, {
     Duration? timeout,
   }) => _mutation.workspaceClose(workspaceId, timeout: timeout);
 
   // inventory: HERDR-ADAPTER-038
-  /// workspace のラベルを変更する（Q-05）。実装は
-  /// [HerdrMutationClient.workspaceRename] へ委譲。
+  /// 修改 workspace 标签（Q-05）。实现见
+  /// 委托给 [HerdrMutationClient.workspaceRename]。
   Future<HerdrMutationResult> workspaceRename(
     String workspaceId,
     String label, {
@@ -279,8 +279,8 @@ class HerdrAdapter {
   }) => _mutation.workspaceRename(workspaceId, label, timeout: timeout);
 
   // inventory: HERDR-ADAPTER-039
-  /// workspace へフォーカスする（Q-05）。実装は
-  /// [HerdrMutationClient.workspaceFocus] へ委譲。
+  /// 聚焦 workspace（Q-05）。实现见
+  /// 委托给 [HerdrMutationClient.workspaceFocus]。
   Future<HerdrMutationResult> workspaceFocus(
     String workspaceId, {
     Duration? timeout,

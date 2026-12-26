@@ -1,21 +1,21 @@
 // inventory: HERDR-CARET-ARGS-000
-/// リモートシェルへ安全な値を渡すための静的ユーティリティ。
+/// 用于向远程 shell 安全传值的静态工具。
 ///
-/// client socket 導出（`derive_client_socket_from_api_socket` と同じ規則）・
-/// pane ID 検証・POSIX single-quote エスケープを担う。値を検証・引用して
-/// からでないと shell 引数として使用しない（セキュリティ規則 L1）。
+/// 负责 client socket 推导（与 `derive_client_socket_from_api_socket` 同一规则）、
+/// pane ID 校验、POSIX single-quote 转义。值必须先校验并加引号
+/// 之后才能作为 shell 参数使用（安全规则 L1）。
 library;
 
 import 'package:path/path.dart' as p;
 
-/// シェル引数の構築・検証（状態なし・静的）。
+/// shell 参数的构造与校验（无状态、静态）。
 class HerdrCaretShellArgs {
-  /// API socket（`herdr status --json` の `server.socket`）から
-  /// client socket を導出する。
+  /// 从 API socket（`herdr status --json` 的 `server.socket`）
+  /// 推导 client socket。
   ///
-  /// `derive_client_socket_from_api_socket` と同じ規則:
-  /// 同ディレクトリの `file_stem + "-client.sock"`。
-  /// dirname が `.`（bare ファイル名）の場合は `./` を付けずに返す。
+  /// 与 `derive_client_socket_from_api_socket` 相同的规则：
+  /// 同目录下的 `file_stem + "-client.sock"`。
+  /// dirname 为 `.`（裸文件名）时不加 `./` 直接返回。
   static String deriveClientSocket(String apiSocket) {
     final dir = p.posix.dirname(apiSocket);
     final stem = p.posix.basenameWithoutExtension(apiSocket);
@@ -23,10 +23,10 @@ class HerdrCaretShellArgs {
     return dir == '.' ? name : p.posix.join(dir, name);
   }
 
-  /// pane ID の書式検証（長さ 1..64・印字可能 ASCII・制御文字なし）。
+  /// pane ID 的格式校验（长度 1..64、可打印 ASCII、无控制字符）。
   ///
-  /// 書式をクライアント側で捏造せず、この検証を通過した値だけを
-  /// shell 引数として使う。
+  /// 不在客户端伪造格式，只有通过该校验的值
+  /// 才能作为 shell 参数使用。
   static bool isValidPaneId(String paneId) {
     if (paneId.isEmpty || paneId.length > 64) return false;
     for (final unit in paneId.codeUnits) {
@@ -35,6 +35,6 @@ class HerdrCaretShellArgs {
     return true;
   }
 
-  /// POSIX single-quote エスケープ（`'...'` 内の `'` は `'\''`）。
+  /// POSIX single-quote 转义（`'...'` 内的 `'` 写成 `'\''`）。
   static String shellQuote(String arg) => "'${arg.replaceAll("'", r"'\''")}'";
 }

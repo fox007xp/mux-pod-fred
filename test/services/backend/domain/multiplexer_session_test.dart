@@ -39,22 +39,22 @@ void main() {
     });
 
     test('equality and hashCode use ID+NAME combined key', () {
-      // 同一の id+name → 等価
+      // 同一 id+name → 相等
       const a = MultiplexerSession(name: 'tmp', id: 'w3', attached: true);
       const b = MultiplexerSession(name: 'tmp', id: 'w3');
       expect(a, equals(b));
       expect(a.hashCode, equals(b.hashCode));
 
-      // 同名でも id が異なれば非等価（herdr の "tmp" w3/w4）
+      // 名称相同但 id 不同时不相等（herdr 的 "tmp" w3/w4）
       const c = MultiplexerSession(name: 'tmp', id: 'w4');
       expect(a, isNot(equals(c)));
       expect(a.hashCode, isNot(equals(c.hashCode)));
 
-      // 名前が異なれば非等価
+      // 名称不同时不相等
       const d = MultiplexerSession(name: 'other', id: 'w3');
       expect(a, isNot(equals(d)));
 
-      // id が null/空なら name 単独で等価（旧データ互換）
+      // id 为 null/空时仅按 name 判等（兼容旧数据）
       const e = MultiplexerSession(name: 's', attached: true);
       const f = MultiplexerSession(name: 's');
       const g = MultiplexerSession(name: 's', id: '');

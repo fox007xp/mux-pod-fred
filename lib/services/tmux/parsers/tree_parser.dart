@@ -1,9 +1,8 @@
 // inventory: TMUX-TREE-PARSER-000
-/// tmux セッションツリー全体の構築
+/// 构建完整 tmux 会话树
 ///
-/// このパーサは行パーサ（[TmuxSessionParser.parseLine] 等）とは独立に
-/// record を直接解釈する（19フィールド）。行パーサとの統合は挙動変更に
-/// なるため行わない（将来課題）。
+/// 本解析器独立于单行解析器（[TmuxSessionParser.parseLine] 等）直接解释
+/// record（19 个字段）。与单行解析器合并会改变既有行为，故暂不合并（留作后续事项）。
 library;
 
 import '../tmux_delimiters.dart';
@@ -11,12 +10,12 @@ import '../tmux_models.dart';
 import 'output_validator.dart';
 import 'window_parser.dart';
 
-/// tmux セッションツリー全体の構築。
+/// 构建完整 tmux 会话树。
 class TmuxTreeParser {
   // inventory: TMUX-PARSER-013
-  /// セッションツリー全体をパース
+  /// 解析完整会话树
   ///
-  /// `tmux list-panes -a -F "..."`の出力から完全なツリーを構築
+  /// 根据 `tmux list-panes -a -F "..."` 的输出生成完整会话树
   static List<TmuxSession> parse(
     String output, {
     TmuxDelimiters delimiters = TmuxOutputValidator.defaultDelimiters,
@@ -36,7 +35,7 @@ class TmuxTreeParser {
       final parts = trimmed.split(delimiters.field);
       if (parts.length < 10) continue;
 
-      // フォーマット: session_name, session_id, window_index, window_id, window_name, window_active,
+      // 字段顺序：session_name, session_id, window_index, window_id, window_name, window_active,
       //              pane_index, pane_id, pane_active, pane_width, pane_height, pane_left, pane_top,
       //              pane_title, pane_current_command, cursor_x, cursor_y
       final sessionName = parts[0];
@@ -64,7 +63,7 @@ class TmuxTreeParser {
           ? parts[17]
           : null;
 
-      // セッションを取得または作成
+      // 获取或创建会话对象
       sessionsMap.putIfAbsent(
         sessionName,
         () => TmuxSession(name: sessionName, id: sessionId),
@@ -74,11 +73,11 @@ class TmuxTreeParser {
           ? TmuxWindowParser.parseFlags(parts[18])
           : const <TmuxWindowFlag>{};
 
-      // ウィンドウマップを取得または作成
+      // 获取或创建窗口映射表
       windowsMap.putIfAbsent(sessionName, () => {});
       final windows = windowsMap[sessionName]!;
 
-      // ウィンドウを取得または作成
+      // 获取或创建窗口对象
       windows.putIfAbsent(
         windowIndex,
         () => TmuxWindow(
@@ -90,7 +89,7 @@ class TmuxTreeParser {
         ),
       );
 
-      // ペインを追加
+      // 添加窗格
       windows[windowIndex]!.panes.add(
         TmuxPane(
           index: paneIndex,
@@ -109,14 +108,14 @@ class TmuxTreeParser {
       );
     }
 
-    // ツリーを構築
+    // 组装会话树
     final sessions = <TmuxSession>[];
     for (final entry in sessionsMap.entries) {
       final session = entry.value;
       final windows = windowsMap[entry.key]?.values.toList() ?? [];
       windows.sort((a, b) => a.index.compareTo(b.index));
 
-      // ウィンドウの paneCount は追加されたペイン数に合わせる
+      // 窗口的 paneCount 对齐实际加入的窗格数量
       final windowsWithPaneCount = windows
           .map((w) => w.copyWith(paneCount: w.panes.length))
           .toList();

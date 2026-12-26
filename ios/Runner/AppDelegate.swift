@@ -28,8 +28,8 @@ import UIKit
       }
     }
 
-    // scoped_folder チャンネル登録（iOS セキュリティスコープ付きフォルダ。詳細は
-    // ScopedFolderChannel.swift を参照）。
+    // scoped_folder 通道注册（iOS 带安全作用域的文件夹。详见
+    // ScopedFolderChannel.swift）。
     let scopedFolderMethodChannel = FlutterMethodChannel(
       name: "mux.pod/scoped_folder",
       binaryMessenger: controller.binaryMessenger

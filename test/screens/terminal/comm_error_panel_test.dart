@@ -5,7 +5,7 @@ import 'package:flutter_muxpod/screens/terminal/widgets/comm_error_panel.dart';
 
 void main() {
   testWidgets(
-    'narrow Japanese panel folds all details and scrolls long errors',
+    'narrow Chinese panel folds all details and scrolls long errors',
     (tester) async {
       var expanded = false;
       var retries = 0;
@@ -16,7 +16,7 @@ void main() {
       ).join('\n');
       await tester.pumpWidget(
         MaterialApp(
-          locale: const Locale('ja'),
+          locale: const Locale('zh'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
@@ -27,8 +27,8 @@ void main() {
                   constraints: const BoxConstraints(maxHeight: 240),
                   child: StatefulBuilder(
                     builder: (context, setState) => CommErrorPanel(
-                      title: '再接続に失敗しました',
-                      body: 'サーバーとの接続が切断されました。',
+                      title: '重连失败',
+                      body: '与服务器的连接已断开。',
                       detail: details,
                       expanded: expanded,
                       onToggleExpanded: () =>
@@ -68,7 +68,7 @@ void main() {
         tester.getSize(find.byType(CommErrorPanel)).height,
         collapsedHeight,
       );
-      await tester.tap(find.text('今すぐ再接続'));
+      await tester.tap(find.text('立即重连'));
       await tester.tap(find.byIcon(Icons.close));
       expect(retries, 1);
       expect(closes, 1);

@@ -12,10 +12,10 @@ import '../../terminal/terminal_screen.dart';
 
 import 'alert_pane_card.dart';
 
-/// 通知ペイン一覧画面（tmuxのactivity/bell/silenceフラグベース）。
+/// 通知 pane 列表页（基于 tmux 的 activity/bell/silence 标志）。
 ///
-/// 単一の状態所有者（`_isRefreshing`・refresh 開始・解放オーケストレーション
-/// を保持する State）と、表示部品 [AlertPaneCard] への合成を行う画面ルート。
+/// 唯一的状态持有者（持有 `_isRefreshing`、refresh 启动与释放编排
+/// 的 State），并负责组合展示部件 [AlertPaneCard] 的页面 root。
 class NotificationPanesScreen extends ConsumerStatefulWidget {
   const NotificationPanesScreen({super.key});
 
@@ -54,7 +54,7 @@ class _NotificationPanesScreenState
   Future<void> _openAlertPane(AlertPane alert) async {
     final notifier = ref.read(alertPanesProvider.notifier);
 
-    // ローカルリストから同一ウィンドウのアラートを除去
+    // 从本地列表中移除同一窗口的告警
     final windowKey = alert.windowKey;
     final currentPanes = ref.read(alertPanesProvider).alertPanes;
     for (final a in currentPanes) {
@@ -63,7 +63,7 @@ class _NotificationPanesScreenState
       }
     }
 
-    // tmux側のウィンドウフラグをクリア（バックグラウンド）
+    // 清除 tmux 侧的窗口标志（后台执行）
     notifier.clearWindowFlag(alert);
 
     ref
@@ -97,7 +97,7 @@ class _NotificationPanesScreenState
   void _dismissAlert(AlertPane alert) {
     final notifier = ref.read(alertPanesProvider.notifier);
     notifier.dismiss(alert.key);
-    // tmux側のフラグもクリア
+    // 同步清除 tmux 侧的标志
     notifier.clearWindowFlag(alert);
   }
 

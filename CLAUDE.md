@@ -95,7 +95,7 @@ Riverpod 3，手写 `Notifier` / `NotifierProvider`，不用 codegen。
 
 ### 本地化（`lib/l10n/`）
 
-- 模板是 `app_en.arb`，另有 `app_ja.arb` 和 fork 新增的 `app_zh.arb`。三份的键集合与占位符必须一致，`test/l10n/arb_consistency_test.dart` 会校验，改文案要同时改三份。
+- 模板是 `app_en.arb`，另有简体中文 `app_zh.arb`（fork 已移除日语支持，只保留 en/zh）。两份的键集合与占位符必须一致，`test/l10n/arb_consistency_test.dart` 会校验，改文案要同时改两份。
 - `app_localizations*.dart` 是生成物，已 gitignore，由 `flutter pub get` / `flutter gen-l10n` 重新生成。
 - Widget 里用 `context.l10n.key`。没有 `BuildContext` 的 services 和 providers 用 `l10nForLanguage(...)` 或 `lookupL10n()`，语言缓存由 `settingsProvider` 写入。
 
@@ -105,9 +105,9 @@ Riverpod 3，手写 `Notifier` / `NotifierProvider`，不用 codegen。
 
 ## 仓库约定与坑
 
-- 注释语言跟随所在文件：上游代码的注释是日文，fork 新增代码（中文、语音、重连）的注释是中文。不要顺手翻译或统一。
+- 注释语言统一使用简体中文（技术标识符保留英文原词）。原仓库的日文注释已统一翻译为中文，新增注释请直接用中文。
 - `// inventory: <ID>` 标记（近千处）供 `tool/herdr-inventory/check_inventory.py` 对照 `tmux-contract-inventory.json`，不要删改。
 - 不要在 `analysis_options.yaml` 里全局忽略 `deprecated_member_use_from_same_package`。个别测试用 `// ignore_for_file:` 处理。
-- 已过期的文档：`docs/coding-conventions.md` 和 `docs/tmux-mobile-design-v2.md` 描述的是迁移前的 Expo / React Native / TypeScript 实现（Zustand、`src/stores`），对当前 Flutter 代码不适用。`docs/ui-guidelines.md` 的色板和底部导航与代码不一致（`lib/theme/design_colors.dart` 和 `lib/navigation/current_tab_provider.dart` 才是现状）。herdr 的现行文档是 `docs/herdr-caret-helper.md` 和 `docs/herdr-caret-snapshot-implementation-plan.md`。
-- `specs/`、`.specify/` 是 Spec-Kit 产物（对应 `.claude/commands/speckit.*`）。
+- 已过期的文档：早期迁移前的 React Native 说明文档（`coding-conventions.md`、`tmux-mobile-design-v2.md`、`ui-guidelines.md`）已移除。UI 色板和底部导航以 `lib/theme/design_colors.dart` 和 `lib/navigation/current_tab_provider.dart` 为准。herdr 的现行文档是 `docs/herdr-caret-helper.md` 和 `docs/herdr-caret-snapshot-implementation-plan.md`。
+- `.specify/`、`.claude/commands/speckit.*` 是 Spec-Kit 产物；早期日文 `specs/` 历史规格存档已移除。
 - 测试替身集中在 `test/helpers/`（`fake_ssh_client.dart`、`fake_tmux_notifier.dart`、`terminal_test_scaffold.dart` 等）。`test/config/` 校验 AndroidManifest 和 Info.plist 契约。

@@ -1,10 +1,9 @@
-// P4: root が実装すべき port interface 群の実装（ui/root 領域・500 行制約用に
-// `terminal_root_bindings.dart` から分離）。
+// P4: root 应实现的各 port interface 实现（ui/root 域，为满足 500 行限制
+// 从 `terminal_root_bindings.dart` 拆出）。
 //
-// `TerminalScreenAdapter`（terminal_root_bindings.dart）が生成・注入する
-// 協調オブジェクト（runtime / herdr / input / viewport 等）を
-// [TerminalPortSource] 越しに読んで、root が実装すべきすべての port を提供する。
-// 依存方向: root → ports ← session/herdr/view-input（一方向・循環なし）。
+// 通过 [TerminalPortSource] 读取 `TerminalScreenAdapter`（terminal_root_bindings.dart）
+// 创建并注入的协作者（runtime / herdr / input / viewport 等），提供 root 所需的全部 port。
+// 依赖方向：root → ports ← session/herdr/view-input（单向，无环）。
 library;
 
 import 'package:flutter/material.dart';
@@ -37,7 +36,7 @@ import 'herdr_sheet_host.dart' show HerdrSheetHostImpl;
 import 'terminal_screen_access.dart' show TerminalScreenAccess;
 import 'widgets/ansi_terminal_model.dart' show TerminalMode;
 
-/// port 実装が参照する根（`TerminalScreenAdapter` が実装）。
+/// port 实现引用的根接口（由 `TerminalScreenAdapter` 实现）。
 abstract interface class TerminalPortSource {
   TerminalScreenAccess get access;
   SessionEnv get env;
@@ -48,19 +47,19 @@ abstract interface class TerminalPortSource {
   TmuxFacade get tmux;
   TmuxSessionMutations get mutations;
 
-  /// C9: pending 表示対象（root 保管・値生成は herdr API）。
+  /// C9: pending 显示目标（由 root 保管，值由 herdr API 生成）。
   Object? get pendingTargetIdentity;
   set pendingTargetIdentity(Object? value);
   dynamic get pendingCaret;
   set pendingCaret(dynamic value);
 
-  /// 通常表示のハイパーリンク pending（herdr OSC 8 ハイパーリンク実験機能）。
-  /// [pendingCaret] と同型。
+  /// 普通显示模式的超链接 pending（herdr OSC 8 超链接实验功能），
+  /// 类型与 [pendingCaret] 相同。
   PaneHyperlinks? get pendingHyperlinks;
   set pendingHyperlinks(PaneHyperlinks? value);
 }
 
-/// root が実装すべき port の単一実装（SessionEnv・協調オブジェクトへ注入）。
+/// root 所需各 port 的统一实现（注入到 SessionEnv 与各协作者）。
 class TerminalScreenPorts
     implements
         SessionHost,

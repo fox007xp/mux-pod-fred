@@ -4,11 +4,11 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../l10n/l10n_ext.dart';
 import '../../theme/design_colors.dart';
 
-/// 新規セッション/ワークスペース名入力ダイアログ
+/// 新建会话/工作区名称输入弹窗
 ///
-/// 元は接続一覧シェルの private `_NewSessionDialog`。接続カードの State
-/// （`New Session` / `New Workspace` ボタン）から `showDialog<String>` で
-/// 表示され、入力名を返す。
+/// 原本是连接列表 shell 的 private `_NewSessionDialog`。由连接卡片的 State
+/// （`New Session` / `New Workspace` 按钮）通过 `showDialog<String>`
+/// 弹出，并返回输入的名称。
 class NewSessionDialog extends StatefulWidget {
   final List<String> existingSessionNames;
 

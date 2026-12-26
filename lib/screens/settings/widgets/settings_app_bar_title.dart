@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// 設定画面の AppBar / 詳細画面タイトルの共通スタイル（Space Grotesk 24）。
+/// 设置首页与详情页标题栏的统一文字样式（Space Grotesk 24）。
 class SettingsAppBarTitle extends StatelessWidget {
   final String text;
 

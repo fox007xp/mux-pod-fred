@@ -1,6 +1,6 @@
-// G5/G6: 画像転送・ダウンロードのリスナー単一所有（terminal-transfer-flow・
-// 移設元 L7558-7722）。表示仕様は ui の純関数（SessionEnv 経由）を import し、
-// SnackBar 多重抑止は追加しない（HEAD 同等・H4）。
+// G5/G6: 图片传输与下载监听器的唯一持有者（terminal-transfer-flow，
+// 迁移自 L7558-7722）。显示规格 import ui 的纯函数（经 SessionEnv），
+// 不额外加 SnackBar 多重抑制（与 HEAD 一致，H4）。
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -19,7 +19,7 @@ import '../../file_browser/file_browser_screen.dart';
 import 'session_env.dart';
 import 'session_runtime.dart';
 
-/// G5/G6: 画像転送・ダウンロードのフロー（リスナー単一所有・1 回登録ガード）。
+/// G5/G6: 图片传输与下载流程（监听器唯一持有，注册一次守卫）。
 class TerminalTransferFlow {
   TerminalTransferFlow(this.env, this.runtime);
 
@@ -29,14 +29,14 @@ class TerminalTransferFlow {
   ProviderSubscription? _downloadSub;
   ProviderSubscription? _imageTransferSub;
 
-  /// リスナー 2 本の単一登録（`ensureListeners`・P3 で破棄）。
+  /// 两个监听器的唯一注册（`ensureListeners`，P3 时移除）。
   Future<void> ensureListeners() async {
     _ensureDownloadListener();
     await _ensureImageTransferListener();
   }
 
   // ---------------------------------------------------------------------------
-  // G6: ダウンロード SnackBar（`_ensureDownloadListener`・移設元 L7558-7578）
+  // G6: 下载 SnackBar（`_ensureDownloadListener`，迁移自 L7558-7578）
   // ---------------------------------------------------------------------------
 
   void _ensureDownloadListener() {
@@ -63,7 +63,7 @@ class TerminalTransferFlow {
   }
 
   // ---------------------------------------------------------------------------
-  // G5: 画像転送（`_ensureImageTransferListener`・移設元 L7579-7637）
+  // G5: 图片传输（`_ensureImageTransferListener`，迁移自 L7579-7637）
   // ---------------------------------------------------------------------------
 
   Future<void> _ensureImageTransferListener() async {
@@ -180,7 +180,7 @@ class TerminalTransferFlow {
     await notifier.setImageSkipConfirm(true);
   }
 
-  /// ファイルブラウザを開く（`_handleFileBrowser`・移設元 L7638-7651）。
+  /// 打开文件浏览器（`_handleFileBrowser`，迁移自 L7638-7651）。
   void handleFileBrowser() {
     final activePaneId = env.ref.read(tmuxProvider).activePaneId;
     Navigator.push(
@@ -194,7 +194,7 @@ class TerminalTransferFlow {
     );
   }
 
-  /// 画像転送フローを開始（`_handleImageTransfer`・移設元 L7652-7691）。
+  /// 启动图片传输流程（`_handleImageTransfer`，迁移自 L7652-7691）。
   void handleImageTransfer() {
     ensureListeners();
 
@@ -234,7 +234,7 @@ class TerminalTransferFlow {
     );
   }
 
-  /// アップロード済み画像のパスをターミナルに注入（`_injectImagePath`・移設元 L7692-7722）。
+  /// 把已上传图片的路径注入终端（`_injectImagePath`，迁移自 L7692-7722）。
   Future<void> injectImagePath(String remotePath, Object optionsObject) async {
     if (!runtime.can(const PaneCapabilities(imageTransfer: true))) return;
 
@@ -259,7 +259,7 @@ class TerminalTransferFlow {
     runtime.boostPolling();
   }
 
-  /// P3: subscription 破棄（`disposeSubscriptions`）。
+  /// P3: 销毁 subscription（`disposeSubscriptions`）。
   void disposeSubscriptions() {
     _downloadSub?.close();
     _downloadSub = null;

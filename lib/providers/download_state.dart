@@ -1,70 +1,70 @@
-/// ダウンロード転送の不変状態モデル（enum + 値オブジェクト + 派生集計）を定義する。
+/// 定义下载传输的不可变状态模型（枚举 + 值对象 + 派生汇总）。
 library;
 
-/// ダウンロード転送のフェーズ。
+/// 下载传输阶段。
 enum DownloadPhase {
-  /// 待機中（何もしていない状態）。
+  /// 空闲中（未执行任何任务的状态）。
   idle,
 
-  /// 保存先選択・事前スキャン中。
+  /// 正在选择保存目标、执行冲突预扫描。
   selecting,
 
-  /// 順次ダウンロードキュー実行中。
+  /// 串行下载队列执行中。
   downloading,
 
-  /// 単一ダウンロードの Save-As エクスポート待ち（ユーザーの保存先選択中）。
+  /// 单文件下载正在等待 Save-As 导出（用户选择保存位置）。
   exporting,
 
-  /// 同名衝突の上書き確認待ち（事前スキャンで検出）。
+  /// 同名冲突等待覆盖确认（由预扫描检出）。
   awaitingOverwrite,
 
-  /// ユーザーキャンセルで中断・確定済み。
+  /// 已被用户取消中断，状态已确定。
   cancelled,
 
-  /// 全アイテムの処理完了（一部失敗・スキップ含む）。
+  /// 所有条目处理完成（含部分失败或跳过）。
   completed,
 
-  /// SSH 切断等でエラー確定。
+  /// 因 SSH 断连等原因进入确定的 error 状态。
   error,
 }
 
-/// ダウンロード 1 アイテムの状態。
+/// 单个下载条目的状态。
 class DownloadItemState {
   final String remotePath;
 
-  /// サニタイズ済みの表示名（basename）。
+  /// 清理后的显示名（basename）。
   final String name;
 
-  /// 総バイト数。0 以下はサイズ未知（基盤契約・未知は不確定表示）。
+  /// 总字节数。≤0 表示大小未知（基础契约：未知时显示不确定进度）。
   final int totalBytes;
 
-  /// 転送済みバイト数（累積）。
+  /// 已传输字节数（累计）。
   final int bytesReceived;
 
-  /// 端末上の保存先を表す表示用パス。
+  /// 用于显示的设备端保存路径。
   ///
-  /// - 単一（[DownloadNotifier.startSingleTmpDownload]）: 当初は tmp の実パス。Save-As エクスポート完了後に
-  ///   戻り値パス（例: `Download/sample.txt`）へ更新される。
-  /// - 一括（[DownloadNotifier.startDownloads]）: サニタイズ済みの name のみ（実パスは
-  ///   [DownloadDestination] が管理）。
+  /// - 单文件（[DownloadNotifier.startSingleTmpDownload]）：初始为 tmp 实际路径，Save-As 导出完成后
+  /// 更新为返回的路径（例如 `Download/sample.txt`）。
+  /// - 批量（[DownloadNotifier.startDownloads]）：仅清理后的 name（实际路径由
+  /// [DownloadDestination] 管理）。
   final String localPath;
 
-  /// 転送エラー（書込 I/O エラー含む）で失敗したか。
+  /// 是否因传输错误（含写入 I/O 错误）失败。
   final bool isError;
 
-  /// 上書き確認で「スキップ」決定されたか（キューから除外）。
+  /// 是否在覆盖确认中决定「跳过」（从队列排除）。
   final bool isSkipped;
 
-  /// 転送が正常に完了したか（集計 completedCount の正確化のための拡張）。
+  /// 是否已正常完成（用于精确统计 completedCount 的扩展字段）。
   final bool isCompleted;
 
-  /// 失敗理由（アイテム単位のエラー詳細）。
+  /// 失败原因（单个条目的错误详情）。
   final String? errorMessage;
 
-  /// `destination.open(name, overwrite:)` に渡す上書きフラグ。
+  /// 传给 `destination.open(name, overwrite:)` 的覆盖标志。
   ///
-  /// 既定は `false`（新規作成・保存先実装による採番）。上書き決定・リネーム採番時に
-  /// `true` になる（SAF 側の自動採番を抑止し、決定した名前を確実に使う）。
+  /// 默认 `false`（新建文件，由保存目标实现编号）。决定覆盖或重命名编号时
+  /// 为 `true`（抑制 SAF 侧自动编号，确保使用已确定的名称）。
   final bool overwrite;
 
   const DownloadItemState({
@@ -106,19 +106,19 @@ class DownloadItemState {
   }
 }
 
-/// ダウンロード転送全体の状態。
+/// 下载传输的整体状态。
 class DownloadState {
   final DownloadPhase phase;
   final List<DownloadItemState> items;
 
-  /// バッチ全体（または切断・開始失敗）のエラーメッセージ。
+  /// 整个批次（或断连、启动失败）的错误消息。
   final String? errorMessage;
 
-  /// 同名衝突で上書き確認待ちになったアイテム（awaitingOverwrite 中のみ非空）。
+  /// 同名冲突等待覆盖确认的条目（仅在 awaitingOverwrite 期间非空）。
   final List<DownloadItemState> collidingItems;
 
-  /// 直近の転送速度表示（`formatTransferSpeed` 済み・フィールド実装）。
-  /// EMA 状態は DownloadNotifier が保持するため純 getter では導出できない。
+  /// 最近一次传输速度展示（已用 `formatTransferSpeed` 格式化好的字段）。
+  /// 因 EMA 状态由 DownloadNotifier 持有，无法通过纯 getter 推导。
   final String speedLabel;
 
   const DownloadState({
@@ -129,25 +129,25 @@ class DownloadState {
     this.speedLabel = '',
   });
 
-  /// 転送済みバイト数（全アイテム累積）。
+  /// 已传输字节数（全部条目累计）。
   int get receivedBytes => items.fold(0, (s, i) => s + i.bytesReceived);
 
-  /// 総バイト数（未知=0 は除外・表示用）。
+  /// 总字节数（排除未知=0 的项，用于显示）。
   int get totalBytes =>
       items.fold(0, (s, i) => s + (i.totalBytes > 0 ? i.totalBytes : 0));
 
-  /// 正常完了アイテム数。
+  /// 正常完成的条目数。
   int get completedCount =>
       items.where((i) => i.isCompleted && !i.isError).length;
 
-  /// 失敗アイテム数。
+  /// 失败的条目数。
   int get failedCount => items.where((i) => i.isError).length;
 
-  /// スキップされたアイテム数。
+  /// 跳过的条目数。
   int get skippedCount => items.where((i) => i.isSkipped).length;
 
-  /// 全体進捗率（0.0〜1.0）。**既知サイズ分の累積/総和**で部分進捗を表示し、
-  /// 既知サイズが無い場合は null（不確定表示・基盤契約 totalBytes<=0=サイズ未知）。
+  /// 整体进度（0.0〜1.0）。按**已知大小的累计/总和**计算部分进度，
+  /// 没有已知大小时为 null（不确定进度，遵循基础契约 totalBytes<=0 = 大小未知）。
   double? get fraction {
     var knownTotal = 0;
     var knownReceived = 0;

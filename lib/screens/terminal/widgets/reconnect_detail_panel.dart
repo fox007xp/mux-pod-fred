@@ -4,20 +4,20 @@ import 'package:flutter/material.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../theme/design_colors.dart';
 
-/// 再接続詳細パネル（カウントダウン表示の直下に開く）。
+/// 重连详情面板（在倒计时显示正下方打开）。
 ///
-/// ヘッダー: スピナー + 「再接続中」 / 「次の再接続まで」「再接続の試行回数」
-/// の 2 行 / 区切り線 + 自動再試行の説明。右上にはカウントダウン表示を
-/// 指す矢印突起を描画する。残り秒は毎秒更新される（[countdown] 経由）。
+/// 头部：spinner + 「重连中」 / 「距离下次重连」「重连尝试次数」
+/// 两行 / 分隔线 + 自动重试说明。右上角画出指向倒计时显示的
+/// 箭头。剩余秒数每秒更新（通过 [countdown]）。
 class ReconnectDetailPanel extends StatelessWidget {
-  /// 自動再接続待機中の残り秒（null = 接続処理中）。
+  /// 自动重连等待中的剩余秒数（null = 正在连接）。
   final ValueListenable<int?> countdown;
 
-  /// 再接続の試行回数。
+  /// 重连尝试次数。
   final int attempt;
 
-  /// 表示中かどうか（非表示時はスピナー静止で構築し、pumpAndSettle が
-  /// 永久に完了しないのを防ぐ）。
+  /// 是否正在显示（未显示时用静止 spinner 构建，避免 pumpAndSettle
+  /// 永远不结束）。
   final bool visible;
   final double arrowRight;
   final double width;
@@ -66,8 +66,8 @@ class ReconnectDetailPanel extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ヘッダー: スピナー + 再接続中（非表示時はスピナー静止で構築し、
-                  // pumpAndSettle が永久に完了しないのを防ぐ）
+                  // 头部：spinner + 重连中（未显示时用静止 spinner 构建，
+                  // 避免 pumpAndSettle 永远不结束）
                   Row(
                     children: [
                       if (visible)
@@ -142,7 +142,7 @@ class ReconnectDetailPanel extends StatelessWidget {
                 ],
               ),
             ),
-            // カウントダウン表示を指す矢印突起
+            // 指向倒计时显示的箭头
             Positioned(
               right: arrowRight,
               top: 3,
@@ -157,7 +157,7 @@ class ReconnectDetailPanel extends StatelessWidget {
     );
   }
 
-  /// パネル内の「ラベル ... 値」行。
+  /// 面板内的「标签 ... 值」行。
   Widget _panelRow(BuildContext context, String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),

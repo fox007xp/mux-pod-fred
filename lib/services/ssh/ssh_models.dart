@@ -3,49 +3,49 @@ import 'dart:typed_data';
 import '../backend/multiplexer_config.dart';
 
 // inventory: SSH-003
-/// SSH接続オプション
+/// SSH 连接选项
 class SshConnectOptions {
   // inventory: SSH-004
   // inventory: LEGACY-0128
-  /// パスワード認証時のパスワード
+  /// 密码认证使用的密码
   final String? password;
 
   // inventory: SSH-005
   // inventory: LEGACY-0129
-  /// 鍵認証時の秘密鍵（PEM形式）
+  /// 密钥认证使用的私钥（PEM 格式）
   final String? privateKey;
 
   // inventory: SSH-006
   // inventory: LEGACY-0130
-  /// 秘密鍵のパスフレーズ
+  /// 私钥密码短语（passphrase）
   final String? passphrase;
 
   // inventory: SSH-007
-  /// マルチプレクサ設定（nullなら自動検出）
+  /// 多路复用器配置（为 null 时自动探测）
   final MultiplexerConfig? multiplexer;
 
   // inventory: SSH-008
   // inventory: LEGACY-0132
-  /// 接続タイムアウト（秒）
+  /// 连接超时时间（秒）
   final int timeout;
 
   // inventory: SSH-043
-  /// 未知のホスト鍵を自動受け入れする（TOFU）。
-  /// false の場合、未保存ホストは拒否する。
+  /// 自动接受未知的主机密钥（TOFU 首次信任模式）。
+  /// 为 false 时，未保存过指纹的主机将被拒绝连接。
   final bool acceptNewHostKeys;
 
-  /// ジャンプホスト経由接続の runtime 形（null なら直接接続・現行動作完全維持）。
+  /// 经跳板机连接的运行时配置（为 null 时直连，保持当前行为完全不变）。
   ///
-  /// persisted 形（`ProxyConfig`）から認証情報を解決した解決済み値のみを
-  /// 載せる（M3: forwardHost/forwardPort は解決済み非 null）。
+  /// 仅承载从持久化结构（`ProxyConfig`）解析出凭据后的已解析结果
+  /// （M3：forwardHost / forwardPort 均为已解析的非空值）。
   final SshProxyOptions? proxy;
 
-  /// keepalive プローブタイムアウトの上書き値（秒・null = 自動）。
+  /// keepalive 探测超时的覆盖值（秒，null = 自动）。
   ///
-  /// UI 側が「接続個別 > 全体設定」を解決した値を載せる。null の場合は
-  /// transport 側（[SshKeepAlive.resolveKeepAliveTimeoutSeconds]）が自動式
-  /// （proxy あり: 10 + hops × 5 / なし: 10）を適用する（🤝3 責務分離:
-  /// UI = 設定解決・transport = 式適用）。
+  /// 承载 UI 侧按「连接单独设置 > 全局设置」解析后的结果；为 null 时由
+  /// 传输层（[SshKeepAlive.resolveKeepAliveTimeoutSeconds]）按公式计算
+  /// （有跳板机：10 + hop 数 × 5；无跳板机：10）（🤝3 职责分离：
+  /// UI 负责配置优先级解析，传输层负责套用公式）。
   final int? keepAliveTimeoutSeconds;
 
   SshConnectOptions({
@@ -60,28 +60,28 @@ class SshConnectOptions {
   });
 }
 
-/// 実行時に解決済みのジャンプホスト 1 ホップ（runtime 形）。
+/// 运行时已完成解析的单个跳板机跳点（运行时结构）。
 ///
-/// persisted 形（`ProxyHop`）の keyId をストレージで解決した平文認証情報を
-/// 保持する。transport 層にストレージ命名規約を漏らさないための runtime 形
-/// （M3・design-v2 §2(e)）。
+/// 承载将持久化结构（`ProxyHop`）中的 keyId 在存储中解析后的明文凭据；
+/// 采用独立的运行时结构是为了不向传输层暴露存储的命名规则（M3，design-v2 §2(e)）。
+/// （M3，design-v2 §2(e)）。
 class SshProxyHop {
-  /// 踏み台ホスト。
+  /// 跳板机主机地址。
   final String host;
 
-  /// 踏み台ポート。
+  /// 跳板机端口。
   final int port;
 
-  /// 踏み台のユーザー名。
+  /// 跳板机用户名。
   final String username;
 
-  /// 解決済みパスワード（password 認証時）。
+  /// 已解析的密码（密码认证时使用）。
   final String? password;
 
-  /// 解決済み秘密鍵 PEM（鍵認証時）。
+  /// 已解析的私钥 PEM（密钥认证时使用）。
   final String? privateKey;
 
-  /// 秘密鍵のパスフレーズ。
+  /// 私钥密码短语。
   final String? passphrase;
 
   const SshProxyHop({
@@ -115,18 +115,18 @@ class SshProxyHop {
       'username: $username)';
 }
 
-/// 実行時に解決済みのジャンプ経路（runtime 形・L2）。
+/// 运行时已解析的跳板链路（运行时结构，L2）。
 ///
-/// [forwardHost] / [forwardPort] は resolver が接続先座標で埋めた解決済み
-/// 非 null 値（M3）。
+/// [forwardHost] / [forwardPort] 是由解析器填入的已解析目标地址
+/// 非 null 值（M3）。
 class SshProxyOptions {
-  /// 踏み台チェーン（チェーン順・hop 0 が最初にダイヤルされる）。
+  /// 跳板机链路（按链路顺序排列，hop 0 最先发起拨号）。
   final List<SshProxyHop> hops;
 
-  /// 転送先ホスト（解決済み非 null）。
+  /// 最终转发目标主机（已解析，非 null）。
   final String forwardHost;
 
-  /// 転送先ポート（解決済み非 null）。
+  /// 最终转发目标端口（已解析，非 null）。
   final int forwardPort;
 
   const SshProxyOptions({
@@ -144,7 +144,7 @@ class SshProxyOptions {
           forwardPort == other.forwardPort &&
           _hopsEqual(other);
 
-  /// hops を要素ごとに deep 比較する。
+  /// 逐元素深度比较 hops 列表。
   bool _hopsEqual(SshProxyOptions other) {
     if (hops.length != other.hops.length) return false;
     for (var i = 0; i < hops.length; i++) {
@@ -164,16 +164,16 @@ class SshProxyOptions {
 }
 
 // inventory: SSH-009
-/// シェルオプション
+/// Shell 选项
 class ShellOptions {
   // inventory: SSH-010
   // inventory: LEGACY-0133
-  /// ターミナルタイプ
+  /// 终端类型（TERM）
   final String term;
 
   // inventory: SSH-011
   // inventory: LEGACY-0134
-  /// カラム数
+  /// 列数
   final int cols;
 
   // inventory: SSH-012
@@ -189,19 +189,19 @@ class ShellOptions {
 }
 
 // inventory: SSH-013
-/// SSH接続イベント
+/// SSH 连接事件
 class SshEvents {
   // inventory: SSH-014
   // inventory: LEGACY-0136
-  /// データ受信時
+  /// 收到数据时触发
   final void Function(Uint8List data)? onData;
 
   // inventory: SSH-015
-  /// 接続クローズ時
+  /// 连接关闭时触发
   final void Function()? onClose;
 
   // inventory: SSH-016
-  /// エラー発生時
+  /// 发生错误时触发
   final void Function(Object error)? onError;
 
   const SshEvents({this.onData, this.onClose, this.onError});

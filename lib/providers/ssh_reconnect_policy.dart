@@ -5,19 +5,19 @@ import '../../l10n/l10n_lookup.dart';
 import '../../services/network/network_monitor.dart';
 import 'ssh_state.dart';
 
-/// 再接続ポリシー（協調オブジェクト）
+/// 重连策略（协作对象）
 ///
-/// `ssh_provider.dart`（[SshNotifier]）からのみ生成・保有される。
-/// 「いつ・どれだけ待って試すか」を担う: 指数バックオフ（1s / 1.5x /
-/// 最大60s・無制限リトライ）、Timer スケジュール、single-flight
-/// （[SshConnectionOrchestrator.reconnectConnection] 側）、ネットワーク
-/// pause/resume（オフラインで一時停止・復帰で即時再開）、reconnectNow /
-/// reset。実際の再接続実行は注入された `reconnectAction` に依頼する。
+/// 仅由 `ssh_provider.dart`（[SshNotifier]）创建并持有。
+/// 负责「何时以及等待多久后重试」：指数退避（1s 起、×1.5、
+/// 最大延迟上限、无限重试）、Timer 调度、single-flight
+/// （在 [SshConnectionOrchestrator.reconnectConnection] 侧）、网络
+/// pause/resume（离线暂停、恢复即继续）、reconnectNow /
+/// reset。实际的重连执行委托给注入的 `reconnectAction`。
 class SshReconnectPolicy {
-  // 無制限リトライモード（0 = 無制限）
-  static const int _maxReconnectAttempts = 0; // 無制限
+  // 无限重试模式（0 表示无上限）
+  static const int _maxReconnectAttempts = 0; // 无上限
 
-  // 指数バックオフ（最大30秒）
+  // 指数退避（最大 30 秒）
   static const int _baseDelayMs = 1000;
   static const int _maxDelayMs = 30000;
   static const double _backoffMultiplier = 1.5;
@@ -27,11 +27,11 @@ class SshReconnectPolicy {
   final SshState Function() _getState;
   final void Function(SshState Function(SshState)) _updateState;
 
-  // ネットワーク状態監視用
+  // 用于网络状态监听
   StreamSubscription<NetworkStatus>? _networkStatusSubscription;
   StreamSubscription<void>? _networkChangeSubscription;
 
-  // 再接続タイマー
+  // 重连定时器
   Timer? _reconnectTimer;
   Completer<bool>? _pending;
   bool _enabled = true;
@@ -55,16 +55,16 @@ class SshReconnectPolicy {
        _getState = getState,
        _updateState = updateState;
 
-  /// 設定言語から解決したローカライズ文字列。
+  /// 按设置语言解析的本地化字符串。
   AppLocalizations get _l10n => lookupL10n();
 
-  /// 再接続をスケジュールしてよいか（無制限リトライまたは上限未達）
+  /// 是否允许安排下一次重连（无限重试或尚未达到上限）
   bool get shouldScheduleNextAttempt =>
       _enabled &&
       (_maxReconnectAttempts == 0 ||
           _getState().reconnectAttempt < _maxReconnectAttempts);
 
-  /// ネットワーク状態の監視を開始
+  /// 开始监听网络状态
   void startNetworkMonitoring(
     Stream<NetworkStatus> stream, {
     Stream<void>? anyChange,
@@ -109,38 +109,38 @@ class SshReconnectPolicy {
     _reconnectAction();
   }
 
-  /// ネットワーク状態変化のハンドラ
+  /// 网络状态变化处理函数
   void _onNetworkStatusChanged(NetworkStatus status) {
     final isOnline = status == NetworkStatus.online;
 
     _updateState((s) => s.copyWith(isNetworkAvailable: isOnline));
 
     if (isOnline) {
-      // オフラインからオンラインに復帰した場合
+      // 从离线恢复为在线时
       if (_enabled && _getState().isPaused && _getState().isReconnecting) {
-        // 即座に再接続を試みる（遅延なし）
+        // 立即尝试重连（无延迟）
         _updateState((s) => s.copyWith(isPaused: false, reconnectAttempt: 0));
         cancelTimer();
-        // 直接reconnectConnectionを呼んで即座に再接続
+        // 直接触发重连动作立即重连
         _reconnectAction();
       }
     } else {
-      // オフラインになった場合
+      // 变为离线时
       if (_getState().isReconnecting) {
-        // 再接続を一時停止
+        // 暂停重连
         _updateState((s) => s.copyWith(isPaused: true));
         cancelTimer();
       }
     }
   }
 
-  /// 再接続遅延を計算（指数バックオフ）
+  /// 计算重连延迟（指数退避）
   int _calculateDelay(int attempt) {
     final delay = (_baseDelayMs * _pow(_backoffMultiplier, attempt)).round();
     return delay.clamp(_baseDelayMs, _maxDelayMs);
   }
 
-  /// 累乗計算
+  /// 幂运算
   double _pow(double base, int exponent) {
     double result = 1.0;
     for (int i = 0; i < exponent; i++) {
@@ -149,16 +149,16 @@ class SshReconnectPolicy {
     return result;
   }
 
-  /// 再接続を試みる
+  /// 尝试重连
   ///
-  /// 自動再接続用。指数バックオフで無制限に試行する。
-  /// ネットワークがオフラインの場合は一時停止し、復帰時に自動再開。
+  /// 供自动重连使用，按指数退避无限重试。
+  /// 网络离线时暂停，网络恢复时自动继续。
   Future<bool> reconnect() async {
     if (!_enabled || !_hasLastConnection()) {
       return false;
     }
 
-    // ネットワークがオフラインの場合は一時停止
+    // 网络离线时暂停
     if (!_getState().isNetworkAvailable) {
       _updateState(
         (s) => s.copyWith(
@@ -172,7 +172,7 @@ class SshReconnectPolicy {
 
     final attempt = _getState().reconnectAttempt;
 
-    // 無制限リトライでない場合のみ上限チェック
+    // 仅在非无限重试时检查上限
     if (_maxReconnectAttempts > 0 && attempt >= _maxReconnectAttempts) {
       _updateState(
         (s) => s.copyWith(
@@ -196,7 +196,7 @@ class SshReconnectPolicy {
       ),
     );
 
-    // 遅延後に再接続
+    // 延迟后执行重连
     cancelTimer();
     final completer = Completer<bool>();
     _pending = completer;
@@ -214,11 +214,11 @@ class SshReconnectPolicy {
     return completer.future;
   }
 
-  /// 今すぐ再接続を試みる（ユーザー操作用）
+  /// 立即尝试重连（供用户主动操作使用）
   ///
-  /// 省電力ゲート（[_enabled]）は自動再接続と同じく適用する（省電力停止中は
-  /// 手动重连も開始しない・既存契約）。試行中であることが UI に伝わるよう
-  /// 再接続中フラグを立ててから試す。
+  /// 省电开关（[_enabled]）与自动重连一样生效（省电停止期间
+  /// 手动重连也不发起，遵循现有契约）。为让 UI 感知正在尝试重连，
+  /// 先置位重连中标志再执行尝试。
   Future<bool> reconnectNow() async {
     if (!_enabled) return false;
     cancelTimer();
@@ -232,7 +232,7 @@ class SshReconnectPolicy {
     return _reconnectAction();
   }
 
-  /// 再接続状態をリセット
+  /// 重置重连状态
   void reset() {
     cancelTimer();
     _updateState(
@@ -246,7 +246,7 @@ class SshReconnectPolicy {
     );
   }
 
-  /// 再接続タイマーのみをキャンセル（disconnect 用）
+  /// 仅取消重连定时器（供 disconnect 使用）
   void cancelTimer() {
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
@@ -255,7 +255,7 @@ class SshReconnectPolicy {
     if (pending != null && !pending.isCompleted) pending.complete(false);
   }
 
-  /// onDispose 用クリーンアップ（タイマー・ネットワーク監視）
+  /// onDispose 清理（定时器与网络监听）
   void stop() {
     cancelTimer();
     _networkStatusSubscription?.cancel();

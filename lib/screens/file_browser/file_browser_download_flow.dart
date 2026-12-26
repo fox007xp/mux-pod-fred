@@ -10,24 +10,24 @@ import '../../services/sftp/overwrite_choice.dart';
 import '../../widgets/dialogs/overwrite_confirm_dialog.dart';
 import 'widgets/transfer_progress_sheet.dart';
 
-/// ダウンロード位相の協調オブジェクト（T10/T11）。
+/// 下载阶段协调对象（T10/T11）。
 ///
-/// [downloadProvider] のフェーズ遷移リスナー（[attach]）と進捗シートの
-/// 多重表示防止フラグ（`_sheetOpen`）を単一所有する。`BuildContext` は
-/// **保持しない**。context 依存メソッドは呼び出し元（root State）から
-/// メソッド引数で都度受ける。
+/// 统一持有 [downloadProvider] 阶段切换监听器（[attach]）与防止进度弹窗
+/// 重复弹出的标志（`_sheetOpen`）。**不持有** `BuildContext`；依赖 context 的
+/// 方法由调用方（root State）在每次调用时通过参数传入。
+/// 方法参数中传入。
 class FileBrowserDownloadFlow {
   FileBrowserDownloadFlow();
 
   late WidgetRef _ref;
   ProviderSubscription<DownloadState>? _sub;
 
-  /// 進捗シートの多重表示防止（already-mounted エラー回避）。
+  /// 防止进度弹窗重复弹出（避免 already-mounted 报错）。
   bool _sheetOpen = false;
 
-  /// フェーズ遷移リスナーを登録する（root の initState で呼ぶ）。
+  /// 注册阶段切换监听器（在 root 的 initState 中调用）。
   ///
-  /// [onPhaseChanged] は位相遷移時のみ呼ばれる（進捗 publish では発火しない）。
+  /// [onPhaseChanged] 仅在阶段变化时调用（进度 publish 不触发）。
   void attach(
     WidgetRef ref, {
     required void Function(DownloadPhase phase) onPhaseChanged,
@@ -40,35 +40,35 @@ class FileBrowserDownloadFlow {
     });
   }
 
-  /// リスナー購読を解除する（root の dispose で呼ぶ）。
+  /// 注销监听器订阅（在 root 的 dispose 中调用）。
   void dispose() {
     _sub?.close();
     _sub = null;
     _sheetOpen = false;
   }
 
-  /// 一括ダウンロード（T15）: 選択一覧を保存先選択（1 回）→ startDownloads →
-  /// 順次転送。awaitingOverwrite → 上書き確認 / downloading → 進捗シートは
-  /// [attach] のフェーズリスナーが担当する（既存 T10/T11 導線の再利用）。
+  /// 批量下载（T15）：选择列表 → 选择保存位置（一次）→ startDownloads →
+  /// 依次传输。awaitingOverwrite → 覆盖确认、downloading → 进度弹窗由
+  /// [attach] 的阶段监听器处理（复用现有 T10/T11 流程）。
   Future<void> startBatch(List<FileEntry> entries, BuildContext context) async {
     if (entries.isEmpty) return;
     final dest = await _ref.read(batchDestinationPickerProvider).pick();
-    if (dest == null || !context.mounted) return; // 保存先キャンセル → idle 維持
+    if (dest == null || !context.mounted) return; // 取消选择保存位置 → 保持 idle
     await _ref.read(downloadProvider.notifier).startDownloads(entries, dest);
   }
 
-  /// 単一ダウンロード: Tmp ダウンロード → exporting（OS Save-As）→ completed/cancelled。
-  /// 保存先選択は OS ダイアログ側（基盤 SaveAsExporter）が担うため直接呼び出す。
+  /// 单文件下载：先下载到 tmp → exporting（系统另存为）→ completed/cancelled。
+  /// 保存位置选择由系统弹窗（基础组件 SaveAsExporter）处理，故直接调用。
   Future<void> startSingle(FileEntry entry) async {
     await _ref.read(downloadProvider.notifier).startSingleTmpDownload(entry);
   }
 
-  /// awaitingOverwrite: 同名衝突の事前スキャン検出を基盤ダイアログで一括確認（🤝#5）。
+  /// awaitingOverwrite：用基础确认弹窗一次性确认预扫描发现的同名冲突（🤝#5）。
   Future<void> handleAwaitingOverwrite(BuildContext context) async {
     final decisions = await collectOverwriteDecisions(context);
     if (!context.mounted) return;
     if (decisions == null) {
-      // null 戻り値（barrier/back dismiss）= 操作中断 → バッチ中断（転送開始しない）。
+      // 返回 null（点击遮罩或按返回键关闭）= 中止操作 → 中止批次（不启动传输）。
       _ref.read(downloadProvider.notifier).reset();
       return;
     }
@@ -77,7 +77,7 @@ class FileBrowserDownloadFlow {
         .applyOverwriteDecisions(decisions);
   }
 
-  /// downloading: 進捗シートを表示（多重表示防止・閉じても転送は継続）。
+  /// downloading：显示进度弹窗（防止重复弹出；关闭弹窗后传输仍继续）。
   void showProgressSheet(BuildContext context) {
     if (_sheetOpen) return;
     _sheetOpen = true;
@@ -86,12 +86,12 @@ class FileBrowserDownloadFlow {
     });
   }
 
-  /// 上書き確認導線。[DownloadState.collidingItems] をファイルごとに
-  /// 基盤 [showOverwriteConfirmDialog]（batch モード + 全ファイル適用）で確認する。
+  /// 覆盖确认流程：将 [DownloadState.collidingItems] 按文件逐个用
+  /// 基础组件 [showOverwriteConfirmDialog]（批量模式 + 可应用到全部）确认。
   ///
-  /// - null 戻り値（barrier/back dismiss）＝操作中断 → 呼び出し側でバッチ中断（reset）。
-  /// - `applyToAll == true` は残り全衝突へ同じ決定を適用する（基盤契約 C-8）。
-  /// - 決定は `Map<name, OverwriteChoice>` で返し、呼び出し側が applyOverwriteDecisions へ渡す。
+  /// - 返回 null（点击遮罩/返回关闭）＝中止操作 → 由调用方中止批次（reset）。
+  /// - `applyToAll == true` 表示对剩余所有冲突应用同一决定（基础契约 C-8）。
+  /// - 结果以 `Map<name, OverwriteChoice>` 返回，由调用方传给 applyOverwriteDecisions。
   Future<Map<String, OverwriteChoice>?> collectOverwriteDecisions(
     BuildContext context,
   ) async {
@@ -105,7 +105,7 @@ class FileBrowserDownloadFlow {
         mode: OverwriteDialogMode.batch,
         showApplyToAll: true,
       );
-      if (result == null) return null; // 操作中断 → バッチ中断
+      if (result == null) return null; // 中止操作 → 中止整个批次
       decisions[item.name] = result.choice;
       if (result.applyToAll) {
         for (final rest in remaining) {

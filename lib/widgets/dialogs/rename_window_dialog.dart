@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../l10n/l10n_ext.dart';
 import '../../theme/design_colors.dart';
 
-/// ウィンドウ名変更ダイアログ
+/// 窗口改名弹窗
 class RenameWindowDialog extends StatefulWidget {
   final String currentName;
   final List<String> otherWindowNames;

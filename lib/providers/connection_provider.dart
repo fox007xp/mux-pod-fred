@@ -1,14 +1,14 @@
-/// 接続設定関連の公開面を供給する compat layer。
+/// 提供连接设置相关公开接口的 compat layer。
 ///
-/// 実装は責務ごとに以下のファイルへ移動済みのため、ここでは re-export のみ
-/// 行う（ロジックは持たない）。
+/// 实现已按职责迁移到下列文件，这里只做 re-export
+/// （不含任何逻辑）。
 ///
-/// - モデル: `connection.dart`
-/// - 状態: `connections_state.dart`
-/// - 永続化: `connection_storage.dart`
+/// - 模型: `connection.dart`
+/// - 状态: `connections_state.dart`
+/// - 持久化: `connection_storage.dart`
 /// - 管理（Notifier）: `connections_notifier.dart`
-/// - UI状態: `connection_ui_state.dart`
-/// - 派生ビュー: `connection_selectors.dart`
+/// - UI 状态: `connection_ui_state.dart`
+/// - 派生视图: `connection_selectors.dart`
 library;
 
 export 'connection.dart';

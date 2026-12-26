@@ -4,9 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../l10n/l10n_ext.dart';
 import '../../theme/design_colors.dart';
 
-/// 新規ウィンドウ作成ダイアログの入力値
+/// 新建 window 对话框的输入值
 ///
-/// 未入力の項目は `null` になる。
+/// 未填写的项为 `null`。
 class NewWindowRequest {
   final String? name;
   final String? command;
@@ -14,7 +14,7 @@ class NewWindowRequest {
   const NewWindowRequest({this.name, this.command});
 }
 
-/// 新規ウィンドウ作成ダイアログ
+/// 新建 window 对话框
 class NewWindowDialog extends StatefulWidget {
   final List<String> existingWindowNames;
 
@@ -39,7 +39,7 @@ class _NewWindowDialogState extends State<NewWindowDialog> {
   String? _validateWindowName(String? value) {
     final l10n = context.l10n;
     if (value == null || value.isEmpty) {
-      return null; // 空入力はtmuxデフォルト名で許容
+      return null; // 允许空输入，使用 tmux 默认名
     }
     if (value.length > 50) {
       return l10n.newWindowNameTooLong;

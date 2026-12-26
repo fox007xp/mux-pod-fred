@@ -156,14 +156,14 @@ void main() {
           now: now,
         );
         expect(merged, hasLength(2));
-        // 対応関係が一意に決められないため履歴は引き継がれない（新規扱い）。
+        // 无法唯一确定对应关系，因此不继承历史（按新增处理）。
         expect(merged.every((s) => s.connectedAt == now), isTrue);
       },
     );
 
     test('never cross-inherits history when new data has duplicate labels', () {
-      // 新データ側に同名ラベルが複数あり、既存の adopting 済みキーが
-      // 再利用されないことを確認（重複継承防止）。
+      // 新数据一侧存在多个同名标签，确认已 adopting 的既有键
+      // 不会被复用（防止重复继承）。
       final current = [
         legacySession(
           connectionId: 'c1',
@@ -183,7 +183,7 @@ void main() {
         now: now,
       );
       expect(merged, hasLength(2));
-      // tmp（一意）は adopting されて w3 側だけが履歴を持つ。
+      // tmp（唯一）被 adopting，只有 w3 一侧持有历史。
       expect(merged[0].sessionId, 'w3');
       expect(merged[0].connectedAt, DateTime(2025, 2, 1));
       expect(merged[1].sessionId, 'w4');

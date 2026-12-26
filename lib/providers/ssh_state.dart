@@ -1,6 +1,6 @@
 import '../../services/ssh/ssh_connection_state.dart';
 
-/// SSH接続状態
+/// SSH 连接状态
 class SshState {
   final SshConnectionState connectionState;
   final String? error;
@@ -25,13 +25,13 @@ class SshState {
   final int reconnectAttempt;
   final int? reconnectDelayMs;
 
-  /// ネットワークが利用可能か
+  /// 网络是否可用
   final bool isNetworkAvailable;
 
-  /// 次回リトライ予定時刻
+  /// 下次重试的预定时刻
   final DateTime? nextRetryAt;
 
-  /// 再接続が一時停止中か（ネットワーク不可時）
+  /// 重连是否处于暂停中（网络不可用时）
   final bool isPaused;
 
   const SshState({
@@ -85,6 +85,6 @@ class SshState {
   bool get isDisconnected => connectionState == SshConnectionState.disconnected;
   bool get hasError => connectionState == SshConnectionState.error;
 
-  /// オフラインで待機中か
+  /// 是否处于离线等待中
   bool get isWaitingForNetwork => isPaused && !isNetworkAvailable;
 }

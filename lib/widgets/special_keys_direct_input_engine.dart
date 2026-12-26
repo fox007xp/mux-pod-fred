@@ -4,12 +4,12 @@ import 'package:flutter/widgets.dart';
 import 'special_keys_modifier_state.dart';
 import 'special_keys_tmux_composer.dart';
 
-/// 特殊キーバーのコールバック値オブジェクト。
+/// 特殊键盘回调函数的值对象集合。
 ///
-/// コールバック関数のみを保持する（状態を含めない。状態はエンジンが唯一所有）。
-/// cjkMode / keepKeyboardOnEnter は状態フラグのためここには置かず、
-/// エンジンの [SpecialKeysDirectInputEngine.setCjkMode] /
-/// [SpecialKeysDirectInputEngine.setKeepKeyboardOnEnter] が保持する。
+/// 只持有回调函数（不含状态。状态由引擎唯一持有）。
+/// cjkMode / keepKeyboardOnEnter 属于状态标志不放在此处，
+/// 引擎的 [SpecialKeysDirectInputEngine.setCjkMode] /
+/// 由 [SpecialKeysDirectInputEngine.setKeepKeyboardOnEnter] 持有。
 class SpecialKeysBarCallbacks {
   const SpecialKeysBarCallbacks({
     required this.onKeyPressed,
@@ -17,24 +17,24 @@ class SpecialKeysBarCallbacks {
     required this.hapticFeedback,
   });
 
-  /// リテラルキー送信（通常の文字）
+  /// 发送字面按键（普通字符）
   final void Function(String key) onKeyPressed;
 
-  /// 特殊キー送信（tmux形式: Enter, Escape, C-c等）
+  /// 发送特殊键（tmux 格式：Enter、Escape、C-c 等）
   final void Function(String tmuxKey) onSpecialKeyPressed;
 
-  /// ハプティックフィードバック（ライブ参照: setCallbacks で毎回更新される）
+  /// 触感震动反馈（动态引用：每次 setCallbacks 都会刷新）
   final bool hapticFeedback;
 }
 
-/// DirectInput/IME の状態機械。
+/// DirectInput / IME 状态机。
 ///
-/// TextEditingController・FocusNode・sentinel・delta送信・composing追跡・
-/// 二重入力抑制・外付けキーボードイベント処理の唯一の所有者。
-/// 状態フラグ（cjkMode / keepKeyboardOnEnter）も唯一所有し、
-/// 実行時伝播用 setter（[setCallbacks] / [setCjkMode] / [setKeepKeyboardOnEnter]）
-/// を持つ。合成ルート State の didUpdateWidget で毎回（無条件）最新値を
-/// 伝播すること（送信時のライブ参照の意味論を維持）。
+/// TextEditingController、FocusNode、sentinel、增量发送、组合跟踪等
+/// 防重复输入与外接键盘按键事件的唯一处理入口。
+/// 也是状态标志（cjkMode / keepKeyboardOnEnter）的唯一持有方，
+/// 运行时传递用 setter（[setCallbacks] / [setCjkMode] / [setKeepKeyboardOnEnter]）
+/// 属性。在组合根 State 的 didUpdateWidget 中每次都（无条件）将最新值
+/// 传播生效（保持发送时读取最新回调的语义）。
 class SpecialKeysDirectInputEngine {
   SpecialKeysDirectInputEngine({
     required SpecialKeysModifierState modifiers,
@@ -49,50 +49,50 @@ class SpecialKeysDirectInputEngine {
   SpecialKeysBarCallbacks _callbacks;
   final bool Function() _isActive;
 
-  /// dispose 後の postFrame 実行を遮断する二重ガード（isActive と併用）
+  /// 拦截 dispose 后执行 postFrame 的双重保护（与 isActive 配合）
   bool _disposed = false;
 
   final TextEditingController _directInputController = TextEditingController();
   final FocusNode _directInputFocusNode = FocusNode();
 
-  /// DirectInput: 端末へ送信済みの可視テキスト（デルタ送信用）
-  /// 入力欄にテキストを残したまま追加分のみ送信するために保持する
+  /// DirectInput：已发送到终端的可见文本（用于增量发送）
+  /// 为了在保留输入框文本的同时只发送新增部分而记录
   String _sentText = '';
 
-  /// 現在IME変換中かどうか
+  /// 当前是否正处于输入法组字状态
   bool _isComposing = false;
 
-  /// IME composing中の最新テキスト（iOS重複検出用）
-  /// iOSが自動確定時にcomposingテキストより長い確定テキストを返す場合、
-  /// composingテキストを正とし余分な重複を除去する
+  /// IME 组合中的最新文本（用于 iOS 重复插入检测）
+  /// 当 iOS 自动确认返回比 composing 文本更长的文本时，
+  /// 以 composing 文本为准去除多余重复部分
   String? _lastComposingText;
 
-  /// DirectInputモードでBackspace検出のためのsentinel文字（ゼロ幅スペース）
-  /// iOS/iPadOSではTextField空の状態でBackspace押下時にKeyDownEventが
-  /// 生成されないため、常にsentinelを保持して削除検出でBackspaceを検知する
+  /// DirectInput 模式下用于检测 Backspace 的 sentinel 字符（零宽空格）
+  /// 在 iOS/iPadOS 上，TextField 为空时按 Backspace 不会发出 KeyDownEvent，
+  /// 不会生成新文本，因此始终保持 sentinel 占位，通过删除占位符识别 Backspace
   static const String _sentinel = '\u200B';
 
-  /// sentinel リセット中の再入防止フラグ
+  /// sentinel 重置中防止重入的标志
   bool _isResettingController = false;
 
-  /// 二重入力防止: _handleKeyEventで処理した最終時刻
-  /// iPad外付けキーボードではFlutter KeyEventとiOSテキスト入力が
-  /// 同一キーを二重に処理するため、タイムスタンプで抑制する
+  /// 防重复输入：上次由 _handleKeyEvent 处理的时间戳
+  /// 在 iPad 外接键盘下，Flutter KeyEvent 与 iOS 文本输入会
+  /// 避免同一按键被处理两次，用时间戳去重抑制
   DateTime? _lastKeyEventHandledAt;
 
-  /// CJK Mode: IME確定ごとに全文送信して入力欄をクリアする。
-  /// 実行時伝播: didUpdateWidget 経由の [setCjkMode] で毎回更新される。
+  /// CJK 模式：每次输入法确认时发送全文并清空输入框。
+  /// 运行时同步：每次通过 didUpdateWidget 调用 [setCjkMode] 更新。
   bool _cjkMode = false;
 
-  /// DirectInput: Enter送信後もソフトウェアキーボードを開いたままにするか。
-  /// 実行時伝播: didUpdateWidget 経由の [setKeepKeyboardOnEnter] で毎回更新される。
+  /// DirectInput：发送 Enter 后是否保持软键盘打开。
+  /// 运行时同步：每次通过 didUpdateWidget 调用 [setKeepKeyboardOnEnter] 更新。
   bool _keepKeyboardOnEnter = false;
 
   TextEditingController get controller => _directInputController;
   FocusNode get focusNode => _directInputFocusNode;
 
-  /// 実行時 prop 伝播の正式経路。didUpdateWidget で毎回（無条件）呼び、
-  /// 最新の widget 値を反映する（初期値固定・初回のみ注入は禁止）。
+  /// 运行时参数同步的正式通道。在 didUpdateWidget 中每次（无条件）调用并
+  /// 同步最新 widget 参数值（禁止固定初始值或仅在首次注入）。
   void setCallbacks(SpecialKeysBarCallbacks callbacks) =>
       _callbacks = callbacks;
 
@@ -100,8 +100,8 @@ class SpecialKeysDirectInputEngine {
 
   void setKeepKeyboardOnEnter(bool value) => _keepKeyboardOnEnter = value;
 
-  /// initState 相当: sentinel 値を設定してから listener を張る
-  /// （現行 initState の順序を維持）。
+  /// 相当于 initState：先设 sentinel 值再挂监听
+  /// （保持现有 initState 中的执行顺序）。
   void attach({required bool directInputEnabled}) {
     if (directInputEnabled) {
       _directInputController.value = TextEditingValue(
@@ -120,15 +120,15 @@ class SpecialKeysDirectInputEngine {
     _directInputFocusNode.dispose();
   }
 
-  /// DirectInput: テキスト変更時の処理
-  /// sentinelアプローチでBackspaceを検出（iOS/iPadOS対応）
+  /// DirectInput：文本变更时的处理
+  /// 通过 sentinel 方案检测 Backspace（兼容 iOS/iPadOS）
   void handleTextChanged() {
     if (_isResettingController) return;
 
     final text = _directInputController.text;
     final value = _directInputController.value;
 
-    // composingが空でない = IME変換中
+    // composing 非空 = 处于 IME 转换中
     _isComposing = value.composing.isValid && !value.composing.isCollapsed;
 
     if (_isComposing) {
@@ -150,7 +150,7 @@ class SpecialKeysDirectInputEngine {
           if (_callbacks.hapticFeedback) {
             HapticFeedback.lightImpact();
           }
-          // 修飾子を消費（C→M順）してからtmux形式で合成して送信
+          // 先消费修饰键（按 Ctrl→Meta 顺序）再以 tmux 格式合成发送
           final ctrl = _modifiers.consumeCtrl();
           final alt = _modifiers.consumeAlt();
           _callbacks.onSpecialKeyPressed(
@@ -170,7 +170,7 @@ class SpecialKeysDirectInputEngine {
       return;
     }
 
-    // Sentinelが削除された = 全テキスト削除（iOS/iPadOS対応のBackspace検出）
+    // Sentinel 被删 = 全部文本已删除（兼容 iOS/iPadOS 的 Backspace 检测）
     if (text.isEmpty) {
       _lastComposingText = null;
       _sendDirectBackspace();
@@ -178,24 +178,24 @@ class SpecialKeysDirectInputEngine {
       return;
     }
 
-    // Sentinelを除去して実際の入力テキストを取得
+    // 去掉 Sentinel 获取实际输入文本
     final actualText = text.replaceAll(_sentinel, '');
 
-    // CJK Mode（v0.7.0-pre4挙動）: 確定テキストを全文送信してからsentinelへ
-    // リセットする。入力欄にテキストを残さないためiOSの自動補正（".."→"‥"
-    // 等）が働かず、IME確定時の重複挿入もcomposingテキストとの比較で除去される。
+    // CJK 模式（v0.7.0-pre4 行为）：确认文本全文发送后恢复到 sentinel
+    // 执行清空。为避免输入框残留文本触发 iOS 自动纠错（".."→"‥"）
+    // 等系统行为不生效，输入法确认时的重复插入也会通过与组合文本比对剔除。
     if (_cjkMode) {
       if (actualText.isEmpty) return;
 
-      // 外付けキーボードの二重入力防止: _handleKeyEventで処理済みならスキップ
+      // 外接键盘防重复输入：已由 _handleKeyEvent 处理则跳过
       if (_isRecentKeyEventHandled()) {
         _lastComposingText = null;
         resetToSentinel();
         return;
       }
 
-      // iOS重複検出: 確定テキストがcomposingテキストより長く、
-      // composingテキストで始まる場合、iOSの重複挿入とみなしcomposingテキストを使用
+      // iOS 重复检测：确认文本比 composing 文本更长且
+      // 若以 composing 文本开头则视为 iOS 重复插入，使用 composing 文本
       String textToSend = actualText;
       if (_lastComposingText != null &&
           actualText.length > _lastComposingText!.length &&
@@ -227,26 +227,26 @@ class SpecialKeysDirectInputEngine {
         _callbacks.onKeyPressed(textToSend);
       }
 
-      // 送信後にsentinelにリセット
+      // 发送后重置为 sentinel 占位符
       resetToSentinel();
       return;
     }
 
-    // 外付けキーボードの二重入力防止: _handleKeyEventで処理済みならスキップ
+    // 外接键盘防重复输入：已由 _handleKeyEvent 处理则跳过
     if (_isRecentKeyEventHandled()) {
       _lastComposingText = null;
-      // キーイベント側で送信済みなので、欄のテキストは残したまま送信済みとして記録
+      // 按键侧已发送，因此保留输入框文本并将其记为已发送
       _sentText = actualText;
       return;
     }
 
-    // 変化なし（IMEノイズ）なら何もしない
+    // 若文本没有变化（输入法噪声事件）则不做处理
     if (actualText == _sentText) return;
     _lastComposingText = null;
 
-    // デルタ送信: 送信済みテキストとの共通接頭辞を除いた差分のみを送信する。
-    // 入力欄にテキストを残して可視化しつつ、追加分は逐次送信、
-    // 削除分はBSpaceを送信する。
+    // 增量发送：只发送与已发送文本去掉公共前缀后的差值部分。
+    // 在输入框保留文本可见的同时逐次发送新增部分，
+    // 被删除的字符逐个发送 BSpace 退格键。
     var common = 0;
     final minLen = _sentText.length < actualText.length
         ? _sentText.length
@@ -284,7 +284,7 @@ class SpecialKeysDirectInputEngine {
           ),
         );
 
-        // 修飾キーとして消費した文字を入力欄から除去し、可視テキストと整合させる
+        // 从输入框移除已作为修饰键消费的字符，保持与可见文本一致
         final kept = actualText.substring(0, common);
         _isResettingController = true;
         _directInputController.value = TextEditingValue(
@@ -302,9 +302,9 @@ class SpecialKeysDirectInputEngine {
     _sentText = actualText;
   }
 
-  /// DirectInput: ソフトウェアキーボードのEnter（送信）で呼ばれる
+  /// DirectInput：通过软键盘 Enter（发送）触发
   void handleSubmitted(String value) {
-    // 外付けキーボードの二重入力防止: _handleKeyEventで処理済みならスキップ
+    // 外接键盘防重复输入：已由 _handleKeyEvent 处理则跳过
     if (_isRecentKeyEventHandled()) return;
 
     if (_callbacks.hapticFeedback) {
@@ -313,19 +313,19 @@ class SpecialKeysDirectInputEngine {
     _callbacks.onSpecialKeyPressed('Enter');
     resetToSentinel();
 
-    // 「Enterでキーボードを閉じない」設定:
-    // unfocus() はマイクロタスク適用（focus_manager._markNextFocus）のため、
-    // onSubmitted 内の同期 requestFocus() で実質キャンセルでき、フィールドは
-    // フォーカスを一切失わない。フレームワークはこのパターンを明示サポート
-    // （editable_text.dart L3899-3906: onSubmitted内でフォーカスを戻した場合は
-    // _restartConnectionIfNeeded が接続を張り直してキーボードを開いたままリセット）。
-    // ここでは keepKeyboardOnEnter は実行時伝播された最新値（setter反映値）を参照する。
+    // 「按 Enter 不收起键盘」设置：
+    // unfocus() 通过微任务生效（focus_manager._markNextFocus），因此
+    // 可在 onSubmitted 内通过同步 requestFocus() 实际取消，输入框
+    // 完全不丢失焦点。Flutter 框架明确支持这种模式
+    // （对应 editable_text.dart L3899-3906：在 onSubmitted 内恢复焦点时
+    // _restartConnectionIfNeeded 会重建连接、保持键盘打开并重置）。
+    // 此处 keepKeyboardOnEnter 读取运行时同步的最新值（setter 更新后的值）。
     if (_keepKeyboardOnEnter) {
       _directInputFocusNode.requestFocus();
     }
   }
 
-  /// DirectInput: Backspaceキー送信
+  /// DirectInput：发送 Backspace 键
   void _sendDirectBackspace() {
     if (_callbacks.hapticFeedback) {
       HapticFeedback.lightImpact();
@@ -333,11 +333,11 @@ class SpecialKeysDirectInputEngine {
     _callbacks.onSpecialKeyPressed('BSpace');
   }
 
-  /// DirectInput: sentinelにリセット（Backspace検出用）
+  /// DirectInput：重置为 sentinel（用于检测 Backspace）
   ///
-  /// _isResettingControllerの解除を次フレームまで遅延することで、
-  /// iOSプラットフォームがIME確定時に送る遅延テキスト更新を吸収する。
-  /// PostFrameCallbackでcontrollerが上書きされていれば再度sentinelにリセットする。
+  /// 通过将解除 _isResettingController 延迟到下一帧，
+  /// 吸收 iOS 平台在 IME 确认时发来的延迟文本更新。
+  /// 若 PostFrameCallback 中 controller 被覆写则再次重置为 sentinel。
   void resetToSentinel() {
     _sentText = '';
     _isResettingController = true;
@@ -346,13 +346,13 @@ class SpecialKeysDirectInputEngine {
       selection: TextSelection.collapsed(offset: _sentinel.length),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // 合成ルートの mounted 置換（isActive）と dispose 後の遮断（_disposed）の
-      // 二重ガード（設計書 v2 §7 リスク3）。
+      // 由根组件存活替代判断（isActive）与 dispose 后拦截（_disposed）组成的双重保护
+      // 双重保护（设计文档 v2 §7 风险 3）。
       if (!_isActive() || _disposed) return;
       final currentValue = _directInputController.value;
       final hasActiveComposing =
           currentValue.composing.isValid && !currentValue.composing.isCollapsed;
-      // composing進行中ならiOSの入力を尊重して再リセットしない
+      // 组合进行中尊重 iOS 输入，不再次重置
       if (!hasActiveComposing && _directInputController.text != _sentinel) {
         _directInputController.value = TextEditingValue(
           text: _sentinel,
@@ -363,8 +363,8 @@ class SpecialKeysDirectInputEngine {
     });
   }
 
-  /// 無効化パス: DirectInput無効化時に入力欄をクリアする
-  /// （同期発火ガードの順序を保持: ガード→clear→解除→delta状態破棄）。
+  /// 关闭路径：关闭 DirectInput 时清空输入框
+  /// （保持同步触发守卫顺序：先检查守卫 → 清空输入 → 解除守卫 → 重置增量状态）。
   void clearForDeactivation() {
     _isResettingController = true;
     _directInputController.clear();
@@ -372,43 +372,43 @@ class SpecialKeysDirectInputEngine {
     _sentText = '';
   }
 
-  /// 二重入力防止: _handleKeyEventで処理したことをマーク
+  /// 防重复输入：标记已由 _handleKeyEvent 处理过
   void _markKeyEventHandled() {
     _lastKeyEventHandledAt = DateTime.now();
   }
 
-  /// 二重入力防止: 直近100ms以内に_handleKeyEventで処理されたか
+  /// 防重复输入：最近 100ms 内是否已被 _handleKeyEvent 处理
   bool _isRecentKeyEventHandled() {
     if (_lastKeyEventHandledAt == null) return false;
     return DateTime.now().difference(_lastKeyEventHandledAt!) <
         const Duration(milliseconds: 100);
   }
 
-  /// 外付けキーボード用の特殊キー送信（デバウンス付き）
+  /// 外接键盘特殊按键发送（带去抖防抖）
   void _sendHwSpecialKey(String baseKey) {
     _markKeyEventHandled();
     if (_callbacks.hapticFeedback) {
       HapticFeedback.lightImpact();
     }
     _callbacks.onSpecialKeyPressed(_composer.applyHardwareModifiers(baseKey));
-    // 外付けキーボード使用時はソフトウェア修飾子トグルをリセット
+    // 使用外接键盘时重置软键盘修饰键锁定状态
     _modifiers.clearAll();
   }
 
-  /// キーイベントハンドラ（外付けキーボード用: 全特殊キーをキャプチャ）
+  /// 按键事件处理器（用于外接键盘：捕获所有特殊按键）
   KeyEventResult handleHardwareKeyEvent(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
 
-    // IME変換中はキーイベントを処理しない
+    // IME 转换中不处理按键事件
     if (_isComposing) {
       return KeyEventResult.ignored;
     }
 
     final key = event.logicalKey;
 
-    // Ctrl + A-Z のショートカット処理（Cmd/Meta は Ctrl として扱わない）
+    // 处理 Ctrl + A-Z 快捷键（Cmd/Meta 不当作 Ctrl）
     final isCtrlPressed = HardwareKeyboard.instance.isControlPressed;
     if (isCtrlPressed) {
       final keyLabel = key.keyLabel;
@@ -423,7 +423,7 @@ class SpecialKeysDirectInputEngine {
       }
     }
 
-    // Cmd/Meta + A-Z は M- として送信（ユーザー要望: Meta/Super として伝える）
+    // Cmd/Meta + A-Z 作为 M- 发送（用户要求作为 Meta/Super 传递）
     final isMetaPressed = HardwareKeyboard.instance.isMetaPressed;
     if (isMetaPressed) {
       final keyLabel = key.keyLabel;
@@ -438,7 +438,7 @@ class SpecialKeysDirectInputEngine {
       }
     }
 
-    // Enterキー
+    // Enter 键
     if (key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter) {
       _markKeyEventHandled();
@@ -447,12 +447,12 @@ class SpecialKeysDirectInputEngine {
       return KeyEventResult.handled;
     }
 
-    // Backspaceキー: sentinelアプローチで_onDirectInputChangedにて処理
+    // Backspace 键：通过 sentinel 方案在 _onDirectInputChanged 中处理
     if (key == LogicalKeyboardKey.backspace) {
       return KeyEventResult.ignored;
     }
 
-    // マップに登録された特殊キー（Escape/Tab/矢印/Nav/F1-F12）
+    // 映射表内注册的特殊按键（Escape/Tab/方向键/导航键/F1-F12）
     final tmuxKey = SpecialKeysTmuxComposer.hwSpecialKeyMap[key];
     if (tmuxKey != null) {
       _sendHwSpecialKey(tmuxKey);
@@ -462,7 +462,7 @@ class SpecialKeysDirectInputEngine {
     return KeyEventResult.ignored;
   }
 
-  /// DirectInput: Enterキー送信して入力欄をリセット
+  /// DirectInput：发送 Enter 键并重置输入框
   void _sendDirectEnterAndClear() {
     if (_callbacks.hapticFeedback) {
       HapticFeedback.lightImpact();

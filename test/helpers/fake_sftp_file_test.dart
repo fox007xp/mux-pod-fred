@@ -6,7 +6,7 @@ import 'fake_sftp_client.dart';
 
 void main() {
   group('FakeSftpFile', () {
-    test('writeBytes: 連続（offset順）で content が連結される', () async {
+    test('writeBytes: 连续调用（按 offset 顺序）时 content 会被拼接', () async {
       final file = FakeSftpFile(
         FakeSftpClient(contentsByPath: {'/a': Uint8List(0)}),
         Uint8List(0),
@@ -21,19 +21,19 @@ void main() {
       expect(file.content, [1, 2, 3, 4, 5, 6, 7]);
     });
 
-    test('writeBytes: offset > 現在長でゼロパディング拡張される', () async {
+    test('writeBytes: offset > 当前长度时用零填充扩展', () async {
       final file = FakeSftpFile(
         FakeSftpClient(contentsByPath: {'/a': Uint8List(0)}),
         Uint8List.fromList([10, 20]),
       );
 
-      // offset=5 は現在長2を超える → [10, 20, 0, 0, 0, 99] になる
+      // offset=5 超过当前长度 2 → 得到 [10, 20, 0, 0, 0, 99]
       await file.writeBytes(Uint8List.fromList([99]), offset: 5);
 
       expect(file.content, [10, 20, 0, 0, 0, 99]);
     });
 
-    test('read: 連結後の total content を返す', () async {
+    test('read: 返回拼接后的完整 content', () async {
       final file = FakeSftpFile(
         FakeSftpClient(contentsByPath: {'/a': Uint8List(0)}),
         Uint8List.fromList([1, 2, 3, 4, 5]),
@@ -50,7 +50,7 @@ void main() {
       expect(restored, [1, 2, 3, 4, 5]);
     });
 
-    test('read: offset/length で部分読み出し', () async {
+    test('read: 用 offset/length 局部读取', () async {
       final file = FakeSftpFile(
         FakeSftpClient(contentsByPath: {'/a': Uint8List(0)}),
         Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]),
@@ -62,7 +62,7 @@ void main() {
       ]);
     });
 
-    test('close: closeCalls を毎回カウント（冪等化しない）', () async {
+    test('close: 每次都计数 closeCalls（不做幂等化）', () async {
       final file = FakeSftpFile(
         FakeSftpClient(contentsByPath: {'/a': Uint8List(0)}),
         Uint8List(0),
@@ -73,7 +73,7 @@ void main() {
       expect(file.closeCalls, 2);
     });
 
-    test('readBytes: 全読込（length/offset 未指定）で全内容を返す', () async {
+    test('readBytes: 全量读取（未指定 length/offset）时返回全部内容', () async {
       final file = FakeSftpFile(
         FakeSftpClient(contentsByPath: {'/a': Uint8List(0)}),
         Uint8List.fromList([1, 2, 3, 4, 5]),
@@ -82,7 +82,7 @@ void main() {
       expect(await file.readBytes(), [1, 2, 3, 4, 5]);
     });
 
-    test('readBytes: offset/length で部分読み出し', () async {
+    test('readBytes: 用 offset/length 局部读取', () async {
       final file = FakeSftpFile(
         FakeSftpClient(contentsByPath: {'/a': Uint8List(0)}),
         Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]),
@@ -91,17 +91,17 @@ void main() {
       expect(await file.readBytes(offset: 2, length: 3), [3, 4, 5]);
     });
 
-    test('readBytes: EOF を超える offset/length は末尾にクランプ', () async {
+    test('readBytes: 超过 EOF 的 offset/length 截断到末尾', () async {
       final file = FakeSftpFile(
         FakeSftpClient(contentsByPath: {'/a': Uint8List(0)}),
         Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]),
       );
 
-      // offset が末尾を超える → 空
+      // offset 超过末尾 → 空
       expect(await file.readBytes(offset: 10), isEmpty);
-      // offset + length が末尾を超える → 末尾まで
+      // offset + length 超过末尾 → 读到末尾
       expect(await file.readBytes(offset: 2, length: 100), [3, 4, 5, 6, 7, 8]);
-      // length 未指定 → offset から末尾まで
+      // 未指定 length → 从 offset 读到末尾
       expect(await file.readBytes(offset: 5), [6, 7, 8]);
     });
   });

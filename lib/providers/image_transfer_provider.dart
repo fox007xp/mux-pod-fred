@@ -11,7 +11,7 @@ import '../l10n/l10n_lookup.dart';
 import 'settings_provider.dart';
 import 'ssh_provider.dart';
 
-/// 画像転送のフェーズ
+/// 图片传输阶段
 enum ImageTransferPhase {
   idle,
   picking,
@@ -67,7 +67,7 @@ class ImageTransferState {
   }
 }
 
-/// 画像転送を管理するNotifier
+/// 管理图片传输的 Notifier
 class ImageTransferNotifier extends Notifier<ImageTransferState> {
   final _imagePicker = ImagePicker();
   final _sftpService = SftpService();
@@ -81,7 +81,7 @@ class ImageTransferNotifier extends Notifier<ImageTransferState> {
     return const ImageTransferState();
   }
 
-  /// 画像を選択
+  /// 选择图片
   Future<void> pickImage(ImageSource source) async {
     if (!state.canPick) return;
 
@@ -116,9 +116,9 @@ class ImageTransferNotifier extends Notifier<ImageTransferState> {
     }
   }
 
-  /// パスを確認してアップロード実行
+  /// 确认路径后执行上传
   ///
-  /// [options] にダイアログで確定した全設定（オーバーライド含む）を渡す。
+  /// [options] 传入对话框确认的全部设置（含覆盖项）。
   Future<String?> confirmAndUpload({
     required ImageTransferOptions options,
   }) async {
@@ -153,7 +153,7 @@ class ImageTransferNotifier extends Notifier<ImageTransferState> {
     try {
       var bytes = state.pickedImageBytes!;
 
-      // フォーマット変換・リサイズ（optionsから取得）
+      // 格式转换与尺寸调整（取自 options）
       final format = ImageOutputFormat.fromString(options.outputFormat);
       final needsConvert =
           format != ImageOutputFormat.original || options.needsResize;
@@ -169,7 +169,7 @@ class ImageTransferNotifier extends Notifier<ImageTransferState> {
           l10n: lookupL10n(),
         );
         bytes = result.bytes;
-        // 拡張子が変わった場合はパスを更新
+        // 扩展名变化时更新路径
         final dir = remotePath.substring(0, remotePath.lastIndexOf('/') + 1);
         final baseName = remotePath.substring(remotePath.lastIndexOf('/') + 1);
         final nameWithoutExt = baseName.contains('.')
@@ -178,15 +178,15 @@ class ImageTransferNotifier extends Notifier<ImageTransferState> {
         remotePath = '$dir$nameWithoutExt.${result.extension}';
       }
 
-      // アップロード
+      // 上传
       state = state.copyWith(
         phase: ImageTransferPhase.uploading,
         uploadProgress: 0.0,
       );
 
       final sftp = await sshClient.openSftp();
-      // NOTE: sftp.close() は呼ばない。SshClient.openSftp() はキャッシュ共有の
-      // SftpClient を返し、呼び出し側で close() を呼んではならない（ssh_client.dart の契約）。
+      // 注意：不调用 sftp.close()。SshClient.openSftp() 返回缓存共享的
+      // SftpClient，调用方不得调用 close()（ssh_client.dart 契约）。
       final dir = remotePath.substring(0, remotePath.lastIndexOf('/'));
       final filename = remotePath.substring(remotePath.lastIndexOf('/') + 1);
 
@@ -219,14 +219,14 @@ class ImageTransferNotifier extends Notifier<ImageTransferState> {
     }
   }
 
-  /// キャンセル
+  /// 取消
   void cancel() {
     _connectionSub?.cancel();
     _connectionSub = null;
     state = const ImageTransferState(phase: ImageTransferPhase.idle);
   }
 
-  /// idleに戻す
+  /// 恢复为空闲状态
   void reset() {
     state = const ImageTransferState(phase: ImageTransferPhase.idle);
   }
@@ -238,7 +238,7 @@ class ImageTransferNotifier extends Notifier<ImageTransferState> {
   }
 }
 
-/// 画像転送プロバイダー
+/// 图片传输 provider
 final imageTransferProvider =
     NotifierProvider<ImageTransferNotifier, ImageTransferState>(() {
       return ImageTransferNotifier();

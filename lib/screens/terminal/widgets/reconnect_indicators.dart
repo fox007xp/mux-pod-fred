@@ -5,15 +5,15 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../theme/design_colors.dart';
 
-/// 切断中インジケーター（初期接続失敗時などに表示）。
+/// 断开状态指示条（初次连接失败等场景显示）。
 ///
-/// エラー文言は通信エラーパネルへ移行したためここには入れない。
-/// キュー件数と強制再接続の導線のみをコンパクトに表示する。
+/// 错误文案已移至通信错误面板，这里只简洁展示队列条数
+/// 与强制重连入口。
 class DisconnectedIndicator extends StatelessWidget {
-  /// 送信待ちキューの件数。
+  /// 待发送队列中的消息条数。
   final int queuedCount;
 
-  /// 「再試行」（reconnectNow）タップ処理。
+  /// 「重试」按钮点击处理（触发 reconnectNow）。
   final VoidCallback onReconnectNow;
 
   const DisconnectedIndicator({
@@ -27,7 +27,7 @@ class DisconnectedIndicator extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // 切断アイコン
+        // 断线图标
         Icon(
           Icons.link_off,
           size: 12,
@@ -35,7 +35,7 @@ class DisconnectedIndicator extends StatelessWidget {
         ),
         const SizedBox(width: 6),
 
-        // ステータステキスト
+        // 状态文本
         Text(
           context.l10n.termDisconnected,
           style: GoogleFonts.jetBrainsMono(
@@ -44,7 +44,7 @@ class DisconnectedIndicator extends StatelessWidget {
           ),
         ),
 
-        // キューイング状態
+        // 队列积压状态
         if (queuedCount > 0) ...[
           const SizedBox(width: 8),
           Container(
@@ -63,7 +63,7 @@ class DisconnectedIndicator extends StatelessWidget {
           ),
         ],
 
-        // 今すぐ再接続ボタン
+        // 立即重连按钮
         const SizedBox(width: 8),
         GestureDetector(
           onTap: onReconnectNow,
@@ -89,26 +89,26 @@ class DisconnectedIndicator extends StatelessWidget {
   }
 }
 
-/// 再接続中インジケーター。
+/// 重连中指示组件。
 ///
-/// ヘッダー右側の空間を圧迫しないよう表示はコンパクトに保つ。
-/// - 接続処理中: `${スピナー} Reconnecting (N)`（N は試行回数・2 回目から表示）
-/// - 自動再接続待機中: `${スピナー} Ns (C)`（N は残り秒のカウントダウン、
-///   C は試行回数）。毎秒更新は [countdown] 経由。
-/// - ネットワーク断: `${圏外アイコン} Offline`
-/// タップで再接続詳細パネル（カウントダウン + 試行回数）を開閉する。
-/// 「Reconnecting」の文字は接続処理中のみ出る（待機中はカウントダウンのみ）。
+/// 为免挤压顶栏空间保持紧凑显示：
+/// - 正在连接：`${加载圈} Reconnecting (N)`（N 为尝试次数，第 2 次起显示）
+/// - 自动重连等待中：`${加载圈} Ns (C)`（N 为剩余秒数倒计时，
+///   C 为尝试次数，每秒更新通过 [countdown] 传入）
+/// - 断网：`${无信号图标} Offline`
+/// 点击展开/收起详细重连面板（倒计时 + 尝试次数）。
+/// 「Reconnecting」字样只在正在建立连接时出现，等待退避时只显示倒计时。
 class ReconnectingIndicator extends StatelessWidget {
-  /// 自動再接続待機中の残り秒（null = 非表示）。
+  /// 自动重连等待中的剩余秒数（null 表示不显示）。
   final ValueListenable<int?> countdown;
 
-  /// ネットワーク断（Offline 表示）中かどうか。
+  /// 是否处于断网状态（显示 Offline）。
   final bool isWaitingForNetwork;
 
-  /// 再接続の試行回数。
+  /// 重连尝试次数。
   final int attempt;
 
-  /// タップ処理（再接続詳細パネルの開閉トグル）。
+  /// 点击处理（展开/收起详细重连面板）。
   final VoidCallback onTap;
 
   const ReconnectingIndicator({
@@ -127,7 +127,7 @@ class ReconnectingIndicator extends StatelessWidget {
         final isWaitingForRetry =
             remainingSeconds != null && !isWaitingForNetwork;
 
-        // ステータステキスト（接続処理中のみ「Reconnecting」を出す）
+        // 状态文本（仅正在连接时显示 Reconnecting）
         final String statusText;
         if (isWaitingForNetwork) {
           statusText = context.l10n.termOffline;
@@ -142,7 +142,7 @@ class ReconnectingIndicator extends StatelessWidget {
         final Widget content = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // スピナーまたは圏外アイコン
+            // 加载圈或无信号图标
             if (isWaitingForNetwork)
               Icon(
                 Icons.signal_wifi_off,
@@ -160,7 +160,7 @@ class ReconnectingIndicator extends StatelessWidget {
               ),
             const SizedBox(width: 6),
 
-            // ステータステキスト
+            // 状态文本
             Text(
               statusText,
               style: GoogleFonts.jetBrainsMono(
@@ -171,8 +171,8 @@ class ReconnectingIndicator extends StatelessWidget {
           ],
         );
 
-        // ネットワーク断中は「Offline」と表示済みのためパネルは省略。
-        // タップで再接続詳細パネル（カウントダウン + 試行回数）を開閉する。
+        // 断网时已显示 Offline，省略详情面板。
+        // 点击展开/收起详细重连面板。
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,

@@ -2,16 +2,15 @@ import 'package:flutter_muxpod/screens/terminal/widgets/herdr_hyperlink_overlay.
 import 'package:flutter_muxpod/services/terminal/ansi_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// テスト用: 単一行テキストを実際の [AnsiParser.parseLines] でパースして
-/// 返す（[overlayHerdrHyperlinks] が渡す行は "AnsiLineParser が返した既知の
-/// 行" である前提。手組みの `ParsedLine` を直接渡すと
-/// `overlayLineLinks` 内の `contains(line)` assert に落ちる）。
+/// 测试辅助：用真实的 [AnsiParser.parseLines] 解析单行文本并返回
+///（[overlayHerdrHyperlinks] 要求传入的行是「AnsiLineParser 已知的实例」，
+/// 直接传手工构造的 `ParsedLine` 会触发 `overlayLineLinks` 内 `contains(line)` 断言失败）。
 ParsedLine _lineOf(AnsiParser parser, String text) =>
     parser.parseLines(text)[0];
 
 void main() {
   group('overlayHerdrHyperlinks', () {
-    test('ASCII 行: 指定範囲だけに url が付き、前後は装飾のみで残る', () {
+    test('ASCII 行：只有指定范围挂上 url，前后保持纯文本样式', () {
       final parser = AnsiParser();
       final line = _lineOf(parser, 'click here for more');
 
@@ -38,10 +37,10 @@ void main() {
       expect(linked.single.url, 'https://example.com/');
     });
 
-    test('CJK 全角文字の後を正しく列変換してリンクを付ける', () {
-      // "あ" は表示幅2（列0-1）。続く "AB" は列2・3。
+    test('CJK 全角字符后面按列换算位置后正确挂上链接', () {
+      // 全角汉字显示宽度为 2（占第 0–1 列），后面的 "AB" 在第 2、3 列。
       final parser = AnsiParser();
-      final line = _lineOf(parser, 'あAB');
+      final line = _lineOf(parser, '中AB');
 
       final result = overlayHerdrHyperlinks(
         parser: parser,
@@ -58,20 +57,20 @@ void main() {
       );
 
       final segments = result[0].segments;
-      expect(segments.map((s) => s.text).join(), 'あAB');
-      // "あ" にはリンクが付かない。
-      final ahead = segments.firstWhere((s) => s.text.contains('あ'));
+      expect(segments.map((s) => s.text).join(), '中AB');
+      // 全角汉字上不挂链接。
+      final ahead = segments.firstWhere((s) => s.text.contains('中'));
       expect(ahead.url, isNull);
       final linked = segments.where((s) => s.url != null).toList();
       expect(linked, hasLength(1));
       expect(linked.single.text, 'AB');
     });
 
-    test('CJK 全角文字に「かかる」リンクは、その全角文字自体を含めて付ける', () {
-      // "日本" は表示幅4（列0-3、各文字が列2つ分）。続く "AB" は列4・5。
-      // リンクは "日" の後半セルを含む列0-3全体（"日本" 全体）にかかる。
+    test('挂在 CJK 全角字符上的链接包含该全角字符整体', () {
+      // 两个全角汉字显示宽度共 4（第 0–3 列，每字占 2 列），后面的 "AB" 在第 4、5 列。
+      // 链接覆盖范围含前一个字的后半格在内共第 0–3 列（整个双字词）。
       final parser = AnsiParser();
-      final line = _lineOf(parser, '日本AB');
+      final line = _lineOf(parser, '中文AB');
 
       final result = overlayHerdrHyperlinks(
         parser: parser,
@@ -88,20 +87,20 @@ void main() {
       );
 
       final segments = result[0].segments;
-      expect(segments.map((s) => s.text).join(), '日本AB');
+      expect(segments.map((s) => s.text).join(), '中文AB');
       final linked = segments.where((s) => s.url != null).toList();
       expect(linked, hasLength(1));
-      expect(linked.single.text, '日本');
+      expect(linked.single.text, '中文');
       expect(linked.single.url, 'https://cjk.example/');
       final tail = segments.firstWhere((s) => s.text == 'AB');
       expect(tail.url, isNull);
     });
 
-    test('endCol が行テキストの実際の長さを超える場合は行末で clamp される', () {
-      // helper 側のフレーム幅（例: 80列）ぶん endCol が振られていても、
-      // pane read 側は末尾の空白が落ちて短い行になる。
-      // columnToCharOffset が範囲外の列指定に対して文字列長で止まる（clamp）
-      // ため、行全体にリンクが付く。
+    test('endCol 超过行文本实际长度时按行末截断（clamp）', () {
+      // 即使 helper 侧按帧宽度（如 80 列）给出很大的 endCol，
+      // pane read 正文末尾空白被裁掉后行会更短。
+      // columnToCharOffset 遇到越界列号会按字符串长度截断（clamp），
+      // 因此链接会覆盖整行。
       final parser = AnsiParser();
       final line = _lineOf(parser, 'abc');
 
@@ -125,7 +124,7 @@ void main() {
       expect(segments.single.url, 'https://overflow.example/');
     });
 
-    test('行末まで続くリンク（endCol = 最終列）は末尾文字を含む', () {
+    test('一直延续到行末的链接（endCol = 最后一列）包含最后一个字符', () {
       final parser = AnsiParser();
       final line = _lineOf(parser, 'tail');
 
@@ -149,7 +148,7 @@ void main() {
       expect(segments.single.url, 'https://tail.example/');
     });
 
-    test('隣接する別 URL は結合されず、境界で分離したセグメントになる', () {
+    test('相邻但不同的 URL 不合并，按边界拆成独立片段', () {
       final parser = AnsiParser();
       final line = _lineOf(parser, 'foobar');
 
@@ -178,10 +177,10 @@ void main() {
       expect(segments[1].url, 'https://bar.example/');
     });
 
-    test('リンクが無い行、または重ならない行は同一の ParsedLine インスタンスを返す', () {
+    test('无链接的行或范围不相交的行返回同一个 ParsedLine 实例', () {
       final parser = AnsiParser();
-      // 同じ parser の1回の parseLines で複数行を得る（行間の行キャッシュ
-      // キーが独立するよう、内容を変えておく）。
+      // 用同一个 parser 一次 parseLines 得到多行（把各行内容设成不同值，
+      // 保证行级缓存键互不混淆）。
       final lines = parser.parseLines('no links here\nhas a link');
       final unaffected = lines[0];
       final linked = lines[1];
@@ -200,13 +199,13 @@ void main() {
         },
       );
 
-      // 変化の無い行 (index 0) は同一インスタンス。
+      // 未变化的行（下标 0）保持同一个实例。
       expect(identical(result[0], unaffected), isTrue);
-      // 変化した行 (index 1) は新しいインスタンス。
+      // 发生变化的行（下标 1）生成新实例。
       expect(identical(result[1], linked), isFalse);
     });
 
-    test('linksByLine が空のときはリスト自体を変更せず返す', () {
+    test('linksByLine 为空时不改变原列表直接返回', () {
       final parser = AnsiParser();
       final input = parser.parseLines('plain');
 
@@ -219,9 +218,9 @@ void main() {
       expect(identical(result, input), isTrue);
     });
 
-    test('セグメントに既存の url がある場合はそれを優先し上書きしない', () {
+    test('片段已有 url 时保留原 url 不覆盖', () {
       final parser = AnsiParser();
-      // 行全体が既存の OSC 8 リンク（パーサ由来）で覆われている状態。
+      // 整行已被原有 OSC 8 链接（解析器解析出的链接）覆盖。
       final line = _lineOf(
         parser,
         '\x1b]8;;https://existing.example/\x07existing link text\x1b]8;;\x07',
@@ -242,7 +241,7 @@ void main() {
         },
       );
 
-      // 既存 url が行全体を覆っているため、変化なし＝同一インスタンス。
+      // 原 url 覆盖整行，因此无变化并返回同一实例。
       expect(identical(result[0], line), isTrue);
       expect(result[0].segments.single.url, 'https://existing.example/');
     });

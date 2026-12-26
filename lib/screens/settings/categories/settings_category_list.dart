@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../settings_category.dart';
 
-/// カテゴリ ListTile 一覧。
+/// 分类 ListTile 列表。
 ///
-/// スマホ一覧（SettingsCategoryListView）とタブレット左ペイン
-/// （SettingsMasterDetailView）で共用する。タップ先の挙動は
-/// [onCategorySelected] で外部から注入する（push / Notifier select）。
-/// settingsProvider は watch しない（D8/M2）。
+/// 手机列表（SettingsCategoryListView）和平板左侧 pane
+/// （SettingsMasterDetailView）共用。点击后的行为由
+/// [onCategorySelected] 从外部注入（push / Notifier select）。
+/// 不 watch settingsProvider（D8/M2）。
 class SettingsCategoryList extends StatelessWidget {
   final ValueChanged<SettingsCategory> onCategorySelected;
 
@@ -17,9 +17,9 @@ class SettingsCategoryList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    // 4カテゴリのみのため Column で列挙する。スマホ一覧は CustomScrollView が
-    // スクロールを担い、タブレット左ペインでは固有高さで収まる
-    // （ListView を SliverList 内にネストすると unbounded になるため）。
+    // 只有 4 个分类，用 Column 列出。手机列表由 CustomScrollView 负责
+    // 滚动，平板左侧 pane 用固有高度即可容纳
+    // （把 ListView 嵌套进 SliverList 会变成 unbounded）。
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

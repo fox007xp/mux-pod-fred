@@ -8,7 +8,7 @@ import '../../providers/file_browser_provider.dart';
 import '../../services/sftp/file_entry.dart';
 import '../../theme/design_colors.dart';
 
-/// ファイル名変更ダイアログを表示し、成功/失敗を SnackBar で通知する。
+/// 显示重命名对话框，并用 SnackBar 通知成功/失败。
 Future<void> showRenameDialog(
   BuildContext context,
   WidgetRef ref,
@@ -70,7 +70,7 @@ Future<void> showRenameDialog(
   }
 }
 
-/// ファイル/ディレクトリ削除確認ダイアログを表示し、成功/失敗を SnackBar で通知する。
+/// 显示文件/目录删除确认对话框，并用 SnackBar 通知成功/失败。
 Future<void> showDeleteConfirmDialog(
   BuildContext context,
   WidgetRef ref,
@@ -120,7 +120,7 @@ Future<void> showDeleteConfirmDialog(
   }
 }
 
-/// 新規フォルダ作成ダイアログを表示し、成功/失敗を SnackBar で通知する。
+/// 显示新建文件夹对话框，并用 SnackBar 通知成功/失败。
 Future<void> showCreateDirectoryDialog(
   BuildContext context,
   WidgetRef ref,

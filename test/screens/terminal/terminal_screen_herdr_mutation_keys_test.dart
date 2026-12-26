@@ -20,8 +20,8 @@ void main() {
         settle: false,
       );
 
-      // Q-02/T13: herdr でも mutation UI が有効化される。
-      // 未接続バナーは表示されない（H6 の opt-in は廃止）。
+      // Q-02/T13：herdr 同样启用 mutation UI。
+      // 不显示未连接横幅（H6 的 opt-in 已废弃）。
       expect(find.byType(SpecialKeysBar), findsOneWidget);
       expect(find.text('Not connected — viewing only'), findsNothing);
 
@@ -43,7 +43,7 @@ void main() {
           settle: false,
         );
 
-        // ESC（受理キー）→ `herdr pane send-keys w1:p1 Escape`
+        // ESC（接受键）→ `herdr pane send-keys w1:p1 Escape`
         await tester.tap(find.text('ESC'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
@@ -53,10 +53,10 @@ void main() {
             (c) => c == 'herdr pane send-keys w1:p1 Escape',
           ),
           isTrue,
-          reason: '受理キー（ESC）は PaneKeyMap 経由で send-keys に送られること',
+          reason: '接受键（ESC）应通过 PaneKeyMap 经 send-keys 发送',
         );
 
-        // キーオーバーレイの 1500ms タイマーを消化してクリーンに終了。
+        // 推进键浮层 1500ms 定时器直至完成，确保干净结束。
         await tester.pump(const Duration(milliseconds: 1500));
       },
     );
@@ -76,7 +76,7 @@ void main() {
           settle: false,
         );
 
-        // PgUp（拒否キー）→ `herdr pane send-text w1:p1` + `\x1b[5~`
+        // PgUp（拒绝键）→ `herdr pane send-text w1:p1` + `\x1b[5~`
         await tester.tap(find.text('PgUp'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
@@ -88,7 +88,7 @@ void main() {
                 c.contains(r'\x1b[5~'),
           ),
           isTrue,
-          reason: '拒否キー（PgUp）は send-text でエスケープシーケンスが送られること',
+          reason: '拒绝键（PgUp）应通过 send-text 发送转义序列',
         );
 
         await tester.pump(const Duration(milliseconds: 1500));
@@ -111,8 +111,8 @@ void main() {
         );
 
         // C-d（制御文字）→ `herdr pane send-text w1:p1` + 0x04
-        // （`sendSpecialKeyForTesting` は SpecialKeysBar のタップが最終的に
-        // 到達する `_sendSpecialKeyWithOverlay` → `_sendSpecialKey` と同じ経路）。
+        //（`sendSpecialKeyForTesting` 与 SpecialKeysBar 点击最终到达的
+        // `_sendSpecialKeyWithOverlay` → `_sendSpecialKey` 是同一路径）。
         final dynamic state = tester.state(find.byType(TerminalScreen));
         state.sendSpecialKeyForTesting('C-d');
         await tester.pump();
@@ -125,7 +125,7 @@ void main() {
                 c.contains(r'\x04'),
           ),
           isTrue,
-          reason: '制御文字（C-d）は send-text で制御文字そのものが送られること',
+          reason: '控制字符（C-d）应通过 send-text 直接发送该控制字符',
         );
 
         await tester.pump(const Duration(milliseconds: 1500));
@@ -139,7 +139,7 @@ void main() {
           tester,
           connection: herdrConnection(),
           sessionName: 'lab-ws1',
-          // send-keys が未知キー名を `invalid_key` で拒否する（防御的経路・R9）。
+          // send-keys 以 `invalid_key` 拒绝未知键名（防御路径、R9）。
           execOutputs: {
             'herdr api snapshot': kHerdrSnapshotFixture,
             'herdr pane read': 'hello\n',
@@ -158,10 +158,10 @@ void main() {
         expect(
           find.text('This key could not be sent via herdr'),
           findsOneWidget,
-          reason: 'invalid_key は防御的に SnackBar 通知されること',
+          reason: 'invalid_key 会被防御性地通过 SnackBar 提示',
         );
 
-        // SnackBar の自動クローズ（4s）まで進めて pending timer を消化する。
+        // 推进到 SnackBar 自动关闭（4s）以消费 pending timer。
         await tester.pump(const Duration(seconds: 4));
         await tester.pump(const Duration(milliseconds: 750));
       },

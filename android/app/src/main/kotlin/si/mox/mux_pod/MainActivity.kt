@@ -29,7 +29,7 @@ class MainActivity : FlutterActivity() {
             }
         }
 
-        // システムのアプリ詳細設定（省電力・自動起動の入口）を開く
+        // 打开系统应用详情设置（省电与自启动入口）
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, appSettingsChannelName)
             .setMethodCallHandler { call, result ->
                 if (call.method != "openAppSettings") {
@@ -58,13 +58,13 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
-        // コールドスタート時のインテントを処理
+        // 处理冷启动时的 intent
         initialLink = intent?.data?.toString()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // ホットリンク（アプリが既に起動中）
+        // 热链接（应用已在运行中）
         val uri = intent.data?.toString()
         if (uri != null) {
             methodChannel?.invokeMethod("onDeepLink", uri)

@@ -9,7 +9,7 @@ import '../licenses_screen.dart';
 import '../search/settings_search_item.dart';
 import '../settings_category.dart';
 
-/// About（このアプリについて）カテゴリ（フラット・グループ見出しなし）。
+/// 关于（About）分类（平铺列表，无分组标题）。
 class AboutSection extends ConsumerWidget {
   const AboutSection({super.key});
 
@@ -32,8 +32,8 @@ class AboutSection extends ConsumerWidget {
           title: Text(l10n.settingsSourceCode),
           subtitle: const Text('github.com/fox007xp/mux-pod-fred'),
           onTap: () {
-            // 🤝#5: 起動は util（launchExternalUri）の単一ソースへ最小委譲
-            // （固定 URL の Uri.parse は従来どおり当該箇所に残す・M2）。
+            // 🤝#5：启动外部链接最小化委托给工具函数（launchExternalUri）
+            // （固定 URL 的 Uri.parse 仍保留在对应位置、M2）。
             launchExternalUri(
               Uri.parse('https://github.com/fox007xp/mux-pod-fred'),
             );
@@ -57,10 +57,10 @@ class AboutSection extends ConsumerWidget {
   }
 }
 
-/// About セクションの検索 descriptor（全3項目・フラット）。
+/// 关于分组的搜索 descriptor（共 3 项，平铺）。
 ///
-/// フラットのため groupLabel は null。バージョン番号は動的值のため
-/// ヘイストックには含めない（現在値は subtitle が担う・DR-11）。
+/// 因平铺展示 groupLabel 为 null。版本号为动态值，不放入搜索语料；
+/// 当前值由 subtitle 显示（DR-11）。
 final List<SettingsSearchItem> aboutSearchDescriptors = [
   SettingsSearchItem(
     category: SettingsCategory.about,

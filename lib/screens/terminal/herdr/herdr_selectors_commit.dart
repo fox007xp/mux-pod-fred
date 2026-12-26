@@ -7,11 +7,11 @@ import '../../../services/tmux/commands/layout.dart';
 import 'herdr_sync.dart';
 import 'herdr_types.dart';
 
-/// セレクタの選択コミットと indicator 更新（C3/C4 の commit 側）。
+/// 选择器的选择提交与 indicator 更新（C3/C4 的 commit 侧）。
 ///
-/// すべて [HerdrHost.switchTarget]（切替コミット単一入口・T6）で確定し、
-/// 表示最終確定後（switch コミット後）に [HerdrHost.setIndicatorData] を呼ぶ
-/// （CRITICAL-1: switch 前に呼ぶと旧値で stale になる）。
+/// 全部通过 [HerdrHost.switchTarget]（切换提交的唯一入口，T6）确认，
+/// 并在显示最终确定后（switch 提交后）调用 [HerdrHost.setIndicatorData]
+/// （CRITICAL-1：在 switch 之前调用会拿到旧值变成 stale）。
 class HerdrSelectorCommitter {
   HerdrSelectorCommitter(this._host, this._sync, this._actions);
 
@@ -19,7 +19,7 @@ class HerdrSelectorCommitter {
   final HerdrSyncFlow _sync;
   final HerdrDialogActions _actions;
 
-  /// workspace 選択（Select Session 相当）。
+  /// 选择 workspace（相当于 Select Session）。
   void selectWorkspace(
     List<MultiplexerSession> sessions,
     MultiplexerSession workspace,
@@ -36,7 +36,7 @@ class HerdrSelectorCommitter {
     _host.setIndicatorData(sessions);
   }
 
-  /// tab 選択（Select Window 相当）: その tab のフォーカス pane へ切替える。
+  /// 选择 tab（相当于 Select Window）：切换到该 tab 的焦点 pane。
   void selectTab(
     List<MultiplexerSession> sessions,
     MultiplexerSession workspace,
@@ -56,7 +56,7 @@ class HerdrSelectorCommitter {
     _host.setIndicatorData(sessions);
   }
 
-  /// pane 選択（Select Pane 相当）。
+  /// 选择 pane（相当于 Select Pane）。
   void selectPane(
     List<MultiplexerSession> sessions,
     MultiplexerSession workspace,
@@ -73,7 +73,7 @@ class HerdrSelectorCommitter {
     _host.setIndicatorData(sessions);
   }
 
-  /// プレビュー内タップ: 引当できる pane なら選択（T10）。
+  /// 点击预览内容：能定位到 pane 时就选中它（T10）。
   void selectOrSplitPane(List<MultiplexerSession> sessions, String paneId) {
     final pane = _sync.findPane(sessions, paneId);
     if (pane == null) return;
@@ -82,7 +82,7 @@ class HerdrSelectorCommitter {
     selectPane(sessions, workspace, pane);
   }
 
-  /// 表示中の workspace / tab 引き当て（T4）。
+  /// 定位当前显示的 workspace / tab（T4）。
   MultiplexerSession? findWorkspace(List<MultiplexerSession> sessions) =>
       _sync.findWorkspace(sessions, _host.display);
 
@@ -91,7 +91,7 @@ class HerdrSelectorCommitter {
     HerdrDisplayData? display,
   ) => _sync.findWindow(findWorkspace(sessions), display);
 
-  // ---- ダイアログ起動（resize・crud フローへの委譲） ----
+  // ---- 启动对话框（委托给 resize、crud 流程） ----
 
   void showResizePaneChooser(
     List<MultiplexerSession> sessions,
@@ -133,10 +133,10 @@ class HerdrSelectorCommitter {
   void splitPaneAt(String paneId, SplitDirection direction) =>
       _actions.splitPane(paneId, direction);
 
-  // ---- indicator（CRITICAL-1・🤝#3: 新規タイマーなし） ----
+  // ---- indicator（CRITICAL-1、🤝#3：不新增定时器） ----
 
-  /// ポーリング駆動の pane indicator 再設定。
-  /// 取得失敗は静かにスキップ。await 中に切替・再解決が起きた場合は破棄。
+  /// 由轮询驱动的 pane indicator 重新设置。
+  /// 获取失败静默跳过。await 期间发生切换或重新解析时丢弃结果。
   Future<void> refreshIndicatorFromCache() async {
     if (_host.backendKind != MultiplexerBackendKind.herdr) return;
     final cache = _host.snapshotCache;
@@ -148,7 +148,7 @@ class HerdrSelectorCommitter {
       if (!_host.isCurrentIdentity(identity)) return;
       _host.setIndicatorData(snapshot.toDomainSessions());
     } catch (_) {
-      // 取得失敗は既存 poll エラー処理に委ねる（ここでは SnackBar 等を出さない）。
+      // 获取失败交给既有的 poll 错误处理（这里不弹 SnackBar 等）。
     }
   }
 }

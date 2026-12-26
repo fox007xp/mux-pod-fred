@@ -288,7 +288,7 @@ void main() {
     );
 
     test(
-      'Issue #56: proxy・keepalive 上書き値は connectionFactory へ透過される（契約不変回帰）',
+      'Issue #56：proxy 与 keepalive 覆盖值透传给 connectionFactory（契约不变回归）',
       () async {
         final rawClient = FakeRawSshClient();
         SshConnectOptions? received;
@@ -326,7 +326,7 @@ void main() {
           lightweight: true,
         );
 
-        // factory の型契約は不変のまま、options がそのまま届く
+        // factory 类型契约不变，options 原样传入
         expect(identical(received, options), isTrue);
         expect(identical(received!.proxy, proxyOptions), isTrue);
         expect(received!.keepAliveTimeoutSeconds, 25);
@@ -334,30 +334,27 @@ void main() {
       },
     );
 
-    test(
-      'Issue #56: 直接接続・未設定時の keepalive probe timeout は 10 のまま（既存不変）',
-      () async {
-        final rawClient = FakeRawSshClient();
-        final client = SshClient(
-          connectionFactory: (_, _, _, _, onAuthenticated, _) async {
-            onAuthenticated();
-            rawClient.authentication.complete();
-            return (socket: FakeSocket(), client: rawClient);
-          },
-          persistentShellFactory: (raw) async => FakePersistentShell(raw),
-        );
+    test('Issue #56：直连未设置时 keepalive 探测超时保持 10（现有行为不变）', () async {
+      final rawClient = FakeRawSshClient();
+      final client = SshClient(
+        connectionFactory: (_, _, _, _, onAuthenticated, _) async {
+          onAuthenticated();
+          rawClient.authentication.complete();
+          return (socket: FakeSocket(), client: rawClient);
+        },
+        persistentShellFactory: (raw) async => FakePersistentShell(raw),
+      );
 
-        await client.connect(
-          host: 'host',
-          port: 22,
-          username: 'user',
-          options: SshConnectOptions(password: 'pw'),
-        );
+      await client.connect(
+        host: 'host',
+        port: 22,
+        username: 'user',
+        options: SshConnectOptions(password: 'pw'),
+      );
 
-        expect(client.keepAliveProbeTimeoutSeconds, 10);
-        await client.disconnect();
-      },
-    );
+      expect(client.keepAliveProbeTimeoutSeconds, 10);
+      await client.disconnect();
+    });
   });
 
   group('connect failure text', () {

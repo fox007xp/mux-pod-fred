@@ -9,25 +9,25 @@ import 'special_keys_direct_input_engine.dart';
 import 'special_keys_modifier_state.dart';
 import 'special_keys_token_view.dart';
 
-/// 行レイアウトの計算結果。
+/// 行布局的计算结果。
 class RowLayout {
   const RowLayout({required this.visibleRows, required this.pencilHost});
 
-  /// モード依存スキップ適用後の可視トークン列（行数は widget.rows と同一）。
+  /// 应用模式相关的跳过规则后的可见 token 列表（行数与 widget.rows 一致）。
   final List<List<String>> visibleRows;
 
-  /// 鉛筆（manage）ボタンをホストする最初の非空行のインデックス。
-  /// 非空行が無ければ -1（鉛筆のみの受け皿行を描画する）。
+  /// 首个非空行中放置铅笔（管理）按钮的行索引。
+  /// 没有非空行时为 -1（此时单独绘制只含铅笔按钮的占位行）。
   final int pencilHost;
 }
 
-/// 行レイアウトの決定（レガシー行判定 `listEquals`・pencilホスト判定・
-/// 可視行計算）。純粋（単体テスト可能）。
+/// 行布局决策（传统行判定 `listEquals`、铅笔按钮所在行判定、可见行计算）。
+/// 纯函数实现，可独立编写单元测试。
 class SpecialKeysBarLayout {
   SpecialKeysBarLayout._();
 
-  /// 可視行と pencil ホスト行を計算する。判定は行の内容だけに依り、
-  /// 行番号には依らない（現行 build の判定を一字不変で抽出）。
+  /// 计算可见行与铅笔按钮所在行。判定仅依据行内容，不依赖行号
+  /// （从原有 build 中逐字原样提取的判定逻辑）。
   static RowLayout compute(
     List<List<String>> rows, {
     required bool directInputEnabled,
@@ -53,7 +53,7 @@ class SpecialKeysBarLayout {
   }
 }
 
-/// 行1の従来レイアウト（ESC…dash、必要なら鉛筆ボタン）。既定レイアウト専用。
+/// 第一行的传统布局（ESC 至减号键，按需附带铅笔按钮）。仅用于默认布局。
 class LegacyModifierRow extends StatelessWidget {
   const LegacyModifierRow({
     super.key,
@@ -150,7 +150,7 @@ class LegacyModifierRow extends StatelessWidget {
   }
 }
 
-/// 行2の従来レイアウト（ナビゲーション + 数字/Input）。既定レイアウト専用。
+/// 第二行的传统布局（导航键 + 数字/Input 键）。仅用于默认布局。
 class LegacyNavigationRow extends StatelessWidget {
   const LegacyNavigationRow({
     super.key,
@@ -260,7 +260,7 @@ class LegacyNavigationRow extends StatelessWidget {
     ];
   }
 
-  /// 数字キーボタン（DirectInput有効時に矢印キー行に表示）
+  /// 数字键按钮（开启 DirectInput 时显示在方向键行中）
   Widget _buildNumberKeyButton(String label) {
     return NumberKeyButton(
       label: label,
@@ -270,8 +270,8 @@ class LegacyNavigationRow extends StatelessWidget {
   }
 }
 
-/// 汎用の水平スクロール行：保持トークンを順に描画し、必要なら
-/// 鉛筆ボタンをスクロールの外に固定する。
+/// 通用横向滚动行：按顺序绘制行内 token，如有需要可将
+/// 铅笔按钮固定在滚动区域之外。
 class GenericTokenRow extends StatelessWidget {
   const GenericTokenRow({
     super.key,
@@ -328,11 +328,11 @@ class GenericTokenRow extends StatelessWidget {
   }
 }
 
-/// DirectInput専用行（入力フィールドのみ）。RET/BSはネイティブキーボードのものを使用。
+/// DirectInput 专用输入行（仅含输入框）。回车与退格使用系统键盘自带按键。
 ///
-/// エンジンから controller/focusNode/handleSubmitted/handleHardwareKeyEvent を
-/// 配線する（設計書 v2-4）。TextField はこの行に内包され、
-/// `find.byType(TextField)` がそのまま当たる構成を維持する。
+/// 从引擎接入 controller / focusNode / handleSubmitted / handleHardwareKeyEvent
+/// （设计文档 v2-4）。TextField 内嵌在本行中，
+/// 保持 `find.byType(TextField)` 能直接找到该输入框的结构。
 class DirectInputRow extends StatelessWidget {
   const DirectInputRow({super.key, required this.engine});
 
@@ -356,7 +356,7 @@ class DirectInputRow extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // LIVEインジケーター（左側に配置）
+              // LIVE 状态指示器（放在左侧）
               Container(
                 margin: const EdgeInsets.only(left: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
@@ -396,20 +396,20 @@ class DirectInputRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              // 入力フィールド
+              // 输入框
               Expanded(
                 child: TextField(
                   controller: engine.controller,
                   focusNode: engine.focusNode,
                   autofocus: true,
                   textInputAction: TextInputAction.send,
-                  // ターミナルへのパススルー入力のため、OSによるテキスト書き換えを
-                  // 無効化する（iOS自動補正の ".."→"‥" 置換、Smart Dashes /
-                  // Smart Quotes、スペルチェックによる確定も防止）。
-                  // ※ enableSuggestions: false は設定しないこと:
-                  //   Androidエンジン（TextInputPlugin.inputTypeFromTextInputType）が
-                  //   inputType に TYPE_TEXT_VARIATION_VISIBLE_PASSWORD を付加し、
-                  //   IME変換（日本語入力）が不可能になるため。
+                  // 由于输入需透传给终端，禁用操作系统的自动文本改写
+                  // （防止 iOS 自动纠正把 ".." 改成 "‥"、Smart Dashes / Smart Quotes 智能替换，
+                  // 以及拼写检查触发提前确认）。
+                  // ※ 注意不要设置 `enableSuggestions: false`：
+                  // 否则 Android 输入法插件（TextInputPlugin.inputTypeFromTextInputType）
+                  // 会给 inputType 附加 TYPE_TEXT_VARIATION_VISIBLE_PASSWORD，
+                  // 导致无法使用 IME 组合输入（无法通过输入法转换文字）。
                   autocorrect: false,
                   smartDashesType: SmartDashesType.disabled,
                   smartQuotesType: SmartQuotesType.disabled,

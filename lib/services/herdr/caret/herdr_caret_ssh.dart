@@ -1,10 +1,10 @@
 // inventory: HERDR-CARET-SSH-000
-/// ephemeral SSH 実行の基盤。
+/// ephemeral SSH 执行的基础。
 ///
-/// [SshClient.execute] をラップし、実行層の失敗（切断・タイムアウト）を
-/// 失敗分類（timeout / connectFailed）へ変換する。失敗報告（debug ログ +
-/// throw）もここが担う。helper の install（SFTP）は [HerdrCaretInstaller]、
-/// 実行は [HerdrCaretHelperExecutor] がこの runner を利用する。
+/// 包装 [SshClient.execute]，把执行层的失败（断开、超时）
+/// 转换成失败分类（timeout / connectFailed）。失败上报（debug 日志 +
+/// throw）也在这里。helper 的 install（SFTP）用 [HerdrCaretInstaller]，
+/// 执行用 [HerdrCaretHelperExecutor]，二者都使用这个 runner。
 library;
 
 import 'dart:async';
@@ -16,17 +16,17 @@ import '../../command/command_result.dart';
 import '../../ssh/ssh_client.dart';
 import 'herdr_caret_helper_types.dart';
 
-/// helper 関連コマンドの SSH 実行基盤。
+/// helper 相关命令的 SSH 执行基础。
 class HerdrCaretSshRunner {
   HerdrCaretSshRunner(this._ssh);
 
   final SshClient _ssh;
 
-  /// ephemeral SSH でコマンドを実行する。
+  /// 用 ephemeral SSH 执行命令。
   ///
-  /// 実行層の失敗（切断・タイムアウト）は [HerdrCaretHelperException] へ
-  /// 分類する。コマンド文字列は機密情報（socket / pane / 出力内容）を
-  /// 含みうるため、例外メッセージへは含めない。
+  /// 执行层的失败（断开、超时）归类为 [HerdrCaretHelperException]。
+  /// 命令字符串可能包含敏感信息（socket / pane / 输出内容），
+  /// 因此不放进异常消息。
   Future<CommandResult> exec(
     String command, {
     required Duration timeout,

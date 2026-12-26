@@ -1,5 +1,5 @@
-/// herdr adapter テスト共用の実測 JSON fixture。
-/// （元: herdr_adapter_test.dart のトップレベル const・値は完全に同一）
+/// herdr adapter 测试共用的实测 JSON fixture。
+/// （原位于 herdr_adapter_test.dart 顶层 const，数值完全一致）
 const kStatusOk =
     '{"client":{"version":"0.7.5","protocol":17},"server":{"status":"running",'
     '"running":true,"version":"0.7.5","protocol":17,"compatible":true,'
@@ -10,7 +10,7 @@ const kStatusProtocol16 =
     '"running":true,"version":"0.7.5","protocol":16,"compatible":false,'
     '"socket":"/tmp/herdr.sock"},"update":{}}';
 
-// 実測: server 非稼働時の `herdr status --json`（protocol が null）。
+// 实测：server 未运行时 `herdr status --json` 的输出（protocol 为 null）。
 const kStatusNotRunning =
     '{"client":{"version":"0.7.5","channel":"stable","protocol":17,'
     '"binary":"/lab/herdr","session":null},"server":{"status":"not_running",'
@@ -31,7 +31,7 @@ const kSnapshotOk =
     '"foreground_cwd":"/tmp","revision":0,"terminal_id":"term_x"}]},'
     '"type":"session_snapshot"}}';
 
-// T0 実測⑥の mutation 応答内 layout JSON（compact 版）。
+// T0 实测⑥ mutation 响应中的 layout JSON（紧凑版）。
 const kMutationLayoutJson =
     '{"area":{"height":59,"width":78,"x":26,"y":1},'
     '"focused_pane_id":"w5:p1","panes":['
@@ -41,26 +41,26 @@ const kMutationLayoutJson =
     '"rect":{"height":59,"width":78,"x":26,"y":1}}],'
     '"tab_id":"w5:t1","workspace_id":"w5","zoomed":false}';
 
-// T0 実測 4-c: resize 応答（layout 込み）。
+// T0 实测 4-c：resize 响应（含 layout）。
 const kResizeOk =
     '{"id":"cli:pane:resize","result":{"resize":{'
     '"changed":true,"focused_pane_id":"w5:p1","layout":$kMutationLayoutJson,'
     '"pane_id":"w5:p1"},"type":"pane_resize"}}';
 
-// T0 実測 5-b: focus の soft 失敗（no_neighbor・layout 込み）。
+// T0 实测 5-b：focus 软失败（no_neighbor，含 layout）。
 const kFocusNoNeighbor =
     '{"id":"cli:pane:focus","result":{"focus":{'
     '"changed":false,"focused_pane_id":"w5:p1","layout":$kMutationLayoutJson,'
     '"reason":"no_neighbor","source_pane_id":"w5:p1"},'
     '"type":"pane_focus_direction"}}';
 
-// T0 実測 5-a: edges 応答（layout 込み）。
+// T0 实测 5-a：edges 响应（含 layout）。
 const kEdgesOk =
     '{"id":"cli:pane:edges","result":{"edges":{'
     '"down":true,"layout":$kMutationLayoutJson,"left":true,'
     '"pane_id":"w5:p1","right":false,"up":true},"type":"pane_edges"}}';
 
-// T0 実測 6-a: zoom 応答（zoom_changed）。
+// T0 实测 6-a: zoom 応答（zoom_changed）。
 const kZoomOk =
     '{"id":"cli:pane:zoom","result":{"zoom":{'
     '"zoom_changed":true,"focus_changed":false,"zoomed":true},'

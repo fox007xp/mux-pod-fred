@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n_ext.dart';
 
-/// テキスト入力ダイアログ（任意文字列）。
+/// 文本输入对话框（任意字符串）。
 Future<void> showTextInputDialog(
   BuildContext context,
   WidgetRef ref, {
@@ -42,7 +42,7 @@ Future<void> showTextInputDialog(
   );
 }
 
-/// 数値入力ダイアログ。
+/// 数值输入对话框。
 ///
 /// [min] / [max] 是允许范围，要么都传要么都不传。解析失败时对话框不关闭，
 /// 显示错误提示；超出范围时按 clamp 后的值调用 [onSave]，对话框不关闭并提示允许范围。

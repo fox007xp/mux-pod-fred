@@ -4,11 +4,11 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../l10n/l10n_ext.dart';
 import '../../theme/design_colors.dart';
 
-/// 検索テキストフィールド（IME・controller 所有）。
+/// 搜索输入框（持有 IME 与 controller）。
 ///
-/// 元は接続一覧シェルの private `_SearchField`。一覧シェルの AppBar から
-/// 呼び出される。`didUpdateWidget` の「initialValue が空になったら clear」
-/// 分岐（検索を閉じる際のクリア）を現行どおり維持する。
+/// 原先是连接列表外层组件的私有 `_SearchField`，由列表的 AppBar 调用。
+/// 保持原有 `didUpdateWidget` 分支行为：当「initialValue 变为空时 clear」
+/// （关闭搜索时清空输入框）。
 class SearchField extends StatefulWidget {
   final String initialValue;
   final ValueChanged<String> onChanged;

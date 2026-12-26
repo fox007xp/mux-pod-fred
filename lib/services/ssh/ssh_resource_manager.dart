@@ -6,13 +6,13 @@ import 'package:dartssh2/dartssh2.dart';
 import 'persistent_shell.dart';
 import 'ssh_managed_pty.dart';
 
-/// 資源ライフサイクルの単一所有者。
+/// 资源生命周期的唯一持有者。
 ///
-/// SSHClient / SSHSocket / SSHSession / SftpClient / ManagedPty / stream 購読 /
-/// 持続的シェル2本の attach・取得・cleanup・dispose を一括実行する。
-/// コラボレータ（connector / shell_manager 等）は生成した資源を
-/// [attachConnection] 等でここへ登録し、[disposeAll] がライフサイクルを
-/// 終了する（HEAD `SshClient._cleanup` 相当。keep-alive 停止は facade 側）。
+/// SSHClient / SSHSocket / SSHSession / SftpClient / ManagedPty / stream 订阅 /
+/// 统一执行两条持久 shell 的 attach、获取、cleanup、dispose。
+/// 协作者（connector / shell_manager 等）把创建的资源
+/// 通过 [attachConnection] 等注册到这里，由 [disposeAll] 结束
+/// 生命周期（相当于 HEAD 的 `SshClient._cleanup`。keep-alive 的停止在 facade 侧）。
 class SshResourceManager {
   SSHClient? _client;
   SSHSocket? _socket;
@@ -25,25 +25,25 @@ class SshResourceManager {
   PersistentShell? _inputShell;
   final List<SSHClient> _jumpClients = <SSHClient>[];
 
-  /// SSH トランスポート本体。
+  /// SSH transport 本体。
   SSHClient? get client => _client;
 
-  /// 接続ソケット。
+  /// 连接 socket。
   SSHSocket? get socket => _socket;
 
-  /// インタラクティブシェルセッション。
+  /// 交互式 shell session。
   SSHSession? get session => _session;
 
-  /// SFTP キャッシュ。
+  /// SFTP 缓存。
   SftpClient? get cachedSftp => _cachedSftp;
 
-  /// ポーリング用の持続的シェル。
+  /// 轮询用的持久 shell。
   PersistentShell? get persistentShell => _persistentShell;
 
-  /// 入力専用の持続的シェル。
+  /// 输入专用的持久 shell。
   PersistentShell? get inputShell => _inputShell;
 
-  /// 接続資源（socket / client）を登録する。
+  /// 注册连接资源（socket / client）。
   void attachConnection({
     required SSHSocket socket,
     required SSHClient client,
@@ -52,21 +52,21 @@ class SshResourceManager {
     _client = client;
   }
 
-  /// ジャンプホストの SSHClient 群（チェーン順）を登録する。
+  /// 注册跳板机的 SSHClient 集合（按链顺序）。
   ///
-  /// facade は attachConnection と同一位置（target 認証待ちの前・M5）で
-  /// 呼ぶ。これにより target 認証失敗時も [disposeAll] が jump を
-  /// 閉じられる（全 disconnect 経路が通る唯一の掃除点）。
+  /// facade 在与 attachConnection 相同的位置（等待 target 认证之前，M5）
+  /// 调用。这样 target 认证失败时 [disposeAll] 也能
+  /// 关闭 jump（所有 disconnect 路径必经的唯一清理点）。
   void attachJumpClients(List<SSHClient> clients) {
     _jumpClients
       ..clear()
       ..addAll(clients);
   }
 
-  /// 登録済みジャンプホスト SSHClient 群（チェーン順・防御コピー）。
+  /// 已注册的跳板机 SSHClient 集合（按链顺序，防御性拷贝）。
   List<SSHClient> get jumpClients => List.unmodifiable(_jumpClients);
 
-  /// インタラクティブシェルセッションと stream 購読を登録する。
+  /// 注册交互式 shell session 与 stream 订阅。
   void attachSession(
     SSHSession session,
     StreamSubscription<Uint8List> stdoutSubscription,
@@ -77,40 +77,40 @@ class SshResourceManager {
     _stderrSubscription = stderrSubscription;
   }
 
-  /// ポーリング用の持続的シェルを登録する。
+  /// 注册轮询用的持久 shell。
   void attachPollingShell(PersistentShell? shell) {
     _persistentShell = shell;
   }
 
-  /// 入力専用の持続的シェルを登録する。
+  /// 注册输入专用的持久 shell。
   void attachInputShell(PersistentShell? shell) {
     _inputShell = shell;
   }
 
-  /// SFTP キャッシュを登録する（null で無効化）。
+  /// 注册 SFTP 缓存（传 null 即禁用）。
   void attachCachedSftp(SftpClient? client) {
     _cachedSftp = client;
   }
 
-  /// managed PTY を登録する。
+  /// 注册 managed PTY。
   void attachManagedPty(ManagedPtyProcess process) {
     _managedPty = process;
   }
 
-  /// managed PTY を取り出して null にする（二重 start 時の close 用）。
+  /// 取出 managed PTY 并置为 null（用于重复 start 时的 close）。
   ManagedPtyProcess? takeManagedPty() {
     final process = _managedPty;
     _managedPty = null;
     return process;
   }
 
-  /// 全資源をクリーンアップする（HEAD `SshClient._cleanup` 相当）。
+  /// 清理全部资源（相当于 HEAD 的 `SshClient._cleanup`）。
   Future<void> disposeAll() async {
-    // SFTPキャッシュを無効化
+    // 禁用 SFTP 缓存
     _cachedSftp?.close();
     _cachedSftp = null;
 
-    // 持続的シェルを解放
+    // 释放持久 shell
     await _persistentShell?.dispose();
     _persistentShell = null;
     await _inputShell?.dispose();
@@ -124,7 +124,7 @@ class SshResourceManager {
     _session?.close();
     _session = null;
 
-    // managed PTY（hidden herdr TUI）も確実に終了させる（承認条件 9）。
+    // 确保 managed PTY（hidden herdr TUI）也被结束（批准条件 9）。
     final managedPty = _managedPty;
     _managedPty = null;
     if (managedPty != null) {
@@ -137,9 +137,9 @@ class SshResourceManager {
     _socket?.close();
     _socket = null;
 
-    // ジャンプホストを後ろから close（target close 後・MR-2/M5）。
-    // jump client の close は dartssh2 上で transport close → 間の
-    // forward channel も閉じる。
+    // 从后往前 close 跳板机（在 close target 之后，MR-2/M5）。
+    // jump client 的 close 在 dartssh2 上是 transport close → 中间的
+    // forward channel 也会关闭。
     for (final jump in _jumpClients.reversed) {
       jump.close();
     }

@@ -41,21 +41,21 @@ void main() {
           sessionName: 'lab-ws1',
           execOutputs: {
             'herdr api snapshot': kHerdrSnapshotFixture,
-            // 構造化エラー: server 未稼働系 errorCode（A1 条件2）
+            // 结构化错误: server 未运行类 errorCode（A1 条件2）
             'herdr pane read':
                 '{"error":{"code":"connection_refused","message":"connect refused"}}',
           },
           execExitCodes: {'herdr pane read': 1},
           settle: false,
         );
-        // ポーリングの catch を発火させる（初回ポーリングで pane read が失敗する）
+        // 触发轮询的 catch（首次轮询时 pane read 失败）
         await tester.pump(const Duration(milliseconds: 200));
 
         final events = herdrSwitchEvents(tester);
         expect(
           events.any((e) => e.contains('server-down detected')),
           isTrue,
-          reason: 'server-down 検出がリングバッファに [HerdrSwitch] 付きで記録されること',
+          reason: 'server-down 检测应带 [HerdrSwitch] 记录到环形缓冲区',
         );
         expect(
           events.where((e) => e.startsWith('[HerdrSwitch]')).length,
@@ -72,7 +72,7 @@ void main() {
           sessionName: 'lab-ws1',
           execOutputs: {
             'herdr api snapshot': kHerdrSnapshotFixture,
-            // 構造化エラー: target 不在（A2 再解決トリガ）
+            // 结构化错误: target 不存在（A2 再解析触发）
             'herdr pane read':
                 '{"error":{"code":"pane_not_found","message":"no such pane"}}',
           },
@@ -85,7 +85,7 @@ void main() {
         expect(
           events.any((e) => e.contains('target-not-found detected')),
           isTrue,
-          reason: 'target-not-found 検出がリングバッファに [HerdrSwitch] 付きで記録されること',
+          reason: 'target-not-found 检测应带 [HerdrSwitch] 记录到环形缓冲区',
         );
       },
     );
@@ -101,35 +101,35 @@ void main() {
           settle: false,
         );
 
-        // 初期表示は w1:p1 を read している
+        // 初始显示读取的是 w1:p1
         expect(
           client.execCommands.any((c) => c.contains('herdr pane read w1:p1')),
           isTrue,
         );
 
-        // 切替コミットを実行（本番の呼び出し元はセレクタ T10。テストフックは
-        // `_switchHerdrTarget` を直接呼ぶ = 切替コミットの単一入口の検証）
+        // 执行切换提交（生产中的调用方是选择器 T10。测试钩子
+        // 直接调用 `_switchHerdrTarget` = 验证切换提交的唯一入口）
         final dynamic state = tester.state(find.byType(TerminalScreen));
         state.switchHerdrTargetForTesting('w1:p2');
         await tester.pump();
 
-        // 表示対象切替イベントがリングバッファに [HerdrSwitch] 付きで記録される（A8）
+        // 显示对象切换事件会带 [HerdrSwitch] 记录到环形缓冲区（A8）
         final events = herdrSwitchEvents(tester);
         expect(
           events.any((e) => e.contains('switch target -> w1:p2')),
           isTrue,
-          reason: '表示対象切替がリングバッファに [HerdrSwitch] 付きで記録されること',
+          reason: '显示对象切换应带 [HerdrSwitch] 记录到环形缓冲区',
         );
 
-        // コンテンツクリア + boostPolling: 次のポーリングで新ターゲットを read する
+        // 清空内容 + boostPolling: 下一次轮询读取新 target
         await tester.pump(const Duration(milliseconds: 300));
         expect(
           client.execCommands.any((c) => c.contains('herdr pane read w1:p2')),
           isTrue,
-          reason: '切替後に新しい pane ID がポーリング対象になること',
+          reason: '切换后新的 pane ID 应成为轮询对象',
         );
 
-        // 切替のみ: mutation（select-pane 等の tmux/herdr CLI）は一切発行されない
+        // 仅切换: 不发出任何 mutation（select-pane 等 tmux/herdr CLI）
         expect(
           client.execCommands.any((c) => c.contains('select-pane')),
           isFalse,
@@ -152,9 +152,9 @@ void main() {
         settle: false,
       );
 
-      // 直接指定（initialPaneId）の初期表示: workspaceId 'w1' / tabId null。
-      // 同一ターゲット（paneId / workspaceId / tabId が全て一致）への切替は
-      // no-op で、表示リセット・切替イベント・ポーリングブーストを抑止する。
+      // 直接指定（initialPaneId）的初始显示: workspaceId 'w1' / tabId null。
+      // 切换到同一 target（paneId / workspaceId / tabId 全部一致）时
+      // 为 no-op，不做显示重置、切换事件与轮询加速。
       final dynamic state = tester.state(find.byType(TerminalScreen));
       state.switchHerdrTargetForTesting('w1:p1');
       await tester.pump();
@@ -163,10 +163,10 @@ void main() {
       expect(
         events.any((e) => e.contains('switch target')),
         isFalse,
-        reason: '同一ターゲットへの切替は no-op で切替イベントを記録しないこと',
+        reason: '切换到同一 target 应为 no-op 且不记录切换事件',
       );
 
-      // 表示内容が維持されている（no-op でコンテンツがクリアされない）
+      // 显示内容保持不变（no-op 不会清空内容）
       expect(find.textContaining('content'), findsWidgets);
     });
     testWidgets(
@@ -179,7 +179,7 @@ void main() {
           sessionName: 'lab-ws1',
           execOutputs: {
             'herdr api snapshot': kHerdrSnapshotFixture,
-            // 構造化エラー: server 未稼働系 errorCode（A1 条件2）
+            // 结构化错误: server 未运行类 errorCode（A1 条件2）
             'herdr pane read':
                 '{"error":{"code":"connection_refused","message":"connect refused"}}',
           },
@@ -187,34 +187,30 @@ void main() {
           settle: false,
         );
 
-        // 初回ポーリングで server-down を検出し、ポーリングを停止する
+        // 首次轮询检测到 server-down 并停止轮询
         await tester.pump(const Duration(milliseconds: 200));
 
-        // 監視（A8）: server-down 検出がリングバッファに記録される
+        // 监控（A8）: server-down 检测被记录到环形缓冲区
         final events = herdrSwitchEvents(tester);
         expect(
           events.any((e) => e.contains('server-down')),
           isTrue,
-          reason: 'server-down 検出がリングバッファに [HerdrSwitch] 付きで記録されること',
+          reason: 'server-down 检测应带 [HerdrSwitch] 记录到环形缓冲区',
         );
 
-        // SnackBar + Retry（Retry = 再試行）が表示される
+        // 显示 SnackBar + Retry（Retry = 重试）
         expect(find.byType(SnackBar), findsOneWidget);
         expect(find.text('Retry'), findsOneWidget);
 
-        // 再接続しない（R1）: server-down は再接続ループにせずポーリング停止
+        // 不重连（R1）: server-down 不进入重连循环，而是停止轮询
         final container = ProviderScope.containerOf(
           tester.element(find.byType(TerminalScreen)),
         );
         final notifier =
             container.read(sshProvider.notifier) as FakeSshNotifier;
-        expect(
-          notifier.reconnectCalls,
-          0,
-          reason: 'server-down では再接続せずポーリングを停止すること',
-        );
+        expect(notifier.reconnectCalls, 0, reason: 'server-down 时不应重连而应停止轮询');
 
-        // ポーリング停止: 以降 pane read が増えない
+        // 轮询停止: 之后 pane read 不再增加
         final readsAfterDown = client.execCommands
             .where((c) => c.contains('herdr pane read'))
             .length;
@@ -225,10 +221,10 @@ void main() {
         expect(
           readsLater,
           readsAfterDown,
-          reason: 'server-down 後はポーリングが停止し pane read が増えないこと',
+          reason: 'server-down 之后轮询应停止且 pane read 不再增加',
         );
 
-        // SnackBar の自動クローズ（4s）まで進めて pending timer を消化する
+        // 推进到 SnackBar 自动关闭（4s），消化 pending timer
         await tester.pump(const Duration(seconds: 4));
         await tester.pump(const Duration(milliseconds: 750));
       },
@@ -242,13 +238,13 @@ void main() {
           connection: herdrConnection(),
           sessionName: 'lab-ws1',
           execOutputs: {
-            // フォールバック: 3 回目以降の snapshot は再取得済み（w1:p2）を返す
+            // 回退: 第 3 次及之后的 snapshot 返回重新获取的结果（w1:p2）
             'herdr api snapshot': kHerdrSnapshotPane2Fixture,
             'herdr pane read w1:p1':
                 '{"error":{"code":"pane_not_found","message":"no such pane"}}',
             'herdr pane read w1:p2': 'hello from p2\n',
           },
-          // 1 回目（接続時解決）: w1:p1 / 2 回目（強制再取得）: w1:p2
+          // 第 1 次（连接时解析）: w1:p1 / 第 2 次（强制重新获取）: w1:p2
           execOutputQueues: {
             'herdr api snapshot': [
               kHerdrSnapshotFixture,
@@ -259,26 +255,26 @@ void main() {
           settle: false,
         );
 
-        // pane read w1:p1 が pane_not_found → 強制再取得で w1:p2 へ再解決
+        // pane read w1:p1 得到 pane_not_found → 强制重新获取并再解析到 w1:p2
         await tester.pump(const Duration(milliseconds: 300));
 
-        // 監視（A8）: 再解決成功がリングバッファに記録される
+        // 监控（A8）: 再解析成功被记录到环形缓冲区
         final events = herdrSwitchEvents(tester);
         expect(
           events.any((e) => e.contains('re-resolve succeeded -> w1:p2')),
           isTrue,
-          reason: '再解決成功がリングバッファに [HerdrSwitch] 付きで記録されること',
+          reason: '再解析成功应带 [HerdrSwitch] 记录到环形缓冲区',
         );
 
-        // 表示対象が w1:p2 へ切り替わり、次のポーリングが新ターゲットを読む
+        // 显示对象切换到 w1:p2，下一次轮询读取新 target
         expect(
           client.execCommands.any((c) => c.contains('herdr pane read w1:p2')),
           isTrue,
-          reason: '再解決後は新しい pane ID がポーリング対象になること',
+          reason: '再解析后新的 pane ID 应成为轮询对象',
         );
         expect(find.textContaining('hello from p2'), findsWidgets);
 
-        // 再接続は発生しない（再解決は再接続ではなく表示継続）
+        // 不会发生重连（再解析不是重连，而是继续显示）
         final container = ProviderScope.containerOf(
           tester.element(find.byType(TerminalScreen)),
         );
@@ -287,7 +283,7 @@ void main() {
         expect(
           notifier.reconnectCalls,
           0,
-          reason: 'target-not-found の再解決は再接続を伴わないこと',
+          reason: 'target-not-found 的再解析不应伴随重连',
         );
       },
     );
@@ -303,46 +299,46 @@ void main() {
           sessionName: 'lab-ws1',
           initialPaneId: 'w1:p1',
           paneContentReader: reader,
-          // 直接指定（initialPaneId）のため初回の snapshot 取得は再解決時のみ
+          // 因为是直接指定（initialPaneId），首次 snapshot 获取只发生在再解析时
           execOutputs: {'herdr api snapshot': kHerdrSnapshotPane2Fixture},
           settle: false,
         );
 
-        // 直接指定の初期表示では tabId 未確定（2 セグメント pane ID）のため
-        // tab セグメントは非表示。
+        // 直接指定的初始显示中 tabId 未确定（2 段 pane ID），因此
+        // 不显示 tab 段。
         expect(find.byIcon(Icons.tab), findsNothing);
         expect(find.textContaining('content from p1'), findsWidgets);
 
-        // 次のポーリング read を target-not-found で失敗 → 強制再取得（w1:p2 の
-        // snapshot）で再解決し、_switchHerdrTarget へ tabId / workspaceId が
-        // 伝播する。再解決後のポーリング内容も差し替えておく。
+        // 让下一次轮询 read 以 target-not-found 失败 → 强制重新获取（w1:p2 的
+        // snapshot）完成再解析，并把 tabId / workspaceId 传播给
+        // _switchHerdrTarget。再解析后的轮询内容也一并替换。
         reader.failNextPoll = true;
         reader.pollContent = 'hello from p2\n';
-        // 失敗ポーリング → 強制再取得 → 再解決 → 切替コミット
+        // 轮询失败 → 强制重新获取 → 再解析 → 切换提交
         await tester.pump(const Duration(milliseconds: 300));
-        // 切替後のブーストポーリングが新ターゲットを読み、内容が反映される
+        // 切换后的加速轮询读取新 target，内容被反映
         await tester.pump(const Duration(milliseconds: 300));
 
         final events = herdrSwitchEvents(tester);
         expect(
           events.any((e) => e.contains('re-resolve succeeded -> w1:p2')),
           isTrue,
-          reason: '再解決成功がリングバッファに記録されること',
+          reason: '再解析成功应记录到环形缓冲区',
         );
 
-        // 表示が w1:p2 に切り替わり、新しい pane の内容が表示される
+        // 显示切换到 w1:p2，展示新 pane 的内容
         expect(
           find.textContaining('hello from p2'),
           findsWidgets,
-          reason: '再解決後は新しい pane の内容が表示されること',
+          reason: '再解析后应显示新 pane 的内容',
         );
 
-        // 再解決後の表示状態に snapshot 実値（w1:p2 → tabId w1:t1）が反映され、
-        // パンくずに tab セグメントが表示される。
+        // 再解析后的显示状态反映 snapshot 实际值（w1:p2 → tabId w1:t1），
+        // 面包屑中显示 tab 段。
         expect(
           find.byIcon(Icons.tab),
           findsOneWidget,
-          reason: '再解決で確定した tabId が表示状態へ伝播し tab セグメントが表示されること',
+          reason: '再解析确定的 tabId 应传播到显示状态并显示 tab 段',
         );
       },
     );
@@ -355,12 +351,12 @@ void main() {
           connection: herdrConnection(),
           sessionName: 'lab-ws1',
           execOutputs: {
-            // フォールバック: 3 回目以降の snapshot も空（対象不在）
+            // 回退: 第 3 次及之后的 snapshot 也为空（对象不存在）
             'herdr api snapshot': kHerdrEmptySnapshotFixture,
             'herdr pane read':
                 '{"error":{"code":"pane_not_found","message":"no such pane"}}',
           },
-          // 1 回目（接続時解決）: w1:p1 / 2 回目（強制再取得）: 対象なし
+          // 第 1 次（连接时解析）: w1:p1 / 第 2 次（强制重新获取）: 无对象
           execOutputQueues: {
             'herdr api snapshot': [
               kHerdrSnapshotFixture,
@@ -373,27 +369,27 @@ void main() {
 
         await tester.pump(const Duration(milliseconds: 300));
 
-        // 監視（A8）: 再解決失敗がリングバッファに記録される
+        // 监控（A8）: 再解析失败被记录到环形缓冲区
         final events = herdrSwitchEvents(tester);
         expect(
           events.any((e) => e.contains('re-resolve failed')),
           isTrue,
-          reason: '再解決失敗がリングバッファに [HerdrSwitch] 付きで記録されること',
+          reason: '再解析失败应带 [HerdrSwitch] 记录到环形缓冲区',
         );
 
-        // 終端: 再接続しない（R1）
+        // 终态: 不重连（R1）
         final container = ProviderScope.containerOf(
           tester.element(find.byType(TerminalScreen)),
         );
         final notifier =
             container.read(sshProvider.notifier) as FakeSshNotifier;
-        expect(notifier.reconnectCalls, 0, reason: '再解決失敗の終端では再接続しないこと');
+        expect(notifier.reconnectCalls, 0, reason: '再解析失败的终态下不应重连');
 
-        // SnackBar 通知（Retry = 再試行）
+        // SnackBar 通知（Retry = 重试）
         expect(find.byType(SnackBar), findsOneWidget);
         expect(find.text('Retry'), findsOneWidget);
 
-        // 終端後はポーリングが停止し pane read が増えない
+        // 终态之后轮询停止，pane read 不再增加
         final readsAfterTerminal = client.execCommands
             .where((c) => c.contains('herdr pane read'))
             .length;
@@ -404,10 +400,10 @@ void main() {
         expect(
           readsLater,
           readsAfterTerminal,
-          reason: '終端後はポーリングが停止し pane read が増えないこと',
+          reason: '终态之后轮询应停止且 pane read 不再增加',
         );
 
-        // SnackBar の自動クローズ（4s）まで進めて pending timer を消化する
+        // 推进到 SnackBar 自动关闭（4s），消化 pending timer
         await tester.pump(const Duration(seconds: 4));
         await tester.pump(const Duration(milliseconds: 750));
       },

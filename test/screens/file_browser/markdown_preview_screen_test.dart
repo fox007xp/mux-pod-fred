@@ -14,7 +14,7 @@ import 'helpers/markdown_preview_pump.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   group('MarkdownPreviewScreen - 基本表示', () {
-    testWidgets('AppBar タイトルとファイル名を表示する', (tester) async {
+    testWidgets('显示 AppBar 标题与文件名', (tester) async {
       await pumpScreen(
         tester,
         sftpClient: FakeSftpClient(
@@ -24,13 +24,13 @@ void main() {
         ),
       );
       expect(find.text('Markdown Preview'), findsOneWidget); // mdPreviewTitle
-      expect(find.text('readme.md'), findsOneWidget); // ファイル名
-      // Rendered が既定（D-4）
+      expect(find.text('readme.md'), findsOneWidget); // 文件名
+      // 默认是 Rendered 模式（D-4）
       expect(find.text('Title', findRichText: true), findsOneWidget);
       expect(find.textContaining('world', findRichText: true), findsOneWidget);
     });
 
-    testWidgets('H-3: initState 直後の postFrame で load が開始される', (tester) async {
+    testWidgets('H-3：initState 后的首个 postFrame 开始加载', (tester) async {
       final notifier = FakeMarkdownPreviewNotifier(
         const MarkdownPreviewState(),
       );
@@ -55,15 +55,17 @@ void main() {
           ),
         ),
       );
-      // 初回フレーム後（postFrameCallback）に load が開始される（H-3）
+      // 首帧之后（postFrameCallback）才开始加载（H-3）
       expect(notifier.loadCalls, 1);
       expect(find.text('Markdown Preview'), findsOneWidget);
       await tester.pumpAndSettle();
     });
   });
 
-  group('MarkdownPreviewScreen - Raw/Rendered トグル', () {
-    testWidgets('Rendered→Raw（SelectableText）→Rendered を往復できる', (tester) async {
+  group('MarkdownPreviewScreen - Raw/Rendered 切换', () {
+    testWidgets('支持 Rendered→Raw（SelectableText）→Rendered 往返切换', (
+      tester,
+    ) async {
       await pumpScreen(
         tester,
         sftpClient: FakeSftpClient(
@@ -84,14 +86,14 @@ void main() {
       expect(find.byType(SelectableText), findsOneWidget);
       expect(find.text('Title', findRichText: true), findsNothing);
 
-      // → Rendered（戻り）
+      // → 切回 Rendered
       await tester.tap(find.text('Rendered'));
       await tester.pumpAndSettle();
       expect(find.text('Title', findRichText: true), findsOneWidget);
       expect(find.byType(SelectableText), findsNothing);
     });
 
-    testWidgets('トグル時に現在ビューのスクロール比率を他ビューへ適用する（合意#5）', (tester) async {
+    testWidgets('切换时把当前视图的滚动比例应用到另一视图（共识 #5）', (tester) async {
       final paragraphs = List.generate(
         150,
         (i) => 'Paragraph number $i with some content text.\n\n',
@@ -105,8 +107,8 @@ void main() {
         ),
       );
 
-      // Rendered（既定）ビューをドラッグでスクロール
-      // （SelectableText 等の内部 Scrollable を除外するため最外 .first を使う）
+      // 在 Rendered（默认）视图上拖动滚动
+      //（使用最外层 .first，排除 SelectableText 等内部 Scrollable）
       final renderedScrollable = find
           .descendant(
             of: find.byKey(MarkdownPreviewScreen.renderedScrollKey),
@@ -126,7 +128,7 @@ void main() {
       final ratio = renderedPos.pixels / renderedPos.maxScrollExtent;
       expect(ratio, greaterThan(0));
 
-      // → Raw へトグル（postFrame で jumpTo(比率 × 新 maxScrollExtent)）
+      // → 切换到 Raw（postFrame 中 jumpTo(原滚动比例 × 新 maxScrollExtent)）
       await tester.tap(find.text('Raw'));
       await tester.pump();
       await tester.pump();
@@ -142,13 +144,13 @@ void main() {
       expect(
         rawPos.pixels,
         closeTo(ratio * rawPos.maxScrollExtent, 0.001),
-        reason: 'トグル後の他ビューは比率 × 新 maxScrollExtent へ移動する',
+        reason: '切换后另一视图滚动到比例 × 新 maxScrollExtent 的位置',
       );
     });
   });
 
   group('MarkdownPreviewScreen - 状態表示', () {
-    testWidgets('空ファイルは mdEmpty を表示する', (tester) async {
+    testWidgets('空文件显示 mdEmpty', (tester) async {
       await pumpScreen(
         tester,
         sftpClient: FakeSftpClient(
@@ -158,7 +160,7 @@ void main() {
       expect(find.text('This file is empty.'), findsOneWidget);
     });
 
-    testWidgets('取得失敗は mdLoadFailed + mdRetry を表示し再試行で復帰する', (tester) async {
+    testWidgets('拉取失败显示 mdLoadFailed + mdRetry 并在重试后恢复', (tester) async {
       final sftpClient = FlakySftpClient(
         contentsByPath: {'/home/user/docs/readme.md': bytes('# Recovered\n')},
       );
@@ -167,7 +169,7 @@ void main() {
       expect(find.textContaining('Failed to load'), findsOneWidget);
       expect(find.text('Retry'), findsOneWidget);
 
-      // 再接続相当: SFTP を回復させて Retry
+      // 模拟重连：恢复 SFTP 后点击重试
       sftpClient.failOpen = false;
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
@@ -176,7 +178,7 @@ void main() {
       expect(find.text('Recovered', findRichText: true), findsOneWidget);
     });
 
-    testWidgets('バイナリ .md は mdBinaryFile を表示し本文を表示しない', (tester) async {
+    testWidgets('二进制 .md 显示 mdBinaryFile 而不渲染正文', (tester) async {
       final binary = Uint8List.fromList([
         ...bytes('# fake md\n'),
         0x00,
@@ -198,9 +200,7 @@ void main() {
       expect(find.text('fake md', findRichText: true), findsNothing);
     });
 
-    testWidgets('20MB 超は mdFileTooLarge 警告を表示する（SFTP 非アクセス・H-3）', (
-      tester,
-    ) async {
+    testWidgets('超过 20MB 显示 mdFileTooLarge 警告且不访问 SFTP（H-3）', (tester) async {
       final sftpClient = RecordingSftpClient();
       await pumpScreen(
         tester,
@@ -214,11 +214,11 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(sftpClient.openedPaths, isEmpty); // 拒否は読み取らない
+      expect(sftpClient.openedPaths, isEmpty); // 拒绝时不读取内容
       expect(find.byType(SelectableText), findsNothing);
     });
 
-    testWidgets('切詰め保険発動時は mdTruncatedMessage バナーと本文を表示する', (tester) async {
+    testWidgets('触发截断保护时显示 mdTruncatedMessage 提示条和正文', (tester) async {
       await pumpScreenWithState(
         tester,
         const MarkdownPreviewState(
@@ -239,7 +239,7 @@ void main() {
       );
     });
 
-    testWidgets('バイナリ && 切詰めの複合時はバイナリ表示を優先する（レビュー #3 LOW-2）', (tester) async {
+    testWidgets('同时是二进制且被截断时优先显示二进制提示（评审 #3 LOW-2）', (tester) async {
       await pumpScreenWithState(
         tester,
         const MarkdownPreviewState(isBinary: true, isTruncated: true),
@@ -251,7 +251,7 @@ void main() {
       expect(
         find.textContaining('truncated'),
         findsNothing,
-        reason: 'content を表示しないため切詰めバナーは出さない',
+        reason: '不展示正文内容因此不显示截断提示条',
       );
     });
   });

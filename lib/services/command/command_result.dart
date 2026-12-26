@@ -1,46 +1,46 @@
-/// コマンド実行の結果。
+/// 命令执行结果。
 ///
-/// トランスポートごとに出力の分離状態が異なるため、[CommandOutputSeparation]
-/// で明示する（persistent shell は PTY のため stdout/stderr を分離できず
-/// merged になる）。Codex 根本設計レビュー・バグ2 根本対応。
+/// 各传输方式的输出分流状态不同，用 [CommandOutputSeparation] 显式标明
+///（持久 shell 走 PTY，无法分离 stdout/stderr，因此是 merged）。
+/// Codex 根因设计评审针对 bug2 的改进。
 library;
 
-/// 出力の分離状態。
+/// 输出的分流状态。
 enum CommandOutputSeparation {
-  /// stdout と stderr が分離されている（ephemeral SSH exec）。
+  /// stdout 与 stderr 已分离（临时 SSH exec 通道）。
   separated,
 
-  /// stdout と stderr が結合されている（persistent PTY）。
+  /// stdout 与 stderr 已合并（持久 PTY 通道）。
   merged,
 }
 
-/// 実際に使用されたトランスポート。
+/// 实际使用的传输通道。
 enum CommandTransport { ephemeral, persistent }
 
-/// コマンド実行の結果。
+/// 命令执行结果。
 final class CommandResult {
-  /// 標準出力（[outputSeparation] が [CommandOutputSeparation.separated] のときのみ有効）。
+  /// 标准输出（仅当 [outputSeparation] 为 [CommandOutputSeparation.separated] 时有效）。
   final String stdout;
 
-  /// 標準エラー（[outputSeparation] が [CommandOutputSeparation.separated] のときのみ有効）。
+  /// 标准错误（仅当 [outputSeparation] 为 [CommandOutputSeparation.separated] 时有效）。
   final String stderr;
 
-  /// 結合出力（[outputSeparation] が [CommandOutputSeparation.merged] のときのみ有効）。
+  /// 合并输出（仅当 [outputSeparation] 为 [CommandOutputSeparation.merged] 时有效）。
   ///
-  /// PTY から得た結合出力。stdout/stderr のイベント順序は復元できないため、
-  /// 「combined output」とは呼ばず merged として明示する。
+  /// 从 PTY 读到的合并流。因无法还原 stdout/stderr 的事件先后顺序，
+  /// 不称它为「combined output」，而明确命名为 merged。
   final String? mergedOutput;
 
-  /// 終了コード（取得不能なら null）。
+  /// 退出码（无法获取时为 null）。
   final int? exitCode;
 
-  /// 出力の分離状態。
+  /// 输出分流状态。
   final CommandOutputSeparation outputSeparation;
 
-  /// 実際に使用されたトランスポート。
+  /// 实际使用的传输通道。
   ///
-  /// `persistentPreferred` は ephemeral フォールバックを許すため、結果の
-  /// actual transport を見ないと性能低下や fallback を観測できない。
+  /// `persistentPreferred` 允许回退到临时通道，只有看结果的
+  /// actual transport 才能观测到性能下降或 fallback 发生。
   final CommandTransport actualTransport;
 
   const CommandResult({
@@ -52,18 +52,17 @@ final class CommandResult {
     required this.actualTransport,
   });
 
-  /// 出力分離状態に応じた主出力（merged なら [mergedOutput]、separated なら [stdout]）。
+  /// 按输出分流状态返回主输出（merged 时取 [mergedOutput]，separated 时取 [stdout]）。
   ///
-  /// `combinedOutput` とはしない（separated stream の正しい相互順序を
-  /// 復元できないため）。
+  /// 不命名为 `combinedOutput`，因为无法还原分离流之间的真实先后顺序。
   String get primaryOutput => outputSeparation == CommandOutputSeparation.merged
       ? (mergedOutput ?? '')
       : stdout;
 
-  /// separated の出力から (stdout, stderr) を返す。
+  /// 从 separated 输出中取出 (stdout, stderr) 对。
   ///
-  /// [outputSeparation] が merged の場合は stderr は空として扱う
-  /// （呼び出し側は merged 出力からエラー分類を行う）。
+  /// [outputSeparation] 为 merged 时 stderr 视为空串
+  ///（调用方在合并输出上做错误分类）。
   @override
   String toString() =>
       'CommandResult(${outputSeparation.name}, ${actualTransport.name}, '

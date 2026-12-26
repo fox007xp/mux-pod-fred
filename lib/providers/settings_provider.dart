@@ -7,12 +7,12 @@ import 'settings_state.dart';
 
 export 'settings_state.dart';
 
-/// 設定を管理するNotifier
+/// 管理设置的 Notifier
 class SettingsNotifier extends Notifier<AppSettings> {
-  /// SharedPreferences への読込・保存（キー・型マッピング・マイグレーション起動）。
+  /// 读写 SharedPreferences（键名、类型映射、触发迁移）。
   final SettingsPersistence _persistence = SettingsPersistence();
 
-  /// 設定値の OS/デバイス適用（向き・リフレッシュレート）。
+  /// 把设置值应用到系统/设备（朝向、刷新率）。
   final SettingsPlatformApplier _applier = SettingsPlatformApplier();
 
   @override
@@ -24,26 +24,26 @@ class SettingsNotifier extends Notifier<AppSettings> {
   Future<void> _loadSettings() async {
     final loaded = await _persistence.load();
 
-    // コンテナ破棄後の state 更新を防止する (テスト等で async ギャップ後に破棄されるケース)。
+    // 防止容器销毁后再更新 state（测试中可能在 async 间隙后被销毁）。
     if (!ref.mounted) return;
 
     state = loaded;
 
-    // 言語設定を l10n キャッシュへ反映（BuildContext を持たない層用）。
+    // 把语言设置写入 l10n 缓存（供没有 BuildContext 的层使用）。
     setCachedLanguage(state.language);
 
     await _applier.applyOrientation(state.screenOrientation);
     await _applier.applyRefreshRate(state.refreshRate);
   }
 
-  /// ダークモードを設定（旧 API 互換：themeMode も同期する）
+  /// 设置深色模式（兼容旧 API：同时同步 themeMode）
   Future<void> setDarkMode(bool value) async {
     await setThemeMode(value ? 'dark' : 'light');
   }
 
-  /// テーマモード（'dark' / 'light' / 'system'）を設定。
-  /// 'system' 中は [AppSettings.darkMode] と旧 bool キーを変更せず、
-  /// 非 system 選択時のみ両方を同期保存する。
+  /// 设置主题模式（'dark' / 'light' / 'system'）。
+  /// 处于 'system' 时不改动 [AppSettings.darkMode] 和旧的 bool 键，
+  /// 只有选中非 system 时才同步保存两者。
   Future<void> setThemeMode(String value) async {
     final normalized = switch (value) {
       'dark' || 'light' || 'system' => value,
@@ -59,98 +59,98 @@ class SettingsNotifier extends Notifier<AppSettings> {
     }
   }
 
-  /// フォントサイズを設定
+  /// 设置字体大小
   Future<void> setFontSize(double value) async {
     state = state.copyWith(fontSize: value);
     await _persistence.save(SettingsPersistence.fontSizeKey, value);
   }
 
-  /// ピンチズーム倍率を設定（永続）
+  /// 设置双指缩放倍率（持久化）
   Future<void> setZoomFactor(double value) async {
     state = state.copyWith(zoomFactor: value);
     await _persistence.save(SettingsPersistence.zoomFactorKey, value);
   }
 
-  /// フォントファミリーを設定
+  /// 设置字体族
   Future<void> setFontFamily(String value) async {
     state = state.copyWith(fontFamily: value);
     await _persistence.save(SettingsPersistence.fontFamilyKey, value);
   }
 
-  /// 画面常時オンを設定
+  /// 设置屏幕常亮
   Future<void> setKeepScreenOn(bool value) async {
     state = state.copyWith(keepScreenOn: value);
     await _persistence.save(SettingsPersistence.keepScreenOnKey, value);
   }
 
-  /// 画面の向きを設定（即座に適用）
+  /// 设置屏幕朝向（立即生效）
   Future<void> setScreenOrientation(String value) async {
     state = state.copyWith(screenOrientation: value);
     await _persistence.save(SettingsPersistence.screenOrientationKey, value);
     await _applier.applyOrientation(value);
   }
 
-  /// 最大リフレッシュレートを設定（即座に適用）
+  /// 设置最大刷新率（立即生效）
   Future<void> setRefreshRate(String value) async {
     state = state.copyWith(refreshRate: value);
     await _persistence.save(SettingsPersistence.refreshRateKey, value);
     await _applier.applyRefreshRate(value);
   }
 
-  /// スクロールバック行数を設定
+  /// 设置回滚行数
   Future<void> setScrollbackLines(int value) async {
     state = state.copyWith(scrollbackLines: value);
     await _persistence.save(SettingsPersistence.scrollbackKey, value);
   }
 
-  /// 最小フォントサイズを設定
+  /// 设置最小字体大小
   Future<void> setMinFontSize(double value) async {
     state = state.copyWith(minFontSize: value);
     await _persistence.save(SettingsPersistence.minFontSizeKey, value);
   }
 
-  /// 表示調整モードを設定
+  /// 设置显示调整模式
   Future<void> setAdjustMode(String value) async {
     state = state.copyWith(adjustMode: value);
     await _persistence.save(SettingsPersistence.adjustModeKey, value);
   }
 
-  /// DirectInputモードを設定
+  /// 设置 DirectInput 模式
   Future<void> setDirectInputEnabled(bool value) async {
     state = state.copyWith(directInputEnabled: value);
     await _persistence.save(SettingsPersistence.directInputEnabledKey, value);
   }
 
-  /// DirectInputモードをトグル
+  /// 切换 DirectInput 模式
   Future<void> toggleDirectInput() async {
     await setDirectInputEnabled(!state.directInputEnabled);
   }
 
-  /// CJK Mode（IME確定ごとに送信してクリアする旧来のDirectInput挙動）を設定
+  /// 设置 CJK Mode（每次输入法上屏后发送并清空的旧版 DirectInput 行为）
   Future<void> setCjkMode(bool value) async {
     state = state.copyWith(cjkMode: value);
     await _persistence.save(SettingsPersistence.cjkModeKey, value);
   }
 
-  /// Enter送信後もソフトウェアキーボードを開いたままにする
+  /// 发送 Enter 后保持软键盘打开
   Future<void> setKeepKeyboardOnEnter(bool value) async {
     state = state.copyWith(keepKeyboardOnEnter: value);
     await _persistence.save(SettingsPersistence.keepKeyboardOnEnterKey, value);
   }
 
-  /// ターミナルカーソル表示設定を設定
+  /// 设置终端光标显示
   Future<void> setShowTerminalCursor(bool value) async {
     state = state.copyWith(showTerminalCursor: value);
     await _persistence.save(SettingsPersistence.showTerminalCursorKey, value);
   }
 
-  /// OSC 8 リンクの直接起動設定（default false = 確認モーダル表示）
+  /// 设置 OSC 8 链接直接打开（默认 false = 弹出确认框）
   Future<void> setOpenLinksDirectly(bool value) async {
     state = state.copyWith(openLinksDirectly: value);
     await _persistence.save(SettingsPersistence.openLinksDirectlyKey, value);
   }
 
-  /// 実験的: Herdrカーソル位置スナップショット取得を設定
+  /// 实验性：设置是否获取 Herdr 光标位置快照
   // inventory: SETTINGS-HERDR-CARET-007
   Future<void> setExperimentalHerdrCaretPositionEnabled(bool value) async {
     state = state.copyWith(experimentalHerdrCaretPositionEnabled: value);
@@ -160,7 +160,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
     );
   }
 
-  /// 実験的: Herdrハイパーリンク（通常表示・スクロールモード共通）の取得を設定
+  /// 实验性：设置是否获取 Herdr 超链接（普通显示与滚动模式共用）
   Future<void> setExperimentalHerdrHyperlinksEnabled(bool value) async {
     state = state.copyWith(experimentalHerdrHyperlinksEnabled: value);
     await _persistence.save(
@@ -169,20 +169,20 @@ class SettingsNotifier extends Notifier<AppSettings> {
     );
   }
 
-  /// ペインナビゲーション方向の反転を設定
+  /// 设置是否反转 pane 导航方向
   Future<void> setInvertPaneNavigation(bool value) async {
     state = state.copyWith(invertPaneNavigation: value);
     await _persistence.save(SettingsPersistence.invertPaneNavKey, value);
   }
 
-  /// スクロール送信の送信方式を設定（'wheel' / 'key'）
+  /// 设置滚动发送方式（'wheel' / 'key'）
   // inventory: SETTINGS-SCROLL-SEND-006
   Future<void> setScrollSendInput(String value) async {
     state = state.copyWith(scrollSendInput: value);
     await _persistence.save(SettingsPersistence.scrollSendInputKey, value);
   }
 
-  /// スクロール送信方向の反転を設定
+  /// 设置是否反转滚动发送方向
   // inventory: SETTINGS-INVERT-SCROLL-006
   Future<void> setInvertScrollSendDirection(bool value) async {
     state = state.copyWith(invertScrollSendDirection: value);
@@ -192,7 +192,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
     );
   }
 
-  /// スクロール送信モード中の自動フィットズームを設定
+  /// 设置滚动发送模式下的自动适配缩放
   // inventory: SETTINGS-AUTO-FIT-ZOOM-006
   Future<void> setAutoFitZoomOnScrollSend(bool value) async {
     state = state.copyWith(autoFitZoomOnScrollSend: value);
@@ -202,14 +202,15 @@ class SettingsNotifier extends Notifier<AppSettings> {
     );
   }
 
-  /// 表示言語を設定（'system' / 'ja' / 'en'）
+  /// 设置显示语言（'system' / 'zh' / 'en'）
   Future<void> setLanguage(String value) async {
-    state = state.copyWith(language: value);
-    setCachedLanguage(value);
-    await _persistence.save(SettingsPersistence.languageKey, value);
+    final normalized = value == 'ja' ? 'zh' : value;
+    state = state.copyWith(language: normalized);
+    setCachedLanguage(normalized);
+    await _persistence.save(SettingsPersistence.languageKey, normalized);
   }
 
-  // --- キーオーバーレイ設定のsetter ---
+  // --- 按键浮层设置的 setter ---
   Future<void> setShowKeyOverlay(bool value) async {
     state = state.copyWith(showKeyOverlay: value);
     await _persistence.save(SettingsPersistence.showKeyOverlayKey, value);
@@ -240,7 +241,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await _persistence.save(SettingsPersistence.keyOverlayPositionKey, value);
   }
 
-  // --- 画像転送設定のsetter ---
+  // --- 图片传输设置的 setter ---
   Future<void> setImageRemotePath(String value) async {
     state = state.copyWith(imageRemotePath: value);
     await _persistence.save(SettingsPersistence.imageRemotePathKey, value);
@@ -292,8 +293,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await _persistence.save(SettingsPersistence.imageSkipConfirmKey, value);
   }
 
-  // --- ファイル転送設定（#41）のsetter ---
-  /// ファイル名衝突ポリシーを設定
+  // --- 文件传输设置（#41）的 setter ---
+  /// 设置文件名冲突策略
   Future<void> setUploadConflictPolicy(TransferConflictPolicy value) async {
     state = state.copyWith(uploadConflictPolicy: value);
     await _persistence.save(
@@ -302,23 +303,23 @@ class SettingsNotifier extends Notifier<AppSettings> {
     );
   }
 
-  /// 同時アップロード並列数を設定（1〜8 に制限）
+  /// 设置并发上传数（限制在 1~8）
   Future<void> setUploadConcurrency(int value) async {
     final clamped = value.clamp(1, 8);
     state = state.copyWith(uploadConcurrency: clamped);
     await _persistence.save(SettingsPersistence.uploadConcurrencyKey, clamped);
   }
 
-  /// アップロード書き込みチャンクサイズ（KB）を設定（16〜8192 に制限）
+  /// 设置上传写入块大小（KB，限制在 16~8192）
   Future<void> setUploadChunkKb(int value) async {
     final clamped = value.clamp(16, 8192);
     state = state.copyWith(uploadChunkKb: clamped);
     await _persistence.save(SettingsPersistence.uploadChunkKbKey, clamped);
   }
 
-  /// SSH キープアライブのプローブタイムアウト（秒）を設定（null = 自動）。
+  /// 设置 SSH keepalive 探测超时（秒，null = 自动）。
   ///
-  /// null で呼ぶと SharedPreferences のキーを削除し、状態も未設定（自動）へ戻す。
+  /// 传 null 时删除 SharedPreferences 中的键，状态也回到未设置（自动）。
   Future<void> setKeepAliveTimeoutSeconds(int? value) async {
     state = state.copyWith(
       keepAliveTimeoutSeconds: value,
@@ -344,28 +345,28 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await _persistence.save(key, mode.name);
   }
 
-  /// リロード
+  /// 重新加载
   Future<void> reload() async {
     await _loadSettings();
   }
 }
 
-/// 設定プロバイダー
+/// 设置 Provider
 final settingsProvider = NotifierProvider<SettingsNotifier, AppSettings>(() {
   return SettingsNotifier();
 });
 
-/// ダークモードプロバイダー（便利アクセス）
+/// 深色模式 Provider（便捷访问）
 final darkModeProvider = Provider<bool>((ref) {
   return ref.watch(settingsProvider).darkMode;
 });
 
-/// ホイール送信（SGR 1006）が実証済みかどうか。
+/// 滚轮发送（SGR 1006）是否已验证可用。
 ///
-/// Phase 0 実測（tool/tmux-sgr-baseline/ の B1/B2 PASS・tmux 3.7b / herdr 0.7.5）により
-/// tmux / herdr 両 backend で SGR 素通しが検証済みのため true。
-/// 将来 `PaneCapabilities.wheelSend`（lib/services/backend/domain/pane_writer.dart）が
-/// false に戻る場合は、この値も同時に false へ戻すこと。
-/// 設定画面はこの値で未検証フォールバック注記を出し分ける。
+/// Phase 0 实测（tool/tmux-sgr-baseline/ 的 B1/B2 通过，tmux 3.7b / herdr 0.7.5）表明
+/// tmux / herdr 两个 backend 都已验证 SGR 可原样透传，因此为 true。
+/// 将来 `PaneCapabilities.wheelSend`（lib/services/backend/domain/pane_writer.dart）
+/// 若回退为 false，这里的值也要一并改回 false。
+/// 设置页据此决定是否显示「未验证」的降级说明。
 // inventory: SETTINGS-SCROLL-SEND-007
 final wheelSendVerifiedProvider = Provider<bool>((ref) => true);

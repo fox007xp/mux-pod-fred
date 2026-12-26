@@ -1,4 +1,4 @@
-// P5: カスタムキー provider テスト（分割・責務: row2 num 補完・legacy row keys→rows 統合・corrupt rows フォールバック）。
+// P5: 自定义按键 provider 测试（拆分与职责: row2 num 补齐、legacy row keys→rows 合并、corrupt rows 回退）。
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';

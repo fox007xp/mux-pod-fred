@@ -1,31 +1,31 @@
-/// SSH先への herdr-caret-helper `scrollback-links` サブコマンドの実行と、
-/// 出力 JSON の検証を担う manager（herdr OSC 8 ハイパーリンク実験機能）。
+/// 负责向 SSH 目标执行 herdr-caret-helper 的 `scrollback-links` 子命令，
+/// 并校验输出 JSON 的 manager（herdr OSC 8 超链接实验功能）。
 ///
-/// 処理フロー:
-/// 1. HerdrStatus.serverProtocol が allow-list（[isHerdrScrollbackLinkProtocolSupported]。
-///    現在の対応 protocol は 17/20/22）に含まれなければ実行しない（unsupportedProtocol）。
-/// 2. [offsetsFromBottom] は 1..3 個（`--window` の上限）。範囲外は
-///    実行前に invalidOutput。
-/// 3. socket 導出・paneId/cols の検証は [HerdrHyperlinkHelperManager] と同じ
+/// 处理流程：
+/// 1. HerdrStatus.serverProtocol 不在 allow-list（[isHerdrScrollbackLinkProtocolSupported]，
+///    当前支持的 protocol 为 17/20/22）内时不执行（unsupportedProtocol）。
+/// 2. [offsetsFromBottom] 为 1..3 个（`--window` 的上限）。超出范围时
+///    在执行前报 invalidOutput。
+/// 3. socket 推导与 paneId/cols 校验的规则同 [HerdrHyperlinkHelperManager]。
 ///    規則。
-/// 4. installer に helper 配置を依頼（caret・hyperlinks と共有する場合は
-///    呼び出し側が既存 installer を注入する）。
-/// 5. executor に `scrollback-links` サブコマンドで 1 回実行させる。helper
-///    用 timeout（既定 1500ms）と SSH 実行 timeout（既定 3200ms）を分けて
-///    渡す。
-/// 6. stdout を手書きで検証し、[ScrollbackLinksResult] へ変換する。窓ごとの
-///    `frameWidth`/`frameHeight`/`truncated`/`links`/`rowHashes` の検証は
-///    [HerdrHyperlinkHelperManager] と共通（`herdr_hyperlink_json.dart`）。
+/// 4. 请求 installer 部署 helper（若与 caret、hyperlinks 共用，
+///    由调用方注入既有 installer）。
+/// 5. 让 executor 用 `scrollback-links` 子命令执行一次。helper
+///    专用 timeout（默认 1500ms）与 SSH 执行 timeout（默认 3200ms）分开
+///    传入。
+/// 6. 手工校验 stdout 并转换为 [ScrollbackLinksResult]。每个窗口的
+///    `frameWidth`/`frameHeight`/`truncated`/`links`/`rowHashes` 校验
+///    与 [HerdrHyperlinkHelperManager] 共用（`herdr_hyperlink_json.dart`）。
 ///
-/// [run] は失敗を必ず [HerdrCaretHelperException] で throw する（null を
-/// 返さない。`HerdrHyperlinkHelperManager` と同じ規約）。
-/// `HerdrScrollbackLinkReader.fetch` がこれを catch して best-effort（null）
-/// に変換する。`busy`（ロック取得失敗）は
-/// [HerdrCaretHelperException.helperErrorKind] で判別できる
-/// （executor 側で共通対応済み）。
+/// [run] 失败时必定 throw [HerdrCaretHelperException]（不返回 null，
+/// 与 `HerdrHyperlinkHelperManager` 同一约定）。
+/// `HerdrScrollbackLinkReader.fetch` 会 catch 它并转成 best-effort（null）。
+/// `busy`（获取锁失败）可通过
+/// [HerdrCaretHelperException.helperErrorKind] 判别
+/// （executor 侧已统一处理）。
 ///
-/// セキュリティ規則: socket path・pane 本文・helper 出力の未検証内容を
-/// 例外メッセージ・ログへ残さない。失敗分類だけを伝える。
+/// 安全规则：不要把 socket path、pane 正文、helper 输出中未校验的内容
+/// 写进异常消息或日志。只传达失败分类。
 library;
 
 import 'dart:convert';
@@ -46,20 +46,20 @@ import '../caret/herdr_caret_shell_args.dart';
 import '../caret/herdr_caret_ssh.dart';
 import 'herdr_hyperlink_json.dart';
 
-/// `scrollback-links` の `restore` フィールド。
+/// `scrollback-links` 的 `restore` 字段。
 ///
-/// MuxPod は debug ログの分類にだけ使う（表示・入力の分岐には使わない）。
+/// MuxPod 只把它用于 debug 日志的分类（不用于显示与输入分支）。
 enum ScrollbackLinkRestore {
-  /// 元が最下部で、最下部へ戻したことを確認した。
+  /// 原本在底部，并已确认回到底部。
   exact,
 
-  /// best-effort で戻した。
+  /// 以 best-effort 方式回到底部。
   approximate,
 
-  /// 往復中に PC 側の入力等で最下部へ戻っていたため動かさなかった。
+  /// 往返期间因 PC 侧输入等已回到底部，因此没有移动。
   skippedReset,
 
-  /// 戻す操作が失敗・時間切れ。
+  /// 回到底部的操作失败或超时。
   failed;
 
   static ScrollbackLinkRestore? fromWireName(String name) => switch (name) {
@@ -71,17 +71,17 @@ enum ScrollbackLinkRestore {
   };
 }
 
-/// `scrollback-links` の窓1つ分の結果。
+/// `scrollback-links` 单个窗口的结果。
 final class ScrollbackLinkWindow {
-  /// 要求した offset from bottom（`--window` の値）。
+  /// 请求的 offset from bottom（`--window` 的值）。
   final int requestedOffset;
 
-  /// 実際に観測した offset from bottom（`pane.get` 由来。0 以上）。
+  /// 实际观测到的 offset from bottom（来自 `pane.get`，大于等于 0）。
   final int actualOffset;
 
-  /// 窓の中身（frameWidth/frameHeight/links/rowFingerprints/truncated）。
-  /// `hyperlinks` の出力と同一構造のため、検証済みの [PaneHyperlinks] を
-  /// そのまま入れ子にする。
+  /// 窗口内容（frameWidth/frameHeight/links/rowFingerprints/truncated）。
+  /// 与 `hyperlinks` 的输出结构相同，因此直接嵌套已校验的
+  /// [PaneHyperlinks]。
   final PaneHyperlinks hyperlinks;
 
   const ScrollbackLinkWindow({
@@ -96,7 +96,7 @@ final class ScrollbackLinkWindow {
       'actual=$actualOffset, $hyperlinks)';
 }
 
-/// `scrollback-links` 1回実行の結果。
+/// `scrollback-links` 单次执行的结果。
 final class ScrollbackLinksResult {
   final List<ScrollbackLinkWindow> windows;
   final ScrollbackLinkRestore restore;
@@ -109,13 +109,13 @@ final class ScrollbackLinksResult {
       'restore=${restore.name})';
 }
 
-/// helper `scrollback-links` 実行の抽象（`HerdrScrollbackLinkReader` が
-/// 注入・fake する対象）。
+/// helper `scrollback-links` 执行的抽象（供 `HerdrScrollbackLinkReader`
+/// 注入与 fake）。
 abstract interface class HerdrScrollbackLinkHelperRunner {
-  /// [status] の protocol / socket に基づき、[paneId] のスクロールバック窓
-  /// （[offsetsFromBottom]、1..3個）のリンクを helper 1 回実行で取得する。
+  /// 依据 [status] 的 protocol / socket，用一次 helper 执行获取 [paneId] 的
+  /// 滚动回溯窗口（[offsetsFromBottom]，1..3 个）的链接。
   ///
-  /// 失敗は [HerdrCaretHelperException] を投げる（null を返さない）。
+  /// 失败时抛出 [HerdrCaretHelperException]（不返回 null）。
   Future<ScrollbackLinksResult> run({
     required HerdrStatus status,
     required String paneId,
@@ -125,31 +125,31 @@ abstract interface class HerdrScrollbackLinkHelperRunner {
   });
 }
 
-/// SSH/SFTP 経由で `scrollback-links` を配置・実行・検証する manager。
+/// 经 SSH/SFTP 部署、执行并校验 `scrollback-links` 的 manager。
 class HerdrScrollbackLinkHelperManager
     implements HerdrScrollbackLinkHelperRunner {
-  /// 既定の SSH 実行タイムアウト（helper の取得 1500ms + 復元 700ms より
-  /// 長くする）。
+  /// 默认的 SSH 执行超时（要长于 helper 的获取 1500ms + 还原 700ms
+  /// 之和）。
   static const Duration defaultRunTimeout = Duration(milliseconds: 3200);
 
-  /// 既定の helper `--timeout-ms`（取得専用）。
+  /// 默认的 helper `--timeout-ms`（仅获取用）。
   static const Duration defaultHelperTimeout = Duration(milliseconds: 1500);
 
-  /// 既定の `--restore-budget-ms`（復元専用の追加時間）。
+  /// 默认的 `--restore-budget-ms`（仅还原用的额外时间）。
   static const int defaultRestoreBudgetMs = 700;
 
-  /// 既定の `--max-output-bytes`。
+  /// 默认的 `--max-output-bytes`。
   static const int defaultMaxOutputBytes = 60000;
 
-  /// `--window` の最大個数。
+  /// `--window` 的最大个数。
   static const int maxWindowCount = 3;
 
   late final HerdrCaretSshRunner _sshRunner;
   late final HerdrCaretInstaller _installer;
   late final HerdrCaretHelperExecutor _executor;
 
-  /// [installer] が非 null ならそれを使う（caret・hyperlinks と共有し、
-  /// 配置確認の SSH 実行を機能ごとに重複させない）。null（既定）なら内部生成。
+  /// [installer] 非 null 时使用它（与 caret、hyperlinks 共用，
+  /// 避免每个功能重复做部署确认的 SSH 执行）。null（默认）时内部创建。
   HerdrScrollbackLinkHelperManager({
     required SshClient ssh,
     required HerdrCaretHelperManifest manifest,
@@ -173,7 +173,7 @@ class HerdrScrollbackLinkHelperManager
     );
   }
 
-  /// 構築済み installer（他の manager と共有するために公開する）。
+  /// 已构建的 installer（公开出来供其他 manager 共用）。
   HerdrCaretInstaller get installer => _installer;
 
   @override
@@ -209,7 +209,7 @@ class HerdrScrollbackLinkHelperManager
     }
     if (offsetsFromBottom.isEmpty ||
         offsetsFromBottom.length > maxWindowCount) {
-      // --window は 1..3 個に限る。実行前に拒否する。
+      // --window 限制为 1..3 个。执行前先拒绝。
       _fail(
         HerdrCaretHelperFailure.invalidOutput,
         'offsetsFromBottom must have 1..$maxWindowCount entries',
@@ -226,12 +226,12 @@ class HerdrScrollbackLinkHelperManager
 
     final clientSocket = HerdrCaretShellArgs.deriveClientSocket(apiSocket);
     final installation = await _installer.ensureInstalled(execTimeout);
-    // lock-dir は sha256 ディレクトリの親
-    // （`${XDG_CACHE_HOME:-$HOME/.cache}/mux-pod/herdr-caret/locks/`）を使う。
-    // remotePath は `<herdr-caret ルート>/<sha256>/herdr-caret-helper` なので、
-    // dirname を2回たどって sha256 ディレクトリの親（herdr-caret ルート）を
-    // 得る。バージョン（sha256）が異なる MuxPod 端末でも同じ --lock-dir が
-    // 渡り、同じ pane への排他が効く。
+    // lock-dir 使用 sha256 目录的父目录
+    // （`${XDG_CACHE_HOME:-$HOME/.cache}/mux-pod/herdr-caret/locks/`）。
+    // remotePath 形如 `<herdr-caret 根>/<sha256>/herdr-caret-helper`，
+    // 因此取两次 dirname 得到 sha256 目录的父目录（herdr-caret 根），
+    // 这样即使 MuxPod 终端的版本（sha256）不同，传入的 --lock-dir 也相同，
+    // 对同一 pane 的互斥依然生效。
     final herdrCaretRoot = p.posix.dirname(
       p.posix.dirname(installation.remotePath),
     );
@@ -311,7 +311,7 @@ class HerdrScrollbackLinkHelperManager
       throw const FormatException('windows must be an array');
     }
     if (windowsRaw.length != expectedOffsets.length) {
-      // 要求した窓数と応答の窓数が不一致。
+      // 请求的窗口数与响应的窗口数不一致。
       throw const FormatException('windows count mismatch');
     }
 
@@ -331,7 +331,7 @@ class HerdrScrollbackLinkHelperManager
     }
     final requestedOffset = entry['requestedOffset'];
     if (requestedOffset is! int || requestedOffset != expectedOffset) {
-      // 要求した順序・値と一致しない。
+      // 与请求的顺序或值不一致。
       throw const FormatException('requestedOffset mismatch');
     }
     final actualOffset = entry['actualOffset'];

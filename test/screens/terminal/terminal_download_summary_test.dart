@@ -4,13 +4,13 @@ import 'package:flutter_muxpod/providers/download_provider.dart';
 import 'package:flutter_muxpod/screens/terminal/terminal_screen.dart';
 import 'package:flutter_muxpod/theme/design_colors.dart';
 
-/// ダウンロード集約 SnackBar（T16）の Unit テスト。
+/// 下载汇总 SnackBar（T16）的单元测试。
 ///
-/// 検証対象（実装計画 §L2-2 SnackBar / Phase 6 #16）:
-/// - 一括集約（成功 a / 失敗 b / スキップ c・fileDownloadResultSummary）が
-///   複数アイテムでも正しく動作すること
-/// - 部分失敗時は赤 + 集約報告（「開く」アクションは廃止）
-/// - 全スキップ（LOW#3）: 緑の「Download complete」でなく集約表示（中立色）
+/// 验证对象（实现计划 §L2-2 SnackBar / Phase 6 #16）:
+/// - 批量汇总（成功 a / 失败 b / 跳过 c、fileDownloadResultSummary）在
+///   多个条目下也能正确工作
+/// - 部分失败时为红色 + 汇总报告（“打开”操作已废弃）
+/// - 全部跳过（LOW#3）: 显示汇总而非绿色“Download complete”（中性色）
 DownloadItemState _item(
   String name, {
   bool isCompleted = false,
@@ -33,8 +33,8 @@ DownloadItemState _item(
 void main() {
   final en = l10nForLanguage('en');
 
-  group('downloadSnackBarDisplay（T16・複数アイテムの一括集約）', () {
-    test('複数 3 件全成功: 緑 + 完了文言（「開く」アクションは廃止）', () {
+  group('downloadSnackBarDisplay（T16、多条目的批量汇总）', () {
+    test('3 条全部成功: 绿色 + 完成文案（“打开”操作已废弃）', () {
       final state = DownloadState(
         phase: DownloadPhase.completed,
         items: [
@@ -54,7 +54,7 @@ void main() {
       expect(display.backgroundColor, DesignColors.success);
     });
 
-    test('部分失敗（成功1/失敗1/スキップ1）: 赤 + 集約（「開く」アクションは廃止）', () {
+    test('部分失败（成功1/失败1/跳过1）: 红色 + 汇总（“打开”操作已废弃）', () {
       final state = DownloadState(
         phase: DownloadPhase.completed,
         errorMessage: 'Download failed',
@@ -78,7 +78,7 @@ void main() {
       expect(display.backgroundColor, DesignColors.error);
     });
 
-    test('部分失敗で成功 0（失敗 2）: 赤 + 集約', () {
+    test('部分失败且成功 0（失败 2）: 红色 + 汇总', () {
       final state = DownloadState(
         phase: DownloadPhase.completed,
         errorMessage: 'Download failed',
@@ -98,7 +98,7 @@ void main() {
       expect(display.backgroundColor, DesignColors.error);
     });
 
-    test('全スキップ（成功0/失敗0/スキップのみ）: 集約表示・中立色（LOW#3）', () {
+    test('全部跳过（成功0/失败0/仅跳过）: 汇总显示、中性色（LOW#3）', () {
       final state = DownloadState(
         phase: DownloadPhase.completed,
         items: [
@@ -113,12 +113,12 @@ void main() {
       );
 
       expect(display, isNotNull);
-      // 緑の「Download complete」ではなく集約表示（成功 0 / 失敗 0 / スキップ 2）。
+      // 显示汇总而非绿色“Download complete”（成功 0 / 失败 0 / 跳过 2）。
       expect(display!.message, '0 succeeded, 0 failed, 2 skipped');
-      expect(display.backgroundColor, isNull); // 中立色
+      expect(display.backgroundColor, isNull); // 中性色
     });
 
-    test('成功 + スキップ混在（成功あり）: 緑 + 完了文言', () {
+    test('成功 + 跳过混合（有成功）: 绿色 + 完成文案', () {
       final state = DownloadState(
         phase: DownloadPhase.completed,
         items: [
@@ -137,7 +137,7 @@ void main() {
       expect(display.backgroundColor, DesignColors.success);
     });
 
-    test('error（複数・失敗2/スキップ1）: 赤 + 集約', () {
+    test('error（多条、失败2/跳过1）: 红色 + 汇总', () {
       final state = DownloadState(
         phase: DownloadPhase.error,
         errorMessage: 'Download failed',
@@ -161,7 +161,7 @@ void main() {
       expect(display.backgroundColor, DesignColors.error);
     });
 
-    test('cancelled（複数）: 中立', () {
+    test('cancelled（多条）: 中性', () {
       final state = DownloadState(
         phase: DownloadPhase.cancelled,
         items: [_item('a.bin'), _item('b.bin', isCompleted: true)],

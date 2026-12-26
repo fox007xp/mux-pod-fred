@@ -5,10 +5,10 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/custom_keys/custom_key_button.dart';
 import '../theme/design_colors.dart';
 
-/// カスタムキーボタン：ラベルを表示し、タップでステップ列を順次実行する。
+/// 自定义键按钮：显示标签，点击后依次执行步骤序列。
 ///
-/// 標準の特殊キーボタン（シアン）と区別するため、枠線・文字をアンバー
-/// （`DesignColors.secondary`）で描画する。
+/// 为了与标准特殊键按钮（青色）区分，边框和文字用琥珀色
+/// （`DesignColors.secondary`）绘制。
 class CustomKeyButtonWidget extends StatefulWidget {
   const CustomKeyButtonWidget({
     super.key,

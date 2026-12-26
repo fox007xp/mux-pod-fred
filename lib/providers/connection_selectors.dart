@@ -4,13 +4,13 @@ import 'connection.dart';
 import 'connection_ui_state.dart';
 import 'connections_notifier.dart';
 
-/// フィルタリング・ソート済み接続リストプロバイダー
+/// 已过滤并排序的连接列表 Provider
 final filteredConnectionsProvider = Provider<List<Connection>>((ref) {
   final connectionsState = ref.watch(connectionsProvider);
   final searchQuery = ref.watch(connectionSearchProvider).toLowerCase();
   final sortOption = ref.watch(connectionSortProvider);
 
-  // 検索フィルタリング（元のリストを変更しないようコピーを作成）
+  // 搜索过滤（先复制一份，避免修改原列表）
   var connections = List.of(connectionsState.connections);
   if (searchQuery.isNotEmpty) {
     connections = connections.where((c) {
@@ -21,7 +21,7 @@ final filteredConnectionsProvider = Provider<List<Connection>>((ref) {
     }).toList();
   }
 
-  // ソート
+  // 排序
   switch (sortOption) {
     case ConnectionSortOption.nameAsc:
       connections.sort((a, b) => a.name.compareTo(b.name));
@@ -48,7 +48,7 @@ final filteredConnectionsProvider = Provider<List<Connection>>((ref) {
   return connections;
 });
 
-/// 現在選択中の接続プロバイダー
+/// 当前选中的连接 Provider
 final selectedConnectionProvider = Provider<Connection?>((ref) {
   final id = ref.watch(selectedConnectionIdProvider);
   if (id == null) return null;

@@ -131,8 +131,8 @@ void main() {
       expect(parsedLines[1].endStyle.inverse, isFalse);
     });
 
-    test('parseLines normalizes CRLF to LF (PTY 経由の改行)', () {
-      // PTY の出力変換（ONLCR）で \r\n が混入しても、空行として扱われないこと
+    test('parseLines normalizes CRLF to LF (PTY 传来的换行)', () {
+      // PTY 的输出转换（ONLCR）混入 \r\n 时也不应被当作空行
       const input = 'line1\r\nline2\r\nline3';
       final parsedLines = parser.parseLines(input);
 
@@ -142,11 +142,11 @@ void main() {
       expect(parsedLines[2].segments[0].text, 'line3');
     });
 
-    test('parseLines strips lone CR (行末の \\r)', () {
+    test('parseLines strips lone CR (行末的 \\r)', () {
       const input = 'line1\rline2';
       final parsedLines = parser.parseLines(input);
 
-      // \r は改行とみなさず除去され、1行としてパースされる
+      // \r 不视为换行而被去除，并作为 1 行解析
       expect(parsedLines.length, 1);
       expect(parsedLines[0].segments[0].text, 'line1line2');
     });
@@ -183,14 +183,14 @@ void main() {
 
       test('returns null when line ends with reset (trailing default)', () {
         // 青背景 44 = standardColors[4] = 0xFF2472C8
-        // 末尾リセット（tmux 合成 \x1b[49m）により endStyle=default のため、
-        // テキストのみ span 描画され、余白は default（S4 型・ユーザー承認仕様）
+        // 因末尾重置（tmux 合成 \x1b[49m）使 endStyle=default，
+        // 只绘制文本 span，空白处为 default（S4 型、用户认可规格）
         final lines = parser.parseLines('\x1b[44mCOLORED-TEXT\x1b[49m');
         expect(parser.effectiveLineBackgroundColor(lines[0]), isNull);
       });
 
       test('returns endStyle background for empty line with SGR only', () {
-        // 緑背景 42 のみでテキスト無しの空行
+        // 只有绿色背景 42、没有文本的空行
         final lines = parser.parseLines('\x1b[42m');
         expect(lines[0].segments, isEmpty);
         expect(
@@ -200,7 +200,7 @@ void main() {
       });
 
       test('returns inverse-swapped foreground for inverse line', () {
-        // 反転時は有効背景 = 元の前景（デフォルト前景）
+        // 反显时有效背景 = 原前景（默认前景）
         final lines = parser.parseLines('\x1b[7mreversed');
         expect(
           parser.effectiveLineBackgroundColor(lines[0]),
@@ -211,36 +211,36 @@ void main() {
       test(
         'returns null for trailing default text after color (endStyle semantics)',
         () {
-          // 前半は赤背景、後半はリセット済み → 有効背景は default → null
-          // （旧実装前提の「最終セグメント基準」から endStyle 基準へ意味を明確化）
+          // 前半为红色背景、后半已重置 → 有效背景为 default → null
+          // （从旧实现前提的“按最后一段”改为按 endStyle，明确语义）
           final lines = parser.parseLines('\x1b[41mRED\x1b[49m tail');
           expect(parser.effectiveLineBackgroundColor(lines[0]), isNull);
         },
       );
 
-      // ==== C-001: endStyle 基準 + ハイブリッド例外（fix-plan §4.1 / regression §4.1） ====
+      // ==== C-001: 以 endStyle 为准 + 混合例外（fix-plan §4.1 / regression §4.1） ====
 
-      test('S1型: 途中で色開始＋末尾リセットは null（余白は default）', () {
+      test('S1 型: 中途开始上色 + 末尾重置为 null（空白为 default）', () {
         // PREFIX-DEFAULT \x1b[44m BLUE-TAIL\x1b[49m
-        // 最終セグメント " BLUE-TAIL" は末尾非空白 → endStyle=default → null
+        // 最后一段 " BLUE-TAIL" 末尾非空白 → endStyle=default → null
         final lines = parser.parseLines(
           'PREFIX-DEFAULT \x1b[44m BLUE-TAIL\x1b[49m',
         );
         expect(parser.effectiveLineBackgroundColor(lines[0]), isNull);
       });
 
-      test('S3型: 複数色＋末尾リセットは null（セル単位は span 描画が担当）', () {
+      test('S3 型: 多色 + 末尾重置为 null（单元格级别由 span 绘制负责）', () {
         final lines = parser.parseLines('\x1b[41mRED\x1b[42mGREEN\x1b[49m');
         expect(parser.effectiveLineBackgroundColor(lines[0]), isNull);
       });
 
-      test('S4型: 単色＋末尾リセットは null（ユーザー承認仕様: 余白 default）', () {
+      test('S4 型: 单色 + 末尾重置为 null（用户认可规格: 空白 default）', () {
         final lines = parser.parseLines('\x1b[42mALL-GREEN\x1b[49m');
         expect(parser.effectiveLineBackgroundColor(lines[0]), isNull);
       });
 
-      test('endStyle 色残り（末尾リセット無し）は行末まで色を塗る', () {
-        // P4: 末尾リセット無し → endStyle=blue → 全幅レイヤー blue
+      test('endStyle 残留颜色（末尾无重置）时一直涂到行末', () {
+        // P4: 末尾无重置 → endStyle=blue → 全宽图层 blue
         final lines = parser.parseLines('\x1b[44mFULL-COLOR');
         expect(
           parser.effectiveLineBackgroundColor(lines[0]),
@@ -248,8 +248,8 @@ void main() {
         );
       });
 
-      test('HYP-4型: 途中デフォルト + 末尾リセット無しは endStyle=色', () {
-        // P5: 途中 "plain " は opaque span で default に塗られる
+      test('HYP-4 型: 中途默认 + 末尾无重置时 endStyle=该颜色', () {
+        // P5: 中途的 "plain " 以 opaque span 涂成 default
         final lines = parser.parseLines('plain \x1b[44m tail');
         expect(
           parser.effectiveLineBackgroundColor(lines[0]),
@@ -257,8 +257,8 @@ void main() {
         );
       });
 
-      test('R10型: 末尾で色SGRのみ・後続テキスト無しは endStyle=色', () {
-        // P6: 'text \x1b[44m' → endStyle=blue。「text 」span は opaque で default のまま
+      test('R10 型: 末尾只有颜色 SGR、后面没有文本时 endStyle=该颜色', () {
+        // P6: 'text \x1b[44m' → endStyle=blue。“text ”span 保持 opaque 与 default
         final lines = parser.parseLines('text \x1b[44m');
         expect(
           parser.effectiveLineBackgroundColor(lines[0]),
@@ -266,15 +266,15 @@ void main() {
         );
       });
 
-      test('inverse＋リセットは null（余白の偽塗りが解消）', () {
+      test('inverse + 重置为 null（空白的误涂被消除）', () {
         // P7: \x1b[7mrev\x1b[27m → endStyle=default → null
         final lines = parser.parseLines('\x1b[7mrev\x1b[27m');
         expect(parser.effectiveLineBackgroundColor(lines[0]), isNull);
       });
 
-      test('EV-LOG-006型: 実色スペース行（背景付き末尾空白）は最後のセグメント色', () {
-        // P8: \x1b[44mCOLORED-TEXT + 実スペース100 + \x1b[49m → 全幅レイヤー blue
-        // （PR#98 の行末色埋め機能維持。実機では span 末尾空白の背景が描画されない）
+      test('EV-LOG-006 型: 真实空格行（带背景的末尾空白）取最后一段的颜色', () {
+        // P8: \x1b[44mCOLORED-TEXT + 100 个真实空格 + \x1b[49m → 全宽图层 blue
+        // （保持 PR#98 的行末填色功能。真机上 span 末尾空白的背景不会被绘制）
         final lines = parser.parseLines(
           '\x1b[44mCOLORED-TEXT${' ' * 100}\x1b[49m',
         );
@@ -284,8 +284,8 @@ void main() {
         );
       });
 
-      test('例外ガード: 色付き+末尾1実スペース+リセットは最後のセグメント色', () {
-        // P9: PR#98 互換ロックイン（旧実装と同一条件の部分集合）
+      test('例外守卫: 带颜色 + 末尾 1 个真实空格 + 重置时取最后一段的颜色', () {
+        // P9: PR#98 兼容锁定（旧实现同一条件的子集）
         final lines = parser.parseLines('\x1b[41mRED \x1b[49m');
         expect(
           parser.effectiveLineBackgroundColor(lines[0]),
@@ -293,16 +293,16 @@ void main() {
         );
       });
 
-      test('例外不発: 末尾デフォルトスペースでは例外が誤発動しない', () {
-        // P10: 最後のセグメント " " はデフォルト背景 → 例外なし → endStyle=default → null
+      test('例外不触发: 末尾为默认空格时例外不会误触发', () {
+        // P10: 最后一段 " " 是默认背景 → 无例外 → endStyle=default → null
         final lines = parser.parseLines('\x1b[42mA \x1b[49m ');
         expect(parser.effectiveLineBackgroundColor(lines[0]), isNull);
       });
     });
 
     group('toTextSpan opaque background', () {
-      test('default 背景セグメントも opaque で backgroundColor が設定される', () {
-        // opaque 化: 無色セグメントは旧挙動（null）から defaultBackground の不透明塗りに
+      test('default 背景段也会设为 opaque 并设置 backgroundColor', () {
+        // opaque 化: 无色段从旧行为（null）改为 defaultBackground 的不透明填充
         final lines = parser.parseLines('plain');
         final span = parser.lineToTextSpan(
           lines[0],

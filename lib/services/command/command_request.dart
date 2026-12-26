@@ -1,52 +1,52 @@
-/// コマンド実行の共通契約（transport・出力要件・タイムアウト）。
+/// 命令执行的统一契约（传输方式、输出要求与超时时间）。
 ///
-/// 従来 `BackendAdapter` の `exec` / `execPersistent` / `execWithExitCode` /
-/// `execPersistentWithExitCode` という直積で表現していた実行方式と出力要件を、
-/// リクエスト型に明示化する（Codex 根本設計レビュー・バグ2 根本対応）。
+/// 将原先由 `BackendAdapter` 的 `exec` / `execPersistent` / `execWithExitCode` /
+/// `execPersistentWithExitCode` 笛卡尔积式方法表达的执行方式与输出要求，
+/// 在请求类型中显式声明（Codex 架构评审，针对 bug2 的根本设计）。
 library;
 
-/// コマンド実行のトランスポート方式とフォールバック方針。
+/// 命令执行的传输方式与回退策略。
 enum CommandTransportPreference {
-  /// 毎回独立チャネル（ephemeral SSH exec）。stdout/stderr 分離が必要な場合にも使用。
+  /// 每次都使用独立通道（临时 SSH exec）。需要 stdout/stderr 分离时也使用。
   ephemeralOnly,
 
-  /// persistent を優先し、利用不能（shell 未起動・競合・shell error）なら
-  /// ephemeral へフォールバックする。既存 `execPersistent*` に相当。
+  /// 优先使用持久 shell；不可用时（shell 未启动、竞争、shell 报错）
+  /// 回退到临时 exec。对应原有 `execPersistent*` 方法。
   persistentPreferred,
 
-  /// persistent 以外を許可しない。利用不能なら例外。
+  /// 只允许使用持久 shell。不可用时直接抛异常。
   persistentOnly,
 }
 
-/// 呼び出し側が必要とする出力能力。
+/// 调用方需要的输出能力。
 enum CommandOutputRequirement {
-  /// 出力だけ必要。終了コード欠落を許容。
+  /// 只需要标准输出，允许缺少退出码。
   outputOnly,
 
-  /// 終了コードが必要。stderr 分離は要求しない。
+  /// 需要退出码，不要求分离 stderr。
   exitCode,
 
-  /// stdout / stderr の分離が必要。
+  /// 需要分离 stdout 与 stderr。
   separatedOutput,
 }
 
-/// コマンド実行のリクエスト。
+/// 命令执行请求。
 final class CommandRequest {
-  /// 実行するコマンド文字列。
+  /// 要执行的命令字符串。
   final String command;
 
-  /// トランスポート方式とフォールバック方針。
+  /// 传输方式与回退策略。
   final CommandTransportPreference transport;
 
-  /// 必要とする出力能力。
+  /// 所需的输出能力。
   final CommandOutputRequirement output;
 
-  /// 実行全体のデッドライン（null なら transport 固有の既定値）。
+  /// 整个执行过程的总截止时间（为 null 时使用传输层默认值）。
   ///
-  /// timeout は「コマンドを transport に書き込んだ後、結果が完成するまでの
-  /// 上限」。fallback / retry を含む `execute()` 全体の deadline とし、
-  /// retry 時は残時間を引き継ぐ。timeout 後に別 transport でコマンドを
-  /// 自動再実行しない（実行結果が不明なため・mutation の二重適用防止）。
+  /// timeout 指「将命令写入传输通道后，等待结果完成的最长时间」。
+  /// 它是包含 fallback / retry 在内的整个 `execute()` 截止时间，
+  /// 重试时继承剩余时间。超时后不会自动换另一种传输方式重跑命令
+  /// （因执行结果未知，避免 mutation 被重复执行）。
   final Duration? timeout;
 
   const CommandRequest({
@@ -56,12 +56,12 @@ final class CommandRequest {
     this.timeout,
   });
 
-  /// 実行方式と出力要件の組み合わせを検証する。
+  /// 校验执行方式与输出要求的组合是否合法。
   ///
-  /// - `persistentOnly + separatedOutput`: persistent shell（PTY）では
-  ///   stdout / stderr を分離できないため拒否。
-  /// - `persistentPreferred + separatedOutput`: 最初から ephemeral に
-  ///   ルーティングする（persistent を試してから fallback する必要は無い）。
+  /// - `persistentOnly + separatedOutput`：持久 shell（PTY）无法
+  /// 分离 stdout / stderr，因此拒绝该组合。
+  /// - `persistentPreferred + separatedOutput`：一开始就路由到临时 exec，
+  /// （无需先尝试持久 shell 再回退）。
   bool get isValid =>
       !(transport == CommandTransportPreference.persistentOnly &&
           output == CommandOutputRequirement.separatedOutput);

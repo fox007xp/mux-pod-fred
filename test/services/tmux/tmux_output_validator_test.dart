@@ -112,7 +112,7 @@ void main() {
       test(
         'TMUX-PARSER-002: parseSessions handles literal separator output',
         () {
-          // SSH シェル経由で tmux -F の制御文字がリテラル表記に化けたケース。
+          // 经 SSH shell 传输时 tmux -F 的控制字符变成字面量表示的场景。
           const literalOutput =
               'mysession\\x1f1735689600\\x1f1\\x1f3\\x1f\$0\\x1e'
               'other\\x1f1735690000\\x1f0\\x1f1\\x1f\$1\\x1e';

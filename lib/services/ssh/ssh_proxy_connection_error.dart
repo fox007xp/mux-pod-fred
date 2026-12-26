@@ -1,24 +1,24 @@
 // inventory: SSH-001
-/// ジャンプホスト経由接続のトランスポートエラー（hop 座標付き）。
+/// 经跳板机连接的传输错误（带 hop 坐标）。
 library;
 
 import '../connection_error.dart';
 
-/// ジャンプホスト経由接続で失敗したことを表す例外。
+/// 表示经跳板机连接失败的异常。
 ///
-/// [SshConnectionError] を継承する。**[SshAuthenticationError] は継承しない**
-/// （SshAuthenticationError 派生にすると facade の既存 catch 経路で
-/// connPrivateKeyUnreadable 系のメッセージに誤上書きされる実証済み経路を
-/// 回避する・design-v2 §2(f)）。facade はこの型を既存 catch より前に受け、
-/// wrap 前の（l10n 済み）メッセージを lastError へ書いて rethrow する。
+/// 继承 [SshConnectionError]。**不继承 [SshAuthenticationError]**
+/// （若派生自 SshAuthenticationError，会在 facade 既有的 catch 路径中
+/// 被误覆盖为 connPrivateKeyUnreadable 一类消息——这是已实证的路径，
+/// 此设计用于规避它，见 design-v2 §2(f)）。facade 会在既有 catch 之前接收该类型，
+/// 把 wrap 前的（已本地化的）消息写入 lastError 后 rethrow。
 class SshProxyConnectionError extends SshConnectionError {
-  /// 失敗した hop の 0 始まり座標（resolver 等の hop 処理前の失敗では null）。
+  /// 失败的 hop 的 0 起始坐标（在 resolver 等 hop 处理之前失败时为 null）。
   final int? hopIndex;
 
-  /// 失敗した hop のホスト（同上・null 可）。
+  /// 失败的 hop 的主机（同上，可为 null）。
   final String? hopHost;
 
-  /// 失敗した hop のポート（同上・null 可）。
+  /// 失败的 hop 的端口（同上，可为 null）。
   final int? hopPort;
 
   SshProxyConnectionError(

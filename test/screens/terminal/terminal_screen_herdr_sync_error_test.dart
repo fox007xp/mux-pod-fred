@@ -14,13 +14,13 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  group('T19: mutation 失敗の分類別通知（S4）', () {
-    testWidgets('target-not-found（pane_not_found）は SnackBar 通知 + 単一経路で再同期する', (
+  group('T19: mutation 失败的分类通知（S4）', () {
+    testWidgets('target-not-found（pane_not_found）以 SnackBar 通知 + 单一路径重新同步', (
       tester,
     ) async {
       final client = await pumpHerdrTerminal(
         tester,
-        // split が pane_not_found で失敗 → 再同期（force 再取得）で w1:p2 へ。
+        // split 因 pane_not_found 失败 → 重新同步（force 重新获取）后切到 w1:p2。
         execOutputs: {'herdr pane split': kPaneNotFoundErrorFixture},
         execExitCodes: {'herdr pane split': 1},
         execOutputQueues: {
@@ -42,18 +42,18 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      // 分類別通知（target-not-found）。
+      // 分类通知（target-not-found）。
       expect(
         find.text('Target pane disappeared. Re-synced.'),
         findsOneWidget,
-        reason: 'pane_not_found は「Target pane disappeared. Re-synced.」を通知する',
+        reason: 'pane_not_found 应通知“Target pane disappeared. Re-synced.”',
       );
-      // 後続処理: 単一経路で強制再取得 → 再解決 → 別 pane へ遷移。
+      // 后续处理: 单一路径强制重新获取 → 重新解析 → 切换到别的 pane。
       final events = herdrSwitchEvents(tester);
       expect(
         events.any((e) => e.contains('split re-sync -> w1:p2')),
         isTrue,
-        reason: 'target-not-found 後は _syncAfterHerdrMutation で再同期されること',
+        reason: 'target-not-found 之后应通过 _syncAfterHerdrMutation 重新同步',
       );
       expect(
         client.execCommands
@@ -63,12 +63,12 @@ void main() {
       );
       expect(find.text('Pane 2'), findsOneWidget);
 
-      // SnackBar の自動クローズ（4s）まで進めて pending timer を消化する。
+      // 推进到 SnackBar 自动关闭（4s）以消化 pending timer。
       await tester.pump(const Duration(seconds: 4));
       await tester.pump(const Duration(milliseconds: 750));
     });
 
-    testWidgets('close の pane_not_found も SnackBar 通知 + 再同期で復旧する', (
+    testWidgets('close 的 pane_not_found 也以 SnackBar 通知 + 重新同步恢复', (
       tester,
     ) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(
@@ -109,17 +109,17 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 100));
 
-      // 対象が他端末で消えていた → 分類別通知 + 単一経路の再同期。
+      // 目标已在其他设备上消失 → 分类通知 + 单一路径重新同步。
       expect(
         find.text('Target pane disappeared. Re-synced.'),
         findsOneWidget,
-        reason: 'close の pane_not_found も target-not-found 分類で通知されること',
+        reason: 'close 的 pane_not_found 也应按 target-not-found 分类通知',
       );
       final events = herdrSwitchEvents(tester);
       expect(
         events.any((e) => e.contains('close re-sync -> w1:p2')),
         isTrue,
-        reason: 'close の target-not-found 後は _syncAfterHerdrMutation で再同期されること',
+        reason: 'close 的 target-not-found 之后应通过 _syncAfterHerdrMutation 重新同步',
       );
       expect(
         client.execCommands
@@ -128,20 +128,20 @@ void main() {
         greaterThanOrEqualTo(2),
       );
 
-      // SnackBar の自動クローズ（4s）まで進めて pending timer を消化する。
+      // 推进到 SnackBar 自动关闭（4s）以消化 pending timer。
       await tester.pump(const Duration(seconds: 4));
       await tester.pump(const Duration(milliseconds: 750));
     });
 
-    testWidgets('focus の no_neighbor は情報 SnackBar「No pane in that direction」'
-        'を表示し、force 再取得しない（T19/T20 no_neighbor 補完）', (tester) async {
+    testWidgets('focus 的 no_neighbor 显示信息 SnackBar“No pane in that direction”'
+        '且不做 force 重新获取（T19/T20 no_neighbor 补充）', (tester) async {
       final client = await pumpHerdrTerminal(
         tester,
-        // focus が隣接なし（changed:false + reason:no_neighbor）を返す。
+        // focus 返回无相邻（changed:false + reason:no_neighbor）。
         execOutputs: {'herdr pane focus': kFocusNoNeighborFixture},
       );
 
-      // 発生前の snapshot 取得回数（接続時 1 回のみ）。
+      // 发生前的 snapshot 获取次数（仅连接时 1 次）。
       final snapshotCountBefore = client.execCommands
           .where((c) => c.contains('herdr api snapshot'))
           .length;
@@ -156,13 +156,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      // 分類別通知（no_neighbor → 情報 SnackBar）。
+      // 分类通知（no_neighbor → 信息 SnackBar）。
       expect(
         find.text('No pane in that direction'),
         findsOneWidget,
-        reason: 'focus の no_neighbor は情報 SnackBar で通知されること（S4/T19）',
+        reason: 'focus 的 no_neighbor 应以信息 SnackBar 通知（S4/T19）',
       );
-      // 後続処理なし（T19 仕様）: force 再取得・切替コミットを発行しない。
+      // 无后续处理（T19 规格）: 不发出 force 重新获取与切换提交。
       final snapshotCountAfter = client.execCommands
           .where((c) => c.contains('herdr api snapshot'))
           .length;
@@ -170,71 +170,70 @@ void main() {
         snapshotCountAfter,
         snapshotCountBefore,
         reason:
-            'no_neighbor は soft 失敗のため _syncAfterHerdrMutation（force 再取得）しない',
+            'no_neighbor 属于 soft 失败，因此不调用 _syncAfterHerdrMutation（force 重新获取）',
       );
       final events = herdrSwitchEvents(tester);
       expect(
         events.any((e) => e.contains('switch target')),
         isFalse,
-        reason: 'no_neighbor は情報通知のみでターゲット切替をしない',
+        reason: 'no_neighbor 仅做信息通知，不切换目标',
       );
 
-      // SnackBar の自動クローズ（4s）まで進めて pending timer を消化する。
+      // 推进到 SnackBar 自动关闭（4s）以消化 pending timer。
       await tester.pump(const Duration(seconds: 4));
       await tester.pump(const Duration(milliseconds: 750));
     });
 
-    testWidgets(
-      'rename pane の target-not-found は SnackBar 通知 + 単一経路で再同期する（Q-02）',
-      (tester) async {
-        await pumpHerdrTerminal(
-          tester,
-          // rename が pane_not_found で失敗 → 再同期（force 再取得）で w1:p2 へ。
-          execOutputs: {'herdr pane rename': kPaneNotFoundErrorFixture},
-          execExitCodes: {'herdr pane rename': 1},
-          execOutputQueues: {
-            'herdr api snapshot': [
-              kHerdrSnapshotFixture,
-              kHerdrSnapshotPane2Fixture,
-            ],
-          },
-        );
-
-        final dynamic state = tester.state(find.byType(TerminalScreen));
-        final future = state.renameHerdrPaneForTesting('w1:p1', 'x');
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-        await future;
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-
-        // 分類別通知（target-not-found）+ 単一経路の再同期。
-        expect(
-          find.text('Target pane disappeared. Re-synced.'),
-          findsOneWidget,
-          reason: 'rename pane の pane_not_found も target-not-found 分類で通知されること',
-        );
-        final events = herdrSwitchEvents(tester);
-        expect(
-          events.any((e) => e.contains('rename pane re-sync -> w1:p2')),
-          isTrue,
-          reason:
-              'rename pane の target-not-found 後は _syncAfterHerdrMutation で再同期されること',
-        );
-        expect(find.text('Pane 2'), findsOneWidget);
-
-        // SnackBar の自動クローズ（4s）まで進めて pending timer を消化する。
-        await tester.pump(const Duration(seconds: 4));
-        await tester.pump(const Duration(milliseconds: 750));
-      },
-    );
-
-    testWidgets('zoom の pane_not_found も SnackBar 通知 + 再同期で復旧する（Q-02・移設）', (
+    testWidgets('rename pane 的 target-not-found 以 SnackBar 通知 + 单一路径重新同步（Q-02）', (
       tester,
     ) async {
       await pumpHerdrTerminal(
         tester,
-        // zoom が pane_not_found で失敗 → 再同期（force 再取得）で w1:p2 へ。
+        // rename 因 pane_not_found 失败 → 重新同步（force 重新获取）后切到 w1:p2。
+        execOutputs: {'herdr pane rename': kPaneNotFoundErrorFixture},
+        execExitCodes: {'herdr pane rename': 1},
+        execOutputQueues: {
+          'herdr api snapshot': [
+            kHerdrSnapshotFixture,
+            kHerdrSnapshotPane2Fixture,
+          ],
+        },
+      );
+
+      final dynamic state = tester.state(find.byType(TerminalScreen));
+      final future = state.renameHerdrPaneForTesting('w1:p1', 'x');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await future;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // 分类通知（target-not-found）+ 单一路径重新同步。
+      expect(
+        find.text('Target pane disappeared. Re-synced.'),
+        findsOneWidget,
+        reason: 'rename pane 的 pane_not_found 也应按 target-not-found 分类通知',
+      );
+      final events = herdrSwitchEvents(tester);
+      expect(
+        events.any((e) => e.contains('rename pane re-sync -> w1:p2')),
+        isTrue,
+        reason:
+            'rename pane 的 target-not-found 之后应通过 _syncAfterHerdrMutation 重新同步',
+      );
+      expect(find.text('Pane 2'), findsOneWidget);
+
+      // 推进到 SnackBar 自动关闭（4s）以消化 pending timer。
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 750));
+    });
+
+    testWidgets('zoom 的 pane_not_found 也以 SnackBar 通知 + 重新同步恢复（Q-02、迁移）', (
+      tester,
+    ) async {
+      await pumpHerdrTerminal(
+        tester,
+        // zoom 因 pane_not_found 失败 → 重新同步（force 重新获取）后切到 w1:p2。
         execOutputs: {'herdr pane zoom': kPaneNotFoundErrorFixture},
         execExitCodes: {'herdr pane zoom': 1},
         execOutputQueues: {
@@ -253,26 +252,26 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      // 分類別通知（target-not-found）+ 単一経路の再同期。
+      // 分类通知（target-not-found）+ 单一路径重新同步。
       expect(
         find.text('Target pane disappeared. Re-synced.'),
         findsOneWidget,
-        reason: 'zoom の pane_not_found も target-not-found 分類で通知されること',
+        reason: 'zoom 的 pane_not_found 也应按 target-not-found 分类通知',
       );
       final events = herdrSwitchEvents(tester);
       expect(
         events.any((e) => e.contains('zoom re-sync -> w1:p2')),
         isTrue,
-        reason: 'zoom の target-not-found 後は _syncAfterHerdrMutation で再同期されること',
+        reason: 'zoom 的 target-not-found 之后应通过 _syncAfterHerdrMutation 重新同步',
       );
       expect(find.text('Pane 2'), findsOneWidget);
 
-      // SnackBar の自動クローズ（4s）まで進めて pending timer を消化する。
+      // 推进到 SnackBar 自动关闭（4s）以消化 pending timer。
       await tester.pump(const Duration(seconds: 4));
       await tester.pump(const Duration(milliseconds: 750));
     });
 
-    testWidgets('close tab の target-not-found も SnackBar 通知 + 再同期で復旧する（Q-05）', (
+    testWidgets('close tab 的 target-not-found 也以 SnackBar 通知 + 重新同步恢复（Q-05）', (
       tester,
     ) async {
       await pumpHerdrTerminal(
@@ -298,28 +297,28 @@ void main() {
       expect(
         find.text('Target pane disappeared. Re-synced.'),
         findsOneWidget,
-        reason: 'close tab の tab_not_found も target-not-found 分類で通知されること',
+        reason: 'close tab 的 tab_not_found 也应按 target-not-found 分类通知',
       );
       final events = herdrSwitchEvents(tester);
       expect(
         events.any((e) => e.contains('close tab re-sync -> w1:p2')),
         isTrue,
         reason:
-            'close tab の target-not-found 後は _syncAfterHerdrMutation で再同期されること',
+            'close tab 的 target-not-found 之后应通过 _syncAfterHerdrMutation 重新同步',
       );
 
-      // SnackBar の自動クローズ（4s）まで進めて pending timer を消化する。
+      // 推进到 SnackBar 自动关闭（4s）以消化 pending timer。
       await tester.pump(const Duration(seconds: 4));
       await tester.pump(const Duration(milliseconds: 750));
     });
 
-    testWidgets('server-down は既存どおりポーリング停止 + 通知に倒れる', (tester) async {
+    testWidgets('server-down 仍按既有行为落到停止轮询 + 通知', (tester) async {
       final client = await pumpHerdrTerminal(
         tester,
         execExceptions: {'herdr pane split': HerdrServerNotRunningException()},
       );
 
-      // server-down 発生前のポーリング read 回数。
+      // server-down 发生前的轮询 read 次数。
       final readsBefore = client.execCommands
           .where((c) => c.contains('herdr pane read'))
           .length;
@@ -335,14 +334,14 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      // 既存の server-down 通知（Retry 付き・ポーリング停止 + キャッシュ失効）。
+      // 既有的 server-down 通知（带 Retry、停止轮询 + 缓存失效）。
       expect(
         find.textContaining('Herdr server is not responding'),
         findsOneWidget,
-        reason: 'server-down は既存の _handleHerdrServerDown 通知に倒れること',
+        reason: 'server-down 应落到既有的 _handleHerdrServerDown 通知',
       );
 
-      // ポーリング停止: 2 秒進めても pane read が新規発行されない。
+      // 停止轮询: 即使推进 2 秒也不再新发 pane read。
       final readsAfter = client.execCommands
           .where((c) => c.contains('herdr pane read'))
           .length;
@@ -351,19 +350,19 @@ void main() {
       expect(
         client.execCommands.where((c) => c.contains('herdr pane read')).length,
         readsAfter,
-        reason: 'server-down 後はポーリングが停止し pane read を再発行しないこと',
+        reason: 'server-down 之后轮询应停止，不再重新发出 pane read',
       );
       expect(readsBefore, greaterThan(0));
 
-      // SnackBar の自動クローズ（4s）まで進めて pending timer を消化する。
+      // 推进到 SnackBar 自动关闭（4s）以消化 pending timer。
       await tester.pump(const Duration(seconds: 4));
       await tester.pump(const Duration(milliseconds: 750));
     });
 
-    testWidgets('再同期でも対象が残らない場合は終端通知（再接続しない・R1）', (tester) async {
+    testWidgets('重新同步后仍无目标时给出终态通知（不重连、R1）', (tester) async {
       await pumpHerdrTerminal(
         tester,
-        // close 後（force 再取得）は workspace 消滅（panes 空）。
+        // close 后（force 重新获取）workspace 消失（panes 为空）。
         execOutputs: {'herdr pane close': kPaneNotFoundErrorFixture},
         execExitCodes: {'herdr pane close': 1},
         execOutputQueues: {
@@ -375,8 +374,8 @@ void main() {
       );
 
       final dynamic state = tester.state(find.byType(TerminalScreen));
-      // close を直接実行するテストフックは無いため、単一経路の再同期を直接呼ぶ
-      // （close 成功後の _syncAfterHerdrMutation と同じ経路）。
+      // 因没有直接执行 close 的测试钩子，直接调用单一路径的重新同步
+      // （与 close 成功后的 _syncAfterHerdrMutation 同一路径）。
       final future = state.syncAfterHerdrMutationForTesting(
         eventLabel: 'close pane sync',
       );
@@ -386,11 +385,11 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(result, isFalse, reason: '再解決不能（全 workspace 消滅）は false');
+      expect(result, isFalse, reason: '无法重新解析（全部 workspace 消失）时应为 false');
       expect(
         find.text('Herdr target pane not found'),
         findsOneWidget,
-        reason: '終端通知（再接続しない・R1）が表示されること',
+        reason: '应显示终态通知（不重连、R1）',
       );
       final events = herdrSwitchEvents(tester);
       expect(
@@ -398,7 +397,7 @@ void main() {
         isTrue,
       );
 
-      // SnackBar の自動クローズ（4s）まで進めて pending timer を消化する。
+      // 推进到 SnackBar 自动关闭（4s）以消化 pending timer。
       await tester.pump(const Duration(seconds: 4));
       await tester.pump(const Duration(milliseconds: 750));
     });

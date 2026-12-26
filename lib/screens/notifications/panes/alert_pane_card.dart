@@ -7,10 +7,10 @@ import '../../../providers/notification_panes_provider.dart';
 import '../../../theme/design_colors.dart';
 import 'alert_flag_style.dart';
 
-/// アラートペインカード（通知一覧の 1 枚分の表示）。
+/// 告警窗格卡片（通知列表中的单条卡片展示）。
 ///
-/// タップ・スワイプ破棄のコールバックは親（[NotificationPanesScreen] の
-/// State）から props で受け取り、自身では状態を持たない表示専用 widget。
+/// 点击与滑动删除的回调由父组件（[NotificationPanesScreen]）
+/// State）以 props 传入、自身不持有状态的纯展示 widget。
 class AlertPaneCard extends StatelessWidget {
   final AlertPane alert;
   final VoidCallback onTap;

@@ -30,13 +30,13 @@ enum MultilineSendResult {
   failed,
 }
 
-/// キー / 特殊キー / paste / 入力キュー / copy-mode コマンド の単一所有者
-/// （TERM-INPUT-001〜011・C2）。
+/// 按键 / 特殊键 / paste / 输入队列 / copy-mode 命令的唯一所有者
+/// （TERM-INPUT-001~011、C2）。
 ///
-/// [InputQueue] と [KeyOverlayState]・オーバーレイ 1500ms タイマーを所有し、
-/// HEAD の `_sendKeyData` / `_sendKey` / `_sendSpecialKey` の例外挙動差
-/// （sendKeyData は完全静黙・sendKey/sendSpecialKey は `invalid_key` のみ通知）を
-/// 厳守する。
+/// 持有 [InputQueue] 与 [KeyOverlayState]、浮层 1500ms 定时器，
+/// 严格遵守 HEAD 的 `_sendKeyData` / `_sendKey` / `_sendSpecialKey` 的异常行为差异
+/// （sendKeyData 完全静默，sendKey/sendSpecialKey 只通知 `invalid_key`），
+/// 不得改变。
 class TerminalKeySender {
   TerminalKeySender({
     required this.ref,
@@ -52,33 +52,33 @@ class TerminalKeySender {
   final TerminalInputHost host;
   final bool Function() _copyModeDetected;
 
-  // 入力キュー（切断中の入力を保持）。
+  // 输入队列（保留断开连接期间的输入）。
   final InputQueue _inputQueue = InputQueue();
 
-  /// 滞留数（HEAD `_inputQueue.length`・root の `queuedCount` 表示用）。
+  /// 积压数量（HEAD `_inputQueue.length`，用于 root 的 `queuedCount` 显示）。
   int get queuedLength => _inputQueue.length;
 
-  /// 送信キューを破棄（HEAD `_inputQueue.clear()`・root の ClearQueue 導線）。
+  /// 丢弃发送队列（HEAD `_inputQueue.clear()`，root 的 ClearQueue 入口）。
   void clearQueue() => _inputQueue.clear();
 
-  // キーオーバーレイ。
+  // 按键浮层。
   final KeyOverlayState _keyOverlayState = KeyOverlayState();
   Timer? _keyOverlayTimer;
 
-  /// オーバーレイ表示状態（root がシェルへ渡す・HEAD `_keyOverlayState`
-  /// 相当。1 インスタンスを入力側と表示側で共有する）。
+  /// 浮层显示状态（root 传给 shell，相当于 HEAD 的 `_keyOverlayState`，
+  /// 输入侧与显示侧共享同一个实例）。
   KeyOverlayState get keyOverlayState => _keyOverlayState;
 
-  // --- 送信入口（SpecialKeysBar / AnsiTextView 配線） ---
+  // --- 发送入口（SpecialKeysBar / AnsiTextView 接线） ---
 
-  /// 特殊キー送信 + オーバーレイ表示（TERM-INPUT-004/007）。
+  /// 发送特殊键 + 显示浮层（TERM-INPUT-004/007）。
   void sendSpecialKeyWithOverlay(String tmuxKey) {
     // ignore: unawaited_futures
     sendSpecialKey(tmuxKey);
     showKeyOverlay(tmuxKey);
   }
 
-  /// リテラルキー送信 + ショートカットキーのオーバーレイ表示（TERM-INPUT-003）。
+  /// 发送字面按键 + 显示快捷键浮层（TERM-INPUT-003）。
   void sendKeyWithOverlay(String key) {
     // ignore: unawaited_futures
     sendKey(key);
@@ -87,7 +87,7 @@ class TerminalKeySender {
     }
   }
 
-  /// オーバーレイ表示ロジック（HEAD `_showKeyOverlay` と同一）。
+  /// 浮层显示逻辑（与 HEAD 的 `_showKeyOverlay` 相同）。
   void showKeyOverlay(String key) {
     final settings = ref.read(settingsProvider);
     if (!settings.showKeyOverlay) return;
@@ -110,28 +110,28 @@ class TerminalKeySender {
     });
   }
 
-  // --- AnsiTextView からのキー入力 ---
+  // --- 来自 AnsiTextView 的按键输入 ---
 
-  /// 通常モードのキー入力（HEAD `_handleKeyInput` と同一）。
+  /// 普通模式的按键输入（与 HEAD 的 `_handleKeyInput` 相同）。
   void handleKeyInput(KeyInputEvent event) {
-    // テキスト送信不可時はキー入力を無効化。
+    // 无法发送文本时禁用按键输入。
     if (!caps.canSendText) return;
-    // 特殊キーの場合は tmux 形式で送信（オーバーレイ付き）。
+    // 特殊键按 tmux 格式发送（带浮层）。
     if (event.isSpecialKey && event.tmuxKeyName != null) {
       sendSpecialKeyWithOverlay(event.tmuxKeyName!);
     } else {
-      // 通常の文字はリテラル送信。
+      // 普通字符按字面发送。
       // ignore: unawaited_futures
       sendKeyData(event.data);
     }
   }
 
   // inventory: TERM-INPUT-011
-  /// scrollSend 専用キーハンドラ（オーバーレイなし・キューなし・D2）。
+  /// scrollSend 专用按键处理（无浮层、无队列、D2）。
   void handleScrollSendKeyInput(KeyInputEvent event) {
-    // D2: copy-mode 検出中は送信即ドロップ（R1 対策）。
+    // D2：检测到 copy-mode 时立即丢弃发送（R1 对策）。
     if (_copyModeDetected()) return;
-    // 未接続時は即ドロップ（キューしない・R6）。
+    // 未连接时立即丢弃（不入队、R6）。
     if (!send.isConnected) return;
 
     if (event.isSpecialKey && event.tmuxKeyName == 'PPage') {
@@ -141,14 +141,14 @@ class TerminalKeySender {
       // ignore: unawaited_futures
       sendScrollKey(up: false);
     } else {
-      // 文字キー・その他の特殊キーは sendText 能力ゲート（(b)・literal 依存）。
+      // 字符键与其他特殊键走 sendText 能力门控（(b)，依赖 literal）。
       if (!caps.canSendText) return;
       // ignore: unawaited_futures
       sendScrollText(event.data);
     }
   }
 
-  /// scrollSend 中の PgUp/PgDn 送信（`sendScroll(kind: key)`・C8）。
+  /// scrollSend 期间的 PgUp/PgDn 发送（`sendScroll(kind: key)`、C8）。
   Future<void> sendScrollKey({required bool up}) async {
     final writer = send.paneWriter;
     final paneId = send.currentPaneId;
@@ -172,7 +172,7 @@ class TerminalKeySender {
     }
   }
 
-  /// scrollSend 中の文字キー送信（`writer.sendText`・キューなし・C8）。
+  /// scrollSend 期间的字符键发送（`writer.sendText`，无队列、C8）。
   Future<void> sendScrollText(String data) async {
     final writer = send.paneWriter;
     final paneId = send.currentPaneId;
@@ -191,23 +191,23 @@ class TerminalKeySender {
     }
   }
 
-  // --- 送信本体 ---
+  // --- 发送主体 ---
 
-  /// キーデータを PaneWriter 経由で送信（tmux: send-keys -l / herdr: send-text）。
+  /// 通过 PaneWriter 发送按键数据（tmux: send-keys -l / herdr: send-text）。
   ///
-  /// **例外は完全静黙**（`_sendKey` と違い `invalid_key` 通知なし）。
+  /// **异常完全静默**（与 `_sendKey` 不同，不通知 `invalid_key`）。
   Future<void> sendKeyData(String data) async {
-    // テキスト送信不可時は送信しない。
+    // 无法发送文本时不发送。
     if (!caps.canSendText) return;
 
-    // 接続が切れている場合はキューに追加。
+    // 连接已断开时加入队列。
     if (!send.isConnected) {
       final wasOverflow = _inputQueue.isOverflow;
       _inputQueue.enqueue(data);
       if (!wasOverflow && _inputQueue.isOverflow && host.isMounted) {
         host.notifyInputQueueFull();
       }
-      if (host.isMounted) host.markNeedsBuild(); // キューイング状態を更新
+      if (host.isMounted) host.markNeedsBuild(); // 更新入队状态
       return;
     }
 
@@ -219,17 +219,17 @@ class TerminalKeySender {
       await writer.sendText(paneId, data);
       send.boostPolling();
     } catch (_) {
-      // キー送信エラーは静かに無視。
+      // 按键发送错误静默忽略。
     }
   }
 
-  /// キーを PaneWriter 経由で送信（リテラル / 特殊キー両対応・Q-07)。
+  /// 通过 PaneWriter 发送按键（字面键 / 特殊键都支持、Q-07）。
   Future<void> sendKey(String key, {bool literal = true}) async {
-    // テキスト送信不可時は送信しない。非リテラル（特殊キー）は sendKeys 能力で
-    // 判定する。
+    // 无法发送文本时不发送。非字面键（特殊键）按 sendKeys 能力
+    // 判定。
     if (literal ? !caps.canSendText : !caps.canSendSpecialKey) return;
 
-    // 接続が切れている場合はキューに追加（リテラルの場合のみ）。
+    // 连接已断开时加入队列（仅字面键）。
     if (!send.isConnected) {
       if (literal) {
         final wasOverflow = _inputQueue.isOverflow;
@@ -237,7 +237,7 @@ class TerminalKeySender {
         if (!wasOverflow && _inputQueue.isOverflow && host.isMounted) {
           host.notifyInputQueueFull();
         }
-        if (host.isMounted) host.markNeedsBuild(); // キューイング状態を更新
+        if (host.isMounted) host.markNeedsBuild(); // 更新入队状态
       }
       return;
     }
@@ -254,22 +254,22 @@ class TerminalKeySender {
       }
       send.boostPolling();
     } on HerdrCommandException catch (e) {
-      // 防御的（Q-07 の全キー送信経路により通常は発生しない・R9）:
-      // `invalid_key` のみ分類通知し、それ以外は従来どおり静かに無視する。
+      // 防御性处理（Q-07 覆盖了全部按键发送路径，通常不会发生、R9）：
+      // 只对 `invalid_key` 做分类通知，其余按原有方式静默忽略。
       if (isHerdrInvalidKey(e)) {
         host.notifyHerdrInvalidKey();
       }
     } catch (_) {
-      // キー送信エラーは静かに無視（ポーリングで状態は更新される）。
+      // 按键发送错误静默忽略（状态由轮询更新）。
     }
   }
 
-  /// tmux 特殊キーを PaneWriter 経由で送信（Ctrl+C, Escape 等・T8）。
+  /// 通过 PaneWriter 发送 tmux 特殊键（Ctrl+C、Escape 等、T8）。
   Future<void> sendSpecialKey(String tmuxKey) async {
-    // 特殊キー送信不可時は送信しない。
+    // 无法发送特殊键时不发送。
     if (!caps.canSendSpecialKey) return;
 
-    // 特殊キーは接続が切れている場合は送信しない（キューしない）。
+    // 特殊键在连接断开时不发送（不入队）。
     if (!send.isConnected) return;
 
     final writer = send.paneWriter;
@@ -277,7 +277,7 @@ class TerminalKeySender {
     if (writer == null || paneId == null) return;
 
     try {
-      // PaneWriter 経由（tmux: send-keys / herdr: PaneKeyMap の送信経路）。
+      // 通过 PaneWriter（tmux: send-keys / herdr: PaneKeyMap 的发送路径）。
       await writer.sendKey(paneId, tmuxKey);
       send.boostPolling();
     } on HerdrCommandException catch (e) {
@@ -285,18 +285,18 @@ class TerminalKeySender {
         host.notifyHerdrInvalidKey();
       }
     } catch (_) {
-      // キー送信エラーは静かに無視（ポーリングで状態は更新される）。
+      // 按键发送错误静默忽略（状态由轮询更新）。
     }
   }
 
-  /// 複数行テキストを送信（tmux: load-buffer + paste-buffer / herdr: send-text）。
+  /// 发送多行文本（tmux: load-buffer + paste-buffer / herdr: send-text）。
   ///
   /// 返回值见 [MultilineSendResult]。这里不显示失败提示：输入面板是 modal
   /// 路由，会盖住页面级 SnackBar，提示由调用方在面板关闭后显示。
   Future<MultilineSendResult> sendMultilineText(String text) async {
     if (text.isEmpty) return MultilineSendResult.sent;
 
-    // paste 不可時は送信しない。
+    // 无法 paste 时不发送。
     if (!caps.canPaste) return MultilineSendResult.failed;
 
     final writer = send.paneWriter;
@@ -336,7 +336,7 @@ class TerminalKeySender {
     }
   }
 
-  /// キューされた入力を送信（C2・session `_onReconnectSuccess` から呼ばれる）。
+  /// 发送已入队的输入（C2，由 session 的 `_onReconnectSuccess` 调用）。
   Future<void> flushInputQueue() async {
     if (_inputQueue.isEmpty) return;
 
@@ -349,7 +349,7 @@ class TerminalKeySender {
 
   // --- tmux copy-mode ---
 
-  /// tmux copy-mode に入る（TERM-COPY-001）。
+  /// 进入 tmux copy-mode（TERM-COPY-001）。
   Future<void> enterTmuxCopyMode() async {
     if (!caps.canCopyMode) return;
     if (!send.isConnected) return;
@@ -360,7 +360,7 @@ class TerminalKeySender {
     } catch (_) {}
   }
 
-  /// tmux copy-mode を終了する（TERM-COPY-002）。
+  /// 退出 tmux copy-mode（TERM-COPY-002）。
   Future<void> cancelTmuxCopyMode() async {
     if (!caps.canCopyMode) return;
     if (!send.isConnected) return;
@@ -371,13 +371,13 @@ class TerminalKeySender {
     } catch (_) {}
   }
 
-  /// テストフック: 特殊キー送信（root が転送）。
+  /// 测试钩子：发送特殊键（由 root 转发）。
   void sendSpecialKeyForTesting(String tmuxKey) {
     // ignore: unawaited_futures
     sendSpecialKey(tmuxKey);
   }
 
-  /// P5: オーバーレイ 1500ms タイマーと [KeyOverlayState] を破棄する。
+  /// P5：销毁浮层 1500ms 定时器与 [KeyOverlayState]。
   void dispose() {
     _keyOverlayTimer?.cancel();
     _keyOverlayTimer = null;

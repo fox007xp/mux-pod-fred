@@ -7,19 +7,19 @@ import 'package:flutter_muxpod/services/command/command_result.dart';
 import 'package:flutter_muxpod/services/herdr/herdr_adapter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// T7/T13/T14/T15: HerdrPaneWriter の単体テスト。
-// - Phase 2（T13）で capability がフリップされ、mutation が解禁される。
-//   `copyMode` / `absoluteResize` は設計上 false（herdr に copy-mode は無い・
-//   resize は相対分数のみ Q-04）。`imageTransfer` は T15 で true にフリップ
-//   （SFTP は provider 側・パス注入は pasteText = send-text）。
-// - sendKey は PaneKeyMap の送信経路（Q-07）で 3 経路へ分岐する:
-//   ①受理キー → send-keys / ②拒否キー → send-text + エスケープ /
-//   ③制御文字 → send-text + 制御文字。
-// - mutation メソッドは HerdrAdapter（_execMutation）へ委譲する。
-// - resizePane は `changed:false`（分割境界外）を PaneOperationNoopException
-//   （soft 失敗・情報通知）で通知する（T14・S4）。
-// - focusPaneDirection は `changed:false` + `reason:"no_neighbor"`（隣接なし）を
-//   PaneOperationNoopException で通知する（T20a・S4 の no_neighbor 補完）。
+// T7/T13/T14/T15: HerdrPaneWriter 的单元测试。
+// - Phase 2（T13）翻转 capability，解禁 mutation。
+//   `copyMode` / `absoluteResize` 按设计为 false（herdr 没有 copy-mode、
+//   resize 只支持相对分数 Q-04）。`imageTransfer` 在 T15 翻转为 true
+//   （SFTP 在 provider 侧、路径注入走 pasteText = send-text）。
+// - sendKey 按 PaneKeyMap 的发送路径（Q-07）分为 3 条路径:
+//   ①受理键 → send-keys / ②拒绝键 → send-text + 转义 /
+//   ③控制字符 → send-text + 控制字符。
+// - mutation 方法委托给 HerdrAdapter（_execMutation）。
+// - resizePane 把 `changed:false`（分割边界外）作为 PaneOperationNoopException
+//   （soft 失败、信息通知）通知（T14、S4）。
+// - focusPaneDirection 把 `changed:false` + `reason:"no_neighbor"`（无相邻）
+//   作为 PaneOperationNoopException 通知（T20a、S4 的 no_neighbor 补充）。
 
 void main() {
   late _FakeBackend backend;
@@ -31,7 +31,7 @@ void main() {
   });
 
   group('HerdrPaneWriter', () {
-    test('capabilities: Phase 2 で mutation 解禁（Q-02/Q-07・T13/T15）', () {
+    test('capabilities: Phase 2 解禁 mutation（Q-02/Q-07、T13/T15）', () {
       final caps = writer.capabilities;
       expect(caps.sendText, isTrue);
       expect(caps.sendKeys, isTrue);
@@ -44,48 +44,48 @@ void main() {
       expect(caps.paste, isTrue);
       expect(caps.workspaceCrud, isTrue);
       expect(caps.tabCrud, isTrue);
-      // 画像転送は T15 で解禁（SFTP は provider・パス注入は pasteText）。
+      // 图片传输在 T15 解禁（SFTP 在 provider、路径注入走 pasteText）。
       expect(caps.imageTransfer, isTrue);
-      // 設計上 false（herdr に copy-mode は無い・resize は相対のみ）。
+      // 按设计为 false（herdr 没有 copy-mode、resize 只支持相对值）。
       expect(caps.copyMode, isFalse);
       expect(caps.absoluteResize, isFalse);
-      // SGR 1006 ホイール送信は Phase 0 実測（B2）で PASS → true（D11 ゲート）。
+      // SGR 1006 滚轮发送在 Phase 0 实测（B2）中 PASS → true（D11 门禁）。
       expect(caps.wheelSend, isTrue);
     });
 
-    test('mapSpecialKey: PaneKeyMap の全キー送信経路を返す（Q-07）', () {
+    test('mapSpecialKey: 返回 PaneKeyMap 的全部按键发送路径（Q-07）', () {
       expect(writer.mapSpecialKey('Enter'), isA<HerdrKeyRouteSendKeys>());
       expect(writer.mapSpecialKey('F5'), isA<HerdrKeyRouteSendKeys>());
       expect(writer.mapSpecialKey('Home'), isA<HerdrKeyRouteSendTextEscape>());
       expect(writer.mapSpecialKey('C-d'), isA<HerdrKeyRouteSendTextControl>());
     });
 
-    test('sendText: send-text コマンドへ委譲する', () async {
+    test('sendText: 委托给 send-text 命令', () async {
       await writer.sendText('w1:p1', 'hello');
       expect(backend.commands.single, 'herdr pane send-text w1:p1 \'hello\'');
     });
 
-    test('sendKey: 受理キーは send-keys で送信する', () async {
+    test('sendKey: 受理键用 send-keys 发送', () async {
       await writer.sendKey('w1:p1', 'Enter');
       expect(backend.commands.single, 'herdr pane send-keys w1:p1 Enter');
     });
 
-    test('sendKey: 拒否キーは send-text でエスケープシーケンスを送信する', () async {
+    test('sendKey: 拒绝键用 send-text 发送转义序列', () async {
       await writer.sendKey('w1:p1', 'Home');
       expect(backend.commands.single, contains('herdr pane send-text w1:p1'));
-      // エスケープシーケンスは ANSI-C quoting（$'...'）で送る
+      // 转义序列用 ANSI-C quoting（$'...'）发送
       expect(backend.commands.single, contains(r'\x1b[H'));
     });
 
-    test('sendKey: 制御文字は send-text で制御文字そのものを送信する', () async {
+    test('sendKey: 控制字符用 send-text 发送控制字符本身', () async {
       await writer.sendKey('w1:p1', 'C-d');
       expect(backend.commands.single, contains('herdr pane send-text w1:p1'));
-      // 制御文字は ANSI-C quoting（$'...'）の \x04 リテラルで送る
+      // 控制字符用 ANSI-C quoting（$'...'）的 \x04 字面量发送
       expect(backend.commands.single, contains(r'\x04'));
     });
 
-    test('sendText: 入力シェルがあれば fire-and-forget（sendNoWait）で送信される'
-        '（バグ2: 直列化キューから除外）', () async {
+    test('sendText: 有输入 shell 时以 fire-and-forget（sendNoWait）发送'
+        '（缺陷2: 从串行化队列中排除）', () async {
       final sent = <String>[];
       backend.fakeInputTransport = _FakeInputTransport(
         onSend: sent.add,
@@ -94,16 +94,16 @@ void main() {
 
       await writer.sendText('w1:p1', 'hello');
 
-      // exec チャネル（commands）には乗らず、入力シェルへ即時送信される。
+      // 不走 exec 通道（commands），而是立即发送到输入 shell。
       expect(
         backend.commands,
         isEmpty,
-        reason: 'バグ2: 入力シェルがある場合 sendText は exec を呼ばない',
+        reason: '缺陷2: 有输入 shell 时 sendText 不应调用 exec',
       );
       expect(sent.single, 'herdr pane send-text w1:p1 \'hello\'');
     });
 
-    test('sendKey: 入力シェルがあれば受理キーも fire-and-forget（sendNoWait）', () async {
+    test('sendKey: 有输入 shell 时受理键也以 fire-and-forget（sendNoWait）发送', () async {
       final sent = <String>[];
       backend.fakeInputTransport = _FakeInputTransport(
         onSend: sent.add,
@@ -116,7 +116,7 @@ void main() {
       expect(sent.single, 'herdr pane send-keys w1:p1 Enter');
     });
 
-    test('sendText: 入力シェルが無ければ exec チャネルにフォールバックする', () async {
+    test('sendText: 没有输入 shell 时回退到 exec 通道', () async {
       backend.fakeInputTransport = null;
 
       await writer.sendText('w1:p1', 'hello');
@@ -124,7 +124,7 @@ void main() {
       expect(backend.commands.single, 'herdr pane send-text w1:p1 \'hello\'');
     });
 
-    test('focusPaneDirection: pane focus へ委譲する', () async {
+    test('focusPaneDirection: 委托给 pane focus', () async {
       await writer.focusPaneDirection('w1:p1', 'right');
       expect(
         backend.commands.single,
@@ -132,9 +132,9 @@ void main() {
       );
     });
 
-    test('focusPaneDirection: changed:false（no_neighbor・隣接なし）は '
-        'PaneOperationNoopException（S4/T20）', () async {
-      // T0 実測 5-b: focus の soft 失敗（changed:false + reason:no_neighbor）。
+    test('focusPaneDirection: changed:false（no_neighbor、无相邻）时 '
+        '抛出 PaneOperationNoopException（S4/T20）', () async {
+      // T0 实测 5-b: focus 的 soft 失败（changed:false + reason:no_neighbor）。
       backend.execWithExitCodeResult = (
         stdout:
             '{"id":"cli:pane:focus","result":{"focus":{'
@@ -157,8 +157,8 @@ void main() {
       );
     });
 
-    test('focusPaneDirection: changed:true（layout 応答）は例外なし', () async {
-      // T0 実測 5-b の成功系（reason なし・layout 込み）→ soft 失敗にならない。
+    test('focusPaneDirection: changed:true（layout 响应）时无异常', () async {
+      // T0 实测 5-b 的成功系（无 reason、含 layout）→ 不属于 soft 失败。
       backend.execWithExitCodeResult = (
         stdout:
             '{"id":"cli:pane:focus","result":{"focus":{'
@@ -172,14 +172,14 @@ void main() {
         exitCode: 0,
       );
       await writer.focusPaneDirection('w1:p1', 'right');
-      // 例外なし（throw されない）・コマンドは 1 回発行される。
+      // 无异常（不 throw）、命令只发出 1 次。
       expect(
         backend.commands.single,
         'herdr pane focus --direction right --pane w1:p1',
       );
     });
 
-    test('splitPane: pane split へ委譲する（ratio/cwd 付き）', () async {
+    test('splitPane: 委托给 pane split（带 ratio/cwd）', () async {
       await writer.splitPane('w1:p1', 'right', ratio: 0.5, cwd: '/tmp');
       expect(
         backend.commands.single,
@@ -187,22 +187,22 @@ void main() {
       );
     });
 
-    test('closePane: pane close へ委譲する（破壊的 close の唯一経路・Q-03）', () async {
+    test('closePane: 委托给 pane close（破坏性 close 的唯一路径、Q-03）', () async {
       await writer.closePane('w1:p1');
       expect(backend.commands.single, 'herdr pane close w1:p1');
     });
 
-    test('renamePane: pane rename へ委譲する', () async {
+    test('renamePane: 委托给 pane rename', () async {
       await writer.renamePane('w1:p1', 'new label');
       expect(backend.commands.single, 'herdr pane rename w1:p1 \'new label\'');
     });
 
-    test('zoomPane: pane zoom へ委譲する（mode 付き）', () async {
+    test('zoomPane: 委托给 pane zoom（带 mode）', () async {
       await writer.zoomPane('w1:p1', mode: 'toggle');
       expect(backend.commands.single, 'herdr pane zoom --pane w1:p1 --toggle');
     });
 
-    test('resizePane: pane resize へ委譲する（相対分数・Q-04）', () async {
+    test('resizePane: 委托给 pane resize（相对分数、Q-04）', () async {
       await writer.resizePane('w1:p1', 'right', 0.1);
       expect(
         backend.commands.single,
@@ -211,9 +211,9 @@ void main() {
     });
 
     test(
-      'resizePane: changed:false（分割境界外）は PaneOperationNoopException',
+      'resizePane: changed:false（分割边界外）时抛出 PaneOperationNoopException',
       () async {
-        // 応答 layout なし・changed:false（T0 実測 4-b の分割境界外）を返す。
+        // 返回无 layout 响应、changed:false（T0 实测 4-b 的分割边界外）。
         backend.execWithExitCodeResult = (
           stdout:
               '{"result":{"resize":{"changed":false,"reason":"unchanged",'
@@ -235,7 +235,7 @@ void main() {
       },
     );
 
-    test('pasteText: send-text で複数行を貼り付ける（Q-06）', () async {
+    test('pasteText: 用 send-text 粘贴多行（Q-06）', () async {
       await writer.pasteText('w1:p1', 'a\nb');
       expect(
         backend.commands.single,
@@ -243,7 +243,7 @@ void main() {
       );
     });
 
-    test('sendScroll: kind=wheel は SGR を send-text で完全一致送信する', () async {
+    test('sendScroll: kind=wheel 用 send-text 完全一致地发送 SGR', () async {
       await writer.sendScroll(
         'w1:p1',
         kind: ScrollSendKind.wheel,
@@ -256,7 +256,7 @@ void main() {
       );
     });
 
-    test('sendScroll: kind=wheel 下スクロールは ESC[<65;1;1M を ticks 個連結', () async {
+    test('sendScroll: kind=wheel 向下滚动把 ESC[<65;1;1M 串联 ticks 个', () async {
       await writer.sendScroll(
         'w1:p1',
         kind: ScrollSendKind.wheel,
@@ -271,7 +271,7 @@ void main() {
       );
     });
 
-    test('sendScroll: kind=key は PgUp/PgDn を send-text で完全一致送信する', () async {
+    test('sendScroll: kind=key 用 send-text 完全一致地发送 PgUp/PgDn', () async {
       await writer.sendScroll(
         'w1:p1',
         kind: ScrollSendKind.key,
@@ -289,12 +289,12 @@ void main() {
       expect(backend.commands[1], r"herdr pane send-text w1:p1 $'\x1b[6~'");
     });
 
-    test('createTab: tab create へ委譲する（Q-05）', () async {
+    test('createTab: 委托给 tab create（Q-05）', () async {
       await writer.createTab('w1');
       expect(backend.commands.single, 'herdr tab create --workspace w1');
     });
 
-    test('createTab: label と focus を tab create へ透過する（Q-05）', () async {
+    test('createTab: 把 label 与 focus 透传给 tab create（Q-05）', () async {
       await writer.createTab('w1', label: 'logs', focus: true);
       expect(
         backend.commands.single,
@@ -302,45 +302,45 @@ void main() {
       );
     });
 
-    test('closeTab: tab close へ委譲する（Q-05）', () async {
+    test('closeTab: 委托给 tab close（Q-05）', () async {
       await writer.closeTab('w1:t1');
       expect(backend.commands.single, 'herdr tab close w1:t1');
     });
 
-    test('renameTab: tab rename へ委譲する（Q-05）', () async {
+    test('renameTab: 委托给 tab rename（Q-05）', () async {
       await writer.renameTab('w1:t1', 'my tab');
       expect(backend.commands.single, "herdr tab rename w1:t1 'my tab'");
     });
 
-    test('focusTab: tab focus へ委譲する（Q-05）', () async {
+    test('focusTab: 委托给 tab focus（Q-05）', () async {
       await writer.focusTab('w1:t1');
       expect(backend.commands.single, 'herdr tab focus w1:t1');
     });
 
-    test('createWorkspace: workspace create へ委譲する（Q-05）', () async {
+    test('createWorkspace: 委托给 workspace create（Q-05）', () async {
       await writer.createWorkspace('api');
       expect(backend.commands.single, "herdr workspace create --label 'api'");
     });
 
-    test('closeWorkspace: workspace close へ委譲する（Q-05）', () async {
+    test('closeWorkspace: 委托给 workspace close（Q-05）', () async {
       await writer.closeWorkspace('w1');
       expect(backend.commands.single, 'herdr workspace close w1');
     });
 
-    test('renameWorkspace: workspace rename へ委譲する（Q-05）', () async {
+    test('renameWorkspace: 委托给 workspace rename（Q-05）', () async {
       await writer.renameWorkspace('w1', 'my ws');
       expect(backend.commands.single, "herdr workspace rename w1 'my ws'");
     });
 
-    test('focusWorkspace: workspace focus へ委譲する（Q-05）', () async {
+    test('focusWorkspace: 委托给 workspace focus（Q-05）', () async {
       await writer.focusWorkspace('w1');
       expect(backend.commands.single, 'herdr workspace focus w1');
     });
 
-    test('未対応の操作は UnsupportedPaneOperationException を投げる', () {
-      // 未対応メソッドは同期的に throw する（呼び出し側は try/catch で捕捉）。
-      // selectPane: herdr に `pane focus --pane <target>` 直接アクティブ化
-      // コマンドが無いため未対応（OQ1・方向 focus + edges 反復で代替）。
+    test('不支持的操作抛出 UnsupportedPaneOperationException', () {
+      // 不支持的方法同步 throw（调用方用 try/catch 捕获）。
+      // selectPane: herdr 没有 `pane focus --pane <target>` 直接激活
+      // 命令，因此不支持（OQ1、用方向 focus + edges 反复代替）。
       expect(
         () => writer.selectPane('w1:p1'),
         throwsA(
@@ -349,9 +349,9 @@ void main() {
               .having((e) => e.operation, 'operation', 'selectPane'),
         ),
       );
-      // imageTransfer: T15 で capability は true だが、interface メソッドは
-      // paneId を持たないため直接は呼ばれない（実経路は _injectImagePath →
-      // pasteText = send-text）。型付き例外で明示する。
+      // imageTransfer: T15 中 capability 为 true，但 interface 方法
+      // 不带 paneId，因此不会被直接调用（实际路径是 _injectImagePath →
+      // pasteText = send-text）。用带类型的异常显式表示。
       expect(
         () => writer.imageTransfer('/tmp/a.png'),
         throwsA(
@@ -366,15 +366,15 @@ void main() {
   });
 }
 
-/// 記録用の fake [BackendAdapter]。`_execMutation` は rc=0 / stdout 空で成功する。
+/// 记录用的 fake [BackendAdapter]。`_execMutation` 以 rc=0 / stdout 为空成功。
 class _FakeBackend implements BackendAdapter {
   final List<String> commands = [];
 
-  /// 入力専用の持続的シェル（fire-and-forget 送信の検証用）。
+  /// 输入专用的持久 shell（用于验证 fire-and-forget 发送）。
   BackendInputTransport? fakeInputTransport;
 
-  /// この値が null 以外なら `execWithExitCode` がこの結果を返す
-  /// （`changed:false` 応答のテスト用）。
+  /// 该值非 null 时 `execWithExitCode` 返回此结果
+  /// （用于 `changed:false` 响应的测试）。
   ({String stdout, String stderr, int? exitCode})? execWithExitCodeResult;
 
   @override
@@ -413,7 +413,7 @@ class _FakeBackend implements BackendAdapter {
   void write(String data) {}
 }
 
-/// 記録用の fake [BackendInputTransport]。
+/// 记录用的 fake [BackendInputTransport]。
 class _FakeInputTransport implements BackendInputTransport {
   _FakeInputTransport({required this.onSend, required this.started});
 

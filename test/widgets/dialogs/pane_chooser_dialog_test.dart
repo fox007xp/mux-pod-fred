@@ -5,7 +5,7 @@ import 'package:flutter_muxpod/widgets/dialogs/pane_chooser_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  // 横並び 2 pane fixture（0 起点）
+  // 横向并排 2 个 pane 的 fixture（从 0 开始）
   const p1 = MultiplexerPane(
     index: 1,
     id: 'w1:p1',
@@ -25,7 +25,7 @@ void main() {
     height: 24,
   );
 
-  // 非 0 起点 × 複数 pane fixture（herdr 実測 x:26 / y:1・E12）
+  // 非 0 起点 × 多 pane fixture（herdr 实测 x:26 / y:1、E12）
   const nonZeroOriginPanes = [
     MultiplexerPane(
       index: 1,
@@ -89,7 +89,7 @@ void main() {
   }
 
   group('PaneChooserDialog', () {
-    testWidgets('初期選択 = initialPaneId がリスト内に存在するとき', (tester) async {
+    testWidgets('初始选择：initialPaneId 在列表内存在时选中该项', (tester) async {
       await openDialog(
         tester,
         panes: [p1, p2],
@@ -101,11 +101,11 @@ void main() {
       expect(isResizeEnabled(tester), isTrue);
     });
 
-    testWidgets('initialPaneId 不在時はリスト内 active pane にフォールバック', (tester) async {
+    testWidgets('initialPaneId 不在列表时回退到列表内 active pane', (tester) async {
       await openDialog(
         tester,
         panes: [p1, p2],
-        initialPaneId: 'w1:p9', // 存在しない id
+        initialPaneId: 'w1:p9', // 不存在的 id
         onResize: (_) {},
       );
 
@@ -113,7 +113,7 @@ void main() {
       expect(isResizeEnabled(tester), isTrue);
     });
 
-    testWidgets('active pane も存在しなければ panes.first にフォールバック', (tester) async {
+    testWidgets('active pane 也不存在时回退到 panes.first', (tester) async {
       const inactive = [
         MultiplexerPane(
           index: 1,
@@ -143,9 +143,7 @@ void main() {
       expect(isResizeEnabled(tester), isTrue);
     });
 
-    testWidgets('タップ選択 → Selected 更新 → Resize で onResize が発火する', (
-      tester,
-    ) async {
+    testWidgets('点击选择 → 更新 Selected → 点击 Resize 触发 onResize', (tester) async {
       String? resizedId;
       await openDialog(
         tester,
@@ -154,23 +152,23 @@ void main() {
         onResize: (id) => resizedId = id,
       );
 
-      // 初期は p1 が選択済み
+      // 初始已选中 p1
       expect(find.text('Selected: Pane 1 (80x24)'), findsOneWidget);
 
-      // p2 をタップして選択を切り替える
+      // 点击 p2 切换选中项
       await tester.tap(
         find.byKey(const ValueKey('terminal-resize-pane-w1:p2')),
       );
       await tester.pumpAndSettle();
       expect(find.text('Selected: Pane 2 (80x24)'), findsOneWidget);
 
-      // Resize ボタンで onResize が選択中の paneId で発火
+      // 点击 Resize 按钮，以当前选中的 paneId 触发 onResize
       await tester.tap(find.widgetWithText(FilledButton, 'Resize'));
       await tester.pumpAndSettle();
       expect(resizedId, 'w1:p2');
     });
 
-    testWidgets('0 起点正規化: 非 0 起点 fixture（x:26 / y:1・E12）でもタイルが描画され選択できる', (
+    testWidgets('0 起点归一化：非 0 起点 fixture（x:26 / y:1、E12）也能绘制并选择', (
       tester,
     ) async {
       String? resizedId;
@@ -181,7 +179,7 @@ void main() {
         onResize: (id) => resizedId = id,
       );
 
-      // 両タイルが find でき（画面内に描画され）、タップで選択可能
+      // 两个 tile 都能被找到（绘制在屏幕内）且可点击选择
       expect(
         find.byKey(const ValueKey('terminal-resize-pane-w1:p1')),
         findsOneWidget,
@@ -202,28 +200,26 @@ void main() {
       expect(resizedId, 'w1:p2');
     });
 
-    testWidgets("空リスト: グリッド非表示・'Tap a pane to select' 非表示・Resize disabled", (
-      tester,
-    ) async {
+    testWidgets("空列表：不显示网格与 'Tap a pane to select'，Resize 禁用", (tester) async {
       await openDialog(tester, panes: const [], onResize: (_) {});
 
-      // グリッドタイルが存在しない（グリッド非表示）
+      // 不存在网格 tile（网格隐藏）
       expect(
         find.byKey(const ValueKey('terminal-resize-pane-w1:p1')),
         findsNothing,
       );
-      // 未選択案内も空リストでは出さない
+      // 空列表时也不显示未选择提示
       expect(find.text('Tap a pane to select'), findsNothing);
       // Resize disabled
       expect(isResizeEnabled(tester), isFalse);
-      // Cancel は有効のまま
+      // Cancel 保持可用
       final cancel = tester.widget<TextButton>(
         find.widgetWithText(TextButton, 'Cancel'),
       );
       expect(cancel.onPressed, isNotNull);
     });
 
-    testWidgets('ラベル注入: labelBuilder（cwd 表示）が Selected に反映される', (tester) async {
+    testWidgets('标签注入：labelBuilder（显示 cwd）反映到 Selected 中', (tester) async {
       await openDialog(
         tester,
         panes: [p1, p2],
@@ -232,14 +228,12 @@ void main() {
         onResize: (_) {},
       );
 
-      // cwd がラベルとして表示される（'Pane N' ではなく）
+      // cwd 作为标签显示（而不是 'Pane N'）
       expect(find.text('Selected: /home/user (80x24)'), findsOneWidget);
       expect(find.text('Selected: Pane 1 (80x24)'), findsNothing);
     });
 
-    testWidgets("ラベル注入: labelBuilder が null を返す場合は 'Pane N' にフォールバック", (
-      tester,
-    ) async {
+    testWidgets("标签注入：labelBuilder 返回 null 时回退为 'Pane N'", (tester) async {
       await openDialog(
         tester,
         panes: [p1, p2],
@@ -251,7 +245,7 @@ void main() {
       expect(find.text('Selected: Pane 2 (80x24)'), findsOneWidget);
     });
 
-    testWidgets("ラベル注入: labelBuilder 未指定は 'Pane N'（index ベース）", (tester) async {
+    testWidgets("标签注入：未指定 labelBuilder 时显示 'Pane N'（按索引）", (tester) async {
       await openDialog(
         tester,
         panes: [p1, p2],
@@ -262,16 +256,16 @@ void main() {
       expect(find.text('Selected: Pane 1 (80x24)'), findsOneWidget);
     });
 
-    testWidgets('グリッド内は index + WxH 形式で表示される', (tester) async {
+    testWidgets('网格内按 索引 + WxH 格式显示', (tester) async {
       await openDialog(tester, panes: [p1, p2], onResize: (_) {});
 
       expect(find.text('1\n80x24'), findsOneWidget);
       expect(find.text('2\n80x24'), findsOneWidget);
     });
 
-    testWidgets('サイズ不明 pane（width=0 / height=0）は「サイズ不明」と表示される', (tester) async {
-      // サイズ不明 pane を先頭（left:0 / top:0）に置き、グリッドの clamp 計算
-      // （最小サイズ 20x14）が画面外位置で破綻しない fixture にする。
+    testWidgets('尺寸未知的 pane（width=0 / height=0）显示未知尺寸文案', (tester) async {
+      // 将尺寸未知的 pane 放在最前（left:0 / top:0），使网格的 clamp 计算
+      //（最小尺寸 20x14）不会因越界位置出错
       const unknownSize = MultiplexerPane(
         index: 3,
         id: 'w1:p3',
@@ -287,11 +281,11 @@ void main() {
         onResize: (_) {},
       );
 
-      // グリッド内は index + 「サイズ不明」
+      // 网格内显示 索引 + 未知尺寸
       expect(find.text('3\nUnknown size'), findsOneWidget);
-      // Selected 行も同様にフォールバック
+      // Selected 行同样回退显示
       expect(find.text('Selected: Pane 3 (Unknown size)'), findsOneWidget);
-      // サイズ不明でも選択・Resize は可能
+      // 即使尺寸未知也可选择和点击 Resize
       expect(isResizeEnabled(tester), isTrue);
     });
   });

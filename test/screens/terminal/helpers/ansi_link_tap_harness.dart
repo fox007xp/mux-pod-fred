@@ -1,12 +1,11 @@
-/// OSC 8 リンクタップの widget テスト共通ハーネス（Issue #61・Phase 5 #16a/#16b）。
+/// OSC 8 链接点击的 widget 测试共用测试台（Issue #61，Phase 5 #16a/#16b）。
 ///
-/// タップ → recognizer/probe → onLinkTap → shell コーディネータ →
-/// モーダル/外部起動のフローを [pumpAnsiLinkTerminal] で一括結線し、
-/// url_launcher MethodChannel モックで起動を観測する
-/// （markdown_preview_link_guard_test.dart 手法）。
+/// 通过 [pumpAnsiLinkTerminal] 一次性接好「点击 → recognizer/probe → onLinkTap →
+/// shell 协调器 → 模态框/外部启动」链路，并用 url_launcher MethodChannel mock 观察启动调用
+/// （参照 markdown_preview_link_guard_test.dart 的做法）。
 ///
-/// OS 側制約（AndroidManifest queries・ブラウザ有無）は検証対象外
-/// （MethodChannel モックで再現されない・実機確認で補う）。
+/// 操作系统侧限制（AndroidManifest queries、是否安装浏览器）不在验证范围
+/// （MethodChannel mock 无法复现，需真机补充验证）。
 library;
 
 import 'dart:async';
@@ -43,21 +42,21 @@ class _FixedTerminalDisplayNotifier extends TerminalDisplayNotifier {
   );
 }
 
-/// ハーネスの観測点（spy）。
+/// 测试台的观测点（spy）。
 class AnsiLinkTapHarness {
-  /// url_launcher MethodChannel 呼び出し（canLaunch / launch）。
+  /// url_launcher MethodChannel 调用记录（canLaunch / launch）。
   final List<MethodCall> launcherCalls = <MethodCall>[];
 
-  /// AnsiTextView.onLinkTap の受信 URL。
+  /// AnsiTextView.onLinkTap 收到的 URL。
   final List<String> tappedUrls = <String>[];
 
-  /// scrollSend ドラッグの送信ティック。
+  /// scrollSend 拖动发送的 tick 数。
   final List<int> ticks = <int>[];
 
-  /// ホールド+スワイプの方向。
+  /// 长按后滑动的方向记录。
   final List<String> arrowSwipes = <String>[];
 
-  /// ターミナル領域タップ（外側 GestureDetector・normal モードのみ）。
+  /// 终端区域点击次数（外层 GestureDetector，仅 normal 模式）。
   int terminalTaps = 0;
 
   Iterable<MethodCall> get launches =>
@@ -67,11 +66,10 @@ class AnsiLinkTapHarness {
       launcherCalls.where((call) => call.method == 'canLaunch');
 }
 
-/// リンクタップテスト用のターミナル表示を構築する。
+/// 构建链接点击测试用的终端组件。
 ///
-/// onLinkTap には実コーディネータ
-/// （`TerminalViewShell.openExternalLink`）を結線するため、tap → モーダル →
-/// 外部起動までを実経路で検証できる。キャンセル時の再 pump にも使う。
+/// onLinkTap 接真实协调器（`TerminalViewShell.openExternalLink`），
+/// 因此可沿真实路径验证「点击 → 模态框 → 外部启动」。也可用于取消后的重新 pump。
 Widget buildAnsiLinkSubject(
   AnsiLinkTapHarness harness, {
   required String text,
@@ -136,7 +134,7 @@ Widget buildAnsiLinkSubject(
   );
 }
 
-/// url_launcher チャンネルをモックし、[harness] へ呼び出しを記録する。
+/// mock url_launcher 通道，并将调用记录到 [harness]。
 void mockUrlLauncher(
   WidgetTester tester,
   AnsiLinkTapHarness harness, {
@@ -157,7 +155,7 @@ void mockUrlLauncher(
   );
 }
 
-/// ターミナルを pump してハーネスを返す。
+/// pump 终端并返回测试台。
 Future<AnsiLinkTapHarness> pumpAnsiLinkTerminal(
   WidgetTester tester, {
   required String text,
@@ -191,16 +189,16 @@ Future<AnsiLinkTapHarness> pumpAnsiLinkTerminal(
   return harness;
 }
 
-/// ルート [InlineSpan] を平坦化する（TextSpan とその開始 layout オフセット）。
+/// 将根 [InlineSpan] 扁平化（返回 TextSpan 及其起始布局偏移）。
 ///
-/// WidgetSpan（キャレット等）は text layout 上 placeholder 1 文字（\uFFFC）
-/// を消費するためオフセットに +1 する（RenderParagraph の
-/// `getPositionForOffset` / `getBoxesForRange` と同一の基準）。
+/// WidgetSpan（光标等）在文本布局中占用 1 个占位字符（\uFFFC），
+/// 因此偏移需 +1（与 RenderParagraph 的 `getPositionForOffset` /
+/// `getBoxesForRange` 基准一致）。
 List<(TextSpan, int)> flattenTextSpans(InlineSpan root) {
   final result = <(TextSpan, int)>[];
   var offset = 0;
-  // WidgetSpan.visitChildren は自身を visitor に渡し続ける実装のため、
-  // identity ベースの再訪問ガードなしに再帰走査すると無限ループになる。
+  // // WidgetSpan.visitChildren 的实现会持续把自身传给 visitor，
+  //   // 不带基于 identity 的访问守卫递归遍历会陷入死循环。
   final visited = Expando<bool>();
   void visit(InlineSpan span) {
     if (visited[span] ?? false) {
@@ -223,12 +221,12 @@ List<(TextSpan, int)> flattenTextSpans(InlineSpan root) {
   return result;
 }
 
-/// 行テキスト（部分一致）から行の [RenderParagraph] を返す。
+/// 根据行文本（部分匹配）返回该行的 [RenderParagraph]。
 RenderParagraph renderParagraphOfRow(WidgetTester tester, Finder rowFinder) {
-  expect(rowFinder, findsOneWidget, reason: '行テキストが一意であること (partial match)');
-  // find.textContaining は RichText 自身にマッチするため ancestor では
-  // 取れない。element の renderObject（subtree の先頭 RenderObject =
-  // Text.rich の RenderParagraph）から解決する。
+  expect(rowFinder, findsOneWidget, reason: '行文本唯一匹配（部分匹配）');
+  // // find.textContaining 匹配 RichText 自身，用 ancestor 找不到。
+  //   // 从 element 的 renderObject（子树首个 RenderObject，即
+  //   // Text.rich 的 RenderParagraph）解析得到。
   final renderObject = tester.element(rowFinder).renderObject;
   if (renderObject is RenderParagraph) {
     return renderObject;
@@ -247,17 +245,17 @@ RenderParagraph renderParagraphOfRow(WidgetTester tester, Finder rowFinder) {
 
   renderObject?.visitChildren(visit);
   if (found == null) {
-    fail('行の RenderParagraph が見つからない (partial match)');
+    fail('未找到该行的 RenderParagraph（部分匹配）');
   }
   return found!;
 }
 
-/// 指定文字オフセット中心の local タップ位置を返す（二分探索）。
+/// 返回指定字符偏移中心的局部点击坐标（二分查找）。
 ///
-/// RenderParagraph には逆変換 API が無く、生 TextPainter の再 layout は
-/// WidgetSpan の placeholder dimensions 未設定 assert に落ちるため、
-/// 実レイアウト済み [RenderParagraph.getPositionForOffset] を二分探索して
-/// 文字境界の x を求める（ターミナル行は maxLines: 1 の単一行）。
+/// RenderParagraph 没有逆向换算 API，而新建原始 TextPainter 重新 layout
+/// 会触发 WidgetSpan 未设置 placeholder 尺寸的断言失败，因此
+/// 对真实完成布局的 [RenderParagraph.getPositionForOffset] 做二分查找，
+/// 求出字符边界的 x 坐标（终端行为 maxLines: 1 的单行）。
 Offset localTapPosition(RenderParagraph rp, int charOffset) {
   final midY = rp.size.height / 2;
   var lo = 0.0;
@@ -274,7 +272,7 @@ Offset localTapPosition(RenderParagraph rp, int charOffset) {
   return Offset((lo + hi) / 2, midY);
 }
 
-/// 部分一致する span のうち最初のものの global タップ位置を返す。
+/// 返回部分匹配 span 中第一个匹配项的全局点击坐标。
 Offset linkSpanGlobalPosition(WidgetTester tester, String substring) {
   final rp = renderParagraphOfRow(tester, find.textContaining(substring));
   for (final (span, start) in flattenTextSpans(rp.text)) {
@@ -284,20 +282,20 @@ Offset linkSpanGlobalPosition(WidgetTester tester, String substring) {
       return rp.localToGlobal(localTapPosition(rp, start + localIndex));
     }
   }
-  fail('span が見つからない: $substring');
+  fail('未找到 span：$substring');
 }
 
-/// 部分一致する span をタップする（モーダル表示等の非同期処理も消化する）。
+/// 点击部分匹配的 span（同时消化模态框展示等异步处理）。
 Future<void> tapLinkText(WidgetTester tester, String substring) async {
   await tester.tapAt(linkSpanGlobalPosition(tester, substring));
   await tester.pumpAndSettle();
 }
 
-/// ツリー内の全 [TapGestureRecognizer] を収集する（identity 検証用）。
+/// 收集树中的所有 [TapGestureRecognizer]（用于 identity 验证）。
 List<TapGestureRecognizer> collectRecognizers(WidgetTester tester) {
   final recognizers = <TapGestureRecognizer>[];
-  // WidgetSpan.visitChildren は自身を visitor に渡し続けるため、identity
-  // ベースの再訪問ガードが必要（無いと無限再帰で StackOverflow する）。
+  // // WidgetSpan.visitChildren 会持续把自身传给 visitor，因此需要
+  //   // 基于 identity 的守卫，否则会无限递归导致 StackOverflow。
   final visited = Expando<bool>();
   void collect(InlineSpan span) {
     if (visited[span] ?? false) {
@@ -320,15 +318,15 @@ List<TapGestureRecognizer> collectRecognizers(WidgetTester tester) {
   return recognizers;
 }
 
-/// キャレット（DesignColors.primary の細棒）の Finder。
+/// 光标（DesignColors.primary 细条）的 Finder。
 Finder get caretBarFinder => find.byWidgetPredicate(
   (widget) => widget is ColoredBox && widget.color == DesignColors.primary,
 );
 
-/// キャレット点滅の表示相を決定的に固定する（on / off）。
+/// 将光标闪烁的显示相位确定性地固定到 on / off。
 ///
-/// 500ms 点滅 Timer のため pumpAndSettle 直後の相は非決定的。期待に合わない
-/// 場合は 1 点滅分（600ms）だけ時計を進めて揃える。
+/// 闪烁周期为 500ms Timer，pumpAndSettle 刚结束时的相位不确定；
+/// 若不符合预期则推进一个闪烁周期（600ms）对齐。
 Future<void> ensureCaretPhase(WidgetTester tester, {required bool on}) async {
   if (tester.any(caretBarFinder) != on) {
     await tester.pump(const Duration(milliseconds: 600));

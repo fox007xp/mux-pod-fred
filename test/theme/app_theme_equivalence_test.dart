@@ -1,33 +1,33 @@
-// テーマ等価性回帰テスト（golden fixture 方式）。
+// 主题等价性回归测试（基于固定 golden fixture 快照对比）。
 //
-// 背景: 責務ベース再設計の
-// 移行時、HEAD 逐語ビルダーと新ビルダー（AppThemePalette + AppThemeBuilder）の
-// 出力が deep compare で diff ゼロであることを一時テストで確認済み。その
-// 「検証済み状態」を fixture（deep snapshot）として固定し、将来のパレット・
-// ビルダー編集による全フィールドの回帰を検知する。
+// 背景：在按职责重构的
+// 迁移过程中，已用临时测试确认原 HEAD 内联构建器与新构建器（AppThemePalette + AppThemeBuilder）的
+// 输出在深度字段对比下 diff 为 0。把该
+//「已验证基准状态」固化为 fixture（深度快照），用于捕捉后续对色板与
+// 构建器修改引起的任何字段级回归。
 //
-// 固定対象:
-// - colorScheme の全色フィールド（brightness 含む全 34 フィールド）
-// - 全サブテーマ: appBar / FAB / card / input / bottomNav / navBar / divider /
+// 固定对象:
+// - colorScheme 的全部颜色字段（含 brightness 共 34 个字段）
+// - 全部子主题：appBar / FAB / card / input / bottomNav / navBar / divider /
 //   icon / textButton / elevatedButton / segmented / snackBar / dialog /
-//   popupMenu / bottomSheet / switch / textTheme（15 スタイル全フィールド）
-// - 構造差分 6 箇所（FAB elevation・foreground、elevatedButton foreground、
-//   segmented 非選択背景、enabledBorder、switchTheme 有無）は上記に包含
-// - WidgetStateProperty 系は {default, disabled, selected, hovered, focused,
-//   pressed, disabled+selected} の各状態を解決した値で固定（_ResolvedProp）
+//   popupMenu / bottomSheet / switch / textTheme（15 种文字样式全字段）
+// - 原重构涉及的 6 处结构差异（FAB elevation 与前景色、elevatedButton 前景色、
+//   segmented 未选中背景、enabledBorder、有无 switchTheme）均已包含在上面快照中
+// - WidgetStateProperty 类型统一解析 {default, disabled, selected, hovered, focused,
+//   pressed, disabled+selected} 各状态下的取值后再固化（用 _ResolvedProp 记录）
 //
-// fixture の再生成方法:
-//   1. 本ファイルと同じ buildFixtureSnapshot を一時テストから呼び、
-//      test/theme/fixtures/theme_{dark,light}.txt を出力する
-//   2. 差分をレビューし、意図した変更であることを確認してコミットする
+// 重新生成 fixture 的方法：
+//   1. 在临时测试中调用本文件的 buildFixtureSnapshot，
+//      把输出写入 test/theme/fixtures/theme_{dark,light}.txt
+//   2. 仔细审查 diff，确认都是预期内的改动后再提交
 //
-// 決定論性のための処理:
-// - WidgetStateProperty.resolveWith は値の == を持たない（Flutter SDK の
-//   _WidgetStatePropertyWith に operator== がない）ため、状態バッテリーで
-//   解決値を記録する _ResolvedProp へ置換してから文字列化する
-// - toString(minLevel: DebugLevel.debug) の出力に含まれる object identity
-//   hash（ClassName#xxxxx の #xxxxx）は実行ごとに変化するため除去する
-// - 決定論性は生成時に「2 回生成して diff ゼロ」で確認済み
+// 为保证输出确定性所做的处理：
+// - WidgetStateProperty.resolveWith 未实现按值比较的 ==（Flutter SDK 的
+//   _WidgetStatePropertyWith 没有重写 operator==），因此改用固定状态集
+//   求值记录的 _ResolvedProp 包装后再转成字符串
+// - toString(minLevel: DebugLevel.debug) 输出里包含实例身份
+//   哈希后缀（ClassName#xxxxx 的 #xxxxx），每次运行都不同，需统一剔除
+// - 确定性已验证：连续生成两次快照对比 diff 为 0
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -35,8 +35,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/theme/app_theme.dart';
 
-/// resolveWith プロパティを「状態バッテリー × 解決値」の記録へ置換し、
-/// fixture 化可能（決定的な toString）にするラッパー。
+/// 把 resolveWith 属性替换为「固定状态集合 × 对应求值结果」的记录结构，
+/// 使其可序列化为确定性 fixture 的包装器。
 class _ResolvedProp<T> implements WidgetStateProperty<T> {
   _ResolvedProp(WidgetStateProperty<T> original, this._battery)
     : _original = original,
@@ -66,7 +66,7 @@ class _ResolvedProp<T> implements WidgetStateProperty<T> {
   }
 }
 
-/// 状態バッテリー（WidgetStateProperty を固定する状態の集合）。
+/// 固定状态集合（用于展开 WidgetStateProperty 的状态组合）。
 const _battery = <Set<WidgetState>>[
   <WidgetState>{}, // default
   {WidgetState.disabled},
@@ -80,7 +80,7 @@ const _battery = <Set<WidgetState>>[
 WidgetStateProperty<T>? _wrap<T>(WidgetStateProperty<T>? prop) =>
     prop is WidgetStateProperty<T> ? _ResolvedProp<T>(prop, _battery) : null;
 
-/// resolveWith プロパティを記録型へ置換した「正規化済みテーマ」。
+/// 把 resolveWith 属性替换为记录型后的「规范化主题」。
 ThemeData _normalized(ThemeData theme) {
   final nav = theme.navigationBarTheme;
   final seg = theme.segmentedButtonTheme;
@@ -103,10 +103,10 @@ ThemeData _normalized(ThemeData theme) {
   );
 }
 
-/// object identity hash（実行ごとに変化する #xxxxx）を除去する。
+/// 剔除实例身份哈希后缀（每次运行都会变化的 #xxxxx）。
 String _stripHashes(String s) => s.replaceAll(RegExp(r'#[0-9a-f]{4,5}'), '');
 
-/// Diagnosticable は debug レベルで文字列化し、普通の値は素朴に文字列化する。
+/// Diagnosticable 对象按 debug 级别格式化，普通值直接 toString。
 String _dump(Object? o) {
   final s = o is Diagnosticable
       ? (o as dynamic).toString(minLevel: DiagnosticLevel.debug)
@@ -114,8 +114,8 @@ String _dump(Object? o) {
   return _stripHashes(s);
 }
 
-/// 黄金 fixture スナップショットを構築する。
-/// （fixture 再生成時はこの関数の出力を test/theme/fixtures/*.txt へ保存する）
+/// 构建基准 fixture 快照。
+/// （重新生成 fixture 时，把本函数输出保存到 test/theme/fixtures/*.txt）
 String buildFixtureSnapshot(ThemeData theme, String mode) {
   final t = _normalized(theme);
   final buf = StringBuffer();
@@ -155,15 +155,15 @@ String _fixture(String name) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('golden fixture（HEAD 検証済み状態の deep snapshot）', () {
-    test('dark: AppTheme.dark が theme_dark.txt と一致する', () {
+  group('golden fixture（对应已验证基准状态的深度快照）', () {
+    test('深色主题：AppTheme.dark 与基准文件 theme_dark.txt 完全一致', () {
       expect(
         buildFixtureSnapshot(AppTheme.dark, 'dark'),
         _fixture('theme_dark.txt'),
       );
     });
 
-    test('light: AppTheme.light が theme_light.txt と一致する', () {
+    test('浅色主题：AppTheme.light 与基准文件 theme_light.txt 完全一致', () {
       expect(
         buildFixtureSnapshot(AppTheme.light, 'light'),
         _fixture('theme_light.txt'),

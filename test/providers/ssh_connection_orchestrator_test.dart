@@ -1,8 +1,8 @@
-// P5: SshConnectionOrchestrator テスト（計画 §L4 テスト10・新規）。
-// 責務: 再接続（reconnectConnection）時に 1 回目の connect と同一の
-// proxy・keepalive 上書き値付き options が再使用されること。
-// private フィールド _lastOptions は参照せず、fake SshClient が再接続時に
-// 受け取る options の振る舞いで検証する。
+// P5：SshConnectionOrchestrator 测试（计划 §L4 测试 10，新增）。
+// 职责：验证重连（reconnectConnection）时复用与第 1 次 connect 相同的
+// proxy、keepalive 覆盖值 options。
+// 不读取私有字段 _lastOptions，通过 fake SshClient 重连时实际收到的
+// options 行为进行验证。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/l10n/l10n_lookup.dart';
@@ -13,12 +13,12 @@ import 'package:flutter_muxpod/services/background/power_policy.dart';
 import 'package:flutter_muxpod/services/ssh/ssh_client.dart';
 import 'package:flutter_muxpod/services/ssh/ssh_proxy_connection_error.dart';
 
-/// connect に渡された options を記録する fake SshClient。
+/// 记录传给 connect 的 options 的 fake SshClient。
 class RecordingSshClient extends SshClient {
   final connects = <SshConnectOptions>[];
   var failNextConnect = false;
 
-  /// null でなければ connect が毎回 throw する例外。
+  /// 若非 null，connect 每次都抛出该异常。
   Object? connectError;
 
   @override
@@ -54,8 +54,7 @@ void main() {
     );
     final options = SshConnectOptions(password: 'pw');
 
-    /// クライアントの connect が [error] を throw する状態で [connect] を実行し、
-    /// 更新後の状態を返す。
+    /// 在客户端 connect 会抛出 [error] 的状态下执行 [connect] 并返回更新后的状态。
     Future<SshState> run(
       Future<void> Function(SshConnectionOrchestrator orchestrator) connect,
       Object error,
@@ -84,8 +83,8 @@ void main() {
           'connect': (o) => o.connect(connection, options),
         };
 
-    // state.error はターミナルのエラーパネルにそのまま表示されるため、
-    // 例外クラス名を付けずに格納する。
+    // // 因为 state.error 会直接显示在终端错误面板中，
+    //     // 存储时不附加异常类名前缀。
     for (final entry in connectWays.entries) {
       test(
         '${entry.key} stores errors without the class name prefix',
@@ -155,7 +154,7 @@ void main() {
       'a failed reconnect stores the reason without the class name prefix',
       () async {
         var state = const SshState();
-        // 初回は成功させて接続情報をキャッシュさせ、再接続の 2 台目だけ失敗させる。
+        // // 首次连接成功以缓存连接配置，仅让重连第 2 个客户端失败。
         final created = [
           RecordingSshClient(),
           RecordingSshClient()..connectError = SshConnectionError('boom'),
@@ -226,7 +225,7 @@ void main() {
         var state = const SshState();
         final first = RecordingSshClient();
         final second = RecordingSshClient();
-        // 1 回目の connect は失敗させ、その後の reconnect で 2 台目を使う
+        // // 第 1 次 connect 先失败，随后 reconnect 使用第 2 个客户端
         first.failNextConnect = true;
         final created = <RecordingSshClient>[first, second];
 
@@ -273,17 +272,16 @@ void main() {
         expect(first.connects, hasLength(1));
         expect(first.connects.single.proxy, same(proxy));
         expect(first.connects.single.keepAliveTimeoutSeconds, 25);
-        // 1 回目は失敗させる（connectWithoutShell は失敗しても options を
-        // キャッシュ済みであることが再接続の前提）
+        // // 第 1 次先失败（前提是 connectWithoutShell 即使失败也已缓存 options）
 
-        // 切断検知を擬似的に起こして再接続
+        // // 模拟触发断开检测以触发重连
         state = state.copyWith(connectionState: SshConnectionState.error);
         orchestrator.onDisconnectDetected?.call();
 
         final reconnected = await orchestrator.reconnectConnection();
         expect(reconnected, isTrue);
         expect(second.connects, hasLength(1));
-        // 再接続でも同一の proxy・keepalive 上書き値付き options が使われる
+        // // 重连也使用带相同 proxy、keepalive 覆盖值的 options
         expect(identical(second.connects.single, options), isTrue);
         expect(second.connects.single.proxy, same(proxy));
         expect(second.connects.single.keepAliveTimeoutSeconds, 25);

@@ -70,18 +70,18 @@ void main() {
     });
   });
 
-  group('3 つの allow-list の独立性（protocol allow-list）', () {
-    test('22 は caret・hyperlink・scrollback-link のいずれでも true', () {
+  group('3 个白名单相互独立（协议白名单）', () {
+    test('协议 22 在 caret、hyperlink、scrollback-link 下都返回 true', () {
       expect(isHerdrCaretProtocolSupported(22), isTrue);
       expect(isHerdrHyperlinkProtocolSupported(22), isTrue);
       expect(isHerdrScrollbackLinkProtocolSupported(22), isTrue);
     });
 
-    test('caret の allow-list は [17, 20, 22]', () {
+    test('caret 白名单为 [17, 20, 22]', () {
       expect(kHerdrCaretSupportedProtocols, {17, 20, 22});
     });
 
-    test('hyperlink と scrollback-link の allow-list はそれぞれ設定どおり', () {
+    test('hyperlink 与 scrollback-link 白名单各自按配置生效', () {
       expect(kHerdrHyperlinkSupportedProtocols, {17, 20, 22});
       expect(kHerdrScrollbackLinkSupportedProtocols, {17, 20, 22});
     });

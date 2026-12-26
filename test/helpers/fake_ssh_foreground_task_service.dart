@@ -1,25 +1,25 @@
 import 'package:flutter_muxpod/services/background/foreground_task_service.dart';
 
-/// [TransferNotificationService] のテスト二重。
+/// [TransferNotificationService] 的测试替身。
 ///
-/// 通知更新の呼び出し履歴を [updateCalls] に記録し、DL プロバイダの通知連携
-/// （進捗 / 完了 / 失敗 / キャンセル）を検証する。
+/// 把通知更新的调用历史记录到 [updateCalls]，用于验证 DL provider 的通知联动
+/// （进度 / 完成 / 失败 / 取消）。
 ///
-/// - [serviceRunning] = false で「サービス未起動」を模擬（実サービスは `_isRunning`
-///   ガードで no-op する挙動を再現・updateCalls に記録しない）。
-/// - [throwOnUpdate] = true で「通知更新の throw」を模擬（呼び出し側（DownloadNotifier）
-///   の握りつぶし no-op を検証できる）。
+/// - [serviceRunning] = false 模拟「服务未启动」（真实服务靠 `_isRunning`
+///   守卫变成 no-op，复现该行为且不记录到 updateCalls）。
+/// - [throwOnUpdate] = true 模拟「通知更新抛异常」（可验证调用方（DownloadNotifier）
+///   是否把异常吞掉变成 no-op）。
 class FakeSshForegroundTaskService implements TransferNotificationService {
-  /// 呼び出し履歴（title/text の順で記録）。
+  /// 调用历史（按 title/text 顺序记录）。
   final List<({String? title, String? text})> updateCalls = [];
 
-  /// `stopService()` が呼ばれた回数（転送中に停止しないことの検証用）。
+  /// `stopService()` 被调用的次数（用于验证传输中不会停止）。
   int stopCalls = 0;
 
-  /// false にすると更新を no-op にする（サービス未起動の模擬）。
+  /// 设为 false 时更新变成 no-op（模拟服务未启动）。
   bool serviceRunning = true;
 
-  /// true にすると更新が throw する（呼び出し側の握りつぶしを検証）。
+  /// 设为 true 时更新会 throw（验证调用方是否吞掉异常）。
   bool throwOnUpdate = false;
 
   @override
@@ -27,7 +27,7 @@ class FakeSshForegroundTaskService implements TransferNotificationService {
     if (throwOnUpdate) {
       throw StateError('notification update failed');
     }
-    if (!serviceRunning) return; // 未起動は no-op（実サービス同等）。
+    if (!serviceRunning) return; // 未启动时 no-op（与真实服务一致）。
     updateCalls.add((title: title, text: text));
   }
 

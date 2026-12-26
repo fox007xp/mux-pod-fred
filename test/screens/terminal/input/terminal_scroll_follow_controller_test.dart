@@ -1,16 +1,16 @@
 /// [TerminalScrollFollowController.onViewportSettled]（herdr OSC 8
-/// ハイパーリンク・スクロールモードのリンク読取への通知）の widget テスト。
+/// 超链接、滚动模式下读取链接的通知）的 widget 测试。
 ///
-/// [TerminalViewportPort] は `GlobalKey<AnsiTextViewState>` を介した中立
-/// seam の実装（concrete class・interface ではない）で、`AnsiTextView` の
-/// 実インスタンスが無いと `visibleLineRange()` が意味を持たない。そのため
-/// 純粋な unit test ではなく、実 `AnsiTextView` を pump した widget test で
-/// 検証する（`test/screens/terminal/helpers/ansi_link_tap_harness.dart` と
-/// 同じ構成）。
+/// [TerminalViewportPort] 是通过 `GlobalKey<AnsiTextViewState>` 实现的中立
+/// seam（是具体类，不是 interface），没有 `AnsiTextView` 的
+/// 真实实例时 `visibleLineRange()` 没有意义。因此
+/// 不用纯 unit test，而是用 pump 了真实 `AnsiTextView` 的 widget test
+/// 来验证（与 `test/screens/terminal/helpers/ansi_link_tap_harness.dart`
+/// 结构相同）。
 ///
-/// [TerminalScrollFollowController] 自体は `onScrollNotification` を直接
-/// 呼べるため、実際の `NotificationListener` は経由せず、合成した
-/// [ScrollEndNotification] を渡して検証する。
+/// [TerminalScrollFollowController] 本身可以直接调用 `onScrollNotification`，
+/// 所以不经过真实的 `NotificationListener`，而是传入合成的
+/// [ScrollEndNotification] 来验证。
 library;
 
 import 'package:flutter/material.dart';
@@ -45,7 +45,7 @@ class _FakeScrollbackPort implements TerminalScrollbackPort {
 
   String _content;
 
-  /// テストが差し替える捕獲 identity（デフォルトは非 null の固定値）。
+  /// 测试可替换的捕获 identity（默认是非 null 的固定值）。
   Object? identityToCapture = Object();
 
   @override
@@ -116,9 +116,9 @@ typedef _SettledEvent = ({
   ({int top, int bottom}) visibleRange,
 });
 
-/// [manyLines] 行のテキストで `AnsiTextView` を pump し、実
-/// `GlobalKey<AnsiTextViewState>` を返す（`visibleLineRange()` が実際の
-/// スクロール位置を反映するようにするため）。
+/// 用 [manyLines] 行文本 pump `AnsiTextView`，并返回真实的
+/// `GlobalKey<AnsiTextViewState>`（这样 `visibleLineRange()` 才能反映真实的
+/// 滚动位置）。
 Future<GlobalKey<AnsiTextViewState>> pumpScrollableAnsiTextView(
   WidgetTester tester, {
   required String text,
@@ -166,11 +166,11 @@ Future<GlobalKey<AnsiTextViewState>> pumpScrollableAnsiTextView(
   return resolvedKey;
 }
 
-/// テスト対象の `metrics.axis == Axis.vertical` を満たす合成
-/// [ScrollEndNotification] を作る（`onScrollNotification` の軸ガードを
-/// 通すためだけの最小構成。`pixels`/`viewportDimension` の値自体は
-/// `_notifyViewportSettled` の判定には使わない。実際の可視範囲は
-/// `viewport.visibleLineRange()` が実 widget のスクロール位置から算出する）。
+/// 构造满足被测条件 `metrics.axis == Axis.vertical` 的合成
+/// [ScrollEndNotification]（只是为了让 `onScrollNotification` 的轴守卫
+/// 放行的最小结构。`pixels`/`viewportDimension` 的值本身
+/// 不用于 `_notifyViewportSettled` 的判定。真实的可见范围由
+/// `viewport.visibleLineRange()` 从真实 widget 的滚动位置算出）。
 ScrollEndNotification syntheticVerticalScrollEnd(BuildContext context) {
   return ScrollEndNotification(
     context: context,
@@ -186,9 +186,7 @@ ScrollEndNotification syntheticVerticalScrollEnd(BuildContext context) {
 }
 
 void main() {
-  testWidgets('select モードでスクロールを止めると onViewportSettled が1回呼ばれる', (
-    tester,
-  ) async {
+  testWidgets('select 模式下停止滚动时 onViewportSettled 被调用 1 次', (tester) async {
     final manyLines = List.generate(200, (i) => 'line $i').join('\n');
     final key = await pumpScrollableAnsiTextView(tester, text: manyLines);
     final context = tester.element(find.byType(AnsiTextView));
@@ -221,7 +219,7 @@ void main() {
     expect(events.single.snapshotIdentity.identity, isNotNull);
   });
 
-  testWidgets('normal モード中は onViewportSettled を呼ばない', (tester) async {
+  testWidgets('normal 模式下不调用 onViewportSettled', (tester) async {
     final manyLines = List.generate(200, (i) => 'line $i').join('\n');
     final key = await pumpScrollableAnsiTextView(tester, text: manyLines);
     final context = tester.element(find.byType(AnsiTextView));
@@ -248,7 +246,7 @@ void main() {
     expect(events, isEmpty);
   });
 
-  testWidgets('detach 後は onViewportSettled を呼ばない', (tester) async {
+  testWidgets('detach 之后不调用 onViewportSettled', (tester) async {
     final manyLines = List.generate(200, (i) => 'line $i').join('\n');
     final key = await pumpScrollableAnsiTextView(tester, text: manyLines);
     final context = tester.element(find.byType(AnsiTextView));
@@ -277,7 +275,7 @@ void main() {
     expect(events, isEmpty);
   });
 
-  testWidgets('select モードに入りスナップショットが確定した直後に1回呼ばれる（loadHistoryForScroll）', (
+  testWidgets('进入 select 模式且快照确定后立即被调用 1 次（loadHistoryForScroll）', (
     tester,
   ) async {
     final manyLines = List.generate(200, (i) => 'line $i').join('\n');
@@ -301,14 +299,14 @@ void main() {
         ));
 
     await controller.loadHistoryForScrollForTesting();
-    // 本番でフレームが予約されるのは `host.markNeedsBuild()` ではなく、
-    // `loadHistoryForScroll` 内の `scrollback.setDisplayedContent` が
-    // `viewNotifier.value` を更新し（`terminal_screen_ports.dart:277-279`）、
-    // それを購読する `ValueListenableBuilder` 相当が再構築を要求するため
-    // である。ここでは controller を widget tree の外から
-    // 直接叩いており、その再構築要求が無いため代わりに明示的に予約する
-    // （`AutomatedTestWidgetsFlutterBinding.pump` は `hasScheduledFrame` の
-    // ときしか handleDrawFrame を実行しない）。
+    // 生产环境里触发预约帧的不是 `host.markNeedsBuild()`，
+    // 而是 `loadHistoryForScroll` 里 `scrollback.setDisplayedContent`
+    // 更新了 `viewNotifier.value`（`terminal_screen_ports.dart:277-279`），
+    // 订阅它的 `ValueListenableBuilder` 之类会请求重建，
+    // 因此才预约了帧。这里 controller 是从 widget tree 外部
+    // 直接调用的，没有那个重建请求，所以改为显式预约
+    // （`AutomatedTestWidgetsFlutterBinding.pump` 只在 `hasScheduledFrame`
+    // 为真时才执行 handleDrawFrame）。
     WidgetsBinding.instance.scheduleFrame();
     await tester.pumpAndSettle();
 
@@ -316,7 +314,7 @@ void main() {
     expect(events.single.snapshotIdentity.generation, 1);
   });
 
-  testWidgets('スナップショットが確定するたびに generation が増える', (tester) async {
+  testWidgets('每次快照确定时 generation 都会增加', (tester) async {
     final manyLines = List.generate(200, (i) => 'line $i').join('\n');
     final key = await pumpScrollableAnsiTextView(tester, text: manyLines);
 
@@ -349,12 +347,10 @@ void main() {
     expect(events[1].snapshotIdentity.generation, 2);
   });
 
-  testWidgets('visibleLineRange が最初 null でも次フレームで非 null なら1回だけ呼ぶ', (
-    tester,
-  ) async {
+  testWidgets('visibleLineRange 最初为 null、下一帧变为非 null 时只调用 1 次', (tester) async {
     final manyLines = List.generate(200, (i) => 'line $i').join('\n');
-    // AnsiTextView へまだアタッチしていない key（visibleLineRange() が
-    // null を返す状態を作る）。
+    // 尚未挂到 AnsiTextView 的 key（构造出 visibleLineRange()
+    // 返回 null 的状态）。
     final key = GlobalKey<AnsiTextViewState>();
 
     late BuildContext capturedContext;
@@ -385,22 +381,22 @@ void main() {
           visibleRange: visibleRange,
         ));
 
-    // 1回目: key が未アタッチのため visibleLineRange() は null。
-    // 次フレームでの再試行が登録される（scheduleFrame() 込み）。
+    // 第 1 次: key 未挂载，所以 visibleLineRange() 为 null。
+    // 会注册下一帧的重试（含 scheduleFrame()）。
     controller.onScrollNotification(
       syntheticVerticalScrollEnd(capturedContext),
     );
     expect(events, isEmpty);
 
-    // 次フレームで同じ key に実 AnsiTextView をマウントする。
+    // 下一帧把真实的 AnsiTextView 挂到同一个 key 上。
     await pumpScrollableAnsiTextView(tester, text: manyLines, key: key);
 
     expect(events, hasLength(1));
   });
 
-  testWidgets('visibleLineRange が2回連続で null なら通知0回・それ以上再試行しない', (tester) async {
+  testWidgets('visibleLineRange 连续 2 次为 null 时通知 0 次且不再重试', (tester) async {
     final manyLines = List.generate(200, (i) => 'line $i').join('\n');
-    // マウントしないままにする key。
+    // 一直不挂载的 key。
     final key = GlobalKey<AnsiTextViewState>();
 
     late BuildContext capturedContext;
@@ -436,17 +432,17 @@ void main() {
     );
     expect(events, isEmpty);
 
-    // 再試行のフレームが発火しても key は未マウントのまま
-    // （visibleLineRange() は2回目も null → それ以上は再試行しない）。
+    // 即使重试帧触发，key 仍保持未挂载
+    // （visibleLineRange() 第 2 次仍为 null → 不再继续重试）。
     await tester.pump();
     await tester.pump();
     expect(events, isEmpty);
-    // events が空のままでも
-    // 再試行が無限に続く実装では検知できないため、これ以上フレームが
-    // 予約されていない（＝再試行が登録されていない）ことも確認する。
+    // 即使 events 一直为空，
+    // 对无限重试的实现也检测不出来，所以还要确认之后没有再预约
+    // 任何帧（＝没有注册重试）。
     expect(tester.binding.hasScheduledFrame, isFalse);
 
-    // さらに時間が経っても新たな再試行が登録されていないことを確認する。
+    // 再确认即使过了更长时间，也没有注册新的重试。
     await tester.pump(const Duration(seconds: 1));
     expect(events, isEmpty);
   });

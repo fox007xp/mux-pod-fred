@@ -15,33 +15,33 @@ import '../../../services/tmux/commands/layout.dart';
 import '../target_source.dart';
 
 // inventory: TERM-ENUM-002
-/// mutation 後同期のターゲット解決ポリシー。
+/// mutation 之后同步时的目标解析策略。
 ///
-/// アプリ契約: Herdr の mutation は原則として現在表示中の pane を維持する
-/// （[preserveCurrent]・sticky）。ただし、バックエンドのフォーカス移動を伴う
-/// 操作（`--focus` 付き tab create 等）が成功した場合は、その操作に限り
-/// バックエンドの focused pane へ表示を移動する（[followBackendFocus]）。
+/// 应用约定：Herdr 的 mutation 原则上保持当前显示的 pane
+/// （[preserveCurrent]，sticky）。但如果操作成功且伴随后端焦点移动
+/// （如带 `--focus` 的 tab create），仅该次操作
+/// 把显示切到后端的 focused pane（[followBackendFocus]）。
 enum HerdrSyncTargetPolicy {
-  /// 現在表示中の pane を最優先で維持する（既定。split/rename/zoom/close 等）。
+  /// 最优先保持当前显示的 pane（默认。split/rename/zoom/close 等）。
   preserveCurrent,
 
-  /// 現在 workspace のフォーカス tab → フォーカス pane を優先して解決する。
-  /// focused 情報が欠落している場合は null を返し、呼び出し側が
-  /// [preserveCurrent]（sticky）へフォールバックする（`--focus` 付き create 用）。
+  /// 优先解析为当前 workspace 的焦点 tab → 焦点 pane。
+  /// focused 信息缺失时返回 null，由调用方
+  /// 回退到 [preserveCurrent]（sticky）（用于带 `--focus` 的 create）。
   followBackendFocus,
 }
 
 // inventory: TERM-SRC-002
-/// herdr: 固定 pane ID を返す [TargetSource]。
+/// herdr：返回固定 pane ID 的 [TargetSource]。
 ///
-/// 接続時に解決した pane ID を保持する。切替時は適用層
-/// （[HerdrController.switchTarget]）が [setPaneId] で差し替える。
+/// 持有连接时解析出的 pane ID。切换时由应用层
+/// （[HerdrController.switchTarget]）通过 [setPaneId] 替换。
 class HerdrTargetSource implements TargetSource {
   String _paneId;
 
   HerdrTargetSource(this._paneId);
 
-  /// 表示対象の pane ID を差し替える（切替コミット時に呼ばれる）。
+  /// 替换显示目标的 pane ID（切换提交时调用）。
   void setPaneId(String paneId) {
     _paneId = paneId;
   }
@@ -51,13 +51,13 @@ class HerdrTargetSource implements TargetSource {
 }
 
 // inventory: TERM-EPOCH-000
-/// herdr の表示対象同一性（A3改・エポック照合）。
+/// herdr 显示目标的同一性（A3 改，epoch 比对）。
 ///
-/// 世代カウンタは持たない。`HerdrSnapshotCache.epoch`（バンプは cache 内在:
-/// adapter 差し替え / force 再取得）と [HerdrTargetSource.currentPaneId]
-/// （切替コミット [HerdrController.switchTarget]）の 2 つを同一性キーとして、
-/// 非同期 read の開始時と完了・適用時で照合する。不一致は await 中に
-/// 切替・再解決・再接続が発生したことを意味し、結果を破棄すべき。
+/// 不使用世代计数器。以 `HerdrSnapshotCache.epoch`（在 cache 内部 bump：
+/// adapter 替换 / 强制重新获取）和 [HerdrTargetSource.currentPaneId]
+/// （切换提交 [HerdrController.switchTarget]）两者作为同一性键，
+/// 在异步 read 开始时与完成/应用时比对。不一致表示 await 期间
+/// 发生了切换、重新解析或重连，应丢弃结果。
 typedef HerdrTargetIdentity = ({
   HerdrSnapshotCache cache,
   int epoch,
@@ -65,32 +65,32 @@ typedef HerdrTargetIdentity = ({
 });
 
 // inventory: TERM-DISP-000
-/// herdr の表示状態（A9）。
+/// herdr 的显示状态（A9）。
 ///
-/// workspace/tab/pane の位置情報のみを保持する不変データ。コンテンツ
-/// （`TerminalViewData` / view notifier）とは別系統で、画面ローカルの
-/// `HerdrDisplayData` 用 notifier が保持する。ブレッドクラムの入力になる。
+/// 只持有 workspace/tab/pane 位置信息的不可变数据。内容
+/// 与（`TerminalViewData` / view notifier）是两条线，由页面本地的
+/// `HerdrDisplayData` notifier 持有。作为面包屑的输入。
 class HerdrDisplayData {
-  /// workspace の表示ラベル（要求時の `TerminalScreen.sessionName` 相当）。
+  /// workspace 的显示标签（相当于请求时的 `TerminalScreen.sessionName`）。
   final String? workspaceLabel;
 
-  /// workspace ID（例: "w1"）。解決タスクが確定した時点で設定される。
+  /// workspace ID（例如 "w1"）。解析任务确定时设置。
   final String? workspaceId;
 
-  /// 表示対象 pane が属する tab ID（例: "w1:t1"）。
+  /// 显示目标 pane 所属的 tab ID（例如 "w1:t1"）。
   ///
-  /// スナップショット解決済みの実値（`HerdrPane.tabId` / `MultiplexerWindow.id`
-  /// 相当）を保持する（L-1）。直接指定やセレクタ経由などスナップショット解決を
-  /// 伴わない経路では、pane ID から best-effort で導出する（T11）。
+  /// 持有快照解析后的实际值（相当于 `HerdrPane.tabId` / `MultiplexerWindow.id`
+  /// ）（L-1）。直接指定、经选择器等不经过快照解析的路径，
+  /// 则从 pane ID 做 best-effort 推导（T11）。
   final String? tabId;
 
-  /// tab の表示名（`MultiplexerWindow.name` 相当 = `tab.label ?? tab.id`・M-4）。
+  /// tab 的显示名（相当于 `MultiplexerWindow.name` = `tab.label ?? tab.id`，M-4）。
   ///
-  /// 解決を伴わない経路（直接指定・テストフック）では null になり、
-  /// 表示時は [tabId] へフォールバックする。
+  /// 在不经过解析的路径（直接指定、测试钩子）下为 null，
+  /// 显示时回退到 [tabId]。
   final String? tabLabel;
 
-  /// 表示対象 pane ID（例: "w1:p1"）。
+  /// 显示目标 pane ID（例如 "w1:p1"）。
   final String? paneId;
 
   const HerdrDisplayData({
@@ -102,18 +102,18 @@ class HerdrDisplayData {
   });
 }
 
-/// pane indicator（右上ミニマップ）の描画データ。
+/// pane indicator（右上角小地图）的绘制数据。
 class HerdrPaneIndicatorData {
-  /// 描画する pane 一覧（共通 domain 型）。
+  /// 要绘制的 pane 列表（通用 domain 类型）。
   final List<MultiplexerPane> panes;
 
-  /// アクティブ（表示中）pane ID。
+  /// 活动（显示中）的 pane ID。
   final String? activePaneId;
 
   const HerdrPaneIndicatorData({required this.panes, this.activePaneId});
 }
 
-/// スナップショット解決の結果（表示対象 pane + 属する workspace/tab の実値）。
+/// 快照解析的结果（显示目标 pane + 所属 workspace/tab 的实际值）。
 class HerdrResolvedTarget {
   const HerdrResolvedTarget({
     required this.paneId,
@@ -122,32 +122,32 @@ class HerdrResolvedTarget {
     this.tabLabel,
   });
 
-  /// 表示対象 pane ID（例: "w1:p1"）。
+  /// 显示目标 pane ID（例如 "w1:p1"）。
   final String paneId;
 
-  /// pane が属する workspace ID（例: "w1"）。snapshot の実値。
+  /// pane 所属的 workspace ID（例如 "w1"）。snapshot 的实际值。
   final String? workspaceId;
 
-  /// pane が属する tab ID（例: "w1:t1"）。snapshot の実値。
+  /// pane 所属的 tab ID（例如 "w1:t1"）。snapshot 的实际值。
   final String? tabId;
 
-  /// pane が属する tab の表示名（`MultiplexerWindow.name` 相当・M-4）。
+  /// pane 所属 tab 的显示名（相当于 `MultiplexerWindow.name`，M-4）。
   final String? tabLabel;
 }
 
-/// pane ID（"w1:p1" / "w1:t1:p1"）から属する tab ID を best-effort で導出する。
+/// 从 pane ID（"w1:p1" / "w1:t1:p1"）best-effort 推导所属 tab ID。
 ///
-/// 3 セグメント形式なら "w1:t1"、2 セグメント形式なら null（不明）。
+/// 3 段格式返回 "w1:t1"，2 段格式返回 null（未知）。
 String? herdrTabIdFromPaneId(String paneId) {
   final segments = paneId.split(':');
   if (segments.length >= 3) return segments.take(2).join(':');
   return null;
 }
 
-/// pane ID（例: "w1:p1"）のブレッドクラム表示名を返す（'Pane N'）。
+/// 返回 pane ID（例如 "w1:p1"）的面包屑显示名（'Pane N'）。
 ///
-/// 末尾セグメントから番号を抽出する（"w1:p1" → "Pane 1"）。抽出できない場合
-/// は "Pane 0" を返す。
+/// 从末尾段提取编号（"w1:p1" → "Pane 1"）。提取不到时
+/// 返回 "Pane 0"。
 String herdrPaneSegmentLabel(String paneId, AppLocalizations l10n) {
   final last = paneId.split(':').last;
   final digits = last.replaceAll(RegExp(r'\D'), '');
@@ -155,20 +155,20 @@ String herdrPaneSegmentLabel(String paneId, AppLocalizations l10n) {
   return l10n.termPaneLabel(index);
 }
 
-/// A10: herdr pane の表示名（3 段セレクタ用）。
+/// A10：herdr pane 的显示名（供三级选择器使用）。
 ///
-/// 現在ディレクトリ（currentPath = cwd ?? foregroundCwd）を優先し、無ければ
-/// 'Pane N'（index）をフォールバックする。
+/// 优先用当前目录（currentPath = cwd ?? foregroundCwd），没有则
+/// 回退到 'Pane N'（index）。
 String herdrPaneLabel(MultiplexerPane pane, AppLocalizations l10n) {
   final cwd = pane.currentPath;
   if (cwd != null && cwd.isNotEmpty) return cwd;
   return l10n.termPaneLabel(pane.index);
 }
 
-/// herdr フローの外部依存（root が実装する）。session を import しない。
+/// herdr 流程的外部依赖（由 root 实现）。不 import session。
 ///
-/// herdr サブフロー（setup / sync / selectors / resize / crud）が
-/// `HerdrController` から受け取る最小手続きの集合。
+/// herdr 子流程（setup / sync / selectors / resize / crud）
+/// 从 `HerdrController` 拿到的最小过程集合。
 abstract interface class HerdrHost {
   WidgetRef get ref;
 
@@ -196,7 +196,7 @@ abstract interface class HerdrHost {
 
   HerdrTargetIdentity? captureIdentity();
 
-  /// 診断用: 注入 paneContentReader があるか。
+  /// 诊断用：是否注入了 paneContentReader。
   bool get hasInjectedPaneContentReader;
 
   bool isCurrentIdentity(HerdrTargetIdentity? identity);
@@ -205,13 +205,13 @@ abstract interface class HerdrHost {
 
   ValueNotifier<HerdrPaneIndicatorData?> get indicatorNotifier;
 
-  /// セレクタ表示の委譲先（ui の MultiplexerSheet 実装）。
+  /// 选择器展示的委托对象（ui 的 MultiplexerSheet 实现）。
   HerdrSheetHost? get sheetHost;
 
-  /// ラベル入力ダイアログ（ui の HerdrLabelInputDialog）への委譲。
+  /// 标签输入对话框（ui 的 HerdrLabelInputDialog）的委托。
   Future<String?> Function(HerdrLabelDialogArgs) get showLabelInputDialog;
 
-  /// 接続設定（widget props）。
+  /// 连接设置（widget props）。
   String? get sessionId;
 
   String? get workspaceLabel;
@@ -220,14 +220,14 @@ abstract interface class HerdrHost {
 
   String? get lastPaneId;
 
-  // ---- 実行系（root/session が注入） ----
+  // ---- 执行相关（由 root/session 注入） ----
   void clearTmuxProvider();
 
   void recreateReaders();
 
   void resetTerminalMode();
 
-  /// view クリア + 初回スクロールフラグ false（切替・setup の副作用集約）。
+  /// 清空 view + 首次滚动标记置 false（切换、setup 的副作用汇总）。
   void resetView();
 
   void boostPolling();
@@ -240,7 +240,7 @@ abstract interface class HerdrHost {
 
   void attemptReconnect();
 
-  /// herdr reader/cache/bridge の再生成（session `_recreatePaneReader` の herdr 分岐）。
+  /// 重建 herdr reader/cache/bridge（session `_recreatePaneReader` 的 herdr 分支）。
   PaneFrameReader? rebuildAfterClient(SshClient client);
 
   HerdrResizeBridge? get resizeBridge;
@@ -251,7 +251,7 @@ abstract interface class HerdrHost {
 
   void cancelPollTimer();
 
-  // ---- herdr 内部の公開 API（controller が実装・フローからの再入） ----
+  // ---- herdr 内部的公开 API（controller 实现、流程可重入） ----
   Future<List<MultiplexerSession>?> fetchHerdrSessions({
     required bool force,
     required String eventLabel,
@@ -276,7 +276,7 @@ abstract interface class HerdrHost {
   Future<void> handleMutationError(Object e, {required String operationLabel});
 }
 
-/// セレクタシート表示の委譲契約（ui 側が実装・`_showMultiplexerSheet` 相当）。
+/// 选择器面板展示的委托契约（ui 侧实现，相当于 `_showMultiplexerSheet`）。
 abstract interface class HerdrSheetHost {
   Future<void> show({
     required String title,
@@ -286,10 +286,10 @@ abstract interface class HerdrSheetHost {
   });
 }
 
-/// シートの非同期コンテンツ生成（ui の asyncContent 相当）。
+/// 面板的异步内容生成（相当于 ui 的 asyncContent）。
 typedef ConcurrentSelectorLoader = Future<HerdrSheetContent> Function();
 
-/// セレクタシートの中身（ui が描画する data）。
+/// 选择器面板的内容（ui 绘制用的 data）。
 class HerdrSheetContent {
   const HerdrSheetContent({
     this.headerActions = const [],
@@ -299,13 +299,13 @@ class HerdrSheetContent {
 
   final List<HerdrSheetHeaderAction> headerActions;
 
-  /// 分割プレビュー（ui の PaneLayoutVisualizer が描画）。
+  /// 分割预览（由 ui 的 PaneLayoutVisualizer 绘制）。
   final HerdrSheetTopData? top;
 
   final List<HerdrSheetTile> tiles;
 }
 
-/// 分割プレビューの入力データ（ui が [PaneLayoutVisualizer] で描画）。
+/// 分割预览的输入数据（ui 用 [PaneLayoutVisualizer] 绘制）。
 class HerdrSheetTopData {
   const HerdrSheetTopData({
     required this.window,
@@ -350,13 +350,13 @@ class HerdrSheetTile {
 
   final Key key;
 
-  /// workspace タイル（このとき [title] は未使用）。
+  /// workspace 条目（此时 [title] 未使用）。
   final MultiplexerSession? session;
 
-  /// tab タイル（このとき [title] は未使用・実ラベルは window.name が担う）。
+  /// tab 条目（此时 [title] 未使用，实际标签由 window.name 承担）。
   final MultiplexerWindow? window;
 
-  /// pane タイル（[title] = pane 表示名（cwd 優先・A10））。
+  /// pane 条目（[title] = pane 显示名（cwd 优先，A10））。
   final MultiplexerPane? pane;
 
   final String? title;
@@ -369,7 +369,7 @@ class HerdrSheetTile {
   final VoidCallback? onLongPress;
 }
 
-/// ラベル入力ダイアログ（ui の HerdrLabelInputDialog）の引数。
+/// 标签输入对话框（ui 的 HerdrLabelInputDialog）的参数。
 class HerdrLabelDialogArgs {
   const HerdrLabelDialogArgs({
     required this.title,
@@ -388,10 +388,10 @@ class HerdrLabelDialogArgs {
   final bool allowEmpty;
 }
 
-/// セレクタから発火するダイアログ/操作（resize・crud フローがコールバック注入）。
+/// 由选择器触发的对话框/操作（resize、crud 流程以回调注入）。
 ///
-/// controller が生成する bundle。セレクタ自体のロジック（選択・切替）は
-/// committer が行い、ダイアログ起動のみここへ委譲する（cycle 回避）。
+/// controller 生成的 bundle。选择器自身的逻辑（选择、切换）由
+/// committer 负责，这里只委托对话框的启动（避免循环引用）。
 abstract interface class HerdrDialogActions {
   void showResizePaneChooser(
     List<MultiplexerSession> sessions,

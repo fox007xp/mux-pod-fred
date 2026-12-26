@@ -1,25 +1,25 @@
-/// 切断中の入力をキューイングするクラス
+/// 在断开期间把输入排队的类
 ///
-/// SSH接続が切断されている間のキー入力を保持し、
-/// 再接続後にまとめて送信できるようにする。
+/// 保存 SSH 连接断开期间的按键输入，
+/// 以便重连后一次性发送。
 class InputQueue {
   final List<String> _queue = [];
 
-  /// 最大キューサイズ（文字数）
+  /// 队列最大容量（字符数）
   static const int maxSize = 1000;
 
-  /// キューに入力を追加
+  /// 把输入加入队列
   ///
-  /// maxSizeを超える場合は追加されず、isOverflowがtrueになる。
+  /// 超过 maxSize 时不加入，isOverflow 变为 true。
   void enqueue(String input) {
     if (length + input.length <= maxSize) {
       _queue.add(input);
     }
   }
 
-  /// キュー内のすべての入力を取り出して結合
+  /// 取出队列中所有输入并合并
   ///
-  /// 取り出し後、キューは空になる。
+  /// 取出后队列清空。
   String flush() {
     if (_queue.isEmpty) return '';
     final result = _queue.join();
@@ -27,15 +27,15 @@ class InputQueue {
     return result;
   }
 
-  /// キューをクリア
+  /// 清空队列
   void clear() {
     _queue.clear();
   }
 
-  /// キューが空か
+  /// 队列是否为空
   bool get isEmpty => _queue.isEmpty;
 
-  /// キュー内の合計文字数
+  /// 队列内总字符数
   int get length {
     int total = 0;
     for (final item in _queue) {
@@ -44,9 +44,9 @@ class InputQueue {
     return total;
   }
 
-  /// オーバーフロー状態か（これ以上追加できない）
+  /// 是否处于溢出状态（无法再添加）
   bool get isOverflow => length >= maxSize;
 
-  /// キュー内のアイテム数
+  /// 队列中的条目数
   int get itemCount => _queue.length;
 }

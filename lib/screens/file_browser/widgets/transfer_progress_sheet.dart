@@ -7,16 +7,16 @@ import '../../../services/sftp/transfer_progress.dart';
 import '../../../theme/design_colors.dart';
 import '../../../widgets/file_transfer/transfer_progress_row.dart';
 
-/// ダウンロード進捗シートを表示する。
+/// 显示下载进度弹窗。
 ///
-/// - ヘッダー: 全体進捗（`fraction`・サイズ未知は不定表示）+ 件数（処理済み n / 全件）
+/// - 头部：整体进度（`fraction`，大小未知时显示不确定进度）+ 条目计数（已处理 n / 总数）
 ///   + 全体速度（`state.speedLabel`）。
-/// - 各アイテムは基盤 [TransferProgressRow]（label・バー・bytes・速度・キャンセル）を使用。
-///   失敗アイテムは赤字のエラー表記・スキップは「スキップ」表記を付加。
-/// - シート単位のキャンセルボタン → `downloadProvider.cancel()`。
-/// - phase が downloading 以外（completed / cancelled / error）に遷移したら自動で閉じる。
-/// - シートを閉じても転送は継続する（downloadProvider は非 AutoDispose・報告は
-///   terminal_screen の常駐 SnackBar が担う）。
+/// - 每个条目使用基础组件 [TransferProgressRow]（标签、进度条、字节数、速度、取消按钮）。
+/// 失败条目附红字错误说明，跳过项标注「已跳过」。
+/// - 弹窗级取消按钮 → `downloadProvider.cancel()`。
+/// - 当 phase 从 downloading 变为其它状态（completed / cancelled / error）时自动关闭。
+/// - 关闭弹窗后传输仍继续（downloadProvider 非 AutoDispose；结果通知由
+/// terminal_screen 常驻的 SnackBar 负责）。
 Future<void> showTransferProgressSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
@@ -37,8 +37,8 @@ class _TransferProgressSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(downloadProvider);
 
-    // 転送終了（completed / cancelled / error）でシートを自動クローズ。
-    // ビルド中の pop を避けるため post-frame で実施し、already-mounted を防止する。
+    // 传输结束（completed / cancelled / error）时自动关闭弹窗。
+    // 放在 post-frame 执行以避免在 build 期间 pop，并防止 already-mounted 报错。
     if (state.phase == DownloadPhase.completed ||
         state.phase == DownloadPhase.cancelled ||
         state.phase == DownloadPhase.error) {
@@ -60,7 +60,7 @@ class _TransferProgressSheet extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ドラッグハンドル
+            // 拖拽把手
             Center(
               child: Container(
                 width: 40,
@@ -72,15 +72,15 @@ class _TransferProgressSheet extends ConsumerWidget {
                 ),
               ),
             ),
-            // ヘッダー: タイトル + 件数 + 全体速度
+            // 头部：标题 + 条目计数 + 整体速度
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
-                      // exporting 中（単一 Save-As 待ち）は見出しを差し替える
-                      // （fileDownloadExporting キーの実使用・M3）。
+                      // exporting 期间（等待单文件另存为）替换标题文案
+                      // （实际使用 fileDownloadExporting 键、M3）。
                       state.phase == DownloadPhase.exporting
                           ? l10n.fileDownloadExporting
                           : l10n.fileDownload,
@@ -100,7 +100,7 @@ class _TransferProgressSheet extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 全体進捗（fraction null＝サイズ未知は不定表示）
+                  // 整体进度（fraction 为 null 即大小未知时显示不确定进度）
                   LinearProgressIndicator(
                     value: state.fraction,
                     minHeight: 6,
@@ -120,7 +120,7 @@ class _TransferProgressSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             const Divider(height: 1),
-            // アイテム一覧（基盤 TransferProgressRow を使用）
+            // 条目列表（使用基础组件 TransferProgressRow）
             Flexible(
               child: ListView.builder(
                 shrinkWrap: true,
@@ -133,7 +133,7 @@ class _TransferProgressSheet extends ConsumerWidget {
               ),
             ),
             const Divider(height: 1),
-            // シート単位のキャンセル
+            // 弹窗级取消按钮
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: OutlinedButton.icon(
@@ -163,7 +163,7 @@ class _TransferProgressSheet extends ConsumerWidget {
           : item.name,
     );
 
-    // 失敗アイテム: 赤字のエラー表記を付加（エラー赤字・L2-2）。
+    // 失败条目：附加红色错误文字（错误标红、L2-2）。
     if (item.isError) {
       row = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
